@@ -1,5 +1,5 @@
 {
-	"_doc": "Luta do líder nos locais de ginásio (plano docs/plans/2026-12-09-kanto.md, fatias K3, K5, K5b e K5c). No `arena` do líder: `text` (painel e cartão) e `rage_text` (faixa quando o ás entra em fúria: o que a arena passa a fazer). Ataque com `rage_only` só sai com o ás em fúria (K5). Peças da arena (`arena.pieces`, K5b): `style`, `height`; K5c: `shots: false` (o tiro passa por cima) e `flat: true` (sem bloco; o chão desenha). No `floor` de cada arena: `shader` (caminho do shader do chão; sem ele, o de pedra) e as cores/números que o shader declara como uniform. Lido uma vez por scripts/gyms.gd (class Gyms). O local, o líder, o tipo e o nome da insígnia, a equipe (dex, o ás por último) e a duração da horda (`duration_s`, 480 s) ficam em data/regions.json; aqui ficam os números da luta. `frame`: a moldura comum a todo ginásio (anúncio, ondas, ás, arena). `leaders.<local>`: o líder (retrato, frase), o `arena` (id da mecânica de tipo, que carrega scripts/arena_<id>.gd, e o layout da arena) e um bloco por Pokémon da equipe, na ordem da equipe de regions.json. `arenas.<id>`: os números de cada mecânica de tipo. Vida, toque e dano dos tiros são do Normal e da ameaça 1: a luta multiplica pela dificuldade (RunConfig.boss_hp_mul/boss_dmg_mul/boss_spd_mul/boss_cd_mul) e pela ameaça do local (regions.json `threat`). Tempos em s, distâncias em px de mundo (tile = 32 px), ângulos em rad. Números de design do port (sem origem no web, que não tem essa luta), a calibrar em K8.",
+	"_doc": "Luta do líder nos locais de ginásio (plano docs/plans/2026-12-09-kanto.md, fatias K3, K5, K5b, K5c e K5d). No `arena` do líder: `text` (painel e cartão) e `rage_text` (faixa quando o ás entra em fúria: o que a arena passa a fazer). Ataque com `rage_only` só sai com o ás em fúria (K5). Peças da arena (`arena.pieces`, K5b): `style`, `height`; K5c: `shots: false` (o tiro passa por cima) e `flat: true` (sem bloco; o chão desenha). No `floor` de cada arena: `shader` (caminho do shader do chão; sem ele, o de pedra) e as cores/números que o shader declara como uniform. Lido uma vez por scripts/gyms.gd (class Gyms). O local, o líder, o tipo e o nome da insígnia, a equipe (dex, o ás por último) e a duração da horda (`duration_s`, 480 s) ficam em data/regions.json; aqui ficam os números da luta. `frame`: a moldura comum a todo ginásio (anúncio, ondas, ás, arena). `leaders.<local>`: o líder (retrato, frase), o `arena` (id da mecânica de tipo, que carrega scripts/arena_<id>.gd, e o layout da arena) e um bloco por Pokémon da equipe, na ordem da equipe de regions.json. `arenas.<id>`: os números de cada mecânica de tipo. Vida, toque e dano dos tiros são do Normal e da ameaça 1: a luta multiplica pela dificuldade (RunConfig.boss_hp_mul/boss_dmg_mul/boss_spd_mul/boss_cd_mul) e pela ameaça do local (regions.json `threat`). Tempos em s, distâncias em px de mundo (tile = 32 px), ângulos em rad. Números de design do port (sem origem no web, que não tem essa luta), a calibrar em K8.",
 	"frame": {
 		"_doc": "intro_s: cartão de apresentação (o jogo para). gap_s: pausa entre um Pokémon e o próximo (o líder chama o próximo). arena_tiles: raio do disco da arena em tiles (o anel de muro fica nos últimos 28 px). enter: tile (relativo ao centro do layout) onde cada Pokémon entra; player: tile onde o jogador fica. ace: o último da equipe — fúria abaixo de rage_at da vida: recarga dos ataques × cd_k, velocidade × spd_k, tiros +extra por leque e a mecânica da arena acelera. xp: XP de cada Pokémon do líder. shot_color: cor dos tiros por tipo do líder.",
 		"intro_s": 3.8,
@@ -277,6 +277,84 @@
 					]
 				}
 			]
+		},
+		"fuchsia_gym": {
+			"leader": "Koga",
+			"title": "Líder do Ginásio de Fuchsia",
+			"portrait": "res://assets/trainers/koga.png",
+			"quote": "Fwahahaha! Um ninja não luta às claras.",
+			"arena": {
+				"mechanic": "poison",
+				"text": "Barris de veneno soltam gás que fere e fecha a visão; o Pokémon some numa bomba de fumaça e volta com clones: o verdadeiro tem a barra de vida e a sombra.",
+				"rage_text": "Os barris e as poças soltam mais gás e os clones se multiplicam",
+				"pieces": {
+					"S": {"style": "screen", "height": 40},
+					"K": {"style": "barrel", "height": 30},
+					"p": {"style": "ooze", "flat": true, "shots": false}
+				},
+				"layout": [
+					"...........................",
+					"...........................",
+					"...........................",
+					"...........................",
+					"...........................",
+					".......KK.........KK.......",
+					"...........................",
+					"...........SSSSS...........",
+					"...........................",
+					"....SSS.............SSS....",
+					"...........................",
+					"......pp...........pp......",
+					".....pppp.........pppp.....",
+					".....pppp.........pppp.....",
+					"......pp...........pp......",
+					"...........................",
+					"....SSS.............SSS....",
+					"...........................",
+					"...........SSSSS...........",
+					"...........................",
+					"...........................",
+					".......KK.........KK.......",
+					"...........................",
+					"...........................",
+					"...........................",
+					"...........................",
+					"..........................."
+				]
+			},
+			"team": [
+				{
+					"dex": 109, "hp": 6400, "spd": 60, "touch": 16, "scale": 1.7, "radius_k": 1.5,
+					"attacks": [
+						{"kind": "ring", "every": 2.8, "n": 12, "dmg": 11, "range": 560},
+						{"kind": "fan", "every": 2.3, "n": 3, "spread": 0.2, "dmg": 12, "range": 480}
+					]
+				},
+				{
+					"dex": 49, "hp": 9400, "spd": 86, "touch": 16, "scale": 1.6, "radius_k": 1.5,
+					"attacks": [
+						{"kind": "fan", "every": 2.0, "n": 5, "spread": 0.16, "dmg": 12, "range": 520},
+						{"kind": "fan", "every": 3.0, "n": 2, "spread": 0.06, "dmg": 15, "range": 640},
+						{"kind": "dash", "every": 4.4, "windup": 0.5, "speed": 600, "time": 0.35, "dmg": 22, "range": 440}
+					]
+				},
+				{
+					"dex": 89, "hp": 12600, "spd": 58, "touch": 22, "scale": 1.8, "radius_k": 1.7,
+					"attacks": [
+						{"kind": "ring", "every": 3.0, "n": 18, "dmg": 12, "range": 600},
+						{"kind": "fan", "every": 2.4, "n": 3, "spread": 0.25, "dmg": 14, "range": 500},
+						{"kind": "dash", "every": 4.8, "windup": 0.7, "speed": 420, "time": 0.5, "dmg": 26, "range": 420}
+					]
+				},
+				{
+					"dex": 110, "hp": 17200, "spd": 66, "touch": 24, "scale": 1.9, "radius_k": 1.7,
+					"attacks": [
+						{"kind": "ring", "every": 2.8, "n": 20, "dmg": 12, "range": 660},
+						{"kind": "fan", "every": 2.1, "n": 5, "spread": 0.18, "dmg": 13, "range": 540},
+						{"kind": "ring", "every": 2.4, "n": 26, "dmg": 12, "range": 760, "rage_only": true}
+					]
+				}
+			]
 		}
 	},
 	"arenas": {
@@ -402,6 +480,31 @@
 				"pollen": ["#c9b347", "#f2dc62", "#fff6b8"],
 				"block": ["#2a5a26", "#3f7d32", "#62a446", "#9bd06a", "#e2457a", "#ffd34e", "#7a5232"],
 				"ink": "#14200f"
+			}
+		},
+		"poison": {
+			"_doc": "Veneno (Koga; fatia K5d): o dojo ninja de Fuchsia (scripts/arena_poison.gd). Peças do layout (`arena.pieces` do líder): `S` biombo laqueado (bloqueia corpo e tiro: cobertura), `K` barris de veneno (fonte do gás; bloqueiam corpo e tiro) e `p` poça tóxica (chata, desenhada pelo chão; bloqueia o corpo, o tiro passa). gas: a cada `every` s (`rage_every` com o ás em fúria) os barris, um de cada vez em rodízio (`rage_per` por vez na fúria), chiam por `hiss` s (a tampa pula, o barril brilha: o aviso) e soltam uma nuvem na frente deles (do lado do centro) que cresce em `grow` s do raio `r0` ao `r` (`rage_r`) e fica parada (o gás é pesado: não vaga), dura `life` s e some nos últimos `fade` s; no máximo `max` (`rage_max`) nuvens. Na fúria, cada leva também faz uma poça tóxica ferver e soltar gás (as poças em rodízio). toxic: o jogador que fica `expose` s no núcleo de uma nuvem (núcleo = `core` × raio) começa a perder `dmg` de vida (× dificuldade e ameaça) a cada `tick` s enquanto fica nele; a visão se fecha em volta dele (fica só um círculo de `vision` px; fecha em `blind_in` s, abre em `blind_out` s depois de sair). A horda no núcleo leva `foe.poison` acúmulos de veneno a cada `foe.every` s. smoke: a cada `every` s (`rage_every`) o Pokémon do líder se prepara por `warn` s (fumaça junta em volta dele, fica parado), some numa bomba de fumaça e reaparece num círculo de raio `ring` px em volta do jogador junto com `n` (`rage_n`) clones de fumaça, todos a distâncias iguais (rotação sorteada; o verdadeiro num lugar sorteado). Os clones andam como ele (velocidade × `speed_k`, param a `keep` px do jogador), repetem os leques dele de onde estão (dano × `dmg_k`; o anel e a investida só o verdadeiro faz), duram `life` s (`rage_life`) e somem com qualquer golpe. O verdadeiro tem a barra de vida e a sombra; o clone é translúcido, sem barra e solta fumaça. A primeira bomba sai aos `first` s. Os Pokémon do líder são imunes ao gás. Números de design do port, a calibrar em K8.",
+			"gas": {"every": 4.2, "rage_every": 2.8, "rage_per": 2, "hiss": 1.0, "grow": 1.4, "r0": 36, "r": 82, "rage_r": 98, "life": 10.0, "fade": 1.6, "max": 6, "rage_max": 9, "first": 3.0},
+			"toxic": {"core": 0.85, "expose": 0.4, "tick": 0.7, "dmg": 6, "vision": 150, "blind_in": 0.5, "blind_out": 0.8},
+			"foe": {"poison": 2, "every": 0.5},
+			"smoke": {"every": 9.0, "rage_every": 6.0, "first": 6.0, "warn": 0.7, "n": 2, "rage_n": 3, "ring": 230, "keep": 110, "speed_k": 0.9, "dmg_k": 0.5, "life": 7.0, "rage_life": 8.5},
+			"floor": {
+				"_doc": "Arte do dojo (shaders/gym_floor_poison.gdshader, shaders/gym_air_poison.gdshader, shaders/gym_smoke_clone.gdshader e as ArenaBlock `screen` e `barrel`): tatami = 5 tons da palha dos tatames (escuro → claro), heri = 3 tons da faixa de pano da borda do tatame, stain = mancha de veneno que apodrece a palha, ooze = 5 tons da poça tóxica (fundo → brilho), slime = verde das bolhas que estouram, gas = 4 tons do gás (sombra, corpo, luz, borda), smoke = 3 tons da fumaça dos clones, rim = 4 tons da parede do dojo (viga escura, madeira, madeira clara, papel do shoji), lamp = luz atrás do shoji, banner = estandarte roxo, crest = brasão pintado no meio, hall = escuro de fora, block = laca preta, laca, madeira, madeira clara, papel, roxo do veneno, verde da gosma e ferro dos aros, ink = contorno.",
+				"shader": "res://shaders/gym_floor_poison.gdshader",
+				"tatami": ["#4f5a34", "#646f40", "#78824c", "#8d955a", "#a6aa6c"],
+				"heri": ["#140d1c", "#33204a", "#6a3f8f"],
+				"stain": "#3f2446",
+				"ooze": ["#1a0a24", "#3a1250", "#661d84", "#9c3cc4", "#d88cff"],
+				"slime": "#a8e04a",
+				"gas": ["#36174d", "#682a94", "#a457d4", "#e2b8ff"],
+				"smoke": ["#3b3548", "#6f6884", "#bdb5cf"],
+				"rim": ["#150e0b", "#36261b", "#5c4430", "#efe2bf"],
+				"lamp": "#ffcf86",
+				"banner": "#5a2a7c",
+				"crest": "#d9c4f0",
+				"hall": "#0b0710",
+				"block": ["#15101a", "#3a2a40", "#6a4a2e", "#946d45", "#eadcbc", "#8d3fbe", "#b4e65a", "#7c7a86"],
+				"ink": "#0b0710"
 			}
 		}
 	}

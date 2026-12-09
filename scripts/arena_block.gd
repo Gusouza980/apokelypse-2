@@ -18,6 +18,11 @@ extends Node2D
 ##   puxando o ar antes de soprar o pólen (halo amarelo);
 ## - "bed": canteiro de madeira com terra, tulipas e brotos de trepadeira; `set_charge` = a trepadeira saindo (halo verde e
 ##   o canteiro tremendo).
+## Estilos da arena de Veneno (fatia K5d), paleta = laca preta, laca, madeira, madeira clara, papel, roxo do veneno, verde da
+## gosma e ferro dos aros:
+## - "screen": biombo laqueado de painéis dobrados em zigue-zague, papel com a montanha e a névoa pintadas a tinta roxa;
+## - "barrel": barris de veneno (aduelas, aros de ferro, tampa com a gosma roxa transbordando, gota pintada); `set_charge` =
+##   o barril chiando antes de soltar o gás (a tampa pula, o barril treme, brilho roxo e verde).
 
 const PX := 2
 const TILE := 32
@@ -72,6 +77,10 @@ func setup(rect: Rect2i, is_gate: bool, group: String, face_px: float, pal: Pack
 			img = _paint_bloom(pal, ink)
 		"bed":
 			img = _paint_bed(pal, ink)
+		"screen":
+			img = _paint_screen(pal, ink)
+		"barrel":
+			img = _paint_barrel(pal, ink)
 		_:
 			img = _paint(pal, ink)
 	_tex = ImageTexture.create_from_image(img)
@@ -121,18 +130,25 @@ func _draw() -> void:
 	var x0 := -w * 0.5
 	var jitter := roundf(sin(float(Engine.get_process_frames()) * 1.7) * 2.0 * _shake)
 	# Sombra no chão, para baixo e à direita (sol de cima-esquerda, como as árvores); a lata e a bobina são redondas.
-	if style == "can" or style == "coil" or style == "bloom":
+	if style == "can" or style == "coil" or style == "bloom" or style == "barrel":
 		draw_circle(Vector2(4.0, -top * 0.3 + 2.0), w * 0.45, Color(0.05, 0.04, 0.03, 0.35 * rise))
 	else:
 		draw_rect(Rect2(x0 + 6.0, -top + 6.0, w, top), Color(0.05, 0.04, 0.03, 0.35 * rise))
 	# A imagem: topo (altura `top`) + frente (`face` cheia); com `rise` < 1 mostra só o alto dela acima do chão.
 	var shown := float(_top + _face) * PX - (float(_face * PX) - face)
 	var src := Rect2(0, 0, _w, shown / PX)
-	if style == "bed" and charge > 0.0:
-		jitter = roundf(sin(float(Engine.get_process_frames()) * 2.3) * 1.5 * charge) # a trepadeira mexe a terra
+	if (style == "bed" or style == "barrel") and charge > 0.0:
+		jitter = roundf(sin(float(Engine.get_process_frames()) * 2.3) * 1.5 * charge) # a trepadeira mexe a terra; o barril chia
 	var dst := Rect2(x0 + jitter, -shown, w, shown)
 	draw_texture_rect_region(_tex, dst, src)
-	if charge > 0.0 and rise >= 1.0 and style == "bed":
+	if charge > 0.0 and rise >= 1.0 and style == "barrel":
+		# Chiando: brilho roxo no corpo, a gosma da tampa acende em verde e um véu de gás começa a subir.
+		var flick := 0.75 + 0.25 * sin(float(Engine.get_process_frames()) * 1.3)
+		var lid := Vector2(0.0, -shown + 6.0 - 3.0 * charge * absf(sin(float(Engine.get_process_frames()) * 0.9)))
+		draw_rect(Rect2(x0, -shown, w, shown), Color(0.62, 0.3, 0.85, 0.14 * charge * flick))
+		draw_circle(lid, 12.0 + 16.0 * charge, Color(0.7, 0.92, 0.35, 0.16 * charge * flick))
+		draw_circle(lid + Vector2(0.0, -10.0 * charge), 8.0 + 22.0 * charge, Color(0.6, 0.35, 0.8, 0.12 * charge))
+	elif charge > 0.0 and rise >= 1.0 and style == "bed":
 		# Trepadeira saindo: brilho verde rente à terra.
 		var flick := 0.8 + 0.2 * sin(float(Engine.get_process_frames()) * 1.9)
 		draw_rect(Rect2(x0, -shown, w, top), Color(0.55, 0.95, 0.4, 0.16 * charge * flick))
@@ -563,3 +579,115 @@ func _outline(img: Image, ink: Color) -> void:
 					break
 	for m in marks:
 		img.set_pixel(m.x, m.y, ink)
+
+
+## Biombo (estilo "screen", fatia K5d): painéis de 10 px de arte dobrados em zigue-zague (os pares recuados 2 px e mais
+## escuros), moldura de laca preta com o topo laqueado, papel com a montanha, a névoa e uma lua pintadas em roxo que
+## atravessam os painéis, e os pezinhos. O biombo fica de pé no fundo do tile (o resto é transparente).
+func _paint_screen(pal: PackedColorArray, ink: Color) -> Image:
+	var h := _top + _face
+	var img := Image.create(_w, h, false, Image.FORMAT_RGBA8)
+	img.fill(Color(0, 0, 0, 0))
+	var paper := pal[4] if pal.size() > 4 else Color("#eadcbc")
+	var violet := pal[5] if pal.size() > 5 else Color("#8d3fbe")
+	var y0 := maxi(0, _top - 8) # topo do painel
+	var foot := h - 2
+	var panel := 10
+	for x in _w:
+		var k := x / panel
+		var lx := x % panel
+		var back := k % 2 == 1
+		var top := y0 + (2 if back else 0)
+		for y in range(top, foot):
+			var c: Color
+			var fy := y - top
+			if fy < 2:
+				c = pal[1] if fy == 0 else pal[0] # topo laqueado
+			elif lx == 0 or lx == panel - 1 or y >= foot - 2:
+				c = pal[0] if not back else pal[0].lightened(0.04)
+			else:
+				# Papel: a montanha (perfil por seno, contínuo pelos painéis), a névoa em faixas e a lua.
+				c = paper
+				var u := float(x) / float(_w)
+				var ridge := float(y0) + float(_face) * (0.55 - 0.28 * absf(sin(u * 7.0 + 0.6)) - 0.1 * sin(u * 19.0))
+				if float(y) > ridge:
+					c = paper.lerp(violet, 0.55 if float(y) < ridge + 3.0 else 0.35)
+				if absf(float(y) - (float(y0) + float(_face) * 0.7) - sin(u * 11.0) * 2.0) < 1.0:
+					c = paper.lerp(violet, 0.15) # faixa de névoa
+				var moon := Vector2(float(_w) * 0.72, float(y0) + 7.0)
+				if Vector2(x, y).distance_to(moon) < 3.2:
+					c = paper.lerp(Color("#fff6e0"), 0.6)
+				if PmdHash.unit(x, y, 581) < 0.03:
+					c = c.darkened(0.06) # fibra do papel
+			if back:
+				c = c.darkened(0.16)
+			img.set_pixel(x, y, c)
+		# Pés de laca a cada painel.
+		if lx == 2 or lx == panel - 3:
+			img.set_pixel(x, foot, pal[0])
+			img.set_pixel(x, foot + 1, pal[0])
+	_outline(img, ink)
+	return img
+
+
+## Barris de veneno (estilo "barrel", fatia K5d): um barril a cada 16 px de arte da peça, de aduelas com luz à esquerda, dois
+## aros de ferro, a tampa aberta com a gosma roxa e as bolhas verdes, escorridos pela frente e a gota branca pintada.
+func _paint_barrel(pal: PackedColorArray, ink: Color) -> Image:
+	var h := _top + _face
+	var img := Image.create(_w, h, false, Image.FORMAT_RGBA8)
+	img.fill(Color(0, 0, 0, 0))
+	var wood := pal[2] if pal.size() > 2 else Color("#6a4a2e")
+	var wood_l := pal[3] if pal.size() > 3 else Color("#946d45")
+	var goo := pal[5] if pal.size() > 5 else Color("#8d3fbe")
+	var slime := pal[6] if pal.size() > 6 else Color("#b4e65a")
+	var iron := pal[7] if pal.size() > 7 else Color("#7c7a86")
+	var n := maxi(1, _w / 16)
+	var span := float(_w) / float(n)
+	var lid_y := float(_top) - 5.0
+	for k in n:
+		var cx := span * (float(k) + 0.5)
+		var half := span * 0.44
+		for y in range(int(lid_y) - 4, h):
+			for x in range(int(cx - half) - 1, int(cx + half) + 2):
+				if x < 0 or x >= _w:
+					continue
+				var dx := (float(x) + 0.5 - cx) / half
+				var bulge := 1.0 + 0.08 * sin(clampf((float(y) - lid_y) / float(maxi(1, h - int(lid_y))), 0.0, 1.0) * PI)
+				if absf(dx) > bulge:
+					continue
+				var dy := (float(y) + 0.5 - lid_y) / 3.4
+				var c: Color
+				if dx * dx + dy * dy <= 1.0:
+					# Tampa aberta: aro de madeira e a gosma dentro, com bolhas.
+					c = wood_l if dx * dx + dy * dy > 0.62 else goo
+					if dx * dx + dy * dy <= 0.62 and dy < -0.1:
+						c = goo.lightened(0.25)
+					if PmdHash.unit(x, y + k * 7, 591) < 0.12 and dx * dx + dy * dy < 0.5:
+						c = slime
+				elif float(y) < lid_y:
+					continue
+				else:
+					var fy := float(y) - lid_y
+					c = wood_l if dx < -0.5 else (wood if dx < 0.4 else wood.darkened(0.3))
+					if int(floor((dx + 1.0) * 3.5)) % 2 == 0 and dx > -0.5:
+						c = c.darkened(0.12) # aduelas
+					var hoop_a := int(float(h - int(lid_y)) * 0.22)
+					var hoop_b := int(float(h - int(lid_y)) * 0.72)
+					if int(fy) == hoop_a or int(fy) == hoop_a + 1 or int(fy) == hoop_b or int(fy) == hoop_b + 1:
+						c = iron.lightened(0.25) if dx < -0.3 else (iron if dx < 0.4 else iron.darkened(0.35))
+					if y >= h - 2:
+						c = pal[0]
+				img.set_pixel(x, y, c)
+		# Escorridos de gosma pela frente e a gota branca.
+		for d: Vector2i in [Vector2i(-4, 0), Vector2i(-4, 1), Vector2i(-4, 2), Vector2i(-4, 3), Vector2i(3, 0), Vector2i(3, 1), Vector2i(4, 2)]:
+			var px := int(cx) + d.x
+			var py := int(lid_y) + 2 + d.y
+			if px >= 0 and px < _w and py < h:
+				img.set_pixel(px, py, goo if d.y < 2 else goo.darkened(0.25))
+		var gy := int(lid_y) + int(float(h - int(lid_y)) * 0.42)
+		for d: Vector2i in [Vector2i(0, 0), Vector2i(0, 1), Vector2i(-1, 2), Vector2i(0, 2), Vector2i(1, 2), Vector2i(0, 3)]:
+			var px := int(cx) + d.x
+			if gy + d.y < h - 2:
+				img.set_pixel(px, gy + d.y, Color("#efe6f6"))
+	_outline(img, ink)
+	return img

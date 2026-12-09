@@ -25,12 +25,15 @@ const INSTANCE_FLOATS := 12 ## transform 2D (8) + dados customizados (4) por pe�
 ## LANTERN, AZALEA, BAMBOO e IRIS são do jardim de Celadon (fatia K5c): lanterna de pedra com a luz acesa, azaleia podada em
 ## bola com flores, touceira de bambu e íris roxas na beira do lago (no lugar dos juncos); ligam com SiteTheme.deco_lantern,
 ## deco_azalea, deco_bamboo e deco_iris.
-enum { TUFT, TUFT_SMALL, TUFT_WARM, FLOWER_Y, FLOWER_P, FLOWER_W, REED, PEBBLE, ROCK, MUSHROOM, FERN, LOG, BUSH, GLOW, WEB, BOULDER, CRACK_TUFT, PALM, BUOY, PUDDLE, GENERATOR, POLE, CABLE, SIGN, LANTERN, AZALEA, BAMBOO, IRIS, CELLS }
+## BARREL, OOZE, BANNER e THORN são de Fuchsia (fatia K5d): barril de veneno vazando, poça de lodo tóxico (a bolha pisca no
+## shader, como as lâmpadas: estoura e volta), estandarte ninja roxo numa vara e arbusto seco espinhoso; ligam com
+## SiteTheme.deco_barrel, deco_ooze, deco_banner e deco_thorn.
+enum { TUFT, TUFT_SMALL, TUFT_WARM, FLOWER_Y, FLOWER_P, FLOWER_W, REED, PEBBLE, ROCK, MUSHROOM, FERN, LOG, BUSH, GLOW, WEB, BOULDER, CRACK_TUFT, PALM, BUOY, PUDDLE, GENERATOR, POLE, CABLE, SIGN, LANTERN, AZALEA, BAMBOO, IRIS, BARREL, OOZE, BANNER, THORN, CELLS }
 
 ## Quanto cada peça balança (0 = parada).
-const SWAY: Array[float] = [1.0, 0.8, 1.0, 0.7, 0.7, 0.7, 1.2, 0.0, 0.0, 0.0, 0.6, 0.0, 0.35, 0.0, 0.25, 0.0, 0.5, 0.45, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.3, 0.7, 0.9]
+const SWAY: Array[float] = [1.0, 0.8, 1.0, 0.7, 0.7, 0.7, 1.2, 0.0, 0.0, 0.0, 0.6, 0.0, 0.35, 0.0, 0.25, 0.0, 0.5, 0.45, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.3, 0.7, 0.9, 0.0, 0.0, 0.6, 0.15]
 ## Peças com lâmpada que pisca (bit por célula no uniform `blink_mask` do shader) e o alfa que marca o pixel da lâmpada.
-const BLINK_CELLS: Array[int] = [GENERATOR, POLE]
+const BLINK_CELLS: Array[int] = [GENERATOR, POLE, OOZE]
 const LAMP_A := 0.75
 
 var _player: Node2D
@@ -62,6 +65,10 @@ var _p_lantern := 0.0
 var _p_azalea := 0.0
 var _p_bamboo := 0.0
 var _p_iris := 0.0
+var _p_barrel := 0.0
+var _p_ooze := 0.0
+var _p_banner := 0.0
+var _p_thorn := 0.0
 
 
 func _ready() -> void:
@@ -101,6 +108,10 @@ func use_theme(theme: SiteTheme) -> void:
 	_p_azalea = theme.deco_azalea
 	_p_bamboo = theme.deco_bamboo
 	_p_iris = theme.deco_iris
+	_p_barrel = theme.deco_barrel
+	_p_ooze = theme.deco_ooze
+	_p_banner = theme.deco_banner
+	_p_thorn = theme.deco_thorn
 	if _mat != null:
 		_mat.set_shader_parameter("glow_cell", GLOW if _p_glow > 0.0 else -1)
 		var mask := 0
@@ -252,6 +263,19 @@ func tile(tx: int, ty: int, spots: Array[Vector3]) -> void:
 	if _p_bamboo > 0.0 and PmdHash.unit(tx, ty, 1008) < _p_bamboo:
 		_add(tx, ty, 24, BAMBOO, spots)
 		return
+	# Fuchsia: barril de veneno, poça de lodo (mais na beira do pântano), estandarte ninja e arbusto seco (0 fora dele).
+	if _p_barrel > 0.0 and PmdHash.unit(tx, ty, 1009) < _p_barrel:
+		_add(tx, ty, 25, BARREL, spots)
+		return
+	if _p_ooze > 0.0 and PmdHash.unit(tx, ty, 1010) < _p_ooze * (3.0 if near_water else 1.0):
+		_add(tx, ty, 26, OOZE, spots)
+		return
+	if _p_banner > 0.0 and PmdHash.unit(tx, ty, 1011) < _p_banner:
+		_add(tx, ty, 27, BANNER, spots)
+		return
+	if _p_thorn > 0.0 and PmdHash.unit(tx, ty, 1012) < _p_thorn:
+		_add(tx, ty, 28, THORN, spots)
+		return
 	# Capim do web: fbm(tx/5, ty/5, seed+707) > 0,66 e H(.., seed+808) < 0,75 (o tema pode adensar).
 	if Gen._fbm(float(tx) / 5.0, float(ty) / 5.0, Gen.SEED + 707) > _p_grass_fbm and PmdHash.unit(tx, ty, Gen.SEED + 808) < _p_grass_hash:
 		for n in 3:
@@ -374,6 +398,14 @@ func _paint_atlas() -> Image:
 				_bamboo()
 			IRIS:
 				_iris()
+			BARREL:
+				_poison_barrel()
+			OOZE:
+				_ooze()
+			BANNER:
+				_banner()
+			THORN:
+				_thorn()
 	return _atlas
 
 
@@ -874,3 +906,111 @@ func _iris() -> void:
 		_dot(f.x - 1, f.y + 1, IRIS_C[0])
 		_dot(f.x + 1, f.y + 1, IRIS_C[0])
 	_edge(INK_GARDEN)
+
+
+# ---------------- Fuchsia (fatia K5d) ----------------
+
+const BARREL_C: Array[Color] = [Color("#2e1d14"), Color("#4f3322"), Color("#73502f"), Color("#98703f")]
+const HOOP_C: Array[Color] = [Color("#3c3a42"), Color("#6d6b76"), Color("#a3a1ad")]
+const OOZE_C: Array[Color] = [Color("#1d0b28"), Color("#3f1556"), Color("#6c2190"), Color("#a446d0"), Color("#e2a2ff")]
+const SLIME := Color("#b4e65a")
+const BANNER_C: Array[Color] = [Color("#2d1440"), Color("#4f2470"), Color("#7a3fa6"), Color("#efe4ff")]
+const POLE_C: Array[Color] = [Color("#1e1712"), Color("#3e2f22")]
+const THORN_C: Array[Color] = [Color("#2a2230"), Color("#4a3d4f"), Color("#6f6274"), Color("#9a8c9c")]
+const INK_NINJA := Color("#0d0811")
+
+
+## Barril de veneno: aduelas de madeira com aros de ferro, tampa aberta com a gosma roxa transbordando e escorrendo pela
+## frente, e o símbolo branco (gota) pintado.
+func _poison_barrel() -> void:
+	var cx := 8.0
+	for y in range(4, 16):
+		var half := 5.0 + (1.0 if y > 6 and y < 14 else 0.0)
+		for x in range(int(cx - half), int(cx + half)):
+			var u := (float(x) + 0.5 - cx) / half
+			var c: Color = BARREL_C[3] if u < -0.45 else (BARREL_C[2] if u < 0.35 else BARREL_C[1])
+			if x % 3 == 0:
+				c = BARREL_C[0] if u > 0.0 else BARREL_C[1]
+			if y == 6 or y == 7 or y == 12 or y == 13:
+				c = HOOP_C[2] if u < -0.3 else (HOOP_C[1] if u < 0.4 else HOOP_C[0])
+			if y == 15:
+				c = BARREL_C[0]
+			_dot(x, y, c)
+	# Tampa: elipse com a gosma por cima, transbordando.
+	for x in range(3, 13):
+		_dot(x, 4, BARREL_C[3] if x < 6 else BARREL_C[2])
+		_dot(x, 3, OOZE_C[2] if x > 4 and x < 11 else BARREL_C[3])
+	for x in range(5, 11):
+		_dot(x, 2, OOZE_C[3] if x < 9 else OOZE_C[2])
+	_dot(7, 1, OOZE_C[4])
+	_dot(9, 2, SLIME)
+	# Escorridos pela frente.
+	for v: Vector2i in [Vector2i(4, 5), Vector2i(4, 6), Vector2i(4, 7), Vector2i(4, 8), Vector2i(10, 5), Vector2i(10, 6), Vector2i(11, 7)]:
+		_dot(v.x, v.y, OOZE_C[3] if v.y < 7 else OOZE_C[2])
+	# Gota branca pintada no meio.
+	for v: Vector2i in [Vector2i(7, 8), Vector2i(7, 9), Vector2i(6, 10), Vector2i(7, 10), Vector2i(8, 10), Vector2i(7, 11)]:
+		_dot(v.x, v.y, Color("#ece4f4"))
+	_edge(INK_NINJA)
+
+
+## Poça de lodo tóxico: mancha achatada roxa com a beira escura, um brilho e a bolha (pixel de alfa LAMP_A) que estoura.
+func _ooze() -> void:
+	var c0 := Vector2(8.0, 12.5)
+	for y in range(8, 16):
+		for x in range(0, 16):
+			var d := (Vector2(x, y) + Vector2(0.5, 0.5) - c0) / Vector2(7.2, 3.2)
+			var r := d.length() + (PmdHash.unit(x, y, 1201) - 0.5) * 0.16
+			if r > 1.0:
+				continue
+			var c: Color = OOZE_C[0] if r > 0.82 else (OOZE_C[1] if r > 0.6 else (OOZE_C[2] if d.y > -0.2 else OOZE_C[3]))
+			_dot(x, y, Color(c, 0.92))
+	_dot(5, 11, OOZE_C[4])
+	_dot(6, 11, OOZE_C[3])
+	for v: Vector2i in [Vector2i(10, 11), Vector2i(11, 11), Vector2i(10, 10)]:
+		_dot(v.x, v.y, Color(SLIME, LAMP_A))
+	_dot(4, 13, Color(OOZE_C[4], LAMP_A))
+
+
+## Estandarte ninja: vara escura com a trave no alto e o pano roxo pendurado, com a borda clara e o símbolo branco (losango
+## com o ponto: o brasão do dojo); a ponta de baixo em duas línguas.
+func _banner() -> void:
+	for y in range(1, 16):
+		_dot(3, y, POLE_C[1])
+		_dot(4, y, POLE_C[0])
+	for x in range(3, 14):
+		_dot(x, 1, POLE_C[1])
+	_dot(13, 0, POLE_C[1])
+	for y in range(2, 13):
+		for x in range(6, 13):
+			if y >= 11 and (x == 9):
+				continue
+			var c: Color = BANNER_C[2] if x < 8 else BANNER_C[1]
+			if x == 12:
+				c = BANNER_C[0]
+			if y == 2:
+				c = BANNER_C[3]
+			_dot(x, y, c)
+	for v: Vector2i in [Vector2i(9, 5), Vector2i(8, 6), Vector2i(10, 6), Vector2i(9, 7), Vector2i(9, 6)]:
+		_dot(v.x, v.y, BANNER_C[3] if v != Vector2i(9, 6) else BANNER_C[1])
+	_edge(INK_NINJA)
+
+
+## Arbusto seco espinhoso: galhos retorcidos cinza-arroxeados sem folhas, com espinhos claros e um fruto roxo.
+func _thorn() -> void:
+	var tips: Array[Vector2i] = [Vector2i(2, 5), Vector2i(5, 2), Vector2i(9, 3), Vector2i(13, 6), Vector2i(12, 9), Vector2i(3, 9)]
+	var root := Vector2(8.0, 15.0)
+	for k in tips.size():
+		var tip := Vector2(tips[k])
+		for i in 14:
+			var u := float(i) / 13.0
+			var p := root.lerp(tip, u) + Vector2(sin(u * 5.0 + float(k)) * 1.2, 0.0)
+			var c: Color = THORN_C[1] if u < 0.5 else THORN_C[2]
+			_dot(int(p.x), int(p.y), c)
+			if i % 4 == 2:
+				_dot(int(p.x) + (1 if k % 2 == 0 else -1), int(p.y) - 1, THORN_C[3])
+	for x in range(5, 12):
+		_dot(x, 15, THORN_C[0])
+	_dot(10, 6, OOZE_C[3])
+	_dot(11, 6, OOZE_C[2])
+	_dot(4, 8, OOZE_C[3])
+	_edge(INK_NINJA)

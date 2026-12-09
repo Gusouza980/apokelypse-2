@@ -108,7 +108,8 @@
 					"requires": {"sites": ["viridian_forest"], "badges": 0},
 					"reward": "Insígnia da Alma e MT de Veneno",
 					"gym": {"leader": "Koga", "portrait": "res://assets/trainers/koga.png", "badge_type": "poison", "badge_name": "Insígnia da Alma", "team": [109, 49, 89, 110],
-						"arena": "Nuvens de gás e clones de fumaça (ninja).", "badge_bonus": 0.08}
+						"arena": "Nuvens de gás e clones de fumaça (ninja).", "badge_bonus": 0.08},
+					"first_reward": {"tm": "toxic", "coins": 1200}
 				},
 				{
 					"id": "saffron_gym", "name": "Ginásio de Saffron", "kind": "gym", "order": 10,

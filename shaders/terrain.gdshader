@@ -34,6 +34,10 @@ uniform vec3 veil = vec3(0.0, 0.0, -1.0);
 // campo de terra (f_litter 0..2, sulcos ondulados e beira de pedrinhas), pedras de pisar soltas, pétalas de cerejeira
 // caídas (f_litter[3]) e a sombra da armação da estufa; a água vira lago de carpas com ninfeias e beira de pedras; o muro
 // vira cerca-viva podada. Sem sombra de nuvem (estufa).
+// 6 = Fuchsia (K5d): terra de pântano arroxeada em f_moss (5 tons) com rachaduras de lama seca, folhas mortas e manchas de
+// lodo tóxico (f_litter[3]) que borbulham; passarelas de tábua no campo de terra (f_litter 0..2, tábuas com pregos e frestas);
+// a água vira pântano tóxico roxo com bolhas que estouram e película de gosma; o muro vira paliçada de madeira queimada
+// com telhas cinza no alto. Sem sombra de nuvem (a névoa roxa cobre o céu).
 uniform int ground_style = 0;
 uniform vec3 f_moss[5];
 uniform vec3 f_litter[4];
@@ -696,6 +700,121 @@ vec3 steel_wall(vec3 col, ivec2 ap, ivec2 tile, ivec2 lp) {
 	return outc;
 }
 
+
+// Fuchsia (ground_style 6): terra de pântano com lama seca rachada, folhas mortas, manchas de lodo que borbulham e as
+// passarelas de tábua no campo de terra.
+vec3 swamp_ground(ivec2 ap, ivec2 tile, ivec2 lp, float t) {
+	vec2 p = vec2(ap);
+	float b = sc_bayer(ap);
+	vec3 col;
+	if (is_dirt(ap)) {
+		// Tábuas de 5 px de arte de altura, emendas desencontradas, frestas escuras e pregos.
+		int row = floor_div(ap.y, 5);
+		int ly = ap.y - row * 5;
+		int sh = int(sc_hash(ivec2(row, 7), 641) * 23.0);
+		int cx = floor_div(ap.x + sh, 23);
+		int lx = ap.x + sh - cx * 23;
+		ivec2 cell = ivec2(cx, row);
+		float tone = sc_hash(cell, 642) * 2.2 + (b - 0.5) * 0.35 + sc_fbm(p / 9.0, 643) * 0.6;
+		col = f_litter[clamp(int(floor(tone)), 0, 2)];
+		// Veio da madeira.
+		if (sin(p.x * 0.55 + sc_hash(cell, 644) * 9.0 + float(ly) * 1.7) > 0.86) {
+			col *= 0.86;
+		}
+		if (ly == 4) {
+			col = f_litter[0] * 0.45; // fresta entre as tábuas
+		} else if (ly == 0) {
+			col = mix(col, f_litter[2] * 1.12, 0.5);
+		}
+		if (lx == 0) {
+			col = f_litter[0] * 0.55; // emenda
+		} else if ((lx == 2 || lx == 20) && ly == 2) {
+			col = vec3(0.55, 0.53, 0.6); // prego
+		}
+		// Beira da passarela: lama subindo nas tábuas.
+		if (!is_dirt(ap + ivec2(0, -3)) || !is_dirt(ap + ivec2(0, 3)) || !is_dirt(ap + ivec2(-3, 0)) || !is_dirt(ap + ivec2(3, 0))) {
+			col = mix(col, f_moss[0], 0.55 + 0.3 * step(0.5, sc_hash(ap >> 1, 645)));
+		}
+	} else {
+		float tone = 1.2 + sc_fbm(p / 90.0, 646) * 2.4 + (b - 0.5) * 0.7 + (sc_hash(ap, 647) - 0.5) * 0.4;
+		col = f_moss[clamp(int(floor(tone)), 0, 4)];
+		// Lama seca rachada: placas de ~9 px com a borda escura.
+		vec2 q = p / 9.0 + vec2(sc_noise(p / 13.0, 648), sc_noise(p / 13.0 + 7.0, 649)) * 0.7;
+		vec2 fq = fract(q);
+		float edge = min(min(fq.x, 1.0 - fq.x), min(fq.y, 1.0 - fq.y));
+		if (edge < 0.05 && sc_fbm(p / 40.0, 650) > 0.56) {
+			col = f_moss[0] * 0.72;
+		}
+		// Folhas mortas em montinhos.
+		if (sc_fbm(p / 34.0, 651) > 0.62 && sc_hash(ap, 652) < 0.07) {
+			col = sc_hash(ap, 653) < 0.5 ? vec3(0.36, 0.25, 0.22) : vec3(0.48, 0.33, 0.27);
+		}
+	}
+	// Manchas de lodo tóxico (por cima de tudo, até das tábuas), com a beira escura e bolhas que estouram.
+	float oz = sc_fbm(p / 46.0, 654) + (b - 0.5) * 0.06;
+	if (oz > 0.71) {
+		col = oz > 0.735 ? f_litter[3] * (0.55 + 0.25 * sc_fbm(p / 7.0 + vec2(t * 0.15, 0.0), 655)) : f_moss[0] * 0.6;
+		ivec2 bc = ivec2(floor_div(ap.x, 6), floor_div(ap.y, 6));
+		float ph = fract(t * (0.35 + sc_hash(bc, 656) * 0.4) + sc_hash(bc, 657));
+		vec2 bp = vec2(bc * 6) + vec2(3.0);
+		float br = ph * 2.6;
+		float bd = length(p + 0.5 - bp);
+		if (oz > 0.75 && sc_hash(bc, 658) < 0.5 && abs(bd - br) < 0.6 && ph < 0.85) {
+			col = ph > 0.7 ? vec3(0.71, 0.9, 0.35) : mix(f_litter[3], vec3(1.0), 0.45);
+		}
+	}
+	if (kind_at(tile + ivec2(0, -1)) == WALL && lp.y == 0) {
+		col = f_moss[0] * 0.5;
+	}
+	float s = wall_shadow(ap, tile, lp) * 0.85;
+	return col * mix(vec3(1.0), SC_SHADE * 0.8 * f_shade, s * 0.85);
+}
+
+// Paliçada de Fuchsia (ground_style 6): a cara de tábuas verticais de madeira queimada (couro de jacaré) e o alto de telhas
+// cinza em fiadas, com a luz do desenho do muro (pela luminância).
+vec3 palisade_wall(vec3 col, ivec2 ap, ivec2 tile, ivec2 lp) {
+	float lum = dot(col, vec3(0.3, 0.55, 0.15));
+	bool face = kind_at(tile + ivec2(0, 1)) != WALL && lp.y >= ART - FACE_H;
+	vec3 outc;
+	if (face) {
+		int fy = lp.y - (ART - FACE_H);
+		int cx = floor_div(ap.x, 3);
+		int lx = ap.x - cx * 3;
+		float h = sc_hash(ivec2(cx, tile.y), 661);
+		outc = mix(vec3(0.09, 0.07, 0.08), vec3(0.17, 0.13, 0.12), h);
+		if (sc_hash(ap, 662) < 0.18) {
+			outc *= 0.6; // escamas do carvão
+		}
+		if (lx == 0) {
+			outc = vec3(0.04, 0.03, 0.04);
+		} else if (lx == 1 && sc_hash(ap >> 1, 663) < 0.3) {
+			outc = vec3(0.26, 0.2, 0.18);
+		}
+		if (fy == 0) {
+			outc = vec3(0.32, 0.32, 0.36); // beiral
+		} else if (fy == 1) {
+			outc = vec3(0.12, 0.12, 0.15);
+		}
+	} else {
+		// Telhas em fiadas de 4 px: curva clara em cima, sombra embaixo.
+		int row = floor_div(ap.y, 4);
+		int ly = ap.y - row * 4;
+		int sh = (row & 1) * 2;
+		int cx = floor_div(ap.x + sh, 4);
+		int lx = ap.x + sh - cx * 4;
+		vec3 g = mix(vec3(0.27, 0.27, 0.31), vec3(0.36, 0.36, 0.41), sc_hash(ivec2(cx, row), 664));
+		outc = g * (0.7 + lum * 0.7);
+		if (ly == 3) {
+			outc = vec3(0.12, 0.12, 0.15);
+		} else if (ly == 0 && lx > 0 && lx < 3) {
+			outc = g * 1.35;
+		} else if (lx == 3) {
+			outc *= 0.75;
+		}
+	}
+	return outc;
+}
+
 vec3 wall(ivec2 ap, ivec2 tile, ivec2 lp, out bool hole) {
 	hole = false;
 	bool n = kind_at(tile + ivec2(0, -1)) == WALL;
@@ -888,6 +1007,42 @@ vec3 water(ivec2 ap, ivec2 tile, ivec2 lp, float t, out bool hole) {
 		}
 		return pc;
 	}
+	if (ground_style == 6) {
+		// Pântano tóxico: beira de lama preta e gosma, lodo roxo que gira devagar, película de gosma e bolhas que estouram.
+		if (d < 2.5) {
+			return f_moss[0] * 0.45;
+		}
+		if (d < 4.0) {
+			return f_litter[3] * 0.62;
+		}
+		float b = sc_bayer(ap);
+		vec2 p = vec2(ap);
+		float n = sc_fbm(p / 24.0 + vec2(t * 0.025, -t * 0.018), 671) + (b - 0.5) * 0.2;
+		vec3 pc = n > 0.6 ? f_litter[3] * 0.62 : (n > 0.4 ? f_litter[3] * 0.42 : f_litter[3] * 0.26);
+		if (d < 6.0) {
+			pc *= 0.75;
+		}
+		float film = sc_fbm(p / 11.0 - vec2(t * 0.04, t * 0.03), 672);
+		if (film > 0.66 && film < 0.69) {
+			pc = mix(pc, vec3(0.62, 0.86, 0.34), 0.45); // película de gosma
+		}
+		ivec2 bc = ivec2(floor_div(ap.x, 7), floor_div(ap.y, 7));
+		float ph = fract(t * (0.3 + sc_hash(bc, 673) * 0.5) + sc_hash(bc, 674));
+		if (sc_hash(bc, 675) < 0.45 && d > 5.0) {
+			vec2 bp = vec2(bc * 7) + vec2(2.0 + sc_hash(bc, 676) * 3.0, 2.0 + sc_hash(bc, 677) * 3.0);
+			float bd = length(p + 0.5 - bp);
+			float br = ph * 3.0;
+			if (ph < 0.8 && bd < br) {
+				pc = bd > br - 0.9 ? mix(f_litter[3], vec3(1.0), 0.5) : f_litter[3] * 0.9;
+				if (bd < 0.8 && br > 1.5) {
+					pc = vec3(0.95, 0.85, 1.0);
+				}
+			} else if (ph >= 0.8 && abs(bd - br * 1.3) < 0.6) {
+				pc = vec3(0.7, 0.9, 0.36); // estouro
+			}
+		}
+		return pc;
+	}
 	if (ground_style == 4) {
 		// Tanque de resfriamento: borda de faixa de segurança (3 px) e lábio de aço; água escura, ondas lentas e
 		// faíscas azuis que estalam na superfície.
@@ -984,6 +1139,7 @@ void fragment() {
 	bool pooly = ground_style == 3;
 	bool steel = ground_style == 4;
 	bool garden = ground_style == 5;
+	bool swamp = ground_style == 6;
 	if (wet) {
 		col *= water_tint;
 	} else if (kind == WALL && pooly && !hole) {
@@ -992,6 +1148,8 @@ void fragment() {
 		col = steel_wall(col, ap, tile, lp);
 	} else if (kind == WALL && garden && !hole) {
 		col = hedge_wall(col, ap, tile, lp);
+	} else if (kind == WALL && swamp && !hole) {
+		col = palisade_wall(col, ap, tile, lp);
 	} else if (kind == WALL && forest) {
 		col *= vec3(0.64, 0.72, 0.66); // pedra à sombra da mata
 	} else if (kind == WALL && rocky && !hole) {
@@ -1000,14 +1158,14 @@ void fragment() {
 		col = mix(vec3(lum) * vec3(1.12, 1.04, 0.92), col, 0.18);
 	}
 	if (kind == FLOOR || hole) {
-		col = forest ? forest_ground(ap, tile, lp, t) : (rocky ? rock_ground(ap, tile, lp) : (pooly ? pool_ground(ap, tile, lp, t) : (steel ? steel_ground(ap, tile, lp, t) : (garden ? garden_ground(ap, tile, lp, t) : ground(ap, tile, lp, kind, t)))));
+		col = forest ? forest_ground(ap, tile, lp, t) : (rocky ? rock_ground(ap, tile, lp) : (pooly ? pool_ground(ap, tile, lp, t) : (steel ? steel_ground(ap, tile, lp, t) : (garden ? garden_ground(ap, tile, lp, t) : (swamp ? swamp_ground(ap, tile, lp, t) : ground(ap, tile, lp, kind, t))))));
 	}
 	// Clima no mapa (neve, seca, areia, molhado): só em terra e muro; a água fica como está.
 	if (!wet) {
 		col = sc_weather(col, ap, kind == WALL ? 0.35 : 0.0, true, t);
 	}
 	// Sombra de nuvem em terra (na água vira reflexo, acima). Na mata a copa já cobre o céu.
-	if (!wet && !forest && !pooly && !steel && !garden && sc_cloud(vec2(ap) * SC_PX, t) > sc_bayer(ap + ivec2(2, 1))) {
+	if (!wet && !forest && !pooly && !steel && !garden && !swamp && sc_cloud(vec2(ap) * SC_PX, t) > sc_bayer(ap + ivec2(2, 1))) {
 		col *= CLOUD_SHADE;
 	}
 	COLOR = vec4(col, 1.0);

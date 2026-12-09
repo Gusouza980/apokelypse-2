@@ -9,8 +9,11 @@ extends Node
 ## Um ataque com `rage_only` só sai com o ás em fúria (fatia K5).
 ## O ás (último da equipe) entra em fúria abaixo de Gyms.rage_at da vida: recarga × cd_k, velocidade × spd_k, leque com
 ## +extra tiros, o corpo brilha em vermelho e a arena acelera (sinal `enraged`).
+## Fatia K5d: o sinal `attacked` avisa cada ataque que saiu (a arena de Veneno faz os clones de fumaça repetirem os leques) e
+## `mimic` repete um leque de outro ponto, com o dano × fator e outra cor (sem contar em `shots`).
 
 signal enraged
+signal attacked(a: Gyms.Attack)
 
 const Parts := preload("res://scripts/fx_particles.gd")
 const Cam := preload("res://scripts/camera_follow.gd")
@@ -27,6 +30,8 @@ var shots := 0
 var dashes := 0
 ## Vezes que cada ataque saiu, na ordem dos dados (checks).
 var fired := PackedInt32Array()
+## Tiros repetidos por `mimic` (checks).
+var mimic_shots := 0
 
 var _dmg_k := 1.0
 var _cd_k := 1.0
@@ -101,6 +106,7 @@ func _physics_process(delta: float) -> void:
 		if _attack(a):
 			_timers[i] = a.every * _cd_k * (Gyms.rage_cd_k if angry else 1.0)
 			fired[i] += 1
+			attacked.emit(a)
 		else:
 			_timers[i] = RETRY
 		if _dash_phase != 0:
@@ -114,15 +120,11 @@ func _attack(a: Gyms.Attack) -> bool:
 		return false
 	match a.kind:
 		"fan":
-			var n := a.n + (Gyms.rage_extra if angry else 0)
-			var base := aim.angle()
-			for k in n:
-				var off := (float(k) - float(n - 1) * 0.5) * a.spread
-				_shot(from, Vector2.from_angle(base + off), a.dmg)
+			_fan(from, aim.angle(), a, 1.0, _color)
 		"ring":
 			var turn := Rng.elite.randf() * TAU
 			for k in a.n:
-				_shot(from, Vector2.from_angle(turn + TAU * float(k) / float(a.n)), a.dmg)
+				_shot(from, Vector2.from_angle(turn + TAU * float(k) / float(a.n)), a.dmg, _color)
 			Parts.burst(get_tree(), Parts.DUST, body.global_position, 3, 70.0, -PI * 0.5, TAU, _puff, 12.0, 0.5)
 		"dash":
 			_dash_attack = a
@@ -135,11 +137,32 @@ func _attack(a: Gyms.Attack) -> bool:
 	return true
 
 
-func _shot(from: Vector2, dir: Vector2, dmg: float) -> void:
+func _fan(from: Vector2, base: float, a: Gyms.Attack, k: float, color: Color) -> int:
+	var n := a.n + (Gyms.rage_extra if angry else 0)
+	for j in n:
+		var off := (float(j) - float(n - 1) * 0.5) * a.spread
+		_shot(from, Vector2.from_angle(base + off), a.dmg * k, color)
+	return n
+
+
+func _shot(from: Vector2, dir: Vector2, dmg: float, color: Color) -> void:
 	if _horde == null or _horde.shots == null:
 		return
-	_horde.shots.add(from, dir, dmg * _dmg_k, _color, int(body.get("side")), _type)
+	_horde.shots.add(from, dir, dmg * _dmg_k, color, int(body.get("side")), _type)
 	shots += 1
+
+
+## Repete o leque `a` saindo de `from` (mirado no jogador), com o dano × `k` e a cor `color` (os clones de fumaça da arena de
+## Veneno). Só leques; os tiros não contam em `shots`.
+func mimic(from: Vector2, a: Gyms.Attack, k: float, color: Color) -> void:
+	if a.kind != "fan" or _player == null or _horde == null or _horde.shots == null:
+		return
+	var aim := _player.global_position - from
+	if aim.length_squared() < 1.0:
+		return
+	var before := shots
+	mimic_shots += _fan(from, aim.angle(), a, k, color)
+	shots = before
 
 
 func _dash_tick(delta: float) -> void:

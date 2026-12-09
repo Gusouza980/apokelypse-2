@@ -62,6 +62,12 @@ var deco_lantern := 0.0
 var deco_azalea := 0.0
 var deco_bamboo := 0.0
 var deco_iris := 0.0
+## Fuchsia (fatia K5d): barril de veneno, poça de lodo tóxico, estandarte ninja e arbusto seco espinhoso no chão aberto
+## (chance por tile; 0 fora dele).
+var deco_barrel := 0.0
+var deco_ooze := 0.0
+var deco_banner := 0.0
+var deco_thorn := 0.0
 ## Chão (terrain.gdshader).
 var ground_style := 0
 var ground_moss := PackedColorArray()
@@ -222,6 +228,10 @@ func _fill(site_id: String, base: Dictionary, over: Dictionary) -> void:
 	deco_azalea = float(deco.get("azalea", 0.0))
 	deco_bamboo = float(deco.get("bamboo", 0.0))
 	deco_iris = float(deco.get("iris", 0.0))
+	deco_barrel = float(deco.get("barrel", 0.0))
+	deco_ooze = float(deco.get("ooze", 0.0))
+	deco_banner = float(deco.get("banner", 0.0))
+	deco_thorn = float(deco.get("thorn", 0.0))
 	var ground := _block(base, over, "terrain")
 	ground_style = int(ground["style"])
 	for c: Variant in ground["moss"]:

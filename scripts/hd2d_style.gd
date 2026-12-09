@@ -31,7 +31,7 @@ const VIG_KEYS: Array[StringName] = [&"tint", &"strength", &"inner", &"outer"]
 ## Luz 2D (T4): ambiente (cor do Grade) e a luz quente do jogador.
 const AMBIENT := Color(0.8, 0.79, 0.84)
 const PLAYER_LIGHT_COLOR := Color(1.0, 0.78, 0.52)
-const PLAYER_LIGHT_ENERGY := 0.5
+const PLAYER_LIGHT_ENERGY := 0.38
 const PLAYER_LIGHT_SCALE := 2.6 ## textura de LIGHT_TEX px: raio útil ~ LIGHT_TEX × escala / 2 px de mundo
 const PLAYER_LIGHT_LIFT := Vector2(0.0, -14.0) ## do pé ao meio do corpo
 const LIGHT_TEX := 256
@@ -160,9 +160,9 @@ func _build() -> void:
 static func _light_texture() -> GradientTexture2D:
 	if _light_tex == null:
 		var g := Gradient.new()
-		g.set_color(0, Color(1, 1, 1, 1))
+		g.set_color(0, Color(1, 1, 1, 0.8))
 		g.set_color(1, Color(1, 1, 1, 0))
-		g.add_point(0.45, Color(1, 1, 1, 0.42))
+		g.add_point(0.4, Color(1, 1, 1, 0.45))
 		_light_tex = GradientTexture2D.new()
 		_light_tex.gradient = g
 		_light_tex.fill = GradientTexture2D.FILL_RADIAL

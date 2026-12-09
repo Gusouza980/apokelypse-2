@@ -1,0 +1,114 @@
+extends SceneTree
+
+## Capturas lado a lado Clássico / HD-2D (plano 2026-12-09-hd2d-nivel-1, T5). Monta a cena de estresse (horda em lote,
+## jogador atirando com fogo) em três situações: clareira com fogo e golpes, chuva no máximo e a arena escura do Moltres
+## (chefe). Em cada uma, tira o quadro em Clássico, liga o HD-2D e tira o quadro seguinte. Uma folha por tamanho de
+## janela: linhas = situações, colunas = Clássico | HD-2D. Precisa de janela (não roda em headless).
+## Uso:
+##   godot --path . --fixed-fps 60 -s res://tools/capture_hd2d.gd -- --size=1280x720 [--out=docs/hd2d-1280x720.jpg]
+##         [--frames=/pasta] [--only=fogo,chuva,arena]
+## Não grava o ajuste de quem joga: o GameSettings usa um arquivo próprio da ferramenta.
+
+const SCENES: Array[Dictionary] = [
+	{"id": "fogo", "weather": "", "garden": 0},
+	{"id": "chuva", "weather": "rain", "garden": 0},
+	{"id": "arena", "weather": "", "garden": 3},
+]
+const WARMUP := 3.0
+const SETTINGS_FILE := "user://capture_hd2d.cfg"
+
+var _size := Vector2i(1280, 720)
+var _out := ""
+var _frames_dir := ""
+var _only: Array[String] = []
+var _queue: Array[Dictionary] = []
+var _stress: Node
+var _clock := 0.0
+var _phase := 0
+var _rows: Array[Array] = []
+var _cur: Dictionary
+var _settings: Node
+
+
+func _initialize() -> void:
+	for arg in OS.get_cmdline_user_args():
+		if arg.begins_with("--size="):
+			var wh := arg.substr(7).split("x")
+			_size = Vector2i(int(wh[0]), int(wh[1]))
+		elif arg.begins_with("--out="):
+			_out = arg.substr(6)
+		elif arg.begins_with("--frames="):
+			_frames_dir = arg.substr(9)
+		elif arg.begins_with("--only="):
+			_only.assign(Array(arg.substr(7).split(",")))
+	if _out == "":
+		_out = "res://docs/hd2d-%dx%d.jpg" % [_size.x, _size.y]
+	for spec: Dictionary in SCENES:
+		if _only.is_empty() or _only.has(str(spec["id"])):
+			_queue.append(spec)
+	_settings = root.get_node("GameSettings")
+	_settings.set("path", SETTINGS_FILE)
+	_settings.call("set_visual_style", "classic")
+
+
+func _process(delta: float) -> bool:
+	if _stress == null:
+		if _queue.is_empty():
+			_sheet()
+			_settings.call("set_visual_style", "classic")
+			DirAccess.remove_absolute(ProjectSettings.globalize_path(SETTINGS_FILE))
+			return true
+		_cur = _queue.pop_front()
+		_stress = (load("res://scenes/stress_horde.tscn") as PackedScene).instantiate()
+		_stress.set("quit_when_done", false)
+		_stress.set("duration", 9999.0)
+		_stress.set("count", 400)
+		_stress.set("use_horde", true)
+		_stress.set("run_cast", true)
+		_stress.set("weather_kind", str(_cur["weather"]))
+		_stress.set("garden", int(_cur["garden"]))
+		_stress.set("_window", _size)
+		root.add_child(_stress)
+		_clock = 0.0
+		_phase = 0
+		return false
+	_clock += delta
+	if _phase == 0 and _clock >= WARMUP:
+		var classic := _grab("classico")
+		_rows.append([classic])
+		_settings.call("set_visual_style", "hd2d")
+		_phase = 1
+	elif _phase == 1:
+		(_rows[_rows.size() - 1] as Array).append(_grab("hd2d"))
+		_settings.call("set_visual_style", "classic")
+		_stress.queue_free()
+		_stress = null
+		Weather.clear()
+	return false
+
+
+func _grab(tag: String) -> Image:
+	var img := root.get_texture().get_image()
+	img.convert(Image.FORMAT_RGB8)
+	if _frames_dir != "":
+		img.save_png("%s/hd2d_%s_%s_%dx%d.png" % [_frames_dir, str(_cur["id"]), tag, _size.x, _size.y])
+	return img
+
+
+func _sheet() -> void:
+	if _rows.is_empty():
+		return
+	var cell := (_rows[0][0] as Image).get_size()
+	var gap := 4
+	var sheet := Image.create(cell.x * 2 + gap * 3, cell.y * _rows.size() + gap * (_rows.size() + 1), false, Image.FORMAT_RGB8)
+	sheet.fill(Color("120c1c"))
+	for r in _rows.size():
+		for c in (_rows[r] as Array).size():
+			var img := _rows[r][c] as Image
+			sheet.blit_rect(img, Rect2i(Vector2i.ZERO, img.get_size()), Vector2i(gap + c * (cell.x + gap), gap + r * (cell.y + gap)))
+	var path := ProjectSettings.globalize_path(_out) if _out.begins_with("res://") else _out
+	if path.ends_with(".png"):
+		sheet.save_png(path)
+	else:
+		sheet.save_jpg(path, 0.88)
+	print("HD2D_CAPTURE %d linhas em %s (janela %s)" % [_rows.size(), path, str(root.size)])

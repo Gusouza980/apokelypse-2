@@ -14,22 +14,24 @@ uniform sampler2D screen_tex : hint_screen_texture, filter_linear_mipmap;
 
 uniform float res_lod = 0.0;          // log2(altura da tela / 720), posto pelo script
 uniform float focus_y = 0.5;          // centro da faixa nítida (fração da altura)
-uniform float focus_half = 0.13;      // meia altura da faixa nítida
+uniform float focus_half = 0.15;      // meia altura da faixa nítida
 uniform float blur_ramp = 0.30;       // distância até o desfoque máximo
-uniform float blur_lod = 2.4;         // nível de mip no desfoque máximo (em 720p)
+uniform float blur_lod = 2.0;         // nível de mip no desfoque máximo (em 720p)
 
-uniform float bloom_threshold = 0.62; // brilho (canal máximo) a partir do qual acende
-uniform float bloom_knee = 0.25;
-uniform float bloom_strength = 0.55;
+uniform float bloom_threshold = 0.74; // brilho (canal máximo) a partir do qual acende; só o excesso brilha
+uniform float bloom_strength = 0.9;
 uniform vec3 bloom_tint = vec3(1.0, 0.9, 0.78);
 
 uniform float contrast = 1.06;
 uniform float saturation = 1.16;
 uniform vec3 warmth = vec3(1.03, 1.0, 0.95);
 
+// Parte brilhante: peso quadrático do excesso sobre o limiar, para chão claro (mosaico, areia) quase não brilhar e o
+// miolo do fogo brilhar inteiro.
 vec3 bright_part(vec3 c) {
 	float m = max(c.r, max(c.g, c.b));
-	return c * smoothstep(bloom_threshold, bloom_threshold + bloom_knee, m);
+	float w = clamp((m - bloom_threshold) / (1.0 - bloom_threshold), 0.0, 1.0);
+	return c * w * w;
 }
 
 void fragment() {
@@ -41,7 +43,8 @@ void fragment() {
 	vec3 glow = bright_part(textureLod(screen_tex, uv, 2.0 + res_lod).rgb) * 0.5;
 	glow += bright_part(textureLod(screen_tex, uv, 3.5 + res_lod).rgb) * 0.35;
 	glow += bright_part(textureLod(screen_tex, uv, 5.0 + res_lod).rgb) * 0.3;
-	col += glow * bloom_tint * bloom_strength;
+	// Mistura "tela" (1 - (1-a)(1-b)): o brilho nunca estoura o que já é claro.
+	col = 1.0 - (1.0 - col) * (1.0 - clamp(glow * bloom_tint * bloom_strength, 0.0, 1.0));
 
 	col = (col - 0.5) * contrast + 0.5;
 	float lum = dot(col, vec3(0.299, 0.587, 0.114));

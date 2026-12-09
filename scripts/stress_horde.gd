@@ -23,6 +23,7 @@ extends Node
 ## --walk=VX,VY anda com o jogador a (VX, VY) px/s sem colisão (mede a geração do mapa infinito em movimento; plano
 ## 2026-12-08-mapa-infinito); --at=X,Y começa nesse ponto. A linha STRESS ganha stream_max (pior quadro do fluxo do
 ## mapa, ms) e chunks (pedaços de terreno gerados).
+## --style=classic|hd2d escolhe o estilo visual (plano 2026-12-09-hd2d-nivel-1, T5), sem gravar o ajuste de quem joga.
 ## Diagnóstico: --strip=No1,No2 (remove nós da clareira) e --shot=arquivo.png (salva um quadro).
 ## Resultado: uma linha "STRESS ..." no stdout e anexada em user://stress_results.txt.
 
@@ -113,6 +114,11 @@ func _ready() -> void:
 	Rng.fixed_seed = rng_seed
 	seed(rng_seed)
 	DamageNumbers.enabled = floaters
+	if visual_style != "":
+		var settings := get_node_or_null("/root/GameSettings")
+		if settings != null:
+			settings.set("path", "user://stress_settings.cfg") # não grava no arquivo de quem joga
+			settings.call("set_visual_style", visual_style)
 	var parsed: Variant = JSON.parse_string(FileAccess.get_file_as_string("res://data/wild_easy.json"))
 	if parsed is Array:
 		_cast = parsed
@@ -332,6 +338,8 @@ func _finish() -> void:
 		float(_map.get("stream_usec_max")) / 1000.0 if is_instance_valid(_map) else 0.0, WorldGen.chunks_made,
 		int(_player.global_position.x), int(_player.global_position.y),
 	]
+	if visual_style != "":
+		line += " style=%s" % visual_style
 	if sfx_on:
 		var bank := get_node_or_null("/root/AudioDirector/Sfx")
 		line += " sfx_queued=%d sfx_culled=%d sfx_plays=%d" % [Sfx.queued, Sfx.culled, int(bank.get("plays")) if bank else -1]
@@ -384,6 +392,8 @@ var wx_map := true
 ## --sfx=1: os efeitos de som rodam o caminho inteiro (fila, agregação, pool de vozes) — com --audio-driver Dummy, mudos.
 ## Sem a flag ficam desligados, para a linha de base não mudar (plano 2026-12-08-som, sons de combate).
 var sfx_on := false
+## --style=classic|hd2d: estilo visual da medição; vazio deixa o ajuste como está.
+var visual_style := ""
 
 
 func _read_args() -> void:
@@ -396,6 +406,8 @@ func _read_args() -> void:
 		match key:
 			"held":
 				held_ids = value
+			"style":
+				visual_style = value
 			"weather":
 				weather_kind = value
 			"wxmap":

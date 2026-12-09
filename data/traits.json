@@ -1,0 +1,47 @@
+{
+	"_doc": "Traits (Emblemas) de espécie: passivas permanentes por LINHA EVOLUTIVA (raiz), ganhas no gacha e equipadas em vagas antes da run (plano docs/plans/2026-12-09-traits.md). Lido uma vez por scripts/traits.gd. O id de cada trait é o texto do web 'família:raridade' ou 'família:tipo:raridade' (ex.: 'atk:2', 'typeAtk:fire:3'); o VALOR não é sorteado: sai da tabela `vals[raridade]` da família (como o web). `vals` são os números crus do web (0.04 = +4%; vida, vagas e projéteis em unidades; `shiny` em probabilidade absoluta por inimigo; `homing` é a taxa de curva dos projéteis). `web` = os do web, para comparar (iguais: ver o plano, seção Balanceamento). `ready: false` = fora do port por ora (motivo em `why`).",
+	"_src": {
+		"chance": "js/data/traits.js:6 (CHANCE = 0.30: cada tirada do gacha tem 30% de trazer uma trait)",
+		"rarity": "js/data/traits.js:9-10 (RARITY e RARITY_W = [58, 26, 12, 4, 1]; soma 101, sorteio proporcional em pickRarity :67-73)",
+		"families": "js/data/traits.js:14-38 (FAM: id, min = raridade mínima, vals por raridade, nome e texto em espanhol)",
+		"roll": "js/data/traits.js:75-83 (roll: 30%, raridade pelos pesos, família uniforme entre as que existem naquela raridade, sem legpow; tipo uniforme entre os 18)",
+		"grant": "js/data/traits.js:104-121 (grant: guarda na raiz da linha, repetida não entra; vai sozinha para a 1ª vaga vazia)",
+		"apply": "js/data/traits.js:165-193 e js/game.js:197 (aplicadas no jogador no começo da run, antes da maestria)",
+		"save": "js/core/db.js:132-133 (ptraitOwn: raiz -> {id: true}; ptraitSel: raiz -> [id|null, ...] por vaga), :468-494 (saneamento), :1571-1607 (traitsOwn, traitsSel, setTraitSlot)",
+		"slots": "js/data/traits.js:44-47 e js/data/mastery.js:309-323 (1 vaga; a maestria do tipo abre mais nos níveis com `slot`: FORA do port, que usa esses níveis para os bônus temáticos)",
+		"gacha": "js/systems/gacha.js:196-207 (cada tirada: Traits.roll; repetida = traitDup, nada ganho) e js/ui/gacha-ui.js:221-230 (chip da trait no cartão, 'Ya lo tienes')"
+	},
+	"chance": 0.30,
+	"rarity": {
+		"names": ["Comum", "Incomum", "Rara", "Épica", "Lendária"],
+		"weights": [58, 26, 12, 4, 1],
+		"colors": ["#9fb1c9", "#5fe08a", "#4fb4ff", "#c47bff", "#ffcb3d"]
+	},
+	"_slots": "Vagas de trait por Pokémon: `base` hoje (1, como o web sem maestria). O gancho é Traits.slots_for(dex): quando a maestria (ou outra coisa) abrir vagas, é ali que soma; `max` é o teto que a UI e o save aceitam.",
+	"slots": {"base": 1, "max": 4},
+	"families": [
+		{"id": "hp", "name": "Emblema Vital", "desc": "+{v} de vida.", "unit": "flat", "min": 0, "web": [6, 10, 16, 24, 36], "vals": [6, 10, 16, 24, 36], "ready": true},
+		{"id": "atk", "name": "Emblema do Punho", "desc": "+{v}% de dano.", "unit": "pct", "min": 0, "web": [0.04, 0.06, 0.09, 0.13, 0.20], "vals": [0.04, 0.06, 0.09, 0.13, 0.20], "ready": true},
+		{"id": "spd", "name": "Emblema do Corredor", "desc": "+{v}% de velocidade.", "unit": "pct", "min": 0, "web": [0.03, 0.05, 0.07, 0.10, 0.15], "vals": [0.03, 0.05, 0.07, 0.10, 0.15], "ready": true},
+		{"id": "typeAtk", "name": "Emblema de {t}", "desc": "+{v}% de dano dos golpes de {t}.", "unit": "pct", "type": true, "min": 0, "web": [0.08, 0.12, 0.16, 0.22, 0.32], "vals": [0.08, 0.12, 0.16, 0.22, 0.32], "ready": true},
+		{"id": "typeDef", "name": "Emblema contra {t}", "desc": "-{v}% de dano recebido de {t}.", "unit": "pct", "type": true, "min": 0, "web": [0.08, 0.12, 0.16, 0.22, 0.32], "vals": [0.08, 0.12, 0.16, 0.22, 0.32], "ready": true},
+		{"id": "cdr", "name": "Emblema dos Reflexos", "desc": "-{v}% de recarga.", "unit": "pct", "min": 1, "web": [null, 0.04, 0.06, 0.09, 0.14], "vals": [null, 0.04, 0.06, 0.09, 0.14], "ready": true},
+		{"id": "area", "name": "Emblema da Onda", "desc": "+{v}% de área de ataque.", "unit": "pct", "min": 1, "web": [null, 0.06, 0.10, 0.15, 0.22], "vals": [null, 0.06, 0.10, 0.15, 0.22], "ready": true},
+		{"id": "xp", "name": "Emblema do Aprendiz", "desc": "+{v}% de experiência.", "unit": "pct", "min": 2, "web": [null, null, 0.10, 0.15, 0.22], "vals": [null, null, 0.10, 0.15, 0.22], "ready": true},
+		{"id": "coins", "name": "Emblema da Fortuna", "desc": "+{v}% de moedas no fim da run.", "unit": "pct", "min": 2, "web": [null, null, 0.10, 0.15, 0.22], "vals": [null, null, 0.10, 0.15, 0.22], "ready": true},
+		{"id": "dr", "name": "Emblema da Couraça", "desc": "+{v}% de redução de dano.", "unit": "pct", "min": 2, "web": [null, null, 0.04, 0.06, 0.10], "vals": [null, null, 0.04, 0.06, 0.10], "ready": true},
+		{"id": "shotSlow", "name": "Emblema do Lodo", "desc": "-{v}% de velocidade dos tiros inimigos.", "unit": "pct", "min": 2, "web": [null, null, 0.08, 0.12, 0.18], "vals": [null, null, 0.08, 0.12, 0.18], "ready": true},
+		{"id": "tickets", "name": "Emblema do Ticket", "desc": "+{v}% de chance de ticket.", "unit": "pct", "min": 3, "web": [null, null, null, 0.12, 0.20], "vals": [null, null, null, 0.12, 0.20], "ready": true},
+		{"id": "tokens", "name": "Emblema do Sorteio", "desc": "+{v}% de chance de ficha de troca ou veto nos chefes.", "unit": "pct", "min": 3, "web": [null, null, null, 0.08, 0.12], "vals": [null, null, null, 0.08, 0.12], "ready": true},
+		{"id": "double", "name": "Emblema Duplo", "desc": "+{v}% de chance de escolher duas cartas.", "unit": "pct", "min": 3, "web": [null, null, null, 0.05, 0.10], "vals": [null, null, null, 0.05, 0.10], "ready": true},
+		{"id": "crit", "name": "Emblema Crítico", "desc": "+{v}% de chance de crítico.", "unit": "pct", "min": 3, "web": [null, null, null, 0.04, 0.08], "vals": [null, null, null, 0.04, 0.08], "ready": true},
+		{"id": "slotDmg", "name": "Emblema do Arsenal", "desc": "+1 vaga de ataque.", "unit": "count", "min": 4, "web": [null, null, null, null, 1], "vals": [null, null, null, null, 1], "ready": true},
+		{"id": "slotBuf", "name": "Emblema da Aura", "desc": "+1 vaga de potenciador.", "unit": "count", "min": 4, "web": [null, null, null, null, 1], "vals": [null, null, null, null, 1], "ready": true},
+		{"id": "slotStat", "name": "Emblema do Saco", "desc": "+1 vaga de melhoria.", "unit": "count", "min": 4, "web": [null, null, null, null, 1], "vals": [null, null, null, null, 1], "ready": true},
+		{"id": "shots", "name": "Emblema da Saraivada", "desc": "+1 projétil.", "unit": "count", "min": 4, "web": [null, null, null, null, 1], "vals": [null, null, null, null, 1], "ready": true},
+		{"id": "shiny", "name": "Emblema Brilhante", "desc": "+0,2/4096 de brilhante selvagem.", "unit": "shiny", "min": 4, "web": [null, null, null, null, 0.00004882812], "vals": [null, null, null, null, 0.00004882812], "ready": true},
+		{"id": "reflect", "name": "Emblema do Espelho", "desc": "Devolve {v}% do dano de contato recebido.", "unit": "pct", "min": 4, "web": [null, null, null, null, 0.08], "vals": [null, null, null, null, 0.08], "ready": true},
+		{"id": "homing", "name": "Emblema Teleguiado", "desc": "Seus projéteis perseguem o inimigo.", "unit": "homing", "min": 4, "web": [null, null, null, null, 2.2], "vals": [null, null, null, null, 2.2], "ready": true},
+		{"id": "legpow", "name": "Poder Lendário", "desc": "+{v}% nos atributos da espécie. Só lendários.", "unit": "pct", "min": 0, "web": [0.20], "vals": [0.20], "ready": false, "gacha": false, "why": "No web só vem da captura de lendário na fenda (traits.js:143-150, rift.js:664-671), fora do gacha; o port ainda não dá traits na captura de lendário (ver Dúvidas do plano)."}
+	]
+}

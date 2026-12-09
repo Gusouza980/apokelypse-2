@@ -39,6 +39,8 @@ var rarity := RandomNumberGenerator.new()
 var legend := RandomNumberGenerator.new()
 ## Vitaminas ao pular a carta de nível (vitamins.gd; plano 2026-12-09-naturezas-e-vitaminas): stream próprio, não muda as cartas.
 var vitamin := RandomNumberGenerator.new()
+## Traits (Emblemas) do gacha (traits.gd; plano 2026-12-09-traits): stream próprio, não muda as espécies, bolas nem IVs.
+var traits := RandomNumberGenerator.new()
 
 
 func _ready() -> void:
@@ -70,6 +72,7 @@ func begin_run(seed_value: int = 0) -> void:
 	_reseed(elite, "elite")
 	_reseed(legend, "legend")
 	_reseed(vitamin, "vitamin")
+	_reseed(traits, "traits")
 
 
 func _reseed(rng: RandomNumberGenerator, stream_name: String) -> void:

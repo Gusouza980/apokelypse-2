@@ -1,4 +1,4 @@
-[gd_scene load_steps=19 format=3]
+[gd_scene load_steps=20 format=3]
 
 [ext_resource type="Script" path="res://scripts/clearing_map.gd" id="1_map"]
 [ext_resource type="Texture2D" path="res://assets/maps/clearing.png" id="2_ground"]
@@ -16,6 +16,7 @@
 [ext_resource type="Script" path="res://scripts/level_ui.gd" id="16_lvl"]
 [ext_resource type="Script" path="res://scripts/run_end_ui.gd" id="17_end"]
 [ext_resource type="Script" path="res://scripts/horde_system.gd" id="18_horde"]
+[ext_resource type="Script" path="res://scripts/hd2d_style.gd" id="99_hd2d"]
 
 [sub_resource type="CircleShape2D" id="Circle_body"]
 radius = 12.0
@@ -38,6 +39,9 @@ centered = false
 
 [node name="Grade" type="CanvasModulate" parent="."]
 color = Color(0.98, 0.94, 0.88, 1)
+
+[node name="Hd2dStyle" type="Node" parent="."]
+script = ExtResource("99_hd2d")
 
 [node name="Atmosphere" type="Node2D" parent="."]
 script = ExtResource("10_air")

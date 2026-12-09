@@ -10,6 +10,8 @@ signal changed(key: String, value: bool)
 signal window_changed
 ## O tamanho da HUD mudou (plano 2026-12-08-tamanho-da-hud): o SliceHud reescala as peças na hora.
 signal hud_size_changed(scale: float)
+## O estilo visual mudou (plano 2026-12-09-hd2d-nivel-1): o nó Hd2dStyle da run liga/desliga os efeitos.
+signal visual_style_changed(style: String)
 ## Um volume mudou (plano 2026-12-08-som): as linhas de volume dos menus se repintam.
 signal volume_changed(key: String, percent: int)
 
@@ -31,6 +33,11 @@ const HUD_SIZES: Array[String] = ["large", "normal", "small"]
 const HUD_SIZE_LABELS: Array[String] = ["Grande", "Normal", "Pequena"]
 const HUD_SCALES: Array[float] = [1.0, 0.8, 0.64]
 const HUD_SIZE_DEFAULT := "large"
+## Estilo visual (plano 2026-12-09-hd2d-nivel-1): "classic" é o jogo como no web; "hd2d" liga tilt-shift, bloom, grade e luz 2D.
+const VISUAL_STYLE_KEY := "visual_style"
+const VISUAL_STYLES: Array[String] = ["classic", "hd2d"]
+const VISUAL_STYLE_LABELS: Array[String] = ["Clássico", "HD-2D"]
+const VISUAL_STYLE_DEFAULT := "classic"
 ## Volumes (plano 2026-12-08-som): chave salva → bus do AudioServer, título, explicação e padrão em %. O bus Ambience
 ## (floresta do acampamento e clima) manda para o Sfx, então "Efeitos" também regula o ambiente. Padrões 70% e 80%: com
 ## a curva quadrática dão 0,49 e 0,64 de ganho, perto dos 0,55 e 0,7 do web (js/core/audio.js, `settings`).
@@ -55,6 +62,7 @@ var screen_override := Vector2i.ZERO
 
 var _values: Dictionary = DEFAULTS.duplicate()
 var _hud_size := HUD_SIZE_DEFAULT
+var _visual_style := VISUAL_STYLE_DEFAULT
 var _volumes: Dictionary = {} ## chave → % (0..100, de VOLUME_STEP em VOLUME_STEP)
 var _resolution := Vector2i.ZERO ## zero: o jogador nunca escolheu, a janela fica como abriu
 var _fps_layer: CanvasLayer
@@ -198,6 +206,34 @@ func hud_size_text() -> String:
 	return "< %s >" % HUD_SIZE_LABELS[maxi(HUD_SIZES.find(_hud_size), 0)].to_upper()
 
 
+## Estilo visual escolhido: "classic" ou "hd2d".
+func get_visual_style() -> String:
+	return _visual_style
+
+
+func is_hd2d() -> bool:
+	return _visual_style == "hd2d"
+
+
+func set_visual_style(value: String) -> void:
+	if not VISUAL_STYLES.has(value):
+		push_error("estilo visual desconhecido %s" % value)
+		return
+	_visual_style = value
+	save_file()
+	visual_style_changed.emit(_visual_style)
+
+
+## Alterna Clássico ↔ HD-2D.
+func next_visual_style() -> void:
+	set_visual_style(VISUAL_STYLES[posmod(VISUAL_STYLES.find(_visual_style) + 1, VISUAL_STYLES.size())])
+
+
+## Texto da linha do estilo visual nos menus.
+func visual_style_text() -> String:
+	return "< %s >" % VISUAL_STYLE_LABELS[maxi(VISUAL_STYLES.find(_visual_style), 0)].to_upper()
+
+
 ## Volume em % (0..100) de "music_volume" ou "sfx_volume".
 func get_volume(key: String) -> int:
 	return int(_volumes.get(key, _volume_default(key)))
@@ -259,6 +295,7 @@ func load_file() -> void:
 	_values = DEFAULTS.duplicate()
 	_resolution = Vector2i.ZERO
 	_hud_size = HUD_SIZE_DEFAULT
+	_visual_style = VISUAL_STYLE_DEFAULT
 	_volumes.clear()
 	var cfg := ConfigFile.new()
 	if cfg.load(path) == OK:
@@ -270,6 +307,9 @@ func load_file() -> void:
 		var hud_size := str(cfg.get_value(SECTION, HUD_SIZE_KEY, HUD_SIZE_DEFAULT))
 		if HUD_SIZES.has(hud_size):
 			_hud_size = hud_size
+		var style := str(cfg.get_value(SECTION, VISUAL_STYLE_KEY, VISUAL_STYLE_DEFAULT))
+		if VISUAL_STYLES.has(style):
+			_visual_style = style
 		for row: Array in VOLUME_ROWS:
 			var key := str(row[0])
 			_volumes[key] = clampi(int(cfg.get_value(SECTION, key, int(row[4]))), 0, 100)
@@ -278,6 +318,7 @@ func load_file() -> void:
 	_apply_window()
 	window_changed.emit()
 	hud_size_changed.emit(hud_scale())
+	visual_style_changed.emit(_visual_style)
 	for row: Array in VOLUME_ROWS:
 		_apply_volume(str(row[0]))
 		volume_changed.emit(str(row[0]), get_volume(str(row[0])))
@@ -290,6 +331,7 @@ func save_file() -> void:
 	if _resolution != Vector2i.ZERO:
 		cfg.set_value(SECTION, RESOLUTION_KEY, _resolution)
 	cfg.set_value(SECTION, HUD_SIZE_KEY, _hud_size)
+	cfg.set_value(SECTION, VISUAL_STYLE_KEY, _visual_style)
 	for row: Array in VOLUME_ROWS:
 		cfg.set_value(SECTION, str(row[0]), get_volume(str(row[0])))
 	var err := cfg.save(path)

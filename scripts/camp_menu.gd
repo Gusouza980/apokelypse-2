@@ -802,6 +802,7 @@ func _build_settings() -> void:
 		if str(row[0]) == "fullscreen":
 			col.add_child(_resolution_row())
 	col.add_child(_hud_size_row())
+	col.add_child(_visual_style_row())
 	col.add_child(_volume_pair())
 	var gap := Control.new()
 	gap.size_flags_vertical = SIZE_EXPAND_FILL
@@ -893,6 +894,27 @@ func _hud_size_row() -> Button:
 				(b.get_node("Valor") as Label).text = str(s.call("hud_size_text"))
 		settings.connect("hud_size_changed", paint)
 		b.pressed.connect(settings.next_hud_size)
+		paint.call()
+	return b
+
+
+## Linha do estilo visual (plano 2026-12-09-hd2d-nivel-1): Enter/clique alterna Clássico ↔ HD-2D.
+func _visual_style_row() -> Button:
+	var b := _option("Estilo visual", "HD-2D: foco suave, brilho e luz.")
+	b.name = "Ajuste_visual_style"
+	b.custom_minimum_size = Vector2(0, SETTING_ROW_H)
+	_card_style(b, false)
+	(b.get_child(0) as Label).position = Vector2(14, 10)
+	(b.get_node("Sub") as Label).position = Vector2(14, 36)
+	_label_in(b, "Valor", Vector2(0, 10), Vector2(200, 20), 13, true, GOLD, true)
+	var settings := _settings()
+	if settings:
+		var paint := func(_s: String = "") -> void:
+			var s := _settings()
+			if s != null and is_instance_valid(b):
+				(b.get_node("Valor") as Label).text = str(s.call("visual_style_text"))
+		settings.connect("visual_style_changed", paint)
+		b.pressed.connect(settings.next_visual_style)
 		paint.call()
 	return b
 

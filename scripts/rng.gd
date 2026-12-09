@@ -41,6 +41,9 @@ var legend := RandomNumberGenerator.new()
 var vitamin := RandomNumberGenerator.new()
 ## Traits (Emblemas) do gacha (traits.gd; plano 2026-12-09-traits): stream próprio, não muda as espécies, bolas nem IVs.
 var traits := RandomNumberGenerator.new()
+## Traits das capturas de companheiro e de lendário (traits.gd roll_capture; plano 2026-12-09-traits-captura): stream
+## próprio, não muda o gacha (Rng.traits) nem a captura (Rng.ally, Rng.legend).
+var trait_catch := RandomNumberGenerator.new()
 
 
 func _ready() -> void:
@@ -73,6 +76,7 @@ func begin_run(seed_value: int = 0) -> void:
 	_reseed(legend, "legend")
 	_reseed(vitamin, "vitamin")
 	_reseed(traits, "traits")
+	_reseed(trait_catch, "trait_catch")
 
 
 func _reseed(rng: RandomNumberGenerator, stream_name: String) -> void:

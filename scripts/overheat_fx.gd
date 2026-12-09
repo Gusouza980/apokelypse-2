@@ -2,8 +2,8 @@ extends Node2D
 
 ## Visual do Superaquecimento (docs/plans/2026-11-29-vfx-fogo-golpes.md): carga na boca do
 ## Charmander e depois um jato curto e grosso, branco-quente com borda laranja (web: BEAM_DRAW.overheat,
-## js/entities/vfx-fire.js:181). Filho do jogador, criado pelo fire_cast. Só visual: o acerto é o
-## `_cone` do fire_cast, na hora do disparo.
+## js/entities/vfx-fire.js:181). Filho de quem lança, criado pelo AreaSystem. Só visual: o acerto é o
+## `_overheat_fire` do AreaSystem, na hora do disparo.
 
 const Vfx := preload("res://scripts/fire_vfx.gd")
 const JET_SHADER := preload("res://shaders/flame_jet.gdshader")

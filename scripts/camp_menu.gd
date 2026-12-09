@@ -9,6 +9,8 @@ signal mode_picked(mode: String)
 signal depart_requested
 signal dex_requested
 signal gacha_requested
+## Abrir a tela de Traits (plano 2026-12-09-traits).
+signal traits_requested
 ## Abrir a Tenda de Pesquisa (a tela das melhorias; plano hud-melhorias).
 signal upgrades_requested
 ## Abrir a tela de Maestria (plano maestria).
@@ -790,6 +792,11 @@ func _build_collection() -> void:
 	gacha.name = "Gacha"
 	gacha.pressed.connect(func() -> void: gacha_requested.emit())
 	col.add_child(gacha)
+	var traits := _option("Traits", "Emblemas do gacha: escolha o que cada linha leva.")
+	traits.add_child(_count_label("ContagemTraits"))
+	traits.name = "Traits"
+	traits.pressed.connect(func() -> void: traits_requested.emit())
+	col.add_child(traits)
 
 
 ## Volumes (plano 2026-12-08-som) entram numa linha só, Música e Efeitos lado a lado. Para caber acima do rodapé em
@@ -1037,6 +1044,12 @@ func set_collection(owned: int, total: int, tickets: int, tickets_ten: int) -> v
 	var panel := _panels["collection"] as Control
 	(panel.find_child("ContagemDex", true, false) as Label).text = "%d / %d" % [owned, total]
 	(panel.find_child("ContagemGacha", true, false) as Label).text = "%d · ×10: %d" % [tickets, tickets_ten]
+
+
+## Quantas traits o jogador tem (todas as linhas).
+func set_traits_count(n: int) -> void:
+	var panel := _panels["collection"] as Control
+	(panel.find_child("ContagemTraits", true, false) as Label).text = str(n)
 
 
 ## Devolve o foco para a opção que abriu a tela (ou a padrão da aba).

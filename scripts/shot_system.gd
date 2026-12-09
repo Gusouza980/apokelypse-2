@@ -348,6 +348,49 @@ var _chips := PackedInt32Array()
 var _plant_s := PackedFloat32Array()
 var _stick_of := PackedInt32Array() ## Rajada de Pedras: pedras cravadas por acerto
 var _roll_of := PackedFloat32Array() ## Rolamento: dano a mais por inimigo atingido
+## Fogo (plano 2026-12-09-fogo-no-sistema-comum): a Brasa e a rajada do Fogo-fátuo. Por golpe: paleta (0 = não é brasa,
+## 1 = fogo, 2 = fogo-fátuo), crescimento do dano com a distância, braços da estrela da evolução, raio do estouro da
+## evolução sem estrela, comprimento dos braços, tamanho do desenho (size / 7) e queimaduras do acerto.
+var _ember_of := PackedByteArray()
+var _grow_of := PackedFloat32Array()
+var _star_of := PackedInt32Array()
+var _eblast_of := PackedFloat32Array()
+var _earm_of := PackedFloat32Array()
+var _esize_of := PackedFloat32Array()
+var _burn_of := PackedInt32Array()
+## Por tiro: paleta da brasa (0 = não é brasa), semente do desenho e emissor do rastro (-1 = nenhum).
+var _ember := PackedByteArray()
+var _eseed := PackedFloat32Array()
+var _rig := PackedInt32Array()
+var _ember_serial := 0
+## Desenho da brasa (era um nó ember_shot por tiro): camada própria e emissores de rastro reaproveitados.
+const Vfx := preload("res://scripts/fire_vfx.gd")
+const EMBER_SHADER := preload("res://shaders/fire_ball.gdshader")
+const EMBER_HIT_R := 10.0 ## raio de acerto da brasa (ember_shot: Combat.first_in_circle(pos, 10))
+const EMBER_LIFT := 18.0 ## a bola voa 18 px acima do chão
+const EMBER_GROW_DIST := 320.0 ## k = distância voada / 320 px (drawEmber do web)
+const EMBER_SIZE := 7.0 ## `size` base da Brasa: o desenho escala por size / 7
+const EMBER_ARM := 64.0 ## braço da estrela sem `radius`
+const EMBER_QUAD := Vector2(96, 48) ## quad da bola (quad_px de fire_ball.gdshader)
+const EMBER_HEAD_X := -0.2 ## o centro do quad fica 0,2 dele atrás da cabeça
+const EMBER_RIGS := 24 ## emissores de rastro (faíscas, fumaça e luz) reaproveitados
+const EMBER_SMOKE_LIFE := 0.7
+const EMBER_SPARK := Color(1.0, 0.55, 0.15)
+const WISP_SPARK := Color(0.6, 0.5, 1.0)
+const EMBER_SOOT := Color(0.24, 0.21, 0.2)
+const EMBER_LIGHT := Color(1.0, 0.58, 0.2)
+const EMBER_WISP_LIGHT := Color(0.45, 0.5, 1.0)
+var _ember_mm: MultiMesh
+var _ember_buf := PackedFloat32Array()
+var _ember_n := 0
+var _rig_root: Node2D
+var _rig_sparks: Array[GPUParticles2D] = []
+var _rig_smoke: Array[GPUParticles2D] = []
+var _rig_light: Array[PointLight2D] = []
+var _rig_free := PackedFloat32Array() ## quando cada emissor volta a estar livre (-1 = numa brasa)
+var _spark_mat: ParticleProcessMaterial
+var _smoke_mat: ParticleProcessMaterial
+var _wisp_spark_mat: ParticleProcessMaterial
 var _bomb_r := PackedFloat32Array() ## raio do estouro, já com a área
 var _venom := PackedFloat32Array() ## ×dano contra envenenado (Venenochoque); 0 = sem
 var _dart_of := PackedByteArray() ## Dracoflechas evoluídas (`dart`): a flecha estoura ao virar
@@ -466,6 +509,9 @@ func _init() -> void:
 	hit_ref.resize(CAP * HIT_SLOTS)
 	hit_time.resize(CAP * HIT_SLOTS)
 	_foes.resize(Combat.MAX_REFS)
+	_ember.resize(CAP)
+	_eseed.resize(CAP)
+	_rig.resize(CAP)
 
 
 func _ready() -> void:
@@ -491,6 +537,11 @@ func _ready() -> void:
 	mat.shader = load("res://shaders/shot_blob.gdshader")
 	_draw_node.material = mat
 	add_child(_draw_node)
+	# Brasa (Fogo): rastros atrás da bola, a bola por cima.
+	_rig_root = Node2D.new()
+	_rig_root.name = "EmberRigs"
+	add_child(_rig_root)
+	_make_ember_layer()
 
 
 # ---------------------------------------------------------------- disparo
@@ -573,9 +624,11 @@ func fire(move: Dictionary, from: Vector2, aim: float, power: float, tint: Color
 	# Par Estilhaço de Gelo + Nevasca: com a Nevasca equipada, o estilhaço sai primeiro para quem já tem Frio.
 	var cold_target := Combat.cold_pick(from, float(move.get("speed", 380)) * float(move.get("life", 1.5))) if str(move.get("id", "")) == "ice-shard" and Combat.owns("blizzard") else Combat.NONE
 	var magnet_target := Combat.magnet_most(from, float(move.get("speed", 280)) * float(move.get("life", 1.0))) if _steel_of[sl] == 2 else Combat.NONE
+	# `spreadTotal` (Brasa): o `spread` é o leque inteiro e o tiro sai sem o tremor de ±0,03.
+	var whole := int(move.get("spreadTotal", 0)) > 0
 	for i in n:
-		var off := 0.0 if n == 1 else (float(i) / float(n - 1) - 0.5) * spread * float(n)
-		var a := (_aims[i] if aims else aim + off) + Rng.combat.randf_range(-0.03, 0.03)
+		var off := 0.0 if n == 1 else (float(i) / float(n - 1) - 0.5) * spread * (1.0 if whole else float(n))
+		var a := (_aims[i] if aims else aim + off) + (0.0 if whole else Rng.combat.randf_range(-0.03, 0.03))
 		# Rapidez (uma estrella por inimigo distante) e Desquite (quem bateu): o tiro já sai com alvo.
 		var chase := _seek_buf[i] if i < fars else (forced_target if forced_target != Combat.NONE else (magnet_target if magnet_target != Combat.NONE else (fear_target if fear_target != Combat.NONE else cold_target)))
 		if chase != Combat.NONE:
@@ -958,6 +1011,18 @@ func _pierce_of(move: Dictionary) -> int:
 	return base
 
 
+## Curva do tiro: a do golpe ou, com o Emblema Teleguiado do parceiro, a maior das duas (combat.js shotHome; só os tiros
+## retos, ricochetes e as bolhas da nova do jogador, como no web; bumerangue e leque seguem o próprio caminho).
+func _homing_of(move: Dictionary) -> float:
+	var h := float(move.get("homing", 0))
+	if Traits.homing > 0.0 and not Combat.by_ally and HOMING_KINDS.has(str(move.get("kind", ""))):
+		return maxf(h, Traits.homing)
+	return h
+
+
+const HOMING_KINDS: Array[String] = ["projectile", "bounce", "homing", "nova"]
+
+
 func _proto(move: Dictionary, power: float, tint: Color) -> Dictionary:
 	var id := str(move.get("id", ""))
 	if not _slot_of.has(id):
@@ -998,6 +1063,13 @@ func _proto(move: Dictionary, power: float, tint: Color) -> Dictionary:
 		_bomb_r.append(0.0)
 		_stick_of.append(0)
 		_roll_of.append(0.0)
+		_ember_of.append(0)
+		_grow_of.append(0.0)
+		_star_of.append(0)
+		_eblast_of.append(0.0)
+		_earm_of.append(0.0)
+		_esize_of.append(1.0)
+		_burn_of.append(0)
 	# Perfil de estados do golpe (veneno, confusão...; plano golpes-psiquico-veneno, T1), atualizado a
 	# cada lançamento porque o golpe pode subir de nível.
 	_slot_prof[int(_slot_of[id])] = Combat.profile(move)
@@ -1040,6 +1112,18 @@ func _proto(move: Dictionary, power: float, tint: Color) -> Dictionary:
 	_stick_of[sl] = int(move.get("stick", 0))
 	_roll_of[sl] = float(move.get("roll", 0.0))
 	_bomb_r[sl] = float(move.get("radius", 0.0)) * Combat.area_of(_shooter(), move)
+	# Brasa (Fogo): bola de fogo que cresce com a distância e, evoluída, estoura em estrela.
+	var ember := str(move.get("type", "")) == "fire" and str(move.get("kind", "")) == "projectile"
+	_ember_of[sl] = (2 if str(move.get("palette", "")) == "wisp" else 1) if ember else 0
+	if ember:
+		var evolved := bool(move.get("evolved", false))
+		_grow_of[sl] = float(move.get("grow", 0.5))
+		_star_of[sl] = int(move.get("star", 0)) if evolved else 0
+		var blast_r := float(move.get("radius", 0.0)) if evolved else 0.0
+		_eblast_of[sl] = blast_r
+		_earm_of[sl] = blast_r if blast_r > 0.0 else EMBER_ARM
+		_esize_of[sl] = float(move.get("size", EMBER_SIZE)) / EMBER_SIZE
+		_burn_of[sl] = int(move.get("burn", 1))
 	# Par Polir Rocha + Rolamento: cada acúmulo do potenciador soma velocidade e dano de saída ao matacão.
 	var polish := 1.0
 	var power_mul := 1.0
@@ -1107,8 +1191,8 @@ func _proto(move: Dictionary, power: float, tint: Color) -> Dictionary:
 		lk = LOOK_BALL_EVO
 	return {
 		"slot": int(_slot_of[id]), "speed": float(move.get("speed", 300)) * polish, "life": float(move.get("life", 1.0)),
-		"dmg": power * power_mul, "r": float(move.get("size", 6)) * k, "pierce": _pierce_of(move),
-		"bounce": int(move.get("bounce", 0)), "homing": float(move.get("homing", 0)),
+		"dmg": power * power_mul, "r": EMBER_HIT_R if ember else float(move.get("size", 6)) * k, "pierce": _pierce_of(move),
+		"bounce": int(move.get("bounce", 0)), "homing": _homing_of(move),
 		"tick": float(move.get("tick", 0)), "blast": float(move.get("radius", 0)) * k if (f & FLAG_BLAST) != 0 else 0.0,
 		"flags": f | (FLAG_ALLY if Combat.by_ally else 0), "color": tint, "look": lk,
 		"kit": Combat.ally_kit,
@@ -1171,6 +1255,12 @@ func _spawn(proto: Dictionary, from: Vector2, aim: float) -> int:
 		_voice_n += 1
 	color[i] = proto["color"]
 	hit_n[i] = 0
+	_ember[i] = _ember_of[move_slot[i]]
+	_rig[i] = -1
+	if _ember[i] > 0:
+		_ember_serial += 1
+		_eseed[i] = fmod(float(_ember_serial) * 0.618034, 1.0)
+		_rig[i] = _rig_take(_ember[i] == 2, dir.angle())
 	return i
 
 
@@ -1638,6 +1728,9 @@ func _blocked(at_: Vector2) -> bool:
 ## Choque no cenário (combat.js:2366: popBubble ou FX.burst(x, y − LIFT, cor, 5, 80)): o fim próprio
 ## de cada tiro quando ele tem um; senão, 5 faíscas da cor do tiro. A semente não explode no muro.
 func _block_fx(i: int) -> void:
+	if _ember[i] > 0:
+		_ember_burst(i)
+		return
 	match look[i]:
 		1, 2, 3, 4, 6, 7, 9, 10, 13, 14, 15, 18, 19, 35, 36, 37, 39, 40, 41, 42, 43, 44, 47, 48, 49, 50, 51, 52, 53, 54, 55, 56, 57, 58, 59, 65:
 			_end_fx(i)
@@ -1806,6 +1899,9 @@ func _collide(i: int) -> bool:
 		if falloff[i] > 0.0:
 			power *= 1.0 - falloff[i] * minf(1.0, pos[i].distance_to(origin[i]) / frange[i])
 		var sl := move_slot[i]
+		# Brasa: cresce com a distância voada, até ×(1 + grow) a 320 px (ember_shot do port; drawEmber do web).
+		if _ember[i] > 0:
+			power *= 1.0 + _grow_of[sl] * minf(1.0, pos[i].distance_to(origin[i]) / EMBER_GROW_DIST)
 		# Rolamento: o matacão ganha `roll` de dano por inimigo já atingido, até `roll_cap` vezes o dano de saída.
 		if _roll_of[sl] > 0.0:
 			power *= minf(float(Balance.rock["roll_cap"]), 1.0 + _roll_of[sl] * float(roll_n[i]) + roll_extra[i])
@@ -1828,6 +1924,8 @@ func _collide(i: int) -> bool:
 			if look[i] == LOOK_BRICK_WAVE:
 				_brick_snap(ref, fell)
 			var crit := Combat.strike(ref, power, _names[sl], _slot_prof[sl], sure)
+			if _ember[i] > 0:
+				_ember_hit(i, ref, power)
 			if sure:
 				FightFx.star(get_tree(), fell, FightFx.STAR_AURA_CRIT, 48.0)
 			Combat.push_hit(ref, vel[i], _slot_prof[sl])
@@ -2025,6 +2123,8 @@ func _splat(i: int, ref: int) -> void:
 		look[j] = look[i]
 		color[j] = color[i]
 		hit_n[j] = 0
+		_ember[j] = 0
+		_rig[j] = -1
 		_mark_hit(j, ref)
 	_poison_splash(i, ang, n)
 
@@ -2127,6 +2227,8 @@ func _child(i: int, from: Vector2, aim: float, part: String) -> void:
 ## Fim por impacto (combat-grass.js impactEnd): Bomba de Sementes explode; o resto só some.
 func _impact(i: int, hit: int) -> void:
 	_end_fx(i)
+	if _ember[i] > 0:
+		_ember_burst(i)
 	if _steel_of[move_slot[i]] == 2:
 		_magnet_boom(i)
 	elif _steel_of[move_slot[i]] == 1 and float(_moves_of[move_slot[i]].get("shard", 0.0)) > 0.0:
@@ -2536,6 +2638,8 @@ func _view_rect() -> Rect2:
 
 func _remove_at(i: int) -> void:
 	var last := count - 1
+	if i == last and _rig[i] >= 0:
+		_rig_drop(_rig[i])
 	if i != last:
 		pos[i] = pos[last]
 		prev[i] = prev[last]
@@ -2572,6 +2676,11 @@ func _remove_at(i: int) -> void:
 		look[i] = look[last]
 		color[i] = color[last]
 		hit_n[i] = hit_n[last]
+		if _rig[i] >= 0:
+			_rig_drop(_rig[i])
+		_ember[i] = _ember[last]
+		_eseed[i] = _eseed[last]
+		_rig[i] = _rig[last]
 		var dst := i * HIT_SLOTS
 		var src := last * HIT_SLOTS
 		for s in HIT_SLOTS:
@@ -2638,7 +2747,14 @@ func _sync_draw() -> void:
 	if _mm == null:
 		return
 	# Escreve direto no membro: um apelido local copiaria o array inteiro na primeira escrita.
+	_ember_n = 0
 	for i in count:
+		if _ember[i] > 0:
+			# A brasa vai na camada de fogo; aqui o quad fica sem área.
+			_put_ember(i)
+			for f in FLOATS:
+				_buffer[i * FLOATS + f] = 0.0
+			continue
 		var lk := look[i]
 		var v := vel[i]
 		if spin_t[i] > 0.0:
@@ -2698,6 +2814,230 @@ func _sync_draw() -> void:
 		_buffer[o + 15] = float(lk)
 	RenderingServer.multimesh_set_buffer(_mm.get_rid(), _buffer)
 	_mm.visible_instance_count = count
+	if _ember_n > 0 or _ember_mm.visible_instance_count > 0:
+		RenderingServer.multimesh_set_buffer(_ember_mm.get_rid(), _ember_buf)
+		_ember_mm.visible_instance_count = _ember_n
+
+
+# ---------------------------------------------------------------- Brasa (Fogo)
+
+## Acerto da brasa (era o ember_shot.gd): queima e, evoluída, estoura na estrela de fogo (ou, sem estrela, numa explosão
+## redonda de `radius` que fere os outros com o mesmo dano).
+func _ember_hit(i: int, hit: int, damage: float) -> void:
+	var sl := move_slot[i]
+	Combat.ignite(hit, _burn_of[sl])
+	if _star_of[sl] > 0:
+		_fire_star(i, hit, damage)
+		return
+	var r := _eblast_of[sl]
+	if r <= 0.0:
+		return
+	var n := Combat.each_in_circle(pos[i], r, _burst_foes)
+	for k in n:
+		var other := _burst_foes[k]
+		if other != hit and pos[i].distance_squared_to(Combat.pos(other)) <= r * r:
+			Combat.strike(other, damage, _names[sl], _slot_prof[sl])
+
+
+## Estrela de fogo (combat-fire.js fireStar): braços nos ângulos do kanji 大; cada outro inimigo que um deles pega leva
+## `star_dmg` do dano e queima, uma vez só.
+func _fire_star(i: int, hit: int, damage: float) -> void:
+	var sl := move_slot[i]
+	var angles: Array = Balance.evo["star_arms"]
+	var arms := mini(_star_of[sl], angles.size())
+	var length := _earm_of[sl]
+	var half := float(Balance.evo["star_width"]) * 0.5
+	var at := pos[i]
+	_star_fx(at, angles, arms, length, half * 2.0)
+	var n := Combat.each_in_circle(at, length + 24.0, _burst_foes)
+	for k in n:
+		var other := _burst_foes[k]
+		if other == hit:
+			continue
+		var p := Combat.pos(other)
+		var reach := half + Combat.radius(other)
+		for a in arms:
+			var tip := at + Vector2.from_angle(float(angles[a])) * length
+			if _seg_dist2(at, tip, p) <= reach * reach:
+				Combat.strike(other, damage * float(Balance.evo["star_dmg"]), _names[sl], _slot_prof[sl])
+				Combat.ignite(other, 1)
+				break
+
+
+## Desenho da estrela: um braço de fogo por ângulo, no chão onde o acerto vale, com clarão e luz no centro.
+func _star_fx(at: Vector2, angles: Array, arms: int, length: float, width: float) -> void:
+	var tree := get_tree()
+	for a in arms:
+		var ang := float(angles[a])
+		Fx.spawn(tree, Fx.E_STAR, at + Vector2.from_angle(ang) * (length * 0.5), Vector2(length + 6.0, width * 1.7), 0.42, 0.0, ang)
+	Fx.spawn(tree, Fx.FLARE, at - Vector2(0, 4), Vector2.ONE * 46.0, 0.25)
+	Fx.spawn(tree, Fx.L_GROUND, at, Vector2(length * 2.4, length * 1.3), 0.4, Fx.LIGHT_HYPER)
+	Parts.burst(tree, Parts.SPARK, at - Vector2(0, 6), 6, 170.0, 0.0, TAU, EMBER_SPARK, 2.0, 0.3, at.y + 2.0)
+
+
+## Impacto da brasa (no alvo ou no muro): clarão, luz no chão, faíscas e fuligem; o Fogo-fátuo tem faíscas e luz frias e
+## não solta fuligem.
+func _ember_burst(i: int) -> void:
+	var tree := get_tree()
+	var ground := pos[i]
+	var at := ground - Vector2(0, EMBER_LIFT)
+	var big := maxf(1.0, _esize_of[move_slot[i]])
+	if _ember[i] == 2:
+		Fx.spawn(tree, Fx.L_FLASH, at, Vector2(64, 64) * big, 0.22, Fx.LIGHT_PARALYSIS)
+		Fx.spawn(tree, Fx.L_GROUND, ground, Vector2(60, 26) * big, 0.3, Fx.LIGHT_PARALYSIS)
+		Parts.burst(tree, Parts.SPARK, at, 12, 150.0, -PI * 0.5, 3.0, WISP_SPARK, 2.0, 0.45, ground.y)
+		return
+	Fx.spawn(tree, Fx.FLARE, at, Vector2(64, 64) * big, 0.25)
+	Fx.spawn(tree, Fx.L_GROUND, ground, Vector2(64, 28) * big, 0.35, Fx.LIGHT_HYPER)
+	Parts.burst(tree, Parts.SPARK, at, 12, 150.0, -PI * 0.5, 3.0, EMBER_SPARK, 2.0, 0.45, ground.y)
+	Parts.burst(tree, Parts.DUST, at, 4, 25.0, -PI * 0.5, TAU, EMBER_SOOT, 10.0, 0.8)
+
+
+## Bola da brasa na camada de fogo (fire_ball.gdshader): quad de 96 × 48 px × (1 + 0,6 k) × tamanho, girado no rumo do
+## voo, com a cabeça 0,2 do quad à frente do centro e 18 px acima do chão; cor = (k, semente, 0, fade), paleta no custom.
+## O emissor do rastro (se tem) segue a cabeça e a luz tremula.
+func _put_ember(i: int) -> void:
+	var k := minf(1.0, pos[i].distance_to(origin[i]) / EMBER_GROW_DIST)
+	var g := (1.0 + 0.6 * k) * _esize_of[move_slot[i]]
+	var fade := minf(1.0, (life[i] - age[i]) * 4.0)
+	var v := vel[i]
+	var sp := v.length()
+	var c := 1.0
+	var s := 0.0
+	if sp > 0.0001:
+		c = v.x / sp
+		s = v.y / sp
+	var w := EMBER_QUAD.x * g
+	var h := EMBER_QUAD.y * g
+	var head := pos[i] - Vector2(0, EMBER_LIFT)
+	var org := head + Vector2(c, s) * (EMBER_HEAD_X * w)
+	var o := _ember_n * FLOATS
+	_ember_n += 1
+	_ember_buf[o] = c * w
+	_ember_buf[o + 1] = -s * h
+	_ember_buf[o + 2] = 0.0
+	_ember_buf[o + 3] = org.x
+	_ember_buf[o + 4] = s * w
+	_ember_buf[o + 5] = c * h
+	_ember_buf[o + 6] = 0.0
+	_ember_buf[o + 7] = org.y
+	_ember_buf[o + 8] = k
+	_ember_buf[o + 9] = _eseed[i]
+	_ember_buf[o + 10] = 0.0
+	_ember_buf[o + 11] = fade
+	_ember_buf[o + 12] = 1.0 if _ember[i] == 2 else 0.0
+	_ember_buf[o + 13] = 0.0
+	_ember_buf[o + 14] = 0.0
+	_ember_buf[o + 15] = 0.0
+	var r := _rig[i]
+	if r < 0:
+		return
+	var sparks := _rig_sparks[r]
+	sparks.position = head
+	sparks.rotation = atan2(s, c)
+	var smoke := _rig_smoke[r]
+	smoke.position = head
+	smoke.rotation = sparks.rotation
+	var light := _rig_light[r]
+	light.position = head
+	var t := age[i]
+	var seed := _eseed[i]
+	light.energy = (0.7 + 0.25 * sin(t * 31.0 + seed * 9.0) + 0.15 * sin(t * 17.0)) * fade
+	light.texture_scale = 0.5 + 0.35 * k
+
+
+## Pega um emissor de rastro livre (faíscas, fumaça e luz da brasa; ember_shot._build). São no máximo EMBER_RIGS,
+## criados na primeira vez que faltam e reaproveitados (sem nó por brasa): a brasa além disso voa sem rastro nem luz.
+func _rig_take(wisp: bool, angle: float) -> int:
+	var r := -1
+	for q in _rig_free.size():
+		if _rig_free[q] >= 0.0 and _rig_free[q] <= _clock:
+			r = q
+			break
+	if r < 0:
+		if _rig_free.size() >= EMBER_RIGS:
+			return -1
+		r = _rig_make()
+	_rig_free[r] = -1.0
+	var sparks := _rig_sparks[r]
+	var smoke := _rig_smoke[r]
+	var light := _rig_light[r]
+	sparks.process_material = _wisp_spark_mat if wisp else _spark_mat
+	sparks.rotation = angle
+	smoke.rotation = angle
+	sparks.restart()
+	sparks.emitting = true
+	smoke.visible = not wisp
+	if not wisp:
+		smoke.restart()
+		smoke.emitting = true
+	light.color = EMBER_WISP_LIGHT if wisp else EMBER_LIGHT
+	light.energy = 0.0
+	light.visible = true
+	return r
+
+
+## A brasa acabou: o rastro para de sair e se apaga sozinho; o emissor volta à fila depois da vida da fumaça.
+func _rig_drop(r: int) -> void:
+	_rig_sparks[r].emitting = false
+	_rig_smoke[r].emitting = false
+	_rig_light[r].visible = false
+	_rig_free[r] = _clock + EMBER_SMOKE_LIFE + 0.1
+
+
+func _rig_make() -> int:
+	if _spark_mat == null:
+		_spark_mat = Vfx.spark_material()
+		_spark_mat.direction = Vector3(-1, 0, 0)
+		_spark_mat.spread = 28.0
+		_spark_mat.initial_velocity_min = 20.0
+		_spark_mat.initial_velocity_max = 70.0
+		_spark_mat.emission_shape = ParticleProcessMaterial.EMISSION_SHAPE_SPHERE
+		_spark_mat.emission_sphere_radius = 4.0
+		_smoke_mat = Vfx.soot_material()
+		_smoke_mat.direction = Vector3(-1, 0, 0)
+		_smoke_mat.spread = 30.0
+		_smoke_mat.initial_velocity_min = 5.0
+		_smoke_mat.initial_velocity_max = 20.0
+		_smoke_mat.scale_min = 0.18
+		_smoke_mat.scale_max = 0.32
+		_wisp_spark_mat = _spark_mat.duplicate() as ParticleProcessMaterial
+		_wisp_spark_mat.color_ramp = Vfx.wisp_spark_ramp()
+	var smoke := Vfx.particles(_smoke_mat, 10, EMBER_SMOKE_LIFE, Vfx.tex("res://assets/vfx/smoke.png"), false)
+	smoke.emitting = false
+	_rig_root.add_child(smoke)
+	var sparks := Vfx.particles(_spark_mat, 18, 0.4, Vfx.tex("res://assets/vfx/spark.png"), true)
+	sparks.emitting = false
+	_rig_root.add_child(sparks)
+	var light := Vfx.light(Vfx.tex("res://assets/vfx/glow.png"), EMBER_LIGHT, 0.5)
+	light.visible = false
+	_rig_root.add_child(light)
+	_rig_sparks.append(sparks)
+	_rig_smoke.append(smoke)
+	_rig_light.append(light)
+	_rig_free.append(-1.0)
+	return _rig_free.size() - 1
+
+
+## Camada da bola de fogo: um MultiMesh com fire_ball.gdshader (16 floats por brasa, como o dos tiros).
+func _make_ember_layer() -> void:
+	_ember_mm = MultiMesh.new()
+	_ember_mm.transform_format = MultiMesh.TRANSFORM_2D
+	_ember_mm.use_colors = true
+	_ember_mm.use_custom_data = true
+	var quad := QuadMesh.new()
+	quad.size = Vector2(1, 1)
+	_ember_mm.mesh = quad
+	_ember_mm.instance_count = CAP
+	_ember_mm.visible_instance_count = 0
+	_ember_mm.custom_aabb = AABB(Vector3(-1.0e5, -1.0e5, -1.0), Vector3(2.0e5, 2.0e5, 2.0))
+	_ember_buf.resize(CAP * FLOATS)
+	var node := MultiMeshInstance2D.new()
+	node.multimesh = _ember_mm
+	node.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
+	node.light_mask = Vfx.LIGHT_MASK_ADDITIVE
+	node.material = Vfx.shader_material(EMBER_SHADER)
+	add_child(node)
 
 
 ## Tiros vivos (testes).

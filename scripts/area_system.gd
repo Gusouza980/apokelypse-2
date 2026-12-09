@@ -103,7 +103,8 @@ const HYPER := Color(1.0, 0.6, 0.2)
 const SLAM_HOP := 16.0 ## px que o Pokémon sobe na Pancada
 const SLAM_AIR := 0.24 ## s no ar: a aterrissagem (rachadura, poeira, tremor) vem depois disso
 
-enum { JET, CHARGE, VORTEX, SPIN, PULSE, METEOR, MINE, PATCH, ORBIT, FOG, ECHO, ZONE, FUTURE, SPIKE, STING, SWEEP, QUAKE, STUNZONE, GHOST, DECOY, VINE, CUT, WIND, VACUUM, EMBER, RAIL, BED, STICK, BASH, SHOCK, LEAP }
+enum { JET, CHARGE, VORTEX, SPIN, PULSE, METEOR, MINE, PATCH, ORBIT, FOG, ECHO, ZONE, FUTURE, SPIKE, STING, SWEEP, QUAKE, STUNZONE, GHOST, DECOY, VINE, CUT, WIND, VACUUM, EMBER, RAIL, BED, STICK, BASH, SHOCK, LEAP,
+	HAZE, TORCH, THROW, WISP } ## Fogo: ar em chamas, tocha, tocha lançada, fogo-fátuo
 ## Aço (plano golpes-aco, T3; js/systems/combat-steel.js): trilho do Canhão, canteiro dos Espinhos, bomba grudada e 2ª cabeçada.
 const RAIL_SCAN := 0.1 ## o trilho imanta quem cruza a cada 0,1 s (uma vez por inimigo)
 const RAIL_PAD := 28.0 ## e procura até 28 px além da largura
@@ -328,7 +329,61 @@ var _dazzle_next := 0
 var _swell := 0 ## P3: anéis da Voz que incham a nuvem da Brincadeira (e quanto tempo falta)
 var _swell_t := 0.0
 var _echo_hits: Dictionary = {} ## Voz evoluída: anéis que cada inimigo recebeu neste lançamento
-var _pounce_ready := 0.0 ## Garra evoluída: o bote só volta a sair depois deste instante (_clock_fx)
+var _pounce_ready := 0.0
+## Fogo (plano 2026-12-09-fogo-no-sistema-comum): vistas que só desenham, filhas de quem lança.
+const FLAME_JET := preload("res://scripts/flame_cone.gd")
+const FIRE_SPIN := preload("res://scripts/fire_spin.gd")
+const FIRE_ORB_R := 12.0 ## Giro de Fogo: cada orbe acerta um alvo a até 12 px
+const FIRE_ORB_CD := 0.34 ## e espera 0,34 s × cd_mul
+const FIRE_RING_BAND := 18.0 ## anel evoluído: fere a até ±18 px da borda
+var _jet_view: Node2D
+var _spin_view: Node2D
+var _ring_next: Dictionary = {} ## anel do Giro evoluído: ref -> _clock_fx em que pode levar de novo
+var _ring_prune := 0.0
+## Giro de Fogo (combat-fire.js spinHold/holdTick): a chama que toca um alvo o arrasta junto por `hold` s e o solta com um
+## empurrão para fora. Não prende chefes/pesados; 1,5 s entre agarres do mesmo alvo. Vagas fixas, sem alocação.
+const FIRE_HOLD_MAX := 32
+const FIRE_HOLD_GAP := 1.5
+const FIRE_HOLD_FOLLOW := 14.0 ## 1/s: quão rápido o alvo alcança a chama
+const FIRE_HOLD_TOSS := 8.0 ## px: empurrão para fora ao soltar
+var _fh_ref := PackedInt32Array()
+var _fh_end := PackedFloat32Array()
+var _fh_slot := PackedInt32Array() ## índice `i` do golpe que segura
+var _fh_orb := PackedInt32Array() ## orbe `o` que o leva; -1 = anel (ponto do anel mais perto do alvo)
+var _fh_n := 0
+var _hold_next: Dictionary = {} ## ref -> _clock_fx em que pode ser agarrado de novo
+const FireTypeFx := preload("res://scripts/fire_type_fx.gd")
+const FIRE_BODY := preload("res://scripts/fire_body.gd")
+const FIRE_WISP := preload("res://scripts/fire_wisp.gd")
+const OVERHEAT_FX := preload("res://scripts/overheat_fx.gd")
+const FIRE_PATCH_TICK := 0.35 ## Roda de Fogo: a poça fere a cada 0,35 s
+const FIRE_PATCH_MUL := 0.35 ## com 35% do dano
+const FIRE_TORCH_TICK := 0.4 ## Soco de Fogo: a tocha queima em volta a cada 0,4 s
+const FIRE_TORCH_DMG := 6.0 ## com 6 de dano fixo
+const FIRE_TORCH_NAME := "Tocha"
+const FIRE_PUNCH_ARC := 0.7 ## o soco pega ±0,7 rad
+const FIRE_CONE_ARC := 0.45 ## a labareda do Superaquecimento, ±0,45 rad
+const FIRE_TONGUE_CAP := 18 ## línguas de fogo por Superaquecimento evoluído (desenho)
+const WISP_FIRST := 0.3 ## Fogo-fátuo (web: shotT inicial 0,3)
+const WISP_RETRY := 0.15 ## sem alvo, tenta de novo em 0,15 s
+const WISP_HOVER := 40.0 ## para de se aproximar a esta distância do alvo
+const WISP_SIGHT := 260.0
+const WISP_FADE := 0.25
+const WISP_KICK := 0.18 ## desenho: o coice do disparo some em 0,18 s
+const WISP_LIFT := 26.0 ## boca do fantasma (fire_wisp.gd LIFT)
+const WISP_TINT := Color(0.45, 0.5, 1.0)
+var _body_view: Node2D
+var _heat_view: Node2D
+var _wisp_views: Array[Node2D] = []
+var _wisp_shots: Dictionary = {} ## slot -> rajada do Fogo-fátuo (a Brasa de quem lança no último lançamento)
+var _wisp_serial := 0
+var _nitro := 0 ## Ataque de Chamas: Nitro de quem lança e quanto tempo falta
+var _nitro_t := 0.0
+var _loop_p := PackedVector2Array() ## Roda de Fogo evoluída: caminho das poças e quando cada uma nasceu (_clock_fx)
+var _loop_t := PackedFloat32Array()
+var _loop_wait := 0.0
+var _erupt_refs := PackedInt32Array() ## Erupção: os mais próximos e as distâncias ao quadrado
+var _erupt_d := PackedFloat32Array() ## Garra evoluída: o bote só volta a sair depois deste instante (_clock_fx)
 
 
 static func for_owner(tree: SceneTree, owner: Node2D) -> AreaSystem:
@@ -449,6 +504,8 @@ func cast(move: Dictionary, player: Node2D, dmg: float, col: Color) -> void:
 	var s := _slot(move)
 	_tints[s] = col
 	var aim := float(player.get("aim"))
+	if _type(s) == "fire" and _fire_cast(s, aim, dmg, col):
+		return
 	match str(move.get("kind", "")):
 		"melee":
 			match str(move.get("id", "")):
@@ -3618,6 +3675,7 @@ func _orbit(s: int, dmg: float, col: Color) -> void:
 		tick[i] = float(Balance.evo["fling_every"]) ## só a Rajada evoluída usa
 		for k in ORB_RING:
 			_orb_ref[i * ORB_RING + k] = Combat.NONE
+			_orb_t[i * ORB_RING + k] = 0.0
 	life[i] = age[i] + maxf(_num(s, "cd", 0.5) * 2.0, 0.6)
 	var before := firing[i] if age[i] > 0.0 else 0 ## só o desenho: orbes que já estavam à vista
 	firing[i] = maxi(1, int(_num(s, "count", 1.0)) + int(_player.get("orbit_add")))
@@ -3628,6 +3686,8 @@ func _orbit(s: int, dmg: float, col: Color) -> void:
 	every[i] = maxf(ORBIT_REHIT_MIN, _num(s, "cd", 0.5))
 	power[i] = dmg
 	tint[i] = col
+	if _type(s) == "fire":
+		return # Giro de Fogo: regras próprias em _fire_orbit_step
 	# Poder Armazenado (storedOrbs): os acúmulos dos potenciadores dão orbes e dano a mais.
 	var per := int(_num(s, "storedStacks", 0.0))
 	if per > 0:
@@ -3680,6 +3740,9 @@ func orbit_radius(i: int) -> float:
 
 
 func _orbit_step(i: int, delta: float) -> void:
+	if _type(slot[i]) == "fire":
+		_fire_orbit_step(i)
+		return
 	var origin := _player.global_position
 	var n := firing[i]
 	var base := age[i] * pull[i]
@@ -4046,6 +4109,7 @@ func _cross_fly(s: int, aim: float, dmg: float, col: Color) -> void:
 ## de novo renova.
 func _jet(s: int, dmg: float, col: Color) -> void:
 	var i := _find(JET, s)
+	var fresh := i < 0
 	if i < 0:
 		i = _add(JET, s)
 		if _num(s, "ramp", 0.0) > 0.0:
@@ -4072,6 +4136,8 @@ func _jet(s: int, dmg: float, col: Color) -> void:
 	width[i] = _wid(s, 22.0)
 	tint[i] = col
 	_vis[i] = reach[i] ## só o desenho: ponta da broca e rampa (_drill_fx)
+	if _type(s) == "fire":
+		_fire_jet(i, s, fresh)
 
 
 ## chargeUp: carrega `charge` s parado na boca e dispara um raio. O Raio Solar segue `dur` s
@@ -4179,6 +4245,8 @@ func _physics_process(delta: float) -> void:
 	if _player == null or not is_instance_valid(_player):
 		_player = get_tree().get_first_node_in_group("player") as Node2D
 	_clock_fx += delta
+	if _fh_n > 0:
+		_fire_hold_tick(delta)
 	if _thief_t > 0.0:
 		_thief_t -= delta
 		if _thief_t <= 0.0:
@@ -4192,6 +4260,11 @@ func _physics_process(delta: float) -> void:
 	Combat.ally_kit = Combat.kit_of(_player) if Combat.by_ally else 0
 	if _pend_n > 0:
 		_tick_pending(delta)
+	_loop_wait -= delta
+	if _nitro > 0:
+		_nitro_t -= delta
+		if _nitro_t <= 0.0 and _player != null:
+			_set_nitro(0)
 	var i := count - 1
 	while i >= 0:
 		if _step(i, delta):
@@ -4244,6 +4317,14 @@ func _step(i: int, delta: float) -> bool:
 			return false
 		GHOST:
 			return _step_ghost(i, delta)
+		HAZE:
+			return _haze_step(i)
+		TORCH:
+			return _torch_step(i, delta)
+		THROW:
+			return _throw_step(i, delta)
+		WISP:
+			return _wisp_step(i, delta)
 		DECOY:
 			if age[i] >= life[i]:
 				_pop_decoy(i)
@@ -4280,6 +4361,9 @@ func _step(i: int, delta: float) -> bool:
 					return false
 				if _id(slot[i]) == "rock-wrecker":
 					_wreck(slot[i], aim, power[i], tint[i])
+					return true
+				if _type(slot[i]) == "fire":
+					_overheat_fire(i)
 					return true
 				if _id(slot[i]) == "focus-blast":
 					_focus_ball(slot[i], aim, power[i], tint[i])
@@ -4349,6 +4433,9 @@ func _step(i: int, delta: float) -> bool:
 		METEOR:
 			if age[i] < life[i]:
 				return false
+			if _type(slot[i]) == "fire":
+				_rock_land(i)
+				return true
 			_blast(at[i], reach[i], power[i], slot[i])
 			if _num(slot[i], "field", 0.0) > 0.0 and _type(slot[i]) == "ice":
 				_ice_field(slot[i], at[i], power[i])
@@ -4474,7 +4561,10 @@ func _step(i: int, delta: float) -> bool:
 			return age[i] >= life[i]
 		PATCH:
 			tick[i] -= delta
-			if tick[i] <= 0.0:
+			if tick[i] <= 0.0 and _type(slot[i]) == "fire":
+				tick[i] = FIRE_PATCH_TICK
+				_fire_blast(at[i], reach[i], power[i] * FIRE_PATCH_MUL, slot[i], int(_num(slot[i], "burn", 1.0)))
+			elif tick[i] <= 0.0:
 				tick[i] = PATCH_TICK
 				if _num(slot[i], "spawnOnKill", 0.0) > 0.0 and width[i] == 0.0:
 					_grudge_tick(i)
@@ -4745,6 +4835,9 @@ func _arrow_land(i: int) -> void:
 
 ## jetStrike: faixa a partir da boca (r + 14 px), cortada na parede.
 func _jet_strike(i: int) -> void:
+	if _type(slot[i]) == "fire":
+		_fire_jet_strike(i)
+		return
 	var aim := float(_player.get("aim"))
 	var dir := Vector2.from_angle(aim)
 	var mouth := _mouth(dir, JET_LEAD)
@@ -6148,7 +6241,7 @@ func _draw() -> void:
 				var c := tint[i]
 				c.a = 0.6 * (1.0 - age[i] / life[i])
 				draw_arc(at[i], maxf(2.0, width[i]), 0.0, TAU, 32, c, 3.0)
-			METEOR when _type(slot[i]) != "ground" and _type(slot[i]) != "rock" and _type(slot[i]) != "dragon" and _type(slot[i]) != "fairy" \
+			METEOR when _type(slot[i]) != "fire" and _type(slot[i]) != "ground" and _type(slot[i]) != "rock" and _type(slot[i]) != "dragon" and _type(slot[i]) != "fairy" \
 					and _type(slot[i]) != "steel" and _type(slot[i]) != "ice":
 				if age[i] >= 0.0:
 					var c := tint[i]
@@ -6159,11 +6252,11 @@ func _draw() -> void:
 				var c := tint[i]
 				c.a = 0.9 if age[i] >= MINE_ARM else 0.4
 				draw_circle(at[i], 4.0, c)
-			PATCH when _type(slot[i]) != "poison" and _type(slot[i]) != "ghost" and _type(slot[i]) != "ice":
+			PATCH when _type(slot[i]) != "fire" and _type(slot[i]) != "poison" and _type(slot[i]) != "ghost" and _type(slot[i]) != "ice":
 				var c := tint[i]
 				c.a = 0.25 * (1.0 - age[i] / life[i])
 				draw_circle(at[i], reach[i], c)
-			ORBIT when _type(slot[i]) != "psychic" and _type(slot[i]) != "flying" and _id(slot[i]) != "ancient-power":
+			ORBIT when _type(slot[i]) != "fire" and _type(slot[i]) != "psychic" and _type(slot[i]) != "flying" and _id(slot[i]) != "ancient-power":
 				var c := tint[i]
 				c.a = 0.85
 				for o in firing[i]:
@@ -6178,7 +6271,7 @@ func _draw() -> void:
 			var c := tint[i]
 			c.a = 0.35
 			draw_arc(at[i], reach[i], age[i] * 4.0, age[i] * 4.0 + PI * 1.5, 24, c, 3.0)
-		elif kind[i] == CHARGE and firing[i] == 0 and _player and _id(slot[i]) != "solar-beam" and _id(slot[i]) != "hyper-beam" \
+		elif kind[i] == CHARGE and firing[i] == 0 and _player and _type(slot[i]) != "fire" and _id(slot[i]) != "solar-beam" and _id(slot[i]) != "hyper-beam" \
 				and _id(slot[i]) != "rock-wrecker":
 			var c := tint[i]
 			c.a = 0.6
@@ -8041,3 +8134,853 @@ func _ice_air() -> LiveLayer:
 	if _live_ice_air == null:
 		_live_ice_air = LiveLayer.new(self, "res://shaders/fx_ice_type.gdshader", ICE_AIR_CAP, 4)
 	return _live_ice_air
+
+
+# ---------------------------------------------------------------- Fogo (plano 2026-12-09-fogo-no-sistema-comum)
+
+## Vista própria de um golpe de Fogo (só desenho), filha de quem lança: criada na primeira vez e guardada.
+func _fire_view(node_name: String, script: Script) -> Node2D:
+	var v := _player.get_node_or_null(node_name) as Node2D
+	if v == null:
+		v = Node2D.new()
+		v.name = node_name
+		v.set_script(script)
+		_player.add_child(v)
+	return v
+
+
+## Lança-chamas (era o flame_cone.gd): o tique segue a recarga de quem lança (`rate` × `cd_mul`), a vista `FlameJet`
+## desenha o jato e, evoluído, o calor (×dano) sobe a cada tique que acerta.
+func _fire_jet(i: int, s: int, fresh: bool) -> void:
+	every[i] = _num(s, "rate", 0.085) * float(_player.get("cd_mul"))
+	if fresh:
+		pull[i] = 1.0
+	if not is_instance_valid(_jet_view):
+		_jet_view = _fire_view("FlameJet", FLAME_JET)
+	_jet_view.call("start", life[i], width[i] * 0.5, _evolved(s), _num(s, "heatMax", 2.0))
+	# Luz laranja ao longo do jato e no chão da ponta.
+	var aim := float(_player.get("aim"))
+	var dir := Vector2.from_angle(aim)
+	var origin := _player.global_position
+	Fx.spawn(get_tree(), Fx.L_STREAK, origin + dir * reach[i] * 0.5 - Vector2(0, 14), Vector2(reach[i], 70), 0.5, Fx.LIGHT_HYPER, aim)
+	Fx.spawn(get_tree(), Fx.L_GROUND, origin + dir * reach[i] * 0.85, Vector2(80, 34), 0.5, Fx.LIGHT_HYPER)
+
+
+## Um tique do Lança-chamas: retângulo da boca até a parede; evoluído, o calor sobe `heat` por tique que acerta (até
+## `heatMax`) e o jato não se apaga enquanto acerta; um tique sem acerto esfria.
+func _fire_jet_strike(i: int) -> void:
+	var s := slot[i]
+	var aim := float(_player.get("aim"))
+	var dir := Vector2.from_angle(aim)
+	var mouth := _mouth(dir, JET_LEAD)
+	var length := _clear_len(mouth, dir, reach[i])
+	var w := width[i]
+	var jet_burn := int(_num(s, "burn", 1.0))
+	var n := Combat.each_in_circle(mouth + dir * length * 0.5, length * 0.5 + w, _foes)
+	var hit := false
+	for k in n:
+		var ref := _foes[k]
+		var p := Combat.pos(ref) - mouth
+		var rr := Combat.radius(ref)
+		var along := p.dot(dir)
+		if along < -rr or along > length + rr:
+			continue
+		if absf(p.dot(Vector2(-dir.y, dir.x))) > w * 0.5 + rr:
+			continue
+		Combat.strike(ref, power[i] * pull[i], _names[s], _prof[s])
+		if Combat.is_alive(ref):
+			Combat.ignite(ref, jet_burn)
+		hit = true
+	if is_instance_valid(_jet_view):
+		_jet_view.set("max_len", length)
+	if not _evolved(s):
+		return
+	if hit:
+		pull[i] = minf(_num(s, "heatMax", 2.0), pull[i] + _num(s, "heat", 0.12))
+		age[i] = minf(age[i], life[i] * 0.5)
+	else:
+		pull[i] = 1.0
+	if is_instance_valid(_jet_view):
+		_jet_view.call("hold", age[i], pull[i])
+
+
+## Giro de Fogo (era o fire_spin.gd): cada orbe acerta um alvo a até 12 px e espera 0,34 s × `cd_mul`; evoluído, o anel
+## fere quem cruza a borda (±18 px), cada um uma vez a cada 0,34 s × `cd_mul`. A vista `FireSpin` desenha.
+func _fire_orbit_step(i: int) -> void:
+	var s := slot[i]
+	var origin := _player.global_position
+	var n := firing[i]
+	var base := age[i] * pull[i]
+	if not is_instance_valid(_spin_view):
+		_spin_view = _fire_view("FireSpin", FIRE_SPIN)
+	_spin_view.call("feed", base, n, reach[i], _evolved(s))
+	var gap := FIRE_ORB_CD * float(_player.get("cd_mul"))
+	if _evolved(s):
+		_fire_ring(i, origin, gap)
+		return
+	var ring := i * ORB_RING
+	for o in mini(n, ORB_RING):
+		if _orb_t[ring + o] > _clock_fx:
+			continue
+		var a := base + float(o) / float(n) * TAU
+		var ref := Combat.first_in_circle(origin + Vector2(cos(a), sin(a)) * reach[i], FIRE_ORB_R)
+		if ref != Combat.NONE:
+			Combat.strike(ref, power[i], _names[s], _prof[s])
+			_fire_burn_hold(ref, i, o)
+			_orb_t[ring + o] = _clock_fx + gap
+
+
+## Giro de Fogo: o toque queima (`burn`) e, com `hold`, prende o alvo na chama `o` (-1 = anel).
+func _fire_burn_hold(ref: int, i: int, o: int) -> void:
+	if not Combat.is_alive(ref):
+		return
+	var s := slot[i]
+	Combat.ignite(ref, int(_num(s, "burn", 1.0)))
+	var secs := _num(s, "hold", 0.0)
+	if secs <= 0.0 or _fh_n >= FIRE_HOLD_MAX or Combat.is_heavy(ref):
+		return
+	if float(_hold_next.get(ref, -1.0)) > _clock_fx:
+		return
+	_hold_next[ref] = _clock_fx + FIRE_HOLD_GAP
+	if _fh_ref.size() == 0:
+		_fh_ref.resize(FIRE_HOLD_MAX)
+		_fh_end.resize(FIRE_HOLD_MAX)
+		_fh_slot.resize(FIRE_HOLD_MAX)
+		_fh_orb.resize(FIRE_HOLD_MAX)
+	_fh_ref[_fh_n] = ref
+	_fh_end[_fh_n] = _clock_fx + secs
+	_fh_slot[_fh_n] = i
+	_fh_orb[_fh_n] = o
+	_fh_n += 1
+
+
+## Arrasta os agarrados atrás da chama; ao fim (ou se o golpe sumiu) solta com um empurrão para fora.
+func _fire_hold_tick(delta: float) -> void:
+	var k := minf(1.0, delta * FIRE_HOLD_FOLLOW)
+	var j := 0
+	while j < _fh_n:
+		var ref := _fh_ref[j]
+		var i := _fh_slot[j]
+		var live := Combat.is_alive(ref) and kind[i] == ORBIT and _type(slot[i]) == "fire" and _player != null
+		if not live:
+			_fh_n -= 1
+			_fh_ref[j] = _fh_ref[_fh_n]
+			_fh_end[j] = _fh_end[_fh_n]
+			_fh_slot[j] = _fh_slot[_fh_n]
+			_fh_orb[j] = _fh_orb[_fh_n]
+			continue
+		var origin := _player.global_position
+		var at := Combat.pos(ref)
+		var anchor: Vector2
+		var o := _fh_orb[j]
+		if o >= 0:
+			var a := age[i] * pull[i] + float(o) / float(maxi(1, firing[i])) * TAU
+			anchor = origin + Vector2(cos(a), sin(a)) * reach[i]
+		else:
+			var out := at - origin
+			anchor = origin + (out.normalized() if out.length_squared() > 0.0001 else Vector2.RIGHT) * reach[i]
+		Combat.displace(ref, (anchor - at) * k)
+		if _clock_fx >= _fh_end[j]:
+			var away := Combat.pos(ref) - origin
+			if away.length_squared() > 0.0001:
+				Combat.displace(ref, away.normalized() * FIRE_HOLD_TOSS)
+			_fh_n -= 1
+			_fh_ref[j] = _fh_ref[_fh_n]
+			_fh_end[j] = _fh_end[_fh_n]
+			_fh_slot[j] = _fh_slot[_fh_n]
+			_fh_orb[j] = _fh_orb[_fh_n]
+			continue
+		j += 1
+
+
+## Anel do Giro de Fogo evoluído: recarga por alvo (ref → instante em que pode levar de novo), limpa de vez em quando.
+func _fire_ring(i: int, origin: Vector2, gap: float) -> void:
+	var s := slot[i]
+	var r := reach[i]
+	var n := Combat.each_in_circle(origin, r + FIRE_RING_BAND, _foes)
+	for k in n:
+		var ref := _foes[k]
+		if absf(origin.distance_to(Combat.pos(ref)) - r) > FIRE_RING_BAND:
+			continue
+		if float(_ring_next.get(ref, -1.0)) > _clock_fx:
+			continue
+		Combat.strike(ref, power[i], _names[s], _prof[s])
+		_fire_burn_hold(ref, i, -1)
+		_ring_next[ref] = _clock_fx + gap
+	if _clock_fx >= _ring_prune:
+		_ring_prune = _clock_fx + 1.0
+		for ref: int in _ring_next.keys():
+			if float(_ring_next[ref]) <= _clock_fx:
+				_ring_next.erase(ref)
+		for ref: int in _hold_next.keys():
+			if float(_hold_next[ref]) <= _clock_fx:
+				_hold_next.erase(ref)
+
+
+## Golpes de Fogo com regras próprias nas formas pulse, turret, trail, dash, melee, meteor e charge (antes no fire_cast.gd;
+## combat-fire.js). Devolve false nas formas em que o Fogo segue o caminho de todos (jet e orbit têm ramos lá dentro).
+func _fire_cast(s: int, aim: float, dmg: float, col: Color) -> bool:
+	match str(_moves[s].get("kind", "")):
+		"pulse":
+			_heat_wave(s, dmg)
+		"turret":
+			_summon_wisps(s, aim, dmg)
+		"trail":
+			_fire_patch(s, dmg)
+		"dash":
+			_flame_charge(s, aim, dmg)
+		"melee":
+			_fire_punch(s, aim, dmg)
+		"meteor":
+			_eruption(s, dmg)
+		"charge":
+			_overheat_charge(s, dmg, col)
+		_:
+			return false
+	return true
+
+
+## Fere todo alvo com o centro a até `r` + raio dele e põe `burn` queimaduras (o Combat.hit_circle, com o acerto do
+## sistema comum). `nome` vazio = o nome do golpe.
+func _fire_blast(center: Vector2, r: float, dmg: float, s: int, burn: int, nome: String = "") -> int:
+	var label := _names[s] if nome == "" else nome
+	var n := Combat.each_in_circle(center, r, _foes)
+	var hits := 0
+	for k in n:
+		var ref := _foes[k]
+		var rr := r + Combat.radius(ref)
+		if center.distance_squared_to(Combat.pos(ref)) > rr * rr:
+			continue
+		Combat.strike(ref, dmg, label, _prof[s])
+		if burn > 0:
+			Combat.ignite(ref, burn)
+		hits += 1
+	return hits
+
+
+func _fire_body() -> Node2D:
+	if not is_instance_valid(_body_view):
+		_body_view = _fire_view("FireBody", FIRE_BODY)
+	return _body_view
+
+
+## Onda de Calor: fere na hora quem está a até `radius` (centro) e aviva a queimadura (`stoke` em quem já queima, 1 nos
+## outros). Evoluída (`haze`), deixa o ar em chamas.
+func _heat_wave(s: int, dmg: float) -> void:
+	var origin := _player.global_position
+	var r := _rad(s, 95.0)
+	FireTypeFx.ring(get_tree(), origin, r)
+	var stoke := int(_num(s, "stoke", 3.0))
+	var n := Combat.each_in_circle(origin, r, _foes)
+	for k in n:
+		var ref := _foes[k]
+		if origin.distance_squared_to(Combat.pos(ref)) > r * r:
+			continue
+		Combat.strike(ref, dmg, _names[s], _prof[s])
+		Combat.ignite(ref, stoke if Combat.burn_stacks(ref) > 0 else 1)
+	if _num(s, "haze", 0.0) > 0.0:
+		_haze(s, origin, r, _num(s, "haze", 0.0))
+
+
+## Ar em chamas (combat-fire.js hazeStart): outra onda quase no mesmo lugar só prolonga a zona, em vez de empilhar.
+## `tick` guarda a idade do próximo pulso.
+func _haze(s: int, spot: Vector2, r: float, seconds: float) -> void:
+	var e: Dictionary = Balance.evo
+	var span := float(e["haze_delay"]) + seconds
+	var merge := float(e["haze_merge"])
+	for j in count:
+		if kind[j] == HAZE and slot[j] == s and absf(at[j].x - spot.x) < merge and absf(at[j].y - spot.y) < merge:
+			life[j] = maxf(life[j], age[j] + span)
+			reach[j] = r
+			FireTypeFx.haze_stoke(get_tree(), at[j])
+			return
+	var i := _add(HAZE, s)
+	if i < 0:
+		return
+	at[i] = spot
+	age[i] = 0.0
+	life[i] = span
+	reach[i] = r
+	tick[i] = float(e["haze_first"])
+	# Desenho: o ar acende do centro para a borda durante `haze_delay` e fica até o primeiro tique.
+	var first := minf(float(e["haze_first"]), span)
+	FireTypeFx.haze(get_tree(), spot, r, first + FireTypeFx.HAZE_FADE, float(e["haze_delay"]) / (first + FireTypeFx.HAZE_FADE))
+
+
+## Um passo do ar em chamas: a cada `haze_every` s, quem queima lá dentro ganha uma queimadura.
+func _haze_step(i: int) -> bool:
+	if age[i] >= tick[i]:
+		var every_ := float(Balance.evo["haze_every"])
+		tick[i] += every_
+		var n := Combat.each_in_circle(at[i], reach[i], _foes)
+		for k in n:
+			if Combat.burn_stacks(_foes[k]) > 0:
+				Combat.ignite(_foes[k], 1)
+		var rest := life[i] - age[i]
+		if rest > 0.05:
+			FireTypeFx.haze(get_tree(), at[i], reach[i], minf(every_, rest) + FireTypeFx.HAZE_FADE, 0.0)
+	return age[i] >= life[i]
+
+
+## Roda de Fogo: uma poça de chamas a cada lançamento, onde quem lança está; fere a cada 0,35 s com 35% (× rolamento) e
+## queima. Evoluída (`loopBurst`), fechar um laço com o rastro estoura o que está dentro.
+func _fire_patch(s: int, dmg: float) -> void:
+	var origin := _player.global_position
+	var hot := 1.0 + _num(s, "rolling", 1.0) * 0.35
+	var r := _rad(s, 28.0)
+	var dur := _num(s, "dur", 2.6)
+	var i := _add(PATCH, s)
+	if i >= 0:
+		at[i] = origin
+		age[i] = 0.0
+		life[i] = dur
+		tick[i] = 0.0
+		reach[i] = r
+		power[i] = dmg * hot
+		width[i] = 0.0
+	if _num(s, "loopBurst", 0.0) > 0.0:
+		_fire_loop(s, origin, dmg * hot * _num(s, "loopBurst", 0.0))
+	FireTypeFx.patch(get_tree(), origin, r, dur)
+	_fire_body().call("wheel_feed")
+
+
+## Roda de Fogo evoluída (combat-fire.js rollLoop): voltar a menos de `loop_close` px de uma poça de mais de `loop_min_age` s,
+## fechando um laço grande, estoura tudo o que está dentro (`dmg` e `loop_burn` queimaduras).
+func _fire_loop(s: int, spot: Vector2, dmg: float) -> void:
+	var e: Dictionary = Balance.evo
+	_loop_p.append(spot)
+	_loop_t.append(_clock_fx)
+	while not _loop_t.is_empty() and _clock_fx - _loop_t[0] > float(e["loop_keep"]):
+		_loop_p.remove_at(0)
+		_loop_t.remove_at(0)
+	if _loop_p.size() < 4 or _loop_wait > 0.0:
+		return
+	var from := -1
+	var close := float(e["loop_close"])
+	for k in _loop_p.size() - 3:
+		if _clock_fx - _loop_t[k] > float(e["loop_min_age"]) and spot.distance_squared_to(_loop_p[k]) < close * close:
+			from = k
+			break
+	if from < 0:
+		return
+	var poly := _loop_p.slice(from)
+	var area_ := 0.0
+	var center := Vector2.ZERO
+	for k in poly.size():
+		area_ += poly[k].cross(poly[(k + 1) % poly.size()])
+		center += poly[k]
+	center /= float(poly.size())
+	if absf(area_) * 0.5 < float(e["loop_area"]):
+		return
+	_loop_wait = float(e["loop_cd"])
+	_loop_p.resize(1)
+	_loop_p[0] = spot
+	_loop_t.resize(1)
+	_loop_t[0] = _clock_fx
+	var far := 0.0
+	for p in poly:
+		far = maxf(far, p.distance_to(center))
+	FireTypeFx.loop(get_tree(), poly, center, far)
+	var n := Combat.each_in_circle(center, far + 20.0, _foes)
+	for k in n:
+		var ref := _foes[k]
+		if not Geometry2D.is_point_in_polygon(Combat.pos(ref), poly):
+			continue
+		Combat.strike(ref, dmg, _names[s], _prof[s])
+		Combat.ignite(ref, int(e["loop_burn"]))
+
+
+## Ataque de Chamas: investida até `radius` (parando na parede, como as outras investidas) que fere a faixa de meia largura
+## `width` (sem o raio do alvo) e queima; cada atingido dá Nitro (+`nitro_dmg` de dano na próxima, até `nitro`), que acaba
+## em `nitro_dur` s sem acertar. Evoluído (`combust`), quem já queimava na faixa tem a queimadura estourada.
+func _flame_charge(s: int, aim: float, dmg: float) -> void:
+	var dir := Vector2.from_angle(aim)
+	var start := _player.global_position
+	var dest := start + dir * _free_len(start, dir, _rad(s, 115.0))
+	_move_player(dest)
+	var w := _wid(s, 36.0)
+	FireTypeFx.dash(get_tree(), _player, start, dest, aim, w)
+	var combust := _num(s, "combust", 0.0)
+	var burning := 0
+	if combust > 0.0:
+		var m := Combat.each_in_circle((start + dest) * 0.5, start.distance_to(dest) * 0.5 + w, _foes)
+		for k in m:
+			var ref := _foes[k]
+			if Combat.burn_stacks(ref) > 0 and ShotSystem._seg_dist2(start, dest, Combat.pos(ref)) <= w * w:
+				_struck[burning] = ref
+				burning += 1
+	var hit := _fire_capsule(start, dest, w, dmg * (1.0 + float(_nitro) * float(Balance.evo["nitro_dmg"])), s)
+	for k in burning:
+		Combat.combust(_struck[k], combust)
+	if hit > 0:
+		_nitro_t = float(Balance.evo["nitro_dur"])
+		_set_nitro(mini(int(_num(s, "nitro", 5.0)), _nitro + hit))
+
+
+## Faixa de `a` a `b` com meia largura `half` (sem o raio do alvo, como a investida do fire_cast antigo): fere e queima. Devolve quantos.
+func _fire_capsule(a: Vector2, b: Vector2, half: float, dmg: float, s: int) -> int:
+	var seg := b - a
+	var length := seg.length()
+	var burn := int(_num(s, "burn", 1.0))
+	if length < 0.001:
+		return _fire_blast(a, half, dmg, s, burn)
+	var dir := seg / length
+	var n := Combat.each_in_circle((a + b) * 0.5, length * 0.5 + half, _foes)
+	var hits := 0
+	for k in n:
+		var ref := _foes[k]
+		var rel := Combat.pos(ref) - a
+		var along := rel.dot(dir)
+		if along < 0.0 or along > length or (rel - dir * along).length_squared() > half * half:
+			continue
+		Combat.strike(ref, dmg, _names[s], _prof[s])
+		Combat.ignite(ref, burn)
+		hits += 1
+	return hits
+
+
+## Nitro (player.js nitroN: o jogador anda 5% mais rápido por acúmulo; o companheiro não tem o campo) e o desenho dele.
+func _set_nitro(n: int) -> void:
+	_nitro = n
+	_player.set("nitro_n", n)
+	_fire_body().set("nitro", n)
+
+
+## Soco de Fogo: arco de ±0,7 rad até `radius` (+ raio do alvo) que fere e queima (`burn`); cada atingido vira uma tocha
+## que queima em volta (`torchR`) a cada 0,4 s por `torch` s. Evoluído (`torchThrow`), as últimas tochas voam para o grupo
+## mais denso por perto.
+func _fire_punch(s: int, aim: float, dmg: float) -> void:
+	var origin := _player.global_position
+	var radius_ := _rad(s, 36.0)
+	var stacks := int(_num(s, "burn", 2.0))
+	var torch_r := _num(s, "torchR", 44.0) * Combat.area_of(_player, _moves[s])
+	FireTypeFx.punch(get_tree(), _player, aim, radius_)
+	var n := Combat.each_in_circle(origin, radius_, _foes)
+	var struck := 0
+	for k in n:
+		var ref := _foes[k]
+		var rel := Combat.pos(ref) - origin
+		if rel.length() > radius_ + Combat.radius(ref):
+			continue
+		if absf(wrapf(rel.angle() - aim, -PI, PI)) > FIRE_PUNCH_ARC:
+			continue
+		Combat.strike(ref, dmg, _names[s], _prof[s])
+		Combat.ignite(ref, stacks)
+		_struck[struck] = ref
+		struck += 1
+	for k in struck:
+		_torch_add(s, _struck[k], _num(s, "torch", 3.0), torch_r)
+	if _num(s, "torchThrow", 0.0) <= 0.0:
+		return
+	# Só voam as tochas que sobrariam (as `torch_throws` últimas), para não procurar o grupo à toa.
+	var flying := 0
+	for k in range(struck - 1, -1, -1):
+		if flying >= int(Balance.evo["torch_throws"]):
+			break
+		if Combat.is_alive(_struck[k]) and not Combat.is_heavy(_struck[k]):
+			_throw(s, _struck[k], dmg * float(Balance.evo["torch_blast_dmg"]))
+			flying += 1
+
+
+## Tocha (TORCH): segue o alvo pela ref do Combat; `width` = tiques que faltam. Para se ele morrer.
+func _torch_add(s: int, ref: int, seconds: float, r: float) -> void:
+	var ticks := int(seconds / FIRE_TORCH_TICK)
+	if ticks <= 0:
+		return
+	var i := _add(TORCH, s)
+	if i < 0:
+		return
+	firing[i] = ref
+	age[i] = 0.0
+	life[i] = INF
+	tick[i] = FIRE_TORCH_TICK
+	width[i] = float(ticks)
+	reach[i] = r
+
+
+func _torch_step(i: int, delta: float) -> bool:
+	tick[i] -= delta
+	if tick[i] > 0.0:
+		return false
+	tick[i] += FIRE_TORCH_TICK
+	width[i] -= 1.0
+	var ref := firing[i]
+	if not Combat.is_alive(ref):
+		return true
+	var spot := Combat.pos(ref)
+	FireTypeFx.torch(get_tree(), spot)
+	_fire_blast(spot, reach[i], FIRE_TORCH_DMG, slot[i], 1, FIRE_TORCH_NAME)
+	return width[i] <= 0.0
+
+
+## Soco de Fogo evoluído (combat-fire.js throwTorch): o inimigo em chamas voa para o meio do grupo mais denso por perto e
+## explode ao cair (THROW: `at` = de onde, `ghost_vel` = para onde, `width` = andamento 0..1). Chefes ficam; no máximo
+## `torch_throws` tochas no ar (a mais velha cai onde está).
+func _throw(s: int, ref: int, dmg: float) -> void:
+	if not Combat.is_alive(ref) or Combat.is_heavy(ref):
+		return
+	var e: Dictionary = Balance.evo
+	var from := Combat.pos(ref)
+	var n := Combat.each_in_circle(from, float(e["torch_reach"]), _foes)
+	var to := Combat.densest_center(_foes, n, float(e["torch_group"]), ref)
+	if to == Vector2.INF:
+		return
+	var flying := 0
+	for j in count:
+		if kind[j] == THROW:
+			if firing[j] == ref:
+				return
+			flying += 1
+	var i := _add(THROW, s)
+	if i < 0:
+		return
+	firing[i] = ref
+	at[i] = from
+	ghost_vel[i] = to
+	width[i] = 0.0
+	age[i] = 0.0
+	life[i] = INF
+	power[i] = dmg
+	flying += 1
+	while flying > int(e["torch_throws"]):
+		var oldest := -1
+		for j in count:
+			if kind[j] == THROW and (oldest < 0 or age[j] > age[oldest]):
+				oldest = j
+		# Desenho: a tocha que sai da fila cai onde está (o sprite volta ao chão).
+		Combat.lift_to(firing[oldest], 0.0)
+		_remove(oldest)
+		flying -= 1
+	FireTypeFx.throw_start(get_tree(), from, to, float(e["torch_flight"]))
+
+
+func _throw_step(i: int, delta: float) -> bool:
+	var ref := firing[i]
+	if not Combat.is_alive(ref):
+		return true
+	var u := minf(1.0, width[i] + delta / float(Balance.evo["torch_flight"]))
+	width[i] = u
+	var spot := at[i].lerp(ghost_vel[i], u)
+	Combat.displace(ref, spot - Combat.pos(ref))
+	# Desenho: o sprite sobe no arco (4·h·u·(1−u), o mesmo do cometa no FireFx).
+	var up := 4.0 * FireTypeFx.TORCH_ARC * u * (1.0 - u)
+	Combat.lift_to(ref, up)
+	if u < 1.0:
+		if Engine.get_physics_frames() % 3 == 0:
+			FireTypeFx.throw_trail(get_tree(), spot, up)
+		return false
+	var r := float(Balance.evo["torch_blast"])
+	FireTypeFx.torch_land(get_tree(), spot, r)
+	_fire_blast(spot, r, power[i], slot[i], 1)
+	return true
+
+
+## Erupção (combat-fire.js eruption): a vida manda na quantidade de rochas e, em parte, no dano. Mira manual: à frente, na
+## mira; automática: num sorteado entre os mais próximos (RNG da run). Cada rocha cai `fall` s depois, `erupt_gap` s após a
+## anterior (METEOR). Evoluída (`giant`), com a vida quase cheia, cai também uma rocha gigante no maior grupo.
+func _eruption(s: int, dmg: float) -> void:
+	var e: Dictionary = Balance.evo
+	var origin := _player.global_position
+	var frac := 1.0
+	var max_hp := float(_player.get("max_hp"))
+	if max_hp > 0.0:
+		frac = clampf(float(_player.get("hp")) / max_hp, 0.0, 1.0)
+	var power_ := dmg * (float(e["erupt_dmg_base"]) + float(e["erupt_dmg_hp"]) * frac)
+	var rain := _upgrade("meteor_add")
+	var n := maxi(1, int(round(_num(s, "count", 4.0) * frac)) + rain)
+	var fall := _num(s, "fall", 0.7) * (float(Balance.syn["meteor_fall"]) if rain > 0 else 1.0)
+	var rock_r := _rad(s, 48.0)
+	var manual: bool = _player.get("aim_mouse") == true
+	if _num(s, "giant", 0.0) > 0.0 and frac >= float(e["giant_hp"]):
+		_giant_rock(s, rock_r, power_, fall, n, manual)
+	var near := 0 if manual else _nearest_few(origin, float(e["erupt_reach"]), int(e["erupt_near"]))
+	var gap := float(e["erupt_gap"])
+	for k in n:
+		var spot := _rock_spot(origin, manual, near)
+		var i := _add(METEOR, s)
+		if i < 0:
+			return
+		at[i] = spot
+		age[i] = -float(k) * gap
+		life[i] = fall
+		reach[i] = rock_r
+		power[i] = power_
+		_vis[i] = 0.0
+		FireTypeFx.rock_throw(get_tree(), origin, spot, rock_r, fall, float(k) * gap)
+
+
+## Deixa em `_erupt_refs` os até `want` inimigos mais próximos de `spot` ao alcance (em ordem) e devolve quantos são.
+func _nearest_few(spot: Vector2, reach_: float, want: int) -> int:
+	if _erupt_refs.size() < want:
+		_erupt_refs.resize(want)
+		_erupt_d.resize(want)
+	var n := Combat.each_in_circle(spot, reach_, _foes)
+	var got := 0
+	for k in n:
+		var ref := _foes[k]
+		var d := spot.distance_squared_to(Combat.pos(ref))
+		if got == want and d >= _erupt_d[got - 1]:
+			continue
+		var j := mini(got, want - 1)
+		while j > 0 and _erupt_d[j - 1] > d:
+			_erupt_d[j] = _erupt_d[j - 1]
+			_erupt_refs[j] = _erupt_refs[j - 1]
+			j -= 1
+		_erupt_d[j] = d
+		_erupt_refs[j] = ref
+		got = mini(got + 1, want)
+	return got
+
+
+func _rock_spot(origin: Vector2, manual: bool, near: int) -> Vector2:
+	var e: Dictionary = Balance.evo
+	if manual:
+		var arc := float(e["erupt_manual_arc"])
+		var a := float(_player.get("aim")) + Rng.combat.randf_range(-arc, arc)
+		var d := float(e["erupt_manual_dist"]) + Rng.combat.randf_range(-float(e["erupt_manual_near"]), float(e["erupt_manual_far"]))
+		return origin + Vector2.from_angle(a) * d
+	var spread: Array = e["erupt_jitter"] if near > 0 else e["erupt_spread"]
+	var base := Combat.pos(_erupt_refs[Rng.combat.randi_range(0, near - 1)]) if near > 0 else origin
+	return base + Vector2(Rng.combat.randf_range(-float(spread[0]), float(spread[0])), Rng.combat.randf_range(-float(spread[1]), float(spread[1])))
+
+
+## Rocha gigante: no centro do grupo mais denso à vista (na mira manual, à frente), depois das outras; `_vis` = 1 só muda
+## o desenho da queda.
+func _giant_rock(s: int, radius_: float, dmg: float, fall: float, n: int, manual: bool) -> void:
+	var e: Dictionary = Balance.evo
+	var origin := _player.global_position
+	var wide := radius_ * float(e["giant_radius"])
+	var m := 0 if manual else Combat.each_in_circle(origin, float(e["giant_sight"]), _foes)
+	var spot := Combat.densest_center(_foes, m, wide)
+	if spot == Vector2.INF:
+		var ahead: Array = e["giant_ahead"]
+		var aim := float(_player.get("aim"))
+		spot = origin + Vector2(cos(aim) * float(ahead[0]), sin(aim) * float(ahead[1]))
+	var wait := fall + float(n) * float(e["erupt_gap"]) + float(e["giant_wait"])
+	var i := _add(METEOR, s)
+	if i < 0:
+		return
+	at[i] = spot
+	age[i] = fall - wait
+	life[i] = fall
+	reach[i] = wide
+	power[i] = dmg * float(e["giant_dmg"])
+	_vis[i] = 1.0
+	FireTypeFx.giant_throw(get_tree(), origin, spot, wide, wait, float(n) * float(e["erupt_gap"]))
+
+
+## Queda de uma rocha da Erupção: fere e queima (`burn`) no raio.
+func _rock_land(i: int) -> void:
+	FireTypeFx.rock_land(get_tree(), at[i], reach[i], _vis[i] > 0.5)
+	_fire_blast(at[i], reach[i], power[i], slot[i], int(_num(slot[i], "burn", 2.0)))
+
+
+## Superaquecimento: carrega `charge` s (CHARGE; a vista OverheatFx desenha) e solta uma labareda (_overheat_fire).
+func _overheat_charge(s: int, dmg: float, col: Color) -> void:
+	if _find(CHARGE, s) >= 0:
+		return
+	var i := _add(CHARGE, s)
+	if i < 0:
+		return
+	age[i] = 0.0
+	life[i] = _num(s, "charge", 0.6)
+	power[i] = dmg
+	firing[i] = 0
+	fix_aim[i] = NAN
+	tint[i] = col
+	if not is_instance_valid(_heat_view):
+		_heat_view = _fire_view("OverheatFx", OVERHEAT_FX)
+	_heat_view.call("charge", life[i], float(_player.get("aim")))
+
+
+## Labareda: cone de ±0,45 rad até `radius` que fere e queima 1; quem já queimava tem a queimadura estourada (`combust`).
+## Evoluído (`combustAll`), antes do raio estoura a queimadura de todos em volta, com línguas de fogo até quem lança.
+func _overheat_fire(i: int) -> void:
+	var s := slot[i]
+	var aim := float(_player.get("aim"))
+	var origin := _player.global_position
+	var reach_ := _rad(s, 170.0)
+	if is_instance_valid(_heat_view):
+		_heat_view.call("fire", aim, reach_, _wid(s, 56.0))
+	var combust := _num(s, "combust", 0.0)
+	if _num(s, "combustAll", 0.0) > 0.0:
+		_combust_all(origin, _num(s, "combustAll", 0.0), _num(s, "combust", 1.0))
+	FireTypeFx.overheat_blast(get_tree(), _player, aim)
+	var dir := Vector2.from_angle(aim)
+	var n := Combat.each_in_circle(origin, reach_, _foes)
+	for k in n:
+		var ref := _foes[k]
+		var rel := Combat.pos(ref) - origin
+		var along := rel.dot(dir)
+		if along < 0.0 or along > reach_:
+			continue
+		if absf(wrapf(rel.angle() - aim, -PI, PI)) > FIRE_CONE_ARC:
+			continue
+		var burning := Combat.burn_stacks(ref) > 0
+		Combat.strike(ref, power[i], _names[s], _prof[s])
+		Combat.ignite(ref, int(_num(s, "burn", 1.0)))
+		if burning and combust > 0.0:
+			Combat.combust(ref, combust)
+
+
+func _combust_all(spot: Vector2, radius_: float, k: float) -> void:
+	var n := Combat.each_in_circle(spot, radius_, _foes)
+	var tongues := 0
+	for j in n:
+		# Desenho: língua de fogo do queimado até quem lança (lida antes da combustão zerar a queimadura).
+		if tongues < FIRE_TONGUE_CAP and Combat.burn_stacks(_foes[j]) > 0:
+			FireTypeFx.tongue(get_tree(), Combat.pos(_foes[j]), spot, tongues)
+			tongues += 1
+		Combat.combust(_foes[j], k)
+	if tongues > 0:
+		FireTypeFx.tongues_end(get_tree(), spot)
+
+
+## Fogo-fátuo (turret; js turret e combat-fire.js wispRoam): `count` fantasmas (WISP) nascem atrás de quem lança e
+## disparam a Brasa dele (nível, melhorias, Saraivada, evolução) com o dano × `wisp_ember_mul` × (dano do Fogo-fátuo / dano
+## base dele), pelo ShotSystem. Os mais velhos além de `count` somem aos poucos.
+func _summon_wisps(s: int, aim: float, dmg: float) -> void:
+	var shot := wisp_shot(s)
+	if shot.is_empty():
+		return
+	_wisp_shots[s] = shot
+	var bag: Node = _player.get_node_or_null("MoveBag")
+	var defs: Dictionary = bag.get("_defs") if bag != null else {}
+	var ember_def: Dictionary = defs.get("ember", {})
+	# Intervalo: o do Fogo-fátuo, com a recarga da Brasa (-25% no nível 4) e a de quem lança.
+	var ember_cd := float(shot.get("cd", 0.52)) / maxf(0.01, float(ember_def.get("cd", 0.52)))
+	var interval := _num(s, "rate", 0.45) * ember_cd * float(_player.get("cd_mul"))
+	# Dano final de uma brasa: o da rajada × os multiplicadores de quem lança (dmg ÷ dano do golpe).
+	var power_ := float(shot["dmg"]) * dmg / maxf(0.001, _num(s, "dmg", 1.0))
+	var want := maxi(1, int(_num(s, "count", 1.0)) + _upgrade("turret_add"))
+	var origin := _player.global_position
+	for k in want:
+		# Web (turret): nasce atrás de quem lança, a 26 px, com ±0,6 rad de variação.
+		var back := aim + PI + Rng.combat.randf_range(-0.6, 0.6)
+		var i := _add(WISP, s)
+		if i < 0:
+			break
+		_wisp_serial += 1
+		at[i] = origin + Vector2(cos(back) * 26.0, sin(back) * 20.0)
+		age[i] = 0.0
+		life[i] = _num(s, "dur", 4.5)
+		tick[i] = WISP_FIRST
+		every[i] = interval
+		power[i] = power_
+		reach[i] = _num(s, "range", 150.0)
+		pull[i] = _num(s, "roam", 45.0)
+		width[i] = _num(s, "lure", 0.0)
+		fix_aim[i] = 0.0 ## coice do disparo (só o desenho)
+		ghost_scan[i] = 0.0 ## 1 = dispensado (some aos poucos)
+		_vis[i] = fmod(float(_wisp_serial) * 0.618034, 1.0)
+		firing[i] = _wisp_view_take(_vis[i], width[i] > 0.0)
+		FireTypeFx.wisp_born(get_tree(), at[i])
+	# Web: mantém `count` fantasmas; os mais velhos somem.
+	while true:
+		var alive_n := 0
+		var oldest := -1
+		for j in count:
+			if kind[j] == WISP and slot[j] == s and ghost_scan[j] == 0.0:
+				alive_n += 1
+				if oldest < 0 or age[j] > age[oldest]:
+					oldest = j
+		if alive_n <= want:
+			break
+		ghost_scan[oldest] = 1.0
+		life[oldest] = minf(life[oldest], age[oldest] + WISP_FADE)
+
+
+## Rajada do Fogo-fátuo do slot `s`: a Brasa de quem lança como está agora (a base se não a tem), mais a Saraivada
+## (`count_add`), com o dano × wisp_ember_mul × (dano do Fogo-fátuo / dano base dele).
+func wisp_shot(s: int) -> Dictionary:
+	var bag: Node = _player.get_node_or_null("MoveBag")
+	if bag == null:
+		return {}
+	var defs: Dictionary = bag.get("_defs")
+	var ember: Dictionary = bag.call("get_move", "ember")
+	if ember.is_empty():
+		ember = defs.get("ember", {})
+	var shot := ember.duplicate(true)
+	var wisp_base := maxf(1.0, float((defs.get("will-o-wisp", {}) as Dictionary).get("dmg", 14.0)))
+	shot["dmg"] = float(ember.get("dmg", 18.0)) * Balance.wisp_ember_mul * _num(s, "dmg", wisp_base) / wisp_base
+	shot["count"] = int(ember.get("count", 1)) + _upgrade("count_add")
+	shot["id"] = "will-o-wisp#ember"
+	shot["name"] = _names[s]
+	shot["palette"] = "wisp"
+	return shot
+
+
+## Um passo do fantasma: flutua até o inimigo mais próximo (para a HOVER px), puxa os próximos (evoluído) e dispara a cada
+## `every` s no mais próximo ao alcance (sem alvo, tenta de novo em WISP_RETRY s).
+func _wisp_step(i: int, delta: float) -> bool:
+	if age[i] >= life[i]:
+		_wisp_view_drop(firing[i])
+		return true
+	var target_ := Combat.nearest_ref(at[i], WISP_SIGHT)
+	var look := Vector2.ZERO
+	if target_ != Combat.NONE:
+		var step := Combat.pos(target_) - at[i]
+		var dist := step.length()
+		if dist > 1.0:
+			look = step / dist
+		if dist > WISP_HOVER:
+			at[i] += look * minf(dist - WISP_HOVER, pull[i] * delta)
+	if width[i] > 0.0:
+		_wisp_pull(i, delta)
+	tick[i] -= delta
+	if tick[i] <= 0.0:
+		tick[i] = WISP_RETRY
+		if target_ != Combat.NONE and at[i].distance_squared_to(Combat.pos(target_)) <= reach[i] * reach[i]:
+			tick[i] = every[i]
+			_wisp_shoot(i, Combat.pos(target_))
+	fix_aim[i] = maxf(0.0, fix_aim[i] - delta / WISP_KICK)
+	_wisp_views[firing[i]].call("place", at[i], look, age[i], life[i], fix_aim[i])
+	return false
+
+
+## combat-fire.js wispRoam: com `lure`, quem está a até `lure_radius` px (menos os chefes) é puxado para o fantasma.
+func _wisp_pull(i: int, delta: float) -> void:
+	var e: Dictionary = Balance.evo
+	var radius_ := float(e["lure_radius"])
+	var n := Combat.each_in_circle(at[i], radius_, _foes)
+	for k in n:
+		var ref := _foes[k]
+		if Combat.is_heavy(ref):
+			continue
+		var to := at[i] - Combat.pos(ref)
+		var dist := to.length()
+		if dist < float(e["lure_min"]) or dist > radius_:
+			continue
+		Combat.displace(ref, to / dist * minf(dist, width[i] * delta))
+
+
+func _wisp_shoot(i: int, spot: Vector2) -> void:
+	var shots := ShotSystem.of(get_tree())
+	if shots == null or not _wisp_shots.has(slot[i]):
+		return
+	# A bola é desenhada 18 px acima do tiro: nasce na boca do fantasma.
+	var mouth := at[i] + Vector2(0, -WISP_LIFT + 4.0 + 18.0)
+	shots.fire(_wisp_shots[slot[i]], mouth, (spot - at[i]).angle(), power[i], WISP_TINT)
+	fix_aim[i] = 1.0
+
+
+## Vistas dos fantasmas (fire_wisp.gd): poucas, reaproveitadas, filhas deste sistema.
+func _wisp_view_take(seed_value: float, lure: bool) -> int:
+	var v := -1
+	for k in _wisp_views.size():
+		if not _wisp_views[k].visible:
+			v = k
+			break
+	if v < 0:
+		var node := Node2D.new()
+		node.set_script(FIRE_WISP)
+		add_child(node)
+		_wisp_views.append(node)
+		v = _wisp_views.size() - 1
+	_wisp_views[v].call("setup", seed_value, lure)
+	return v
+
+
+func _wisp_view_drop(v: int) -> void:
+	if v >= 0 and v < _wisp_views.size():
+		_wisp_views[v].call("release")

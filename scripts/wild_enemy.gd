@@ -833,13 +833,13 @@ static func drop_extra(host: Node, at: Vector2) -> void:
 
 static func drop_ticket_roll(host: Node, at: Vector2) -> void:
 	# "Sorte de tickets" do treinador multiplica a chance comum (pickup.js:94, ticketMul).
-	if Rng.loot.randf() < Balance.ticket_chance * Upgrades.run_ticket_mul:
+	if Rng.loot.randf() < Balance.ticket_chance * Upgrades.run_ticket_mul * Traits.ticket_mul: # Emblema do Ticket
 		drop_item(host, "ticket", at)
 
 
 ## Ficha de troca (verde) ou de veto (vermelha) de chefe: 1/6 (1/4 do lendário), metade e metade (pickup.js:90).
 func _drop_token(host: Node, chance: float) -> void:
-	if Rng.loot.randf() < chance:
+	if Rng.loot.randf() < chance + Traits.tokens: # Emblema do Sorteio (pickup.js:151 tokExtra)
 		drop_item(host, "rrTok" if Rng.loot.randf() < 0.5 else "banTok", global_position + Vector2(0, -28))
 
 
@@ -1054,6 +1054,9 @@ func _process(delta: float) -> void:
 	elif _touch_cd <= 0.0 and _player.has_method("hurt") and not bool(_player.get("down")):
 		_player.hurt(touch * weak_mul(), mon_name, side)
 		_touch_cd = Balance.touch_cooldown
+		# Emblema do Espelho (combat.js bounce): devolve parte do toque que entrou.
+		if Traits.reflect > 0.0 and int(_player.get("hit_frame")) == Engine.get_physics_frames():
+			hurt(maxf(1.0, touch * weak_mul() * Traits.reflect), "Espelho")
 	if _sprite:
 		var face := aim.angle() if dist > 4.0 else 0.0
 		_sprite.facing = PmdSprite.dir_from_angle(face)

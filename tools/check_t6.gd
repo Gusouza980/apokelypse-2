@@ -5,7 +5,6 @@ const EMBER_CD := 0.364
 
 var _scene: Node
 var _frames: int = 0
-var _shots: int = 0
 
 func _initialize() -> void:
 	var packed: PackedScene = load("res://scenes/slice_clearing.tscn")
@@ -47,22 +46,14 @@ func _check() -> void:
 			push_error("carta de ascuas ainda existe")
 			quit(1)
 			return
-	for child in _scene.get_children():
-		if str(child.name).begins_with("EmberShot"):
-			child.queue_free()
-	player._spawn_ember()
-	_shots = 0
-	_walk(_scene)
-	var shots := _shots
+	# A Brasa é um tiro do ShotSystem (plano 2026-12-09-fogo-no-sistema-comum): um lançamento, três brasas.
+	var sys: Node = (load("res://scripts/shot_system.gd") as Script).call("of", self)
+	var before := int(sys.call("alive"))
+	player.get("caster").call("spawn_generic", move)
+	var shots := int(sys.call("alive")) - before
 	if shots != 3:
 		push_error("disparou %s" % shots)
 		quit(1)
 		return
 	print("T6_OK")
 	quit()
-
-func _walk(n: Node) -> void:
-	if n.get_script() == load("res://scripts/ember_shot.gd") and not n.is_queued_for_deletion():
-		_shots += 1
-	for child in n.get_children():
-		_walk(child)

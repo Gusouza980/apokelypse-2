@@ -285,8 +285,9 @@ func save_file() -> bool:
 
 ## Fim da run: js/game.js applyPayout. `seconds` é o tempo da run (o `ranked` do web), `bosses`
 ## os chefes derrotados. Soma estatísticas, moedas e o ticket de quem passou de 60 s, grava e
-## devolve o resumo para o painel de resultado.
-func record_run(seconds: float, level: int, kills: int, bosses: int, pickup_coins := 0) -> Dictionary:
+## devolve o resumo para o painel de resultado. `ally_coin_mul`: Vínculo da Fortuna dos companheiros (AllyBonus.coins;
+## ally-traits.js apply: pl.coinMul *= 1 + v, que entra no coinMul do snapshot).
+func record_run(seconds: float, level: int, kills: int, bosses: int, pickup_coins := 0, ally_coin_mul := 1.0) -> Dictionary:
 	var ranked := int(seconds)
 	# Treinador: "Arranque" entra como moedas pegas na run; "Fortuna" multiplica o total
 	# (game.js: recogidas = pl.coins, que começa com startCoins; coins = round(soma · coinMul)).
@@ -298,6 +299,8 @@ func record_run(seconds: float, level: int, kills: int, bosses: int, pickup_coin
 		var p: RefCounted = up.call("perks_for", cfg_dex)
 		coin_mul = p.coin_mul * float(up.get("run_held_coin"))
 		start = p.start_coins
+	coin_mul *= Traits.coin # Emblema da Fortuna (traits.js apply: pl.coinMul)
+	coin_mul *= ally_coin_mul
 	var parts := {
 		"time": int(floor(float(ranked) / Balance.payout_seconds_per_coin)),
 		"kills": int(floor(float(kills) * Balance.payout_coins_per_kill)),

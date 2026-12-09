@@ -22,26 +22,27 @@ func _check() -> void:
 		push_error("bolsa inicial errada")
 		quit(1)
 		return
-	var spin: Node = player.get_node("FireSpin")
-	var jet: Node = player.get_node("FlameJet")
-	if bool(spin.visible) or bool(jet.visible):
+	# Vistas do Lança-chamas e do Giro: o AreaSystem as cria no primeiro lançamento (plano 2026-12-09-fogo-no-sistema-comum).
+	var spin: Node = player.get_node_or_null("FireSpin")
+	var jet: Node = player.get_node_or_null("FlameJet")
+	if spin != null or jet != null:
 		push_error("golpe extra visivel no inicio")
 		quit(1)
 		return
 	player._physics_process(0.2)
-	var ember := false
-	for child in _scene.get_children():
-		if str(child.name).begins_with("EmberShot"):
-			ember = true
-	if not ember:
+	# A Brasa é um tiro do ShotSystem (plano 2026-12-09-fogo-no-sistema-comum).
+	var shots := _scene.find_child("ShotSystem", true, false)
+	if shots == null or int(shots.call("alive")) < 1:
 		push_error("ascuas nao disparou")
 		quit(1)
 		return
-	if bool(jet.visible) or bool(jet.get("active")):
+	jet = player.get_node_or_null("FlameJet")
+	spin = player.get_node_or_null("FireSpin")
+	if jet != null and (bool(jet.visible) or bool(jet.get("active"))):
 		push_error("lanca-chamas disparou sem estar equipado")
 		quit(1)
 		return
-	if bool(spin.visible):
+	if spin != null and bool(spin.visible):
 		push_error("giro visivel")
 		quit(1)
 		return

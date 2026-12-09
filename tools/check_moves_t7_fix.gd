@@ -7,6 +7,7 @@ extends SceneTree
 const BIG := 100000.0
 const K_QUAKE := 16
 const K_STUNZONE := 17
+const K_METEOR := 5
 
 var _fail := ""
 var _tick := 0
@@ -186,14 +187,14 @@ func _check(ok: bool, msg: String) -> void:
 # ---------------------------------------------------------------- testes
 
 ## [rochas, dano de cada] com a vida em `frac`.
+## Rochas da Erupção: entradas METEOR do AreaSystem (plano 2026-12-09-fogo-no-sistema-comum).
 func _rocks(frac: float) -> Array:
-	var fire := _player.get_node("FireCast")
-	var rocks: Array = fire.get("_meteors")
-	rocks.clear()
+	_area().set("count", 0)
 	_player.set("hp", float(_player.get("max_hp")) * frac)
-	fire.call("_erupt", _player, _moves["eruption"], 100.0)
-	var out := [rocks.size(), float(rocks[0]["dmg"]) if rocks.size() > 0 else 0.0]
-	rocks.clear()
+	_area().call("cast", _moves["eruption"], _player, 100.0, Color.WHITE)
+	var power: Array = _field("power", K_METEOR)
+	var out := [power.size(), float(power[0]) if power.size() > 0 else 0.0]
+	_area().set("count", 0)
 	_player.set("hp", float(_player.get("max_hp")))
 	return out
 
@@ -258,16 +259,12 @@ func _stomp_second() -> void:
 
 ## Pontos onde as rochas de um lançamento vão cair.
 func _spots() -> Array:
-	var fire := _player.get_node("FireCast")
-	var rocks: Array = fire.get("_meteors")
-	rocks.clear()
+	_area().set("count", 0)
 	var m: Dictionary = (_moves["eruption"] as Dictionary).duplicate(true)
 	m["count"] = 40
-	fire.call("_erupt", _player, m, 10.0)
-	var out := []
-	for r: Dictionary in rocks:
-		out.append(r["pos"])
-	rocks.clear()
+	_area().call("cast", m, _player, 10.0, Color.WHITE)
+	var out := _field("at", K_METEOR)
+	_area().set("count", 0)
 	return out
 
 
@@ -294,9 +291,6 @@ func _targets() -> void:
 	for p: Vector2 in _spots():
 		_check(p.length() >= 135.9 and p.length() <= 196.1 and absf(p.angle()) <= 0.1801, "mira manual: rocha em %s" % p)
 	_player.set("aim_mouse", false)
-	var bare := Node2D.new() # quem não tem a mira no mouse (companheiro) usa a automática
-	_check(_player.get_node("FireCast").call("_manual_aim", bare) == false, "companheiro com mira manual")
-	bare.free()
 	_clear()
 	var wide := 0.0
 	for p: Vector2 in _spots():
@@ -306,23 +300,25 @@ func _targets() -> void:
 
 
 func _rhythm() -> void:
-	var fire := _player.get_node("FireCast")
-	var rocks: Array = fire.get("_meteors")
-	rocks.clear()
+	_area().set("count", 0)
 	_player.set("hp", float(_player.get("max_hp")))
 	var m := _evo("eruption")
-	fire.call("_erupt", _player, m, 10.0)
+	_area().call("cast", m, _player, 10.0, Color.WHITE)
 	var n := int(m["count"])
 	var fall := float(m["fall"])
-	_check(rocks.size() == n + 1, "ritmo: %d rochas" % rocks.size())
+	var ages := _field("age", K_METEOR)
+	var lives := _field("life", K_METEOR)
+	var vis := _field("_vis", K_METEOR)
+	_check(ages.size() == n + 1, "ritmo: %d rochas" % ages.size())
 	var times := []
 	var giant := 0.0
-	for r: Dictionary in rocks:
-		if r.has("giant"):
-			giant = float(r["t"])
+	for r in ages.size():
+		# Tempo até cair: vida − idade (a idade começa negativa na espera de cada rocha).
+		if float(vis[r]) > 0.5:
+			giant = float(lives[r]) - float(ages[r])
 		else:
-			times.append(float(r["t"]))
+			times.append(float(lives[r]) - float(ages[r]))
 	for i in times.size():
 		_check(absf(float(times[i]) - fall - 0.09 * i) < 0.001, "ritmo: rocha %d cai em %.2f s" % [i, times[i]])
 	_check(absf(giant - fall - 0.09 * n - 0.1) < 0.001, "ritmo: gigante cai em %.2f s" % giant)
-	rocks.clear()
+	_area().set("count", 0)

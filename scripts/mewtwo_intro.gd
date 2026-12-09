@@ -250,7 +250,7 @@ func _sweep() -> void:
 		if scr == null:
 			continue
 		var path := scr.resource_path
-		if path.ends_with("ember_shot.gd") or path.ends_with("xp_gem.gd") or path.ends_with("pickups.gd") or path.ends_with("boss_shot.gd") or path.ends_with("bomb_flash.gd"):
+		if path.ends_with("xp_gem.gd") or path.ends_with("pickups.gd") or path.ends_with("boss_shot.gd") or path.ends_with("bomb_flash.gd"):
 			child.queue_free()
 
 

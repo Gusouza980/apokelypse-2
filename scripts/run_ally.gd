@@ -147,13 +147,9 @@ func _build_nodes() -> void:
 	caster = MoveCaster.new()
 	caster.name = "MoveCaster"
 	caster.host = self
-	caster.fire_special = false
+	caster.is_player = false
 	caster.area = area
 	add_child(caster)
-	var fire := Node.new()
-	fire.name = "FireCast"
-	fire.set_script(preload("res://scripts/fire_cast.gd"))
-	add_child(fire)
 	buffs.aura_radius = float(_cfg["aura_radius"])
 
 

@@ -53,7 +53,6 @@ static var crit_by := PackedFloat32Array()
 ## Por tipo do ATACANTE (índice em TYPES): quanto do dano recebido some (resistência contra as fraquezas).
 static var se_cut := PackedFloat32Array()
 static var evo_drop := 0
-static var hp_evo := 0.0 ## vida somada à nova espécie na evolução (a mesma do começo da run)
 ## Temáticos (data/mastery.json "themes"): fatores lidos por evento (acerto, tique, aplicação de estado).
 static var burn_dmg := 1.0
 static var burn_cd := 1.0
@@ -593,7 +592,6 @@ static func reset_run() -> void:
 	se_cut.fill(0.0)
 	state_hit.fill(0.0)
 	evo_drop = 0
-	hp_evo = 0.0
 	burn_dmg = 1.0
 	burn_cd = 1.0
 	soak_dur = 1.0
@@ -695,7 +693,6 @@ static func apply(b: Dictionary, perks: RefCounted) -> Dictionary:
 	# Normal (sem estado de tipo): o equilíbrio vai na recarga e no dano dos golpes Normais.
 	dmg_by[0] *= 1.0 + float(th.get("dmg_normal", 0.0))
 	cd_by[0] *= 1.0 - float(th.get("cd_normal", 0.0))
-	hp_evo = float(glob.get("hp", 0.0)) + float(th.get("hp_add", 0.0))
 	if perks != null:
 		perks.set("hp", float(perks.get("hp")) + float(th.get("hp_add", 0.0)))
 		perks.set("xp_mul", float(perks.get("xp_mul")) * (1.0 + float(glob.get("xp", 0.0))))

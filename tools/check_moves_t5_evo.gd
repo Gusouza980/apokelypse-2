@@ -15,7 +15,6 @@ var _scene: Node
 var _player: Node2D
 var _horde: Node
 var _caster: Node
-var _fire: Node
 var _combat: Node
 var _moves: Dictionary
 var _hp := {}
@@ -45,7 +44,6 @@ func _physics_process(_delta: float) -> bool:
 		_player = _scene.get_node("Charmander")
 		_horde = _scene.get_node("Horda")
 		_caster = _player.get("caster")
-		_fire = _player.get_node("FireCast")
 		_combat = root.get_node("Combat")
 		_player.set("dev_god", true)
 		_player.set("aim_mouse", false)
@@ -163,45 +161,69 @@ func _combust() -> void:
 	_check(float(_combat.call("combust", _a, 1.0)) == 0.0, "combustão sem queimadura feriu")
 
 
+## Golpes de Fogo no AreaSystem (plano 2026-12-09-fogo-no-sistema-comum): o slot do golpe, o índice das entradas de um
+## tipo e um passo de uma entrada.
+func _slot_of(m: Dictionary) -> int:
+	_area().set("_player", _player)
+	return int(_area().call("_slot", m))
+
+
+func _entries(kind_name: String) -> Array[int]:
+	var k := int((load("res://scripts/area_system.gd") as GDScript).get_script_constant_map()[kind_name])
+	var kinds: PackedInt32Array = _area().get("kind")
+	var out: Array[int] = []
+	for i in int(_area().get("count")):
+		if kinds[i] == k:
+			out.append(i)
+	return out
+
+
+func _cast_area(m: Dictionary) -> void:
+	_area().call("cast", m, _player, float(m["dmg"]), Color.WHITE)
+
+
 func _haze() -> void:
 	_clear()
 	_a = _put(Vector2(60, 0))
-	(_fire.get("_hazes") as Array).clear()
 	var m := _evo("heat-wave")
-	_fire.call("_cast", _player, "heat-wave", m)
-	_fire.call("_cast", _player, "heat-wave", m)
-	_check((_fire.get("_hazes") as Array).size() == 1, "ar em chamas: empilhou no mesmo lugar")
+	_cast_area(m)
+	_cast_area(m)
+	_check(_entries("HAZE").size() == 1, "ar em chamas: empilhou no mesmo lugar")
 	var before := _burn(_a)
-	_fire.call("_tick_hazes", 1.13)
+	_area().call("_step", _entries("HAZE")[0], 1.13)
 	_check(_burn(_a) == before + 1, "ar em chamas: queimadura %d -> %d" % [before, _burn(_a)])
-	_fire.call("_tick_hazes", 5.0)
-	_check((_fire.get("_hazes") as Array).is_empty(), "ar em chamas não acabou")
+	_check(bool(_area().call("_step", _entries("HAZE")[0], 5.0)), "ar em chamas não acabou")
 
 
 func _lure() -> void:
 	_clear()
 	_a = _put(Vector2(60, 0))
-	var wisp := Node2D.new()
-	wisp.set_script(load("res://scripts/fire_wisp.gd"))
-	wisp.call("setup", _evo("will-o-wisp"), {}, 99.0, 0.0)
-	_scene.add_child(wisp)
-	wisp.global_position = Vector2.ZERO
-	wisp.call("_pull", 1.0)
+	_cast_area(_evo("will-o-wisp"))
+	var wisps := _entries("WISP")
+	_check(wisps.size() == 1, "fogo-fátuo: %d fantasmas" % wisps.size())
+	if wisps.is_empty():
+		return
+	var at_arr: PackedVector2Array = _area().get("at")
+	at_arr[wisps[0]] = Vector2.ZERO
+	_area().set("at", at_arr)
+	_area().call("_wisp_pull", wisps[0], 1.0)
 	_check(absf(_at(_a).x - 30.0) < 0.5, "fogo-fátuo não puxou 30 px: %s" % str(_at(_a)))
-	wisp.free()
+	_area().set("count", 0)
 
 
 func _loop() -> void:
 	_clear()
 	_a = _put(Vector2(500, 500))
 	_b = _put(Vector2(700, 500))
-	(_fire.get("_path") as Array).clear()
-	_fire.set("_loop_wait", 0.0)
+	var s := _slot_of(_evo("flame-wheel"))
+	_area().set("_loop_p", PackedVector2Array())
+	_area().set("_loop_t", PackedFloat32Array())
+	_area().set("_loop_wait", 0.0)
 	var clock := 0.0
 	for p: Vector2 in [Vector2(450, 450), Vector2(550, 450), Vector2(550, 550), Vector2(450, 550), Vector2(455, 455)]:
 		clock += 0.4
-		_fire.set("_clock", clock)
-		_fire.call("_loop", p, 40.0)
+		_area().set("_clock_fx", clock)
+		_area().call("_fire_loop", s, p, 40.0)
 	_check(_lost(_a) > 0.0 and _burn(_a) >= 3, "laço da Roda de Fogo: perdeu %.1f, queimaduras %d" % [_lost(_a), _burn(_a)])
 	_check(_lost(_b) == 0.0, "laço feriu quem estava fora")
 
@@ -210,28 +232,31 @@ func _charge() -> void:
 	_clear()
 	_a = _put(Vector2(60, 0))
 	_combat.call("set_burn_stacks", _a, 8)
-	_fire.call("_set_nitro", _player, 0)
+	_area().set("_player", _player)
+	_area().call("_set_nitro", 0)
 	var m := _evo("flame-charge")
 	_player.set("aim", 0.0)
-	_fire.call("_cast", _player, "flame-charge", m)
+	_cast_area(m)
 	_check(_burn(_a) == 0 and _lost(_a) > 8.0 * 1.6 * 6.0, "investida não estourou a queimadura")
 	_check(int(_player.get("nitro_n")) == 1, "Nitro não subiu")
 	var fast := float(_player.call("speed_now"))
-	_fire.set("_nitro_t", 0.0)
-	_fire.call("_tick_world", 0.01, _player)
+	_area().set("_nitro_t", 0.0)
+	_area().call("_physics_process", 0.01)
 	_check(int(_player.get("nitro_n")) == 0 and fast > float(_player.call("speed_now")), "Nitro não acelerou ou não acabou")
 	_player.global_position = Vector2.ZERO
 
 
 func _throw() -> void:
 	_clear()
-	(_fire.get("_throws") as Array).clear()
 	_a = _put(Vector2(40, 0))
 	_b = _put(Vector2(160, 0))
 	_put(Vector2(170, 10))
 	_put(Vector2(170, -10))
-	_fire.call("_throw", _a, 25.0)
-	_fire.call("_tick_throws", 0.4)
+	_area().call("_throw", _slot_of(_evo("fire-punch")), _a, 25.0)
+	var flying := _entries("THROW")
+	_check(flying.size() == 1, "tocha não saiu")
+	if not flying.is_empty():
+		_area().call("_step", flying[0], 0.4)
 	_check(_at(_a).distance_to(Vector2(166.6, 0)) < 3.0, "tocha não voou para o grupo: %s" % str(_at(_a)))
 	_check(_lost(_b) > 0.0, "tocha não explodiu ao cair")
 
@@ -239,21 +264,22 @@ func _throw() -> void:
 func _giant() -> void:
 	_clear()
 	_put(Vector2(150, 0))
-	(_fire.get("_meteors") as Array).clear()
 	_player.set("hp", float(_player.get("max_hp")))
 	var m := _evo("eruption")
-	_fire.call("_cast", _player, "eruption", m)
-	var rocks: Array = _fire.get("_meteors")
+	_cast_area(m)
+	var reach: PackedFloat32Array = _area().get("reach")
+	var rocks := _entries("METEOR")
 	var widest := 0.0
 	for r in rocks:
-		widest = maxf(widest, float(r["radius"]))
+		widest = maxf(widest, reach[r])
 	_check(rocks.size() == int(m["count"]) + 1 and widest > float(m["radius"]) * 1.9, "sem rocha gigante")
-	rocks.clear()
+	_area().set("count", 0)
 	_player.set("hp", float(_player.get("max_hp")) * 0.5)
-	_fire.call("_cast", _player, "eruption", m)
-	for r in (_fire.get("_meteors") as Array):
-		_check(float(r["radius"]) < float(m["radius"]) * 1.5, "rocha gigante com meia vida")
-	(_fire.get("_meteors") as Array).clear()
+	_cast_area(m)
+	reach = _area().get("reach")
+	for r in _entries("METEOR"):
+		_check(reach[r] < float(m["radius"]) * 1.5, "rocha gigante com meia vida")
+	_area().set("count", 0)
 	_player.set("hp", float(_player.get("max_hp")))
 
 
@@ -261,7 +287,7 @@ func _overheat() -> void:
 	_clear()
 	_a = _put(Vector2(-150, 0))
 	_combat.call("set_burn_stacks", _a, 4)
-	_fire.call("_combust_all", Vector2.ZERO, 220.0, 1.5)
+	_area().call("_combust_all", Vector2.ZERO, 220.0, 1.5)
 	_check(_burn(_a) == 0 and _lost(_a) > 0.0, "Superaquecimento não estourou em volta")
 
 
@@ -322,10 +348,9 @@ func _star_start() -> void:
 	_b = _put(Vector2(106, -55))
 	var d := _put(Vector2(150, -48))
 	_d = float(d)
-	var shot: Node2D = (load("res://scenes/ember_shot.tscn") as PackedScene).instantiate()
-	_scene.add_child(shot)
-	shot.global_position = Vector2.ZERO
-	shot.call("launch", 0.0, _evo("ember"))
+	# A Brasa é um tiro do ShotSystem (plano 2026-12-09-fogo-no-sistema-comum).
+	var m := _evo("ember")
+	(load("res://scripts/shot_system.gd") as Script).call("of", self).call("fire", m, Vector2.ZERO, 0.0, float(m["dmg"]), Color.WHITE)
 
 
 func _star_check() -> void:

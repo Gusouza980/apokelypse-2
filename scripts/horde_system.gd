@@ -1552,6 +1552,9 @@ func tick(delta: float) -> void:
 				_player.call("note_foe", handle[i]) # Desquite: quem bateu
 			_player.call("hurt", touch[i] * weak_mul(i), species_name[species[i]], species_side[species[i]], species_type_a[species[i]], species_type_b[species[i]])
 			touch_cd[i] = Balance.touch_cooldown
+			# Emblema do Espelho (combat.js bounce): devolve parte do toque que entrou. Só com a trait (um float estático).
+			if Traits.reflect > 0.0 and int(_player.get("hit_frame")) == Engine.get_physics_frames():
+				hurt(i, maxf(1.0, touch[i] * weak_mul(i) * Traits.reflect), "Espelho")
 			hit_frame[i] = Engine.get_physics_frames()
 		var face := aim.angle() if dist > FACE_MIN_DIST else 0.0
 		facing[i] = PmdSprite.dir_from_angle(face)

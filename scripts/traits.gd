@@ -32,6 +32,9 @@ static var families: Array[Dictionary] = []
 static var _by: Dictionary = {}
 ## Testes: a próxima tirada traz esta trait (como debugForce do web).
 static var force_next := ""
+## Captura de lendário (plano 2026-12-09-traits-captura; traits.js:7-8 LEGPOW_ID e LEGPOW_CHANCE).
+static var legpow_id := "legpow:0"
+static var legpow_chance := 0.30
 
 ## --- Números da run atual (begin_run). Neutros fora da run. ---
 static var ids_run: Array[String] = []
@@ -60,6 +63,8 @@ static var shiny := 0.0
 static var reflect := 0.0
 ## Taxa de curva dos projéteis do jogador (0 = sem).
 static var homing := 0.0
+## Poder Lendário: fração somada a todos os atributos da espécie (scale_base).
+static var legpow := 0.0
 ## Por tipo (índice em Mastery.TYPES): dano extra dos golpes do tipo e dano a menos de atacantes do tipo (frações).
 static var type_atk := PackedFloat32Array()
 static var type_def := PackedFloat32Array()
@@ -86,6 +91,9 @@ static func ensure() -> void:
 	var sl: Dictionary = d.get("slots", {})
 	slots_base = int(sl.get("base", 1))
 	slots_max = int(sl.get("max", 4))
+	var cap: Dictionary = d.get("capture", {})
+	legpow_id = str(cap.get("legpow_id", legpow_id))
+	legpow_chance = float(cap.get("legpow_chance", legpow_chance))
 	for f in d.get("families", []):
 		var fam: Dictionary = f
 		families.append(fam)
@@ -155,9 +163,13 @@ static func is_valid(id: String) -> bool:
 	return not parse(id).is_empty()
 
 
+## Raridade MOSTRADA (cor, nome e ordem): a do id, ou `show_rarity` da família (o Poder Lendário é "legpow:0" como no
+## web, mas aparece como Lendária).
 static func rarity_of(id: String) -> int:
 	var t := parse(id)
-	return int(t.get("r", -1))
+	if t.is_empty():
+		return -1
+	return int(family(str(t["fam"])).get("show_rarity", t["r"]))
 
 
 ## Nome da trait ("Emblema de Fogo"), sem a raridade.
@@ -253,6 +265,33 @@ static func roll_trait(rng: RandomNumberGenerator) -> String:
 	return make_id(fam, type, r)
 
 
+## Trait da captura de lendário (traits.js rollOnLegendary): `legpow_chance` de Poder Lendário se a linha lendária
+## ainda não o tem; senão (ou se não saiu) o sorteio comum (`roll`). Linha que não é lendária: só o sorteio comum.
+static func roll_on_legend(save: Dictionary, dex: int, rng: RandomNumberGenerator) -> String:
+	ensure()
+	if force_next != "":
+		return roll(rng)
+	if bool(Stats.mon_of(root_of(dex)).get("leg", false)) and not owns(save, dex, legpow_id) and rng.randf() < legpow_chance:
+		return legpow_id
+	return roll(rng)
+
+
+## Trait de uma captura (plano 2026-12-09-traits-captura): companheiro (run-allies.js metaFromEnemy: `roll`) ou lendário
+## (rift.js tryCapture: `roll_on_legend`), sorteada no stream `rng` e concedida NA HORA à linha do capturado, como o web.
+## Devolve {id ("" = nenhuma), new (false = a linha já tinha ou não aceita: nada ganho)}. Não grava o arquivo (o fim da
+## run grava, com a coleção).
+static func roll_capture(dex: int, legend: bool, rng: RandomNumberGenerator) -> Dictionary:
+	var save := _save_data()
+	var id := roll_on_legend(save, dex, rng) if legend else roll(rng)
+	return {"id": id, "new": id != "" and grant(save, dex, id)}
+
+
+static func _save_data() -> Dictionary:
+	var tree := Engine.get_main_loop() as SceneTree
+	var save: Node = tree.root.get_node_or_null("SaveGame") if tree else null
+	return save.call("data") if save else {}
+
+
 # ---------------------------------------------------------------- coleção e vagas no save
 
 static func root_of(dex: int) -> int:
@@ -330,10 +369,13 @@ static func _write_sel(save: Dictionary, dex: int, sel: Array[String]) -> void:
 	(save["ptraitSel"] as Dictionary)[str(root_of(dex))] = arr
 
 
-## Ganha a trait `id` para a linha de `dex` (traits.js grant): repetida não entra (false). A nova vai sozinha para a
-## 1ª vaga vazia. Não grava o arquivo: quem chama grava.
+## Ganha a trait `id` para a linha de `dex` (traits.js grant): repetida não entra (false); a de `leg_only` (Poder
+## Lendário) só entra em linha lendária (traits.js:108). A nova vai sozinha para a 1ª vaga vazia. Não grava o arquivo:
+## quem chama grava.
 static func grant(save: Dictionary, dex: int, id: String) -> bool:
 	if not is_valid(id) or owns(save, dex, id):
+		return false
+	if bool(family(str(parse(id)["fam"])).get("leg_only", false)) and not bool(Stats.mon_of(root_of(dex)).get("leg", false)):
 		return false
 	_own_bag(save, dex, true)[id] = true
 	var sel := equipped(save, dex)
@@ -421,6 +463,7 @@ static func reset_run() -> void:
 	shiny = 0.0
 	reflect = 0.0
 	homing = 0.0
+	legpow = 0.0
 	type_atk.resize(Mastery.TYPES.size())
 	type_atk.fill(0.0)
 	type_def.resize(Mastery.TYPES.size())
@@ -432,11 +475,8 @@ static func reset_run() -> void:
 ## Começo da run do parceiro `dex`: lê as equipadas da linha no save e resolve os números (uma vez).
 static func begin_run(dex: int) -> void:
 	ensure()
-	var tree := Engine.get_main_loop() as SceneTree
-	var save: Node = tree.root.get_node_or_null("SaveGame") if tree else null
-	var data: Dictionary = save.call("data") if save else {}
 	var ids: Array[String] = []
-	for id in equipped(data, dex):
+	for id in equipped(_save_data(), dex):
 		if id != "":
 			ids.append(id)
 	apply_ids(ids)
@@ -485,6 +525,24 @@ static func apply_ids(ids: Array[String]) -> void:
 	shiny = float(sum.get("shiny", 0.0))
 	reflect = float(sum.get("reflect", 0.0))
 	homing = float(sum.get("homing", 0.0))
+	legpow = float(sum.get("legpow", 0.0))
+
+
+## Poder Lendário (traits.js applyLegpow): × (1 + legpow) em todos os atributos da espécie `st` (Stats.play_stats), com
+## os arredondamentos do web (vida, velocidade e defesas inteiras; ataques com 2 casas). Antes da maestria, como o web
+## (game.js:197). Sem a trait devolve `st` igual.
+static func scale_base(st: Dictionary) -> Dictionary:
+	if legpow <= 0.0:
+		return st
+	var k := 1.0 + legpow
+	st["hp"] = roundf(float(st["hp"]) * k)
+	st["pa"] = roundf(float(st["pa"]) * k * 100.0) / 100.0
+	st["sa"] = roundf(float(st["sa"]) * k * 100.0) / 100.0
+	st["atk"] = maxf(float(st["pa"]), float(st["sa"]))
+	st["df"] = roundf(float(st["df"]) * k)
+	st["sd"] = roundf(float(st["sd"]) * k)
+	st["spd"] = roundf(float(st["spd"]) * k)
+	return st
 
 
 ## × no dano de um golpe do tipo `type` (combat.js typeK: traitAtkType). Só com alguma trait de tipo.

@@ -1204,6 +1204,17 @@ func _ally_card(entry: Dictionary, k: int) -> Control:
 	# Lendário: não tem time (o selo LENDÁRIO e a origem já estão acima).
 	if not legend:
 		status.add_child(_chip("NO TIME" if in_team else "SOLTO", Color(str(colors.get("team" if in_team else "free", "#8a8fa0")))))
+	# Trait de espécie que a captura deu (plano 2026-12-09-traits-captura), na cor da raridade; repetida apagada.
+	var emblem := str(entry.get("emblem", ""))
+	if emblem != "":
+		var fresh := bool(entry.get("emblem_new", false))
+		var ecol := Traits.rarity_color(Traits.rarity_of(emblem))
+		var el := UiStyle.label("Trait %s: %s%s" % [Traits.rarity_name(Traits.rarity_of(emblem)), Traits.name_of(emblem), "" if fresh else " (já tinha)"],
+				UiStyle.bold, 10, ecol if fresh else _look[3])
+		el.name = "TraitDaCaptura"
+		el.clip_text = true
+		info.add_child(el)
+		card.tooltip_text += "\nTrait %s: %s" % [Traits.full_name(emblem), Traits.desc(emblem)]
 	var captured := int(entry.get("captured_dex", 0))
 	var final := int(entry.get("final_dex", captured))
 	if captured != int(entry.get("dex", 0)):

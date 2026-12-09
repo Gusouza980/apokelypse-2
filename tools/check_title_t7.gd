@@ -49,7 +49,7 @@ func _process(_delta: float) -> bool:
 			quit(1)
 			return true
 	else:
-		if not evolved or int(player.species) != int(row["dest"]) or not is_equal_approx(float(player.max_hp), float(row["hp"])):
+		if not evolved or int(player.species) != int(row["dest"]) or not is_equal_approx(float(player.max_hp), _evo_hp(int(row["dest"]), int(row["dex"]))):
 			push_error("linha %s -> %s hp %s" % [str(row["dex"]), str(player.species), str(player.max_hp)])
 			quit(1)
 			return true
@@ -64,3 +64,8 @@ func _process(_delta: float) -> bool:
 		return true
 	_open()
 	return false
+
+
+## Vida da forma nova com o IV e a natureza da linha (player.js evolveTo → util.js playStats); a coluna "hp" é a crua.
+func _evo_hp(dest: int, line: int) -> float:
+	return float(Mastery.add_base(Stats.play_stats(Natures.apply(Stats.mon_of(dest), Natures.of_dex(line)), root.get_node("RunConfig").call("iv_of", line)))["hp"])

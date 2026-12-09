@@ -83,7 +83,7 @@ func resolve(meta: AllyMeta, action: String, index := -1) -> RunAlly:
 ## sorteado. Espécie nova entra na hora; repetida fica pendente (`new: false`, com o `owned_iv` de agora) para o jogador
 ## escolher manter ou descartar o IV novo (`keep_iv`). Os companheiros no time também registram a forma final na
 ## Pokédex. Devolve uma entrada por captura, na ordem: {dex (inicial), captured_dex, name, bond, traits, iv, new,
-## owned_iv, in_team, final_dex, decision}.
+## owned_iv, in_team, final_dex, decision, legend, from, emblem, emblem_new} (emblem: trait de espécie da captura).
 func settle() -> Array[Dictionary]:
 	var out: Array[Dictionary] = []
 	var cfg := get_node("/root/RunConfig")
@@ -93,6 +93,7 @@ func settle() -> Array[Dictionary]:
 			"dex": root, "captured_dex": meta.dex, "name": str(Stats.mon_of(root).get("name", "")), "bond": meta.bond,
 			"traits": meta.traits, "iv": meta.iv, "new": not cfg.owns(root), "owned_iv": PackedInt32Array(),
 			"in_team": meta.kept, "final_dex": meta.dex, "decision": "", "legend": meta.legend, "from": meta.from,
+			"emblem": meta.emblem, "emblem_new": meta.emblem_new,
 		}
 		if bool(entry["new"]):
 			cfg.grant(root, meta.iv)

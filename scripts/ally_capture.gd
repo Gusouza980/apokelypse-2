@@ -128,7 +128,8 @@ func _unhandled_input(event: InputEvent) -> void:
 
 
 ## Sorteia a Pokébola de `dex`: {success, shakes, meta}. Sucesso = 40% + `bonus` (Sorte de captura), teto 95%; a falha
-## balança a bola 1, 2 ou 3 vezes (34/33/33, como no web); o sucesso sempre 3, e já traz o que a captura rende.
+## balança a bola 1, 2 ou 3 vezes (34/33/33, como no web); o sucesso sempre 3, e já traz o que a captura rende (com a
+## trait de espécie, já concedida: plano 2026-12-09-traits-captura).
 func roll_outcome(dex: int, bonus: float) -> Dictionary:
 	var rng := Rng.ally
 	var chance := minf(float(cfg()["capture_cap"]), float(cfg()["capture_chance"]) + bonus)
@@ -137,7 +138,11 @@ func roll_outcome(dex: int, bonus: float) -> Dictionary:
 	if not success:
 		shakes = 1 + AllyRoll.pick_weighted(PackedFloat32Array(cfg()["fail_shake_weights"]), rng)
 	var team := AllyTeam.of(get_tree())
-	return {"success": success, "shakes": shakes, "meta": team.roll_meta(dex) if success else null}
+	var meta: AllyMeta = team.roll_meta(dex) if success else null
+	# Trait de espécie da captura (run-allies.js metaFromEnemy: 30%, para a linha do capturado, na hora).
+	if meta != null:
+		meta.roll_emblem(Rng.trait_catch)
+	return {"success": success, "shakes": shakes, "meta": meta}
 
 
 ## Joga a Pokébola em `s`: sorteia o resultado (captura, balanços da falha, o que a captura rende) e abre a cena.

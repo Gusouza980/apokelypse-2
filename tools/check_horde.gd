@@ -387,20 +387,6 @@ func _check_combat() -> void:
 		if near != best:
 			_fail("combat: nearest_ref %d deu %d, força bruta %d" % [q, near, best])
 			break
-	# hit_capsule: acerta exatamente quem está na faixa (sem raio do alvo).
-	var a := origin + Vector2(-300, 40)
-	var b := origin + Vector2(250, -60)
-	var width := 50.0
-	var expect := 0
-	var dir := (b - a).normalized()
-	for ref in refs:
-		var rel: Vector2 = combat.call("pos", ref) - a
-		var along := rel.dot(dir)
-		if along >= 0.0 and along <= (b - a).length() and (rel - dir * along).length() <= width:
-			expect += 1
-	var hits: int = combat.call("hit_capsule", a, b, width, 1.0, "teste")
-	if hits != expect:
-		_fail("combat: hit_capsule acertou %d, força bruta %d" % [hits, expect])
 	# Refs: morte na horda, queima, nó liberado e slot reaproveitado.
 	var horde_ref := -1
 	var node_ref := -1

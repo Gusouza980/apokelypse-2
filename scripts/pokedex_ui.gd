@@ -4,6 +4,8 @@ extends Control
 
 signal partner_changed
 signal closed
+## Abrir a tela de Traits na linha de `dex` (plano 2026-12-09-traits; [R] ou Y na aba Dados).
+signal traits_requested(dex: int)
 
 const GENS: Array[String] = [
 	"Kanto", "Johto", "Hoenn", "Sinnoh", "Teselia", "Kalos", "Alola", "Galar", "Paldea",
@@ -78,6 +80,7 @@ const LCD_DIM := Color("4f7a62")
 const SEEN_INK := Color("ffc857")
 const SEEN_TAG := "VISTO"
 var _hero_seen: Label
+var _hero_trait: Label
 ## Brilhante (plano shinies, S7): quem tem o brilhante alterna a versão vista no detalhe; a lista só ganha a marca ✦ (ícone).
 const SHINY_NAME_INK := Color("ffe9a0")
 var _shiny_btn: Button
@@ -355,6 +358,17 @@ func _build() -> void:
 	_hero_name.offset_top = -50
 	_hero_name.offset_bottom = -22
 	hero.add_child(_hero_name)
+	# Trait(s) equipada(s) da linha (plano 2026-12-09-traits), embaixo do nome: à vista em todas as abas.
+	_hero_trait = _lcd_label("", 10, LCD_DIM)
+	_hero_trait.name = "TraitHeroi"
+	_hero_trait.set_anchors_preset(PRESET_BOTTOM_WIDE)
+	_hero_trait.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_hero_trait.clip_text = true
+	_hero_trait.offset_top = -22
+	_hero_trait.offset_bottom = -6
+	_hero_trait.offset_left = 12
+	_hero_trait.offset_right = -12
+	hero.add_child(_hero_trait)
 	# Abas como teclas do aparelho, entre a tela principal e a de dados.
 	var tabs := HBoxContainer.new()
 	tabs.add_theme_constant_override("separation", 6)
@@ -1663,6 +1677,7 @@ func _fill_detail() -> void:
 		_pick.text = "Só visto: ainda não o tem" if know else "Ainda não o tem"
 	_paint_hero(mon, know)
 	_hero_seen.visible = know and not own
+	_paint_hero_trait(own)
 	if not know:
 		var locked := _lcd_label("Registro incompleto: ainda não o tem.", 12, LCD_DIM)
 		_body.add_child(locked)
@@ -1743,6 +1758,11 @@ func _unhandled_input(event: InputEvent) -> void:
 		_cycle_status()
 		get_viewport().set_input_as_handled()
 		return
+	# Y do controle na aba Dados: a tela de Traits.
+	if pad and pad.pressed and pad.button_index == JOY_BUTTON_Y and _tab == 0 and _use_kind == "":
+		if open_traits():
+			get_viewport().set_input_as_handled()
+			return
 	if pad and pad.pressed and _tab == MEGA_TAB and _mega_pad(pad.button_index):
 		get_viewport().set_input_as_handled()
 		return
@@ -1778,6 +1798,9 @@ func _unhandled_input(event: InputEvent) -> void:
 			focus_default()
 		KEY_M:
 			_cycle_mastery()
+		KEY_R when _tab == 0:
+			if _use_kind != "" or not open_traits():
+				return
 		KEY_X when _tab < 2:
 			if _use_kind != "" or not open_use_pop():
 				return
@@ -1859,6 +1882,9 @@ func _tab_data(mon: Dictionary) -> void:
 	_body.add_child(_seg_bar("IV total", float(Ivs.pct(iv)) / 100.0, "%d%%" % Ivs.pct(iv)))
 	# A Menta fica na linha da natureza (à vista sem rolar a tela de dados); só de quem o jogador tem.
 	_body.add_child(_nature_block(nat, cfg != null and bool(cfg.call("owns", _sel))))
+	# Traits da linha (plano 2026-12-09-traits): as equipadas e o botão que abre a tela de Traits.
+	if cfg != null and bool(cfg.call("owns", _sel)):
+		_body.add_child(_trait_block())
 	_body.add_child(_lcd_head("Estilo"))
 	var lead := _lcd_label(_lead_text(mon), 11, LCD_INK)
 	lead.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
@@ -2315,6 +2341,77 @@ func _nature_block(nat: String, mint := false) -> VBoxContainer:
 		msg.name = "ResultadoUso"
 		box.add_child(msg)
 	return box
+
+
+## Bloco "Trait" da aba Dados: título, o botão "[R] Traits" (controle: Y) e uma linha por vaga com a equipada (nome na cor
+## da raridade e o efeito) ou "vazia". O botão abre a tela de Traits nesta linha (title_screen.open_traits).
+func _trait_block() -> VBoxContainer:
+	var box := VBoxContainer.new()
+	box.name = "Traits"
+	box.add_theme_constant_override("separation", 3)
+	var row := HBoxContainer.new()
+	row.add_theme_constant_override("separation", 8)
+	var data := _save_data()
+	var sel := Traits.equipped(data, _sel)
+	var head := _lcd_head("Trait" if sel.size() == 1 else "Traits")
+	head.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	row.add_child(head)
+	var n := Traits.owned(data, _sel).size()
+	var have := _lcd_label("%d na coleção" % n if n > 0 else "nenhuma ainda (Gacha)", 10, LCD_DIM)
+	have.name = "ContaTraits"
+	have.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	row.add_child(have)
+	var gap := Control.new()
+	gap.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	row.add_child(gap)
+	var btn := _lcd_button("[R] Traits", func() -> void: open_traits())
+	btn.name = "BotaoTraits"
+	btn.tooltip_text = "Equipar e comparar as traits da linha."
+	btn.size_flags_horizontal = Control.SIZE_SHRINK_END
+	btn.custom_minimum_size = Vector2(118, 24)
+	row.add_child(btn)
+	box.add_child(row)
+	for i in sel.size():
+		var id := sel[i]
+		var prefix := "%d. " % (i + 1) if sel.size() > 1 else ""
+		var text := "%s%s · %s: %s" % [prefix, Traits.name_of(id), Traits.rarity_name(Traits.rarity_of(id)), Traits.desc(id)] if id != "" else prefix + "Vaga vazia."
+		var line := _wrap(_lcd_label(text, 10, Traits.rarity_color(Traits.rarity_of(id)) if id != "" else LCD_DIM))
+		line.name = "TraitVaga%d" % i
+		box.add_child(line)
+	return box
+
+
+## Linha da trait na tela principal: "TRAIT LENDÁRIA: EMBLEMA DE FOGO" na cor da raridade (várias vagas: " + "); vazia
+## em cinza; nada para quem o jogador não tem.
+func _paint_hero_trait(own: bool) -> void:
+	_hero_trait.visible = own
+	if not own:
+		return
+	var sel := Traits.equipped(_save_data(), _sel)
+	var parts: Array[String] = []
+	var best := -1
+	for id in sel:
+		if id != "":
+			parts.append(Traits.name_of(id).to_upper())
+			best = maxi(best, Traits.rarity_of(id))
+	if parts.is_empty():
+		_hero_trait.text = "SEM TRAIT [R]" if _tab == 0 else "SEM TRAIT"
+		_hero_trait.add_theme_color_override("font_color", LCD_DIM)
+		return
+	_hero_trait.text = ("TRAIT %s: " % Traits.rarity_name(best).to_upper() if parts.size() == 1 else "TRAITS: ") + " + ".join(parts)
+	_hero_trait.add_theme_color_override("font_color", Traits.rarity_color(best))
+
+
+## Pede a tela de Traits para a linha da ficha (só de quem o jogador tem).
+func open_traits() -> bool:
+	var cfg := get_node_or_null("/root/RunConfig")
+	if cfg == null or not bool(cfg.call("owns", _sel)):
+		Sfx.ui(Sfx.ERROR)
+		return false
+	_close_use_pop()
+	Sfx.ui(Sfx.SELECT)
+	traits_requested.emit(_sel)
+	return true
 
 
 ## Distintivo de LCD: seta e atributo em verde (sobe), vermelho (desce) ou cinza (neutra).

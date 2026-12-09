@@ -188,6 +188,11 @@ var _name_text := ""
 var _msg_text := ""
 var _bond_text := ""
 var _legend_text := ""
+## Trait de espécie que a captura deu (plano 2026-12-09-traits-captura; AllyMeta.emblem): duas linhas na cor da raridade,
+## como no gacha ("TRAIT RARA · NOVA!  EMBLEMA DE FOGO" e o efeito); vazias sem trait.
+var _emblem_text := ""
+var _emblem_desc := ""
+var _emblem_col := Color.WHITE
 var _btn_text := ""
 var _btn_rect := Rect2()
 var _hover_btn := false
@@ -308,12 +313,31 @@ func play(info: Dictionary) -> void:
 	else:
 		_msg_text = "%s escapou!" % _name_text
 		_btn_text = "Que pena!"
+	_set_emblem(info.get("meta") as AllyMeta if _success else null)
 	_setup_mon(dex)
 	_t = 0.0
 	_clock = 0.0
 	_playing = true
 	_pose()
 	_layout()
+
+
+## Linhas da trait de espécie (como gacha_ui._show_trait): repetida sai apagada, "JÁ TINHA".
+func _set_emblem(meta: AllyMeta) -> void:
+	_emblem_text = ""
+	_emblem_desc = ""
+	if meta == null or meta.emblem == "":
+		return
+	var r := Traits.rarity_of(meta.emblem)
+	_emblem_text = "TRAIT %s  ·  %s  %s" % [Traits.rarity_name(r).to_upper(), "NOVA!" if meta.emblem_new else "JÁ TINHA",
+			Traits.name_of(meta.emblem).to_upper()]
+	_emblem_desc = Traits.desc(meta.emblem)
+	_emblem_col = Traits.rarity_color(r) if meta.emblem_new else Traits.rarity_color(r).darkened(0.35)
+
+
+## Texto da trait na tela de resultado (checks e capturas).
+func emblem_text() -> String:
+	return _emblem_text
 
 
 func _setup_mon(dex: int) -> void:
@@ -970,7 +994,7 @@ func _draw_panel() -> void:
 	var u := _panel_in()
 	_panel.modulate = Color(1, 1, 1, u)
 	var w := minf(560.0, view.x - 32.0)
-	var h := 132.0 + (28.0 if _success else 0.0) + (20.0 if _legend_text != "" else 0.0)
+	var h := 132.0 + (28.0 if _success else 0.0) + (20.0 if _legend_text != "" else 0.0) + (36.0 if _emblem_text != "" else 0.0)
 	var y := roundf(view.y * 0.62 + (1.0 - u) * 40.0)
 	var r := Rect2(roundf((view.x - w) * 0.5), y, w, h)
 	var core := HudKit.plate(ci, r)
@@ -987,6 +1011,10 @@ func _draw_panel() -> void:
 		ty += 24.0
 		if _legend_text != "":
 			HudKit.text(ci, UiStyle.bold, Vector2(cx, ty + 12.0), _legend_text, 12, _legend_col, 1)
+			ty += 20.0
+		if _emblem_text != "":
+			HudKit.text(ci, UiStyle.bold, Vector2(cx, ty + 12.0), _emblem_text, 12, _emblem_col, 1)
+			HudKit.text(ci, UiStyle.regular, Vector2(cx, ty + 28.0), _emblem_desc, 11, _emblem_col, 1)
 	# Botão com keycap.
 	var bw := 220.0
 	var bh := 36.0

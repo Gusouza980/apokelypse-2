@@ -7,7 +7,10 @@ extends RefCounted
 ## bola (Balance.gacha_refund). O brilhante (Balance.gacha_shiny_chance; plano 2026-12-08-shinies, S4; web gacha.js pull) entra na coleção e vale para a linha
 ## evolutiva toda; **não se repete**: se a linha do sorteado já tem o brilhante sai outro do banner cuja linha falte, e se não falta nenhum sai normal.
 ## O IV novo do repetido não troca o do jogador: a tela pergunta (ref = o IV atual no momento da tiragem).
-## Cada item: dex, name, shiny, shiny_new, fresh, ball (0 a 3), iv, ref (vazio se novo), refund (0 no brilhante, mesmo com a versão normal já sua).
+## Cada item: dex, name, shiny, shiny_new, fresh, ball (0 a 3), iv, ref (vazio se novo), refund (0 no brilhante, mesmo com a versão normal já sua),
+## trait (id da trait que veio, "" se nenhuma) e trait_new (false se a linha já a tinha: não ganha nada, como o web).
+## Trait (plano 2026-12-09-traits; gacha.js:196-207): 30% por tirada, com raridade; vai para a linha do sorteado. Stream
+## próprio (Rng.traits): as espécies, bolas e IVs saem iguais aos de antes das traits.
 
 static var _pool: Dictionary = {}
 static var _names: Dictionary = {}
@@ -42,11 +45,15 @@ static func pull(count: int, gen: int) -> Array:
 	# Stream com seed (CLAUDE.md seção 3). Busca pelo nó, não pelo nome global `Rng`: assim
 	# scripts -s que dão preload neste arquivo compilam (o nome do autoload não existe ali).
 	var rng: RandomNumberGenerator = tree.root.get_node("Rng").gacha
+	var trait_rng: RandomNumberGenerator = tree.root.get_node("Rng").traits
+	var save_data: Dictionary = {}
 	var bal: Node = tree.root.get_node("Balance")
 	var save: Node = tree.root.get_node_or_null("SaveGame")
 	var refunds: PackedInt32Array = bal.get("gacha_refund")
 	var weights := ball_weights(tree)
 	var shiny_chance: float = bal.get("gacha_shiny_chance")
+	if save:
+		save_data = save.call("data")
 	var out: Array = []
 	for _i in count:
 		var dex: int = list[rng.randi() % list.size()]
@@ -73,7 +80,10 @@ static func pull(count: int, gen: int) -> Array:
 				save.call("add_coins", refund)
 		if shiny and save:
 			save.call("grant_shiny", dex, "gacha")
-		out.append({"dex": dex, "name": str(_names.get(dex, str(dex))), "shiny": shiny, "shiny_new": shiny, "fresh": fresh, "ball": ball, "iv": iv, "ref": ref, "refund": refund})
+		var won := Traits.roll(trait_rng) # ("trait" é palavra reservada no GDScript 4.7)
+		var trait_new := won != "" and Traits.grant(save_data, dex, won)
+		out.append({"dex": dex, "name": str(_names.get(dex, str(dex))), "shiny": shiny, "shiny_new": shiny, "fresh": fresh, "ball": ball, "iv": iv, "ref": ref, "refund": refund,
+			"trait": won, "trait_new": trait_new})
 	# js/systems/gacha.js:200: stats.pulls += n. Também leva o desconto dos tickets para o save.
 	cfg.call("note_pulls", count)
 	return out

@@ -3,16 +3,13 @@ extends CharacterBody2D
 ## Charmander da run Fácil. Começa só com Ascuas. Q troca a mira.
 
 const SPEED := 126.0 ## Fácil: 105 × 1,20
-## Som dos lançadores próprios de fogo (Sfx.shot): Brasa é projétil, Lança-chamas é jato (forma "beam").
-const SFX_EMBER := {"kind": "projectile", "type": "fire"}
-const SFX_JET := {"kind": "jet", "type": "fire"}
 var speed_base := SPEED
 var species := 4
 var evo_done: Dictionary = {}
 const MAX_HP := 88.0
+## Recargas de referência da pose de disparo (a animação "Shoot" cabe em 0,9 delas).
 const EMBER_CD := 0.52
 const JET_CD := 1.05
-const EMBER := preload("res://scenes/ember_shot.tscn")
 const BagScript := preload("res://scripts/move_bag.gd")
 const ShinyFx := preload("res://scripts/shiny_fx.gd")
 const LevelOffer := preload("res://scripts/level_offer.gd")
@@ -52,8 +49,6 @@ var cover_n := 0.0 ## Cobertura: soma das raridades das empilhadas (cada uma val
 var shot_spd_mul := 1.0
 ## Lançador comum de golpes e potenciadores (move_caster.gd), o mesmo dos companheiros.
 var caster: MoveCaster
-var _ember_t := 0.15
-var _jet_t := 0.55
 var _cast_lock := 0.0
 var hp := MAX_HP
 var max_hp: float = MAX_HP
@@ -98,6 +93,10 @@ var vit_stacks := PackedInt32Array()
 var bitter_n := 0
 ## Ataque, At. Especial, Defesa e Def. Especial da espécie (natureza, IV, brilhante e maestria), sem as vitaminas.
 var _side_st := PackedFloat32Array([1.0, 1.0, 75.0, 75.0])
+## IV e brilhante da cópia que o jogador trouxe, guardados ao começar: a evolução na run os mantém (player.js evolveTo:
+## playStats(next, shinyWanted) com o IV da linha, ivs.js of → rootDex).
+var _run_iv := PackedInt32Array()
+var _run_shiny := false
 var regen := 0.0
 var magnet := 78.0
 var count_add := 0
@@ -113,6 +112,8 @@ var hovers := false
 const BODY_R := 12.0
 var _map: Node
 var dev_god := false
+## Quadro de física do último golpe que feriu de fato (o Emblema do Espelho só devolve dano que entrou).
+var hit_frame := -1
 var _hurt_cd := 0.0
 ## Cavar: segundos que o Pokémon fica sob a terra (o desenho esconde o corpo).
 var hide_t := 0.0
@@ -146,8 +147,6 @@ const PRIORITY_REACH := 320.0
 @onready var body_sprite: PmdSprite = $Sprite
 @onready var _shadow: Node2D = get_node_or_null("Shadow") as Node2D
 var _dug := false ## o corpo está escondido pelo Cavar (só o desenho)
-@onready var jet = $FlameJet
-@onready var spin = $FireSpin
 
 
 func _ready() -> void:
@@ -165,20 +164,17 @@ func _ready() -> void:
 	var held := HeldBag.new()
 	held.name = "HeldBag"
 	add_child(held)
-	var fire := Node.new()
-	fire.name = "FireCast"
-	fire.set_script(preload("res://scripts/fire_cast.gd"))
-	add_child(fire)
 	aura = BuffAura.new()
 	aura.name = "BuffAura"
 	add_child(aura)
 	caster = MoveCaster.new()
 	caster.name = "MoveCaster"
 	caster.host = self
+	# Primeiros disparos do começo da run, como os lançadores próprios faziam (Brasa 0,15 s, Lança-chamas 0,55 s).
+	caster.generic_cd["ember"] = 0.15
+	caster.generic_cd["flamethrower"] = 0.55
 	add_child(caster)
 	_apply_species()
-	spin.set_spin_enabled(false)
-	jet.visible = false
 
 
 func _unhandled_input(event: InputEvent) -> void:
@@ -259,42 +255,7 @@ func _physics_process(delta: float) -> void:
 	_collide_map()
 	_update_aim()
 	_cast_lock = maxf(0.0, _cast_lock - delta)
-	if _knows("ember"):
-		_ember_t -= delta
-		if _ember_t <= 0.0:
-			_ember_t = _move_cd("ember", EMBER_CD)
-			_spawn_ember()
-			Sfx.shot(SFX_EMBER, global_position)
-			_try_cast("Shoot", EMBER_CD)
-	if _knows("flamethrower"):
-		_jet_t -= delta
-		if _jet_t <= 0.0:
-			_jet_t = _move_cd("flamethrower", JET_CD)
-			_try_cast("Shoot", JET_CD)
-			jet.arm(_move_dict("flamethrower"))
-			jet.trigger()
-			Sfx.shot(SFX_JET, global_position)
-			# Luz laranja ao longo do jato e no chão da ponta (T4 de visual-agua-planta-fogo).
-			var reach_ := 116.6 * radius_mul
-			var dir_ := Vector2.from_angle(aim)
-			Fx.spawn(get_tree(), Fx.L_STREAK, global_position + dir_ * reach_ * 0.5 - Vector2(0, 14), Vector2(reach_, 70), 0.5, Fx.LIGHT_HYPER, aim)
-			Fx.spawn(get_tree(), Fx.L_GROUND, global_position + dir_ * reach_ * 0.85, Vector2(80, 34), 0.5, Fx.LIGHT_HYPER)
-	else:
-		jet.visible = false
-	if _knows("fire-spin"):
-		spin.arm(_move_dict("fire-spin"))
-		if not bool(spin.spinning):
-			spin.set_spin_enabled(true)
-	else:
-		spin.set_spin_enabled(false)
 	caster.tick(delta)
-	var reach := 116.6 * radius_mul
-	var map := get_tree().get_first_node_in_group("clearing_map")
-	if map and map.has_method("ray_len"):
-		var mouth := global_position + Vector2(cos(aim) * 26.0, sin(aim) * 26.0 * 0.85)
-		reach = map.ray_len(mouth, aim, 116.6 * radius_mul)
-	jet.max_len = reach
-	jet.follow(aim)
 	_animate(delta, axis.length_squared() > 0.01)
 
 
@@ -312,7 +273,7 @@ var _foe_age := 0.0
 ## Escudo de folhas (Abrir Caminho evoluído): cada acúmulo tira um valor fixo do dano recebido.
 var leaf_shield := 0
 var leaf_shield_t := 0.0
-## Nitro do Ataque de Chamas (FireCast): acúmulos atuais.
+## Nitro do Ataque de Chamas (AreaSystem): acúmulos atuais.
 var nitro_n := 0
 
 
@@ -464,7 +425,7 @@ func rebuild_stats() -> void:
 	aura_size = 1.0
 	cover_n = 0.0
 	shot_spd_mul = 1.0
-	max_hp = (base_hp + bonus_hp + 20.0 * stat_sum("hp") + bonus.hp + Vitamins.hp_bonus(vit_stacks)) * mega_mul
+	max_hp = (base_hp + bonus_hp + 20.0 * stat_sum("hp") + bonus.hp + Vitamins.hp_bonus(vit_stacks) + Traits.hp) * mega_mul
 	hp = minf(hp, max_hp)
 	for stat_id in stat_stacks.keys():
 		var sid := str(stat_id)
@@ -482,6 +443,15 @@ func rebuild_stats() -> void:
 	count_add += bonus.shots + (perks.shots if perks else 0)
 	orbit_add += bonus.orbit
 	crit_chance += bonus.crit
+	# Traits (Emblemas) equipadas na linha (plano 2026-12-09-traits; traits.js apply): resolvidas em Traits.begin_run.
+	atk_mul *= Traits.atk
+	spd_mul *= Traits.spd
+	cd_mul *= Traits.cd
+	radius_mul *= Traits.area
+	xp_mul *= Traits.xp
+	dmg_reduce = minf(0.70, dmg_reduce + Traits.dr)
+	count_add += Traits.shots
+	crit_chance += Traits.crit
 	# Vitaminas (Carbos) e Baga amarga desta run, antes da mega.
 	spd_mul *= Vitamins.spd_mul(vit_stacks)
 	if bitter_n > 0:
@@ -496,9 +466,9 @@ func rebuild_stats() -> void:
 ## Vagas = base + melhorias do acampamento (Espaços de ataque, potencializador e melhoria) + vínculos dos companheiros, até o teto (web player.js:85-87 e ally-traits.js).
 func _rebuild_slots() -> void:
 	var sl: Dictionary = Balance.slots
-	max_dmg = mini(int(sl["dmg_cap"]), int(sl["dmg_base"]) + (perks.slots_dmg if perks else 0) + bonus.slot_dmg)
-	max_buf = mini(int(sl["buf_cap"]), Balance.buff_max_slots + (perks.slots_buf if perks else 0) + bonus.slot_buf)
-	max_stat = mini(int(sl["stat_cap"]), int(sl["stat_base"]) + (perks.slots_stat if perks else 0) + bonus.slot_stat)
+	max_dmg = mini(int(sl["dmg_cap"]), int(sl["dmg_base"]) + (perks.slots_dmg if perks else 0) + bonus.slot_dmg + Traits.slot_dmg)
+	max_buf = mini(int(sl["buf_cap"]), Balance.buff_max_slots + (perks.slots_buf if perks else 0) + bonus.slot_buf + Traits.slot_buf)
+	max_stat = mini(int(sl["stat_cap"]), int(sl["stat_base"]) + (perks.slots_stat if perks else 0) + bonus.slot_stat + Traits.slot_stat)
 	if bag:
 		bag.set("max_dmg", max_dmg)
 		bag.set("max_buf", max_buf)
@@ -642,13 +612,13 @@ func _apply_species() -> void:
 	if up:
 		perks = up.call("begin_run", dex)
 	Mastery.begin_run(dex, perks)
-	# Natureza (mons.js monFor): ±10% nos atributos da espécie, antes do IV.
-	var st := Mastery.add_base(Stats.play_stats(Natures.apply(mon, Natures.of_dex(dex)), iv, float(Balance.shiny["stat_mul"]) if shiny else 1.0))
+	# Traits equipadas na linha (game.js:197: antes da maestria no web; aqui só resolvem os números, que o rebuild_stats soma).
+	Traits.begin_run(dex)
+	_run_iv = iv
+	_run_shiny = shiny
 	body_sprite.shiny = shiny
 	ShinyFx.dress_player(self, shiny)
-	base_hp = float(st["hp"])
-	speed_base = float(st["spd"]) * mode_spd
-	_side_st = PackedFloat32Array([float(st["pa"]), float(st["sa"]), float(st["df"]), float(st["sd"])])
+	_set_species_stats(dex, mode_spd)
 	vit_stacks = Vitamins.empty()
 	bitter_n = 0
 	_apply_side()
@@ -669,6 +639,30 @@ func _apply_species() -> void:
 		# Repertório (game.js:187-196): com a melhoria, um segundo ataque sorteado dos que o Pokémon aprende (não buff, não o inicial).
 		if perks and perks.start_moves >= 2:
 			_add_second_start(types, dex, base_move, first_id)
+
+
+## Atributos de base da espécie `dex` com natureza (mons.js monFor: ±10%, antes do IV), o IV e o brilhante da run e a
+## maestria (util.js playStats). Vale no começo e em cada evolução.
+func _set_species_stats(dex: int, mode_spd: float) -> void:
+	var iv := _run_iv if _run_iv.size() == Ivs.neutral().size() else Ivs.neutral()
+	var shiny_mul := float(Balance.shiny["stat_mul"]) if _run_shiny else 1.0
+	# Poder Lendário (Traits.scale_base; traits.js applyLegpow, plano 2026-12-09-traits-captura): +20% nos atributos da
+	# espécie, antes da maestria como no web.
+	var st := Mastery.add_base(Traits.scale_base(Stats.play_stats(Natures.apply(_mon(dex), Natures.of_dex(dex)), iv, shiny_mul)))
+	base_hp = float(st["hp"])
+	speed_base = float(st["spd"]) * mode_spd
+	_side_st = PackedFloat32Array([float(st["pa"]), float(st["sa"]), float(st["df"]), float(st["sd"])])
+
+
+## Evolução na run (player.js evolveTo): a forma `dex` com o mesmo IV, brilhante e natureza da linha, vitaminas e cartas
+## mantidas e a mesma fração de vida.
+func evolve_species(dex: int, mode_spd: float) -> void:
+	var frac := hp / max_hp if max_hp > 0.0 else 1.0
+	species = dex
+	_set_species_stats(dex, mode_spd)
+	_apply_side()
+	rebuild_stats()
+	hp = maxf(1.0, max_hp * frac)
 
 
 ## Ataques e defesas da espécie com as vitaminas (Proteína, Cálcio, Ferro, Zinco) para o combate. Só ao começar e ao
@@ -878,13 +872,7 @@ func cooldown_frac(id: String) -> float:
 	var cd := float((move as Dictionary).get("cd", 0.6)) * cd_mul
 	if cd <= 0.0:
 		return 0.0
-	var left := 0.0
-	if id == "ember":
-		left = _ember_t
-	elif id == "flamethrower":
-		left = _jet_t
-	else:
-		left = caster.cooldown_left(id)
+	var left := caster.cooldown_left(id)
 	return clampf(left / cd, 0.0, 1.0)
 
 
@@ -902,6 +890,9 @@ func hurt(amount: float, _nome: String = "", cat: int = Stats.NONE, type_a: int 
 	# Maestria (mastery.js seAgainst): resistência contra o tipo do atacante, se ele é fraqueza de um tipo do jogador.
 	if type_a >= 0 and type_a < Mastery.se_cut.size():
 		taken *= 1.0 - Mastery.se_cut[type_a]
+	# Trait "contra tipo" do parceiro (player.js:438 traitDefType): à parte, pela melhor das duas tipagens.
+	if type_a >= 0 and Traits.has_type_def:
+		taken *= 1.0 - Traits.def_cut(type_a, type_b)
 	var held := get_node_or_null("HeldBag") as HeldBag
 	if held != null and held.active:
 		taken = held.incoming(taken)
@@ -918,6 +909,7 @@ func hurt(amount: float, _nome: String = "", cat: int = Stats.NONE, type_a: int 
 	if taken < 1.0:
 		taken = 1.0
 	hp = maxf(0.0, hp - taken)
+	hit_frame = Engine.get_physics_frames()
 	Sfx.ui(Sfx.HURT)
 	Combat.note_hurt(taken) # Retaliação (Sombrio) devolve parte disto
 	_hurt_cd = 0.55
@@ -1212,27 +1204,16 @@ func _move_dict(id: String) -> Dictionary:
 	return {}
 
 
-func _spawn_ember() -> void:
-	var world := get_tree().get_first_node_in_group("world")
-	if world == null:
-		return
-	var stats := _move_dict("ember")
-	if shot_spd_mul != 1.0 and stats.has("speed"):
-		stats = stats.duplicate()
-		stats["speed"] = float(stats["speed"]) * shot_spd_mul
-	var nshots := int(stats.get("count", 1)) + count_add
-	var spread := float(stats.get("spread", 0.12))
-	for i in nshots:
-		var along := 0.0 if nshots <= 1 else float(i) / float(nshots - 1) - 0.5
-		var ang := aim + along * spread
-		var shot := EMBER.instantiate()
-		world.add_child(shot)
-		shot.global_position = global_position + Vector2.from_angle(ang) * 3.0
-		shot.launch(ang, stats)
-	# Faísca na boca, no sistema de partículas em lote (saiu o pixel_sparks.gd; plano
-	# visual-agua-planta-fogo, T1).
-	var mouth := global_position + Vector2(cos(aim) * 14.0, sin(aim) * 14.0 - 18.0)
-	Parts.burst(get_tree(), Parts.EMBER, mouth, 1, 40.0, aim, 0.0, Color8(0xff, 0xf2, 0xa0), 2.0, 0.18)
+## Pose do corpo quando o MoveCaster lança: a Brasa e o Lança-chamas levam o "Shoot" (como os lançadores próprios de antes).
+func cast_pose(move: Dictionary) -> void:
+	var id := str(move.get("id", ""))
+	if id == "flamethrower":
+		_try_cast("Shoot", JET_CD)
+	elif id == "ember":
+		_try_cast("Shoot", EMBER_CD)
+		# Faísca na boca, no sistema de partículas em lote.
+		var mouth := global_position + Vector2(cos(aim) * 14.0, sin(aim) * 14.0 - 18.0)
+		Parts.burst(get_tree(), Parts.EMBER, mouth, 1, 40.0, aim, 0.0, Color8(0xff, 0xf2, 0xa0), 2.0, 0.18)
 
 
 func _animate(delta: float, moving: bool) -> void:

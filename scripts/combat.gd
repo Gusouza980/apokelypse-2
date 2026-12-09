@@ -275,31 +275,6 @@ func hit_circle(center: Vector2, radius_: float, dmg: float, nome: String, burn:
 	return hits
 
 
-## Fere todo alvo cujo centro está na faixa de `a` até `b` com meia-largura `width` (sem o raio
-## do alvo), como o dash (fire_cast._dash). Devolve quantos acertou.
-func hit_capsule(a: Vector2, b: Vector2, width: float, dmg: float, nome: String, burn: int = 0, cat: int = Stats.NONE) -> int:
-	var seg := b - a
-	var length := seg.length()
-	if length < 0.001:
-		return hit_circle(a, width, dmg, nome, burn, cat)
-	var dir := seg / length
-	var n := each_in_circle((a + b) * 0.5, length * 0.5 + width, _scratch)
-	var hits := 0
-	for k in n:
-		var ref := _scratch[k]
-		var rel := pos(ref) - a
-		var along := rel.dot(dir)
-		if along < 0.0 or along > length:
-			continue
-		if (rel - dir * along).length_squared() > width * width:
-			continue
-		hurt(ref, dmg, nome, cat)
-		if burn > 0:
-			ignite(ref, burn)
-		hits += 1
-	return hits
-
-
 ## O inimigo mais próximo, ou NONE.
 func nearest_ref(at: Vector2, max_dist: float = INF) -> int:
 	var best := NONE
@@ -2172,6 +2147,8 @@ func attack_mul(cat: int, type: String = "") -> float:
 		m *= Mastery.dmg_mul(type) # maestria: dano dos golpes do tipo (mastery.js typed 'dmg')
 	if type != "" and _bonus != null and not _bonus.type_atk.is_empty():
 		m *= 1.0 + float(_bonus.type_atk.get(type, 0.0))
+	if type != "" and Traits.has_type_atk and not by_ally:
+		m *= Traits.type_atk_mul(type) # trait de espécie do parceiro (combat.js typeK: traitAtkType)
 	if is_instance_valid(_hero) and _hero.has_method("cover_mul"):
 		m *= float(_hero.call("cover_mul", type))
 	if _held != null and _held.active:

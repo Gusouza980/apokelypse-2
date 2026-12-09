@@ -51,7 +51,9 @@ func _process(_delta: float) -> bool:
 					break
 				cine._process(1.0)
 			paused = false
-			if int(p.species) != 5 or not is_equal_approx(float(p.max_hp), 96.0 + 24.0 + 20.0) or not is_equal_approx(float(p.atk_mul), 1.20 * 1.10):
+			# Vida de base da forma nova com o IV e a natureza da linha (player.js evolveTo → util.js playStats).
+			var evo_st := Mastery.add_base(Stats.play_stats(Natures.apply(Stats.mon_of(5), Natures.of_dex(4)), root.get_node("RunConfig").call("iv_of", 4)))
+			if int(p.species) != 5 or not is_equal_approx(float(p.max_hp), float(evo_st["hp"]) + 24.0 + 20.0) or not is_equal_approx(float(p.atk_mul), 1.20 * 1.10):
 				return _fail("evolucao: especie %s vida %s atk %s" % [p.species, p.max_hp, p.atk_mul])
 			# Pagamento: (25 + 83 + 80 + 120 de Arranque) × 1,16 de Fortuna = 357,28 → 357.
 			var pay: Dictionary = save.call("record_run", 125.0, 10, 333, 1)

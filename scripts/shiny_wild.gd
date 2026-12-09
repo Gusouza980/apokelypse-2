@@ -22,7 +22,8 @@ static func roll(dex: int) -> bool:
 		return true
 	var up: Node = (Engine.get_main_loop() as SceneTree).root.get_node_or_null("Upgrades")
 	var luck := float(up.get("run_shiny_luck")) if up != null else 0.0
-	return r < (1.0 + luck) / float(Balance.shiny["wild_one_in"])
+	# Emblema Brilhante (traits.js shiny: +0,2/4096 absoluto, como o shinyBonus do treinador).
+	return r < (1.0 + luck) / float(Balance.shiny["wild_one_in"]) + Traits.shiny
 
 
 ## Ficha da espécie para o nó: a do elenco da run (`cast.defs[sid]`) ou, sem elenco (cena de teste), a de data/wild_easy.json. {} se não achar.

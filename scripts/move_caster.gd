@@ -17,7 +17,6 @@ const AREA_KINDS: Array[String] = ["melee", "beam", "aura", "dash", "jet", "char
 	"shove", "pulse", "meteor", "mine", "trail", "orbit", "gust", "sting", "sweep", "quake", "turret"]
 ## Cores dos tipos (data/type_color.json), lidas uma vez para todas as unidades.
 static var _type_colors: Dictionary = {}
-const FireCastScript := preload("res://scripts/fire_cast.gd")
 const Fx := preload("res://scripts/fire_fx.gd")
 const Cam := preload("res://scripts/camera_follow.gd")
 const Parts := preload("res://scripts/fx_particles.gd")
@@ -31,9 +30,8 @@ const EARTH_DUST := Color(0.86, 0.73, 0.45)
 const HEAD := 46.0 ## desenho: o "!" da Emboscada fica 46 px acima dos pés
 
 var host: Node2D
-## Jogador: os golpes de fogo têm lançadores próprios (ember, jato, giro e o FireCast) e este não os dispara.
-## Companheiro: só o FireCast (IDS) fica de fora; Brasa, Lança-chamas e Giro de Fogo saem pelo caminho comum.
-var fire_special := true
+## Jogador (true) ou companheiro (false): a cura da Bolha Saltitante só vale para o jogador.
+var is_player := true
 ## Área própria (companheiro): efeitos que duram seguem quem lançou. null = a do mundo (jogador).
 var area: AreaSystem
 ## Recarga restante de cada golpe e de cada potenciador (s), por id.
@@ -70,7 +68,7 @@ func tick_generic(delta: float) -> void:
 	_clock += delta
 	for item in owned:
 		var move: Dictionary = item
-		if str(move.get("kind", "")) == "buff" or _handled_elsewhere(move):
+		if str(move.get("kind", "")) == "buff":
 			continue
 		var id := str(move.get("id", ""))
 		if float(move.get("ambush", 0.0)) > 0.0:
@@ -87,17 +85,14 @@ func tick_generic(delta: float) -> void:
 				continue
 		var uproar := _uproar(move)
 		generic_cd[id] = float(move.get("cd", 0.6)) * cd_mul * _kind_factor("kind_cd_mul", move) * uproar
+		# Superaquecimento (`cdAfterCharge`): a recarga só começa a contar depois da carga.
+		if int(move.get("cdAfterCharge", 0)) > 0:
+			generic_cd[id] = float(generic_cd[id]) + float(move.get("charge", 0.0))
 		if uproar < 1.0:
 			_uproar_fx(uproar)
 		_cast_at[id] = _clock
 		_countered[id] = 0
 		spawn_generic(move)
-
-
-func _handled_elsewhere(move: Dictionary) -> bool:
-	if fire_special:
-		return str(move.get("type", "")) == "fire"
-	return FireCastScript.IDS.has(str(move.get("id", "")))
 
 
 ## Hipervoz evoluída (combat-normal.js uproarCd): recarrega mais depressa quanto mais inimigos em cima.
@@ -187,7 +182,7 @@ func _adjusted(stats: Dictionary) -> Dictionary:
 	var speed := float(host.get("shot_spd_mul")) if host.get("shot_spd_mul") != null else 1.0
 	var hits := multi > 0 and float(stats.get("hitsMax", 0.0)) > 0.0
 	# A cura da Bolha Saltitante vai para o jogador: o tiro do companheiro não cura.
-	var no_leech := not fire_special and float(stats.get("leech", 0.0)) > 0.0
+	var no_leech := not is_player and float(stats.get("leech", 0.0)) > 0.0
 	var fast := speed != 1.0 and stats.has("speed") and (SHOT_KINDS.has(str(stats.get("kind", ""))) or str(stats.get("kind", "")) == "orbit")
 	if not hits and not fast and not no_leech:
 		return stats
@@ -231,6 +226,8 @@ func _spawn_cast(base: Dictionary) -> void:
 	var mul := Combat.attack_mul_of(host, cat, type)
 	var kind := str(stats.get("kind", ""))
 	Sfx.shot(stats, host.global_position) # som do golpe lançado (forma × tipo; player.js:381 e run-ally.js:195)
+	if host.has_method("cast_pose"):
+		host.call("cast_pose", stats) # pose do corpo de quem lança (jogador: Brasa e Lança-chamas)
 	if SHOT_KINDS.has(kind):
 		var shots := ShotSystem.of(get_tree())
 		if shots:

@@ -10,16 +10,10 @@ func _initialize() -> void:
 	_scene = (load("res://scenes/slice_clearing.tscn") as PackedScene).instantiate()
 	root.add_child(_scene)
 
-func _has(script_path: String) -> bool:
-	return _find(_scene, load(script_path))
-
-func _find(n: Node, script: Script) -> bool:
-	if n.get_script() == script:
-		return true
-	for child in n.get_children():
-		if _find(child, script):
-			return true
-	return false
+## A Brasa é um tiro do ShotSystem (plano 2026-12-09-fogo-no-sistema-comum): disparou se o lote registrou o golpe.
+func _ember_fired() -> bool:
+	var shots := _scene.find_child("ShotSystem", true, false)
+	return shots != null and (shots.get("_slot_of") as Dictionary).has("ember") and int(shots.call("alive")) > 0
 
 func _process(_delta: float) -> bool:
 	_wait += 1
@@ -35,7 +29,7 @@ func _process(_delta: float) -> bool:
 			push_error("chicote nao saiu")
 			quit(1)
 			return true
-		if _has("res://scripts/ember_shot.gd"):
+		if _ember_fired():
 			push_error("bulbasaur soltou ascuas")
 			quit(1)
 			return true
@@ -48,7 +42,7 @@ func _process(_delta: float) -> bool:
 		return false
 	player = _scene.get_node("Charmander")
 	player._physics_process(0.2)
-	if not _has("res://scripts/ember_shot.gd"):
+	if not _ember_fired():
 		push_error("ascuas sumiram")
 		quit(1)
 		return true

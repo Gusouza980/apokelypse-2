@@ -21,6 +21,17 @@ var ally: Node2D
 ## vínculo nem traits; só vai para a coleção no fim da run, como as capturas de companheiro. `from` = origem no save.
 var legend := false
 var from := "ally"
+## Trait (Emblema) de espécie que a captura deu à linha (plano 2026-12-09-traits-captura; Traits.roll_capture): id ou ""
+## se não veio; `emblem_new` false = a linha já a tinha (nada ganho). Não confundir com `traits` (vínculos da run).
+var emblem := ""
+var emblem_new := false
+
+
+## Sorteia e concede a trait de espécie da captura (no stream próprio Rng.trait_catch, passado em `rng`).
+func roll_emblem(rng: RandomNumberGenerator) -> void:
+	var got := Traits.roll_capture(dex, legend, rng)
+	emblem = str(got["id"])
+	emblem_new = bool(got["new"])
 
 
 ## Alguma trait lendária? (a cena acende raios dourados com o vínculo ou uma trait lendária)

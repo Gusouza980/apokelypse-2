@@ -74,6 +74,8 @@ var _ball_lbl: Label
 var _name_lbl: Label
 var _stamp: Panel
 var _coin_lbl: Label
+## Trait que veio na tirada (plano 2026-12-09-traits): nome na cor da raridade, efeito, "NOVA" ou "JÁ TINHA".
+var _trait_lbl: Label
 var _prompt: Label
 var _sparks: CPUParticles2D
 var _ten_mode := false
@@ -655,6 +657,12 @@ func _build_stage() -> void:
 	_coin_lbl.add_theme_color_override("font_color", Color("ffcb3d"))
 	_coin_lbl.add_theme_color_override("font_outline_color", Color("1a0a14"))
 	_coin_lbl.add_theme_constant_override("outline_size", 6)
+	_trait_lbl = _stage_label(13, center.y + 272.0)
+	_trait_lbl.name = "TraitDaTirada"
+	_trait_lbl.size.y = 46.0
+	_trait_lbl.pivot_offset.y = 23.0
+	_trait_lbl.add_theme_color_override("font_outline_color", Color("1a0a14"))
+	_trait_lbl.add_theme_constant_override("outline_size", 5)
 	_stamp = Panel.new()
 	_stamp.size = Vector2(150, 56)
 	_stamp.pivot_offset = _stamp.size * 0.5
@@ -696,7 +704,7 @@ func _set_center(c: Vector2) -> void:
 	_burst.position = c - _burst.size * 0.5
 	_sparks.position = c
 	_stamp.position = c + Vector2(80, -170)
-	for l: Label in [_ball_lbl, _name_lbl, _coin_lbl]:
+	for l: Label in [_ball_lbl, _name_lbl, _coin_lbl, _trait_lbl]:
 		l.position.x = c.x - 528.0
 
 
@@ -914,7 +922,7 @@ func _prep_scene(r: int, shiny: bool, col: Color) -> void:
 	mat.set_shader_parameter("rainbow", 1.0 if shiny else 0.0)
 	mat.set_shader_parameter("rays", 10 + r * 2)
 	_flash.color.a = 0.0
-	for l: Label in [_ball_lbl, _name_lbl, _coin_lbl, _prompt]:
+	for l: Label in [_ball_lbl, _name_lbl, _coin_lbl, _trait_lbl, _prompt]:
 		l.visible = false
 		l.scale = Vector2.ONE
 		l.modulate.a = 1.0
@@ -1057,6 +1065,7 @@ func _labels(item: Dictionary, r: int, shiny: bool) -> void:
 	pop.tween_property(_name_lbl, "modulate:a", 1.0, 0.3).set_delay(0.15)
 	if not _ten_mode:
 		_show_iv(item, r, shiny)
+	_show_trait(item)
 	if bool(item["fresh"]) or bool(item.get("shiny_new", false)):
 		# Brilhante novo (plano shinies, S7): o selo NOVO! fica dourado (também quando a versão normal já era sua).
 		var gold := shiny and bool(item.get("shiny_new", false))
@@ -1078,6 +1087,24 @@ func _labels(item: Dictionary, r: int, shiny: bool) -> void:
 	_sub().tween_property(_coin_lbl, "modulate:a", 1.0, 0.25).set_delay(0.4)
 	if not _ten_mode:
 		_fly_coins(refund, _coin_lbl.position + Vector2(528, 16))
+
+
+## Trait da tirada embaixo do nome, em duas linhas na cor da raridade: "TRAIT LENDÁRIA · NOVA!" e "EMBLEMA DO PUNHO: +20% de
+## dano." (cabe à esquerda do cartão de IVs no ×1). Repetida: "JÁ TINHA", mais apagada.
+func _show_trait(item: Dictionary) -> void:
+	var id := str(item.get("trait", ""))
+	if id == "":
+		return
+	var r := Traits.rarity_of(id)
+	var fresh := bool(item.get("trait_new", false))
+	_trait_lbl.text = "TRAIT %s  ·  %s\n%s: %s" % [Traits.rarity_name(r).to_upper(), "NOVA!" if fresh else "JÁ TINHA", Traits.name_of(id).to_upper(), Traits.desc(id)]
+	_trait_lbl.add_theme_color_override("font_color", Traits.rarity_color(r) if fresh else Traits.rarity_color(r).darkened(0.35))
+	_trait_lbl.visible = true
+	_trait_lbl.modulate.a = 0.0
+	_trait_lbl.scale = Vector2.ONE * (1.25 if r >= 3 and fresh else 1.0)
+	var pop := _sub().set_parallel()
+	pop.tween_property(_trait_lbl, "modulate:a", 1.0, 0.3).set_delay(0.55)
+	pop.tween_property(_trait_lbl, "scale", Vector2.ONE, 0.35).set_delay(0.55).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
 
 
 ## Moedas voam do aviso até o contador do cabeçalho e o número sobe.
@@ -1224,6 +1251,18 @@ func _build_grid() -> void:
 		tag2.position = Vector2(0, 192)
 		tag2.size = Vector2(SLOT.x, 14)
 		root.add_child(tag2)
+		# Selo da trait (plano 2026-12-09-traits): a raridade na cor dela, entre a bola e o IV.
+		var badge := Label.new()
+		badge.name = "SeloTrait"
+		badge.add_theme_font_override("font", UiStyle.bold)
+		badge.add_theme_font_size_override("font_size", 8)
+		badge.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		badge.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+		badge.position = Vector2(37, 11)
+		badge.size = Vector2(94, 17)
+		badge.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		badge.visible = false
+		root.add_child(badge)
 		var btn := _slot_button(i)
 		_grid.add_child(root)
 		root.add_child(cap)
@@ -1232,7 +1271,7 @@ func _build_grid() -> void:
 		sparks.initial_velocity_min = 90.0
 		sparks.initial_velocity_max = 300.0
 		sparks.lifetime = 0.9
-		_slots.append({"root": root, "frame": frame, "mon": mon, "mat": mat, "name": name, "tag": tag, "cap": cap, "sparks": sparks, "icon": ball_icon, "chip": chip, "tag2": tag2, "btn": btn})
+		_slots.append({"root": root, "frame": frame, "mon": mon, "mat": mat, "name": name, "tag": tag, "cap": cap, "sparks": sparks, "icon": ball_icon, "chip": chip, "tag2": tag2, "btn": btn, "badge": badge})
 	_summary_lbl = UiStyle.label("", UiStyle.bold, 24, UiStyle.GOLD)
 	_summary_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	_summary_lbl.add_theme_color_override("font_outline_color", Color("1a0a14"))
@@ -1338,6 +1377,7 @@ func _prep_ten() -> void:
 		(slot["tag2"] as Label).text = ""
 		(slot["chip"] as Label).text = ""
 		(slot["icon"] as TextureRect).visible = false
+		(slot["badge"] as Label).visible = false
 		var cap := slot["cap"] as TextureRect
 		cap.texture = GachaMachine.capsule(GachaMachine.SHINY if bool(_items[i]["shiny"]) else int(_items[i]["ball"]))
 		cap.visible = false
@@ -1401,9 +1441,37 @@ func _reveal_slot(i: int) -> void:
 		tag.text = "+%d" % int(item["refund"])
 		tag.add_theme_color_override("font_color", Color("ffcb3d"))
 	_paint_slot_iv(i)
+	_paint_slot_trait(i)
 	_spark_burst(slot["sparks"] as CPUParticles2D, r, shiny, 8 + r * 5 + (10 if shiny else 0))
 	if r >= 2 or shiny:
 		_jolt(2.0 + float(r), 0.2)
+
+
+## Selo da trait da casa: "TRAIT RARA" sobre a cor da raridade (nova) ou apagado, "TRAIT REPETIDA".
+func _paint_slot_trait(i: int) -> void:
+	var id := str(_items[i].get("trait", ""))
+	var badge := _slots[i]["badge"] as Label
+	badge.visible = id != ""
+	if id == "":
+		return
+	var r := Traits.rarity_of(id)
+	var col := Traits.rarity_color(r)
+	var fresh := bool(_items[i].get("trait_new", false))
+	badge.text = ("TRAIT " + Traits.rarity_name(r).to_upper()) if fresh else "TRAIT REPETIDA"
+	var box := StyleBoxFlat.new()
+	box.bg_color = col if fresh else Color(col, 0.18)
+	box.border_color = Color("1a0a14")
+	box.set_border_width_all(2)
+	badge.add_theme_stylebox_override("normal", box)
+	badge.add_theme_color_override("font_color", Color("1a0a14") if fresh else col)
+
+
+## Texto da trait de uma casa ("" sem trait), para a linha de baixo quando a casa tem o foco.
+func _trait_line(item: Dictionary) -> String:
+	var id := str(item.get("trait", ""))
+	if id == "":
+		return ""
+	return "TRAIT %s: %s · %s%s" % [Traits.rarity_name(Traits.rarity_of(id)).to_upper(), Traits.name_of(id).to_upper(), Traits.desc(id), "" if bool(item.get("trait_new", false)) else " (JÁ TINHA)"]
 
 
 ## A melhor cápsula sai da sua casa e vai para o centro; o resto da grade escurece.
@@ -1422,12 +1490,12 @@ func _best_to_stage() -> void:
 ## Recolhe a cena do centro: o Pokémon, os rótulos e os raios se apagam e a grade volta.
 func _clear_center() -> void:
 	var fade := _sub().set_parallel()
-	for node: CanvasItem in [_mon, _ball_lbl, _name_lbl, _coin_lbl, _stamp]:
+	for node: CanvasItem in [_mon, _ball_lbl, _name_lbl, _coin_lbl, _trait_lbl, _stamp]:
 		fade.tween_property(node, "modulate:a", 0.0, 0.35)
 	fade.tween_method(func(v: float) -> void: (_burst.material as ShaderMaterial).set_shader_parameter("power", v), 0.55, 0.0, 0.35)
 	fade.tween_property(_grid, "modulate:a", 1.0, 0.4)
 	fade.chain().tween_callback(func() -> void:
-		for node: CanvasItem in [_mon, _ball_lbl, _name_lbl, _coin_lbl, _stamp]:
+		for node: CanvasItem in [_mon, _ball_lbl, _name_lbl, _coin_lbl, _trait_lbl, _stamp]:
 			node.visible = false)
 
 
@@ -1444,11 +1512,18 @@ func _summary() -> void:
 	# Brilhantes na tiragem (plano shinies, S7): contam à parte e, sem repetido, o "+0 MOEDAS" não aparece.
 	if shinies > 0:
 		_summary_lbl.text += "     %d %s" % [shinies, "BRILHANTE" if shinies == 1 else "BRILHANTES"]
+	# Traits novas da tiragem (plano 2026-12-09-traits): antes das moedas, que fecham a linha.
+	var new_traits := 0
+	for item in _items:
+		new_traits += 1 if bool(item.get("trait_new", false)) else 0
+	if new_traits > 0:
+		_summary_lbl.text += "     %d %s" % [new_traits, "TRAIT" if new_traits == 1 else "TRAITS"]
 	if coins > 0 or shinies == 0:
 		_summary_lbl.text += "     +%d MOEDAS" % coins
 	_summary_lbl.visible = true
 	var best_item := _items[_best]
-	_best_lbl.text = "MELHOR DA TIRAGEM: %s (%s)" % [str(best_item["name"]).to_upper(), "BRILHANTE" if bool(best_item["shiny"]) else GachaMachine.BALL_NAME[int(best_item["ball"])].to_upper()]
+	_best_text = "MELHOR DA TIRAGEM: %s (%s)" % [str(best_item["name"]).to_upper(), "BRILHANTE" if bool(best_item["shiny"]) else GachaMachine.BALL_NAME[int(best_item["ball"])].to_upper()]
+	_best_lbl.text = _best_text
 	_best_lbl.visible = true
 	var better := 0
 	for item in _items:
@@ -1478,7 +1553,21 @@ func _slot_button(i: int) -> Button:
 	ring.set_border_width_all(3)
 	b.add_theme_stylebox_override("focus", ring)
 	b.pressed.connect(_open_compare.bind(i))
+	# Casa com trait: a linha de baixo mostra a trait enquanto a casa tem o foco (ou o mouse).
+	b.focus_entered.connect(_slot_hint.bind(i))
+	b.mouse_entered.connect(_slot_hint.bind(i))
+	b.focus_exited.connect(func() -> void: _best_lbl.text = _best_text)
 	return b
+
+
+var _best_text := ""
+
+
+func _slot_hint(i: int) -> void:
+	if i >= _items.size():
+		return
+	var line := _trait_line(_items[i])
+	_best_lbl.text = line if line != "" else _best_text
 
 
 ## Liga ou desliga a interação das casas e do botão Continuar (só depois do resumo).

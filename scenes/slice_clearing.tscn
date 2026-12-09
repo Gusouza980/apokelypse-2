@@ -1,11 +1,9 @@
-[gd_scene load_steps=20 format=3]
+[gd_scene load_steps=18 format=3]
 
 [ext_resource type="Script" path="res://scripts/clearing_map.gd" id="1_map"]
 [ext_resource type="Texture2D" path="res://assets/maps/clearing.png" id="2_ground"]
 [ext_resource type="Script" path="res://scripts/charmander.gd" id="3_player"]
 [ext_resource type="Script" path="res://scripts/pmd_sprite.gd" id="4_sprite"]
-[ext_resource type="Script" path="res://scripts/flame_cone.gd" id="5_jet"]
-[ext_resource type="Script" path="res://scripts/fire_spin.gd" id="6_spin"]
 [ext_resource type="Script" path="res://scripts/camera_follow.gd" id="7_cam"]
 [ext_resource type="Script" path="res://scripts/slice_hud.gd" id="9_hud"]
 [ext_resource type="Script" path="res://scripts/atmosphere.gd" id="10_air"]
@@ -83,12 +81,6 @@ polygon = PackedVector2Array(-16, 0, -13.9, -3.4, -8, -5.8, 0, -6.7, 8, -5.8, 13
 [node name="Sprite" type="Sprite2D" parent="Charmander"]
 texture_filter = 1
 script = ExtResource("4_sprite")
-
-[node name="FireSpin" type="Node2D" parent="Charmander"]
-script = ExtResource("6_spin")
-
-[node name="FlameJet" type="Node2D" parent="Charmander"]
-script = ExtResource("5_jet")
 
 [node name="Body" type="CollisionShape2D" parent="Charmander"]
 shape = SubResource("Circle_body")

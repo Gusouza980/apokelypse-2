@@ -1,5 +1,5 @@
 {
-	"_doc": "Traits (Emblemas) de espécie: passivas permanentes por LINHA EVOLUTIVA (raiz), ganhas no gacha e equipadas em vagas antes da run (plano docs/plans/2026-12-09-traits.md). Lido uma vez por scripts/traits.gd. O id de cada trait é o texto do web 'família:raridade' ou 'família:tipo:raridade' (ex.: 'atk:2', 'typeAtk:fire:3'); o VALOR não é sorteado: sai da tabela `vals[raridade]` da família (como o web). `vals` são os números crus do web (0.04 = +4%; vida, vagas e projéteis em unidades; `shiny` em probabilidade absoluta por inimigo; `homing` é a taxa de curva dos projéteis). `web` = os do web, para comparar (iguais: ver o plano, seção Balanceamento). `ready: false` = fora do port por ora (motivo em `why`).",
+	"_doc": "Traits (Emblemas) de espécie: passivas permanentes por LINHA EVOLUTIVA (raiz), ganhas no gacha e equipadas em vagas antes da run (plano docs/plans/2026-12-09-traits.md). Lido uma vez por scripts/traits.gd. O id de cada trait é o texto do web 'família:raridade' ou 'família:tipo:raridade' (ex.: 'atk:2', 'typeAtk:fire:3'); o VALOR não é sorteado: sai da tabela `vals[raridade]` da família (como o web). `vals` são os números crus do web (0.04 = +4%; vida, vagas e projéteis em unidades; `shiny` em probabilidade absoluta por inimigo; `homing` é a taxa de curva dos projéteis). `web` = os do web, para comparar (iguais: ver o plano, seção Balanceamento). `ready: false` = fora do port por ora (motivo em `why`); `gacha: false` = não sai no gacha; `leg_only` = só linha lendária; `show_rarity` = raridade mostrada (cor, nome, ordem) quando difere da do id.",
 	"_src": {
 		"chance": "js/data/traits.js:6 (CHANCE = 0.30: cada tirada do gacha tem 30% de trazer uma trait)",
 		"rarity": "js/data/traits.js:9-10 (RARITY e RARITY_W = [58, 26, 12, 4, 1]; soma 101, sorteio proporcional em pickRarity :67-73)",
@@ -9,6 +9,7 @@
 		"apply": "js/data/traits.js:165-193 e js/game.js:197 (aplicadas no jogador no começo da run, antes da maestria)",
 		"save": "js/core/db.js:132-133 (ptraitOwn: raiz -> {id: true}; ptraitSel: raiz -> [id|null, ...] por vaga), :468-494 (saneamento), :1571-1607 (traitsOwn, traitsSel, setTraitSlot)",
 		"slots": "js/data/traits.js:44-47 e js/data/mastery.js:309-323 (1 vaga; a maestria do tipo abre mais nos níveis com `slot`: FORA do port, que usa esses níveis para os bônus temáticos)",
+		"capture": "js/systems/run-allies.js:548-553 (metaFromEnemy: captura de companheiro, Traits.roll() = mesmos 30% e mesmo sorteio do gacha, para a RAIZ do capturado, na hora da captura) e js/systems/rift.js:663-671 + js/data/traits.js:7-8, 143-150 (tryCapture, fenda e Difícil: rollOnLegendary = 30% de Poder Lendário se a linha lendária ainda não o tem; se não sai, o sorteio comum de 30%)",
 		"gacha": "js/systems/gacha.js:196-207 (cada tirada: Traits.roll; repetida = traitDup, nada ganho) e js/ui/gacha-ui.js:221-230 (chip da trait no cartão, 'Ya lo tienes')"
 	},
 	"chance": 0.30,
@@ -17,6 +18,8 @@
 		"weights": [58, 26, 12, 4, 1],
 		"colors": ["#9fb1c9", "#5fe08a", "#4fb4ff", "#c47bff", "#ffcb3d"]
 	},
+	"_capture": "Traits na captura (plano 2026-12-09-traits-captura): `ally` usa `chance` e o sorteio do gacha; `legend` tenta antes o Poder Lendário (`legpow_id`) com `legpow_chance` se a linha ainda não o tem. Stream próprio Rng.trait_catch.",
+	"capture": {"legpow_id": "legpow:0", "legpow_chance": 0.30},
 	"_slots": "Vagas de trait por Pokémon: `base` hoje (1, como o web sem maestria). O gancho é Traits.slots_for(dex): quando a maestria (ou outra coisa) abrir vagas, é ali que soma; `max` é o teto que a UI e o save aceitam.",
 	"slots": {"base": 1, "max": 4},
 	"families": [
@@ -42,6 +45,6 @@
 		{"id": "shiny", "name": "Emblema Brilhante", "desc": "+0,2/4096 de brilhante selvagem.", "unit": "shiny", "min": 4, "web": [null, null, null, null, 0.00004882812], "vals": [null, null, null, null, 0.00004882812], "ready": true},
 		{"id": "reflect", "name": "Emblema do Espelho", "desc": "Devolve {v}% do dano de contato recebido.", "unit": "pct", "min": 4, "web": [null, null, null, null, 0.08], "vals": [null, null, null, null, 0.08], "ready": true},
 		{"id": "homing", "name": "Emblema Teleguiado", "desc": "Seus projéteis perseguem o inimigo.", "unit": "homing", "min": 4, "web": [null, null, null, null, 2.2], "vals": [null, null, null, null, 2.2], "ready": true},
-		{"id": "legpow", "name": "Poder Lendário", "desc": "+{v}% nos atributos da espécie. Só lendários.", "unit": "pct", "min": 0, "web": [0.20], "vals": [0.20], "ready": false, "gacha": false, "why": "No web só vem da captura de lendário na fenda (traits.js:143-150, rift.js:664-671), fora do gacha; o port ainda não dá traits na captura de lendário (ver Dúvidas do plano)."}
+		{"id": "legpow", "name": "Poder Lendário", "desc": "+{v}% nos atributos da espécie. Só lendários.", "unit": "pct", "min": 0, "web": [0.20], "vals": [0.20], "ready": true, "gacha": false, "leg_only": true, "show_rarity": 4, "why": "Só sai na captura de lendário (fenda e Difícil; traits.js:143-150 rollOnLegendary, rift.js:663-671), nunca no gacha nem na captura de companheiro; só entra em linha lendária (traits.js:108). O id fica com raridade 0 como no web (legpow:0); show_rarity = 4 só para mostrar e ordenar como Lendária (no web o chip sai com a cor da Comum)."}
 	]
 }

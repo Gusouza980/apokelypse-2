@@ -415,7 +415,7 @@ func _show_end() -> void:
 		if save:
 			# Maestria (mastery.js endRun): os abates entram na linha do Pokémon antes do record_run, que grava.
 			var mastery := Mastery.end_run(int(cfg.dex), kills) if cfg else {}
-			_payout = save.call("record_run", time, level, kills, bosses, pickup_coins)
+			_payout = save.call("record_run", time, level, kills, bosses, pickup_coins, _ally_coin_mul())
 			if not mastery.is_empty():
 				_payout["mastery"] = mastery
 			if raised:
@@ -552,6 +552,7 @@ func double_chance() -> float:
 		total += float(p.get("double_pick"))
 	if b != null:
 		total += float(b.get("double_pick"))
+	total += Traits.double_pick # Emblema Duplo (traits.js apply: Trainer.run.double)
 	return clampf(total, 0.0, 1.0)
 
 
@@ -827,9 +828,7 @@ func _begin_species(force: bool) -> bool:
 	var types: Array = mon.get("types", [])
 	var type_id := str(types[0]) if not types.is_empty() else "normal"
 	_evo_job = {
-		# Natureza (player.js evolveTo aplica a da linha na nova forma): só a velocidade passa por aqui.
-		"dex": dest, "life": float(mon.get("hp", 1)), "spd": float(mon.get("spd", 1)) * Natures.factor(Natures.of_dex(dest), "spd"),
-		"mono": types.size() == 1, "at": at, "from": who,
+		"dex": dest, "mono": types.size() == 1, "at": at, "from": who,
 		"banner": "%s evoluiu para %s!" % [from_name, to_name],
 	}
 	state = "evolve"
@@ -853,6 +852,13 @@ func debug_evolve() -> bool:
 func _on_evo_cine() -> void:
 	_apply_evo_job()
 	_finish_species()
+
+
+## Vínculo da Fortuna dos companheiros no time (AllyBonus.coins) para o pagamento do fim da run.
+func _ally_coin_mul() -> float:
+	var player := get_tree().get_first_node_in_group("player")
+	var bonus: Variant = player.get("bonus") if player else null
+	return (bonus as AllyBonus).coins if bonus is AllyBonus else 1.0
 
 
 func _evo_of(dex: int) -> Dictionary:
@@ -892,22 +898,9 @@ func _apply_evo_job() -> void:
 			banner_hud.call("show_banner", "")
 		return
 	var dex := int(_evo_job.get("dex", 0))
-	var life := float(_evo_job.get("life", 1.0))
-	var spd := float(_evo_job.get("spd", 1.0))
 	if player:
-		var frac := 1.0
-		var old_max := float(player.get("max_hp"))
-		if old_max > 0.0:
-			frac = float(player.get("hp")) / old_max
-		player.set("species", dex)
-		player.set("speed_base", spd * _cfg_num("spd_mul", 1.20))
-		# Vida da nova espécie + melhorias + cartas de vida (rebuild_stats), mantendo a fração.
-		player.set("base_hp", life + Mastery.hp_evo) # a vida da maestria segue na nova espécie (util.js playStats)
-		if player.has_method("rebuild_stats"):
-			player.call("rebuild_stats")
-		else:
-			player.set("max_hp", life)
-		player.set("hp", float(player.get("max_hp")) * frac)
+		# Atributos da nova forma com o IV, o brilhante e a natureza da run, mantendo a fração de vida (player.js evolveTo).
+		player.call("evolve_species", dex, _cfg_num("spd_mul", 1.20))
 		player.set("mono_fire", bool(_evo_job.get("mono", false)))
 		var at := int(_evo_job.get("at", 0))
 		if at > 0:

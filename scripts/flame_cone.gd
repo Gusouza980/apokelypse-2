@@ -3,12 +3,10 @@ extends Node2D
 const Vfx := preload("res://scripts/fire_vfx.gd")
 const JET_SHADER := preload("res://shaders/flame_jet.gdshader")
 const HAZE_SHADER := preload("res://shaders/heat_haze.gdshader")
-## Folga para o maior raio de corpo de alvo ao buscar candidatos do retângulo.
-const CONE_MARGIN := 32.0
 
-## Lança-chamas. Mesma boca, duração e corte no muro.
-## Visual (docs/plans/2026-11-29-vfx-fogo.md): jato num quad com shader, distorção de calor,
-## faíscas e fumaça na ponta. O acerto (_strike) não mudou.
+## Vista do Lança-chamas: só desenho (plano 2026-12-09-fogo-no-sistema-comum). O acerto, o tique e o calor da evolução
+## são do AreaSystem (JET, ramo de Fogo), que cria esta vista como filha de quem lança (nome `FlameJet`) e a aciona.
+## Visual (docs/plans/2026-11-29-vfx-fogo.md): jato num quad com shader, distorção de calor, faíscas e fumaça na ponta.
 
 const PAD := 10.0
 const BASE_LEN := 116.6
@@ -25,9 +23,7 @@ const VIS_HALF := 42.0 * 0.62
 const VIS_WIDTH := 22.0
 const HAZE_Z := 1
 
-## Candidatos do Combat (sem alocar por golpe).
-static var _foes := PackedInt32Array()
-
+## Comprimento até a parede (o AreaSystem atualiza a cada tique do jato).
 var max_len := BASE_LEN
 var active := false
 var _t := 0.0
@@ -38,14 +34,11 @@ var _haze_mat: ShaderMaterial
 var _sparks: GPUParticles2D
 var _smoke: GPUParticles2D
 var _light: PointLight2D
-var _tick := 0.0
-var _dmg := 6.0
 var _dur := LIFE
 var _half := 11.0
 var _evolved := false
 var _heat := 1.0
 var _heat_max := 2.0
-var _sustain := false
 
 
 func _ready() -> void:
@@ -61,18 +54,12 @@ func follow(aim_angle: float) -> void:
 	_fit()
 
 
-func arm(stats: Dictionary) -> void:
-	_dmg = float(stats.get("dmg", 6.0))
-	_dur = float(stats.get("dur", LIFE))
-	# jetMetrics (combat.js:1075; plano fator-de-area): comprimento sempre com o fator; largura só com
-	# a marca de área do golpe.
-	_half = float(stats.get("width", 22.0)) * 0.5 * Combat.area_of(get_parent(), stats)
-	max_len = float(stats.get("radius", BASE_LEN)) * Combat.area_mul(get_parent())
-	_evolved = bool(stats.get("evolved", false))
-	_heat_max = float(stats.get("heatMax", 2.0))
-
-
-func trigger() -> void:
+## Acende um jato de `dur` s com meia largura `half` (já com a área). Evoluído, o calor vai até `heat_max`.
+func start(dur: float, half: float, evolved: bool, heat_max: float) -> void:
+	_dur = dur
+	_half = half
+	_evolved = evolved
+	_heat_max = heat_max
 	active = true
 	visible = true
 	_t = 0.0
@@ -85,7 +72,16 @@ func trigger() -> void:
 	_look()
 
 
+## Evoluído: o jato não se apaga enquanto acerta (o tempo volta a `t`) e o calor é `heat`.
+func hold(t: float, heat: float) -> void:
+	_t = minf(_t, t)
+	_heat = heat
+
+
 func _process(delta: float) -> void:
+	var host := get_parent()
+	if host != null and host.get("aim") != null:
+		follow(float(host.get("aim")))
 	if not active:
 		# Depois do jato, o nó fica visível até a fumaça e as faíscas no ar sumirem.
 		if visible:
@@ -94,17 +90,6 @@ func _process(delta: float) -> void:
 				visible = false
 		return
 	_t += delta
-	_fit()
-	if _t < _dur:
-		_tick -= delta
-		if _tick <= 0.0:
-			_tick = 0.085 * _cd_mul()
-			_sustain = false
-			_strike()
-			if _evolved and not _sustain:
-				_heat = 1.0
-			if _evolved and _sustain:
-				_t = minf(_t, _dur * 0.5)
 	if _t >= _dur:
 		_sparks.emitting = false
 		_smoke.emitting = false
@@ -130,36 +115,6 @@ func _look() -> void:
 	_haze_mat.set_shader_parameter("fade", reach * (1.0 - cut))
 	var flicker := 0.85 + 0.2 * sin(_t * 37.0) + 0.1 * sin(_t * 23.0 + 1.3)
 	_light.energy = (1.1 + 0.4 * heat) * flicker * reach * (1.0 - cut)
-
-
-func _cd_mul() -> float:
-	var owner := get_parent()
-	if owner == null or owner.get("cd_mul") == null:
-		return 1.0
-	return float(owner.get("cd_mul"))
-
-
-
-func _strike() -> void:
-	var hit := false
-	if _foes.is_empty():
-		_foes.resize(Combat.MAX_REFS)
-	# Círculo que cobre o retângulo do jato já alargado pelo raio do alvo (até CONE_MARGIN); o
-	# teste exato continua no espaço local.
-	var n := Combat.each_in_circle(global_position, Vector2(max_len + CONE_MARGIN, _half + CONE_MARGIN).length(), _foes)
-	for k in n:
-		var ref := _foes[k]
-		var rad := Combat.radius(ref)
-		var local := to_local(Combat.pos(ref))
-		if local.x < -rad or local.x > max_len + rad:
-			continue
-		if absf(local.y) > _half + rad:
-			continue
-		Combat.crit_hurt(ref, _dmg * _heat * Combat.attack_mul(Stats.SPECIAL, "fire"), "Lança-chamas", Stats.SPECIAL)
-		hit = true
-	if _evolved and hit:
-		_sustain = true
-		_heat = minf(_heat_max, _heat + 0.12)
 
 
 func _build() -> void:

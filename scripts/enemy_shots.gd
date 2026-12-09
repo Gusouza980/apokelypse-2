@@ -75,7 +75,7 @@ func add(at: Vector2, dir: Vector2, damage: float, tint: Color, cat: int, type_a
 	var i := count
 	count += 1
 	pos[i] = at
-	vel[i] = dir * shot_speed
+	vel[i] = dir * shot_speed * Traits.shot_mul # Emblema do Lodo (enemy.js:1005 traitShotSlow); 1 sem a trait
 	dmg[i] = damage
 	life[i] = shot_life
 	color[i] = tint

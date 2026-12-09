@@ -59,7 +59,8 @@ static func roll(rng: RandomNumberGenerator, p: float, guaranteed: bool) -> Dict
 	return {"success": success, "shakes": shakes}
 
 
-## O que a captura de `dex` rende: a raiz da linha com um IV sorteado (IVs.roll: cada atributo uniforme), sem vínculo.
+## O que a captura de `dex` rende: a raiz da linha com um IV sorteado (IVs.roll: cada atributo uniforme), sem vínculo,
+## e a trait de espécie (30% de Poder Lendário; plano 2026-12-09-traits-captura), já concedida.
 static func make_meta(dex_id: int, rng: RandomNumberGenerator, from: String) -> AllyMeta:
 	var root := Upgrades.root_of(dex_id)
 	var m := AllyMeta.new()
@@ -69,6 +70,8 @@ static func make_meta(dex_id: int, rng: RandomNumberGenerator, from: String) -> 
 	m.bond = -1
 	m.legend = true
 	m.from = from
+	# Trait da captura (rift.js tryCapture: rollOnLegendary, também no Difícil): stream próprio, não muda Rng.legend.
+	m.roll_emblem(Rng.trait_catch)
 	return m
 
 

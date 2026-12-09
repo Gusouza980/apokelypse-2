@@ -69,10 +69,12 @@ func _run() -> void:
 	run.call("_give_stat", player, "atk")
 	player.call("rebuild_stats")
 	_check(is_equal_approx(float(player.get("max_hp")), max0 + 10.0) and is_equal_approx(float(player.get("spd_mul")) / 1.0, spd0 * 1.04), "rebuild perdeu as vitaminas: %s %s" % [player.get("max_hp"), player.get("spd_mul")])
-	run.set("_evo_job", {"dex": 5, "life": float(Stats.mon_of(5)["hp"]), "spd": float(Stats.mon_of(5)["spd"]), "mono": true, "at": 16, "from": 4})
+	run.set("_evo_job", {"dex": 5, "mono": true, "at": 16, "from": 4})
 	run.call("_apply_evo_job")
 	atk = combat.get("_species_atk")
-	_check(int(player.get("species")) == 5 and is_equal_approx(atk[0], atk0[0] * 1.05), "evolução perdeu a Proteína: %s" % atk)
+	# A evolução troca o ataque de base pelo da nova forma (player.js evolveTo); a Proteína segue por cima dele.
+	var side5: PackedFloat32Array = player.get("_side_st")
+	_check(int(player.get("species")) == 5 and side5[0] > atk0[0] and is_equal_approx(atk[0], side5[0] * 1.05), "evolução perdeu a Proteína: %s" % atk)
 	var with_hp := float(player.get("max_hp"))
 	var vs: PackedInt32Array = player.get("vit_stacks")
 	vs[Vitamins.HP] = 0

@@ -164,7 +164,9 @@ func _jets_and_shots() -> bool:
 				found = true
 		if not found:
 			return _fail("jato %s sem comprimento %s e largura %s" % spec)
-	for spec: Array in [["seed-bomb", 7.0 * 1.4], ["ember", -1.0]]:
+	# A Brasa (no_area) não cresce com a área: acerta a 10 px fixos, como o ember_shot de antes (plano
+	# 2026-12-09-fogo-no-sistema-comum, ShotSystem.EMBER_HIT_R).
+	for spec: Array in [["seed-bomb", 7.0 * 1.4], ["ember", 10.0]]:
 		var m := _move(str(spec[0]))
 		var base := float(m.get("size", 6.0))
 		var want := float(spec[1]) if float(spec[1]) > 0.0 else base

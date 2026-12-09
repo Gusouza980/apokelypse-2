@@ -59,7 +59,7 @@ func _check() -> void:
 		push_error("cine nao terminou")
 		quit(1)
 		return
-	if int(player.species) != 5 or not is_equal_approx(float(player.max_hp), 96.0):
+	if int(player.species) != 5 or not is_equal_approx(float(player.max_hp), float(Mastery.add_base(Stats.play_stats(Natures.apply(Stats.mon_of(5), Natures.of_dex(4)), root.get_node("RunConfig").call("iv_of", 4)))["hp"])):  # IV e natureza da linha (player.js evolveTo)
 		push_error("charmeleon %s %s" % [str(player.species), str(player.max_hp)])
 		quit(1)
 		return
@@ -85,7 +85,7 @@ func _check() -> void:
 		push_error("charizard %s stab %s" % [str(player.species), str(player.mono_fire)])
 		quit(1)
 		return
-	if not is_equal_approx(float(player.speed_base), 120.0 * 1.20):
+	if not is_equal_approx(float(player.speed_base), float(Mastery.add_base(Stats.play_stats(Natures.apply(Stats.mon_of(6), Natures.of_dex(4)), root.get_node("RunConfig").call("iv_of", 4)))["spd"]) * 1.20):
 		push_error("velocidade %s" % str(player.speed_base))
 		quit(1)
 		return

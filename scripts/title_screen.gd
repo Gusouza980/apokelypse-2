@@ -21,6 +21,9 @@ var _gacha: Control
 var _upgrades: Control
 var _mastery: Control
 var _shop: Control
+var _traits: Control
+## Quem abriu a tela de Traits ("dex" = a ficha da Pokédex, que volta a abrir ao fechar).
+var _traits_from := ""
 var _picker: Control
 var _picked: String = "easy"
 var _meta: Dictionary = {}
@@ -47,6 +50,7 @@ func _ready() -> void:
 	_menu.depart_requested.connect(depart)
 	_menu.dex_requested.connect(open_dex)
 	_menu.gacha_requested.connect(open_gacha)
+	_menu.traits_requested.connect(open_traits)
 	_menu.upgrades_requested.connect(open_upgrades)
 	_menu.mastery_requested.connect(open_mastery)
 	_menu.shop_requested.connect(open_shop)
@@ -95,6 +99,11 @@ func _ready() -> void:
 	_shop = (load("res://scripts/kecleon_shop_ui.gd") as Script).new()
 	_shop.closed.connect(back_to_title)
 	host.add_child(_shop)
+	# Traits (plano 2026-12-09-traits): pela Coleção ou pela ficha da Pokédex ([R]).
+	_traits = (load("res://scripts/trait_ui.gd") as Script).new()
+	_traits.closed.connect(_close_traits)
+	host.add_child(_traits)
+	_dex.connect("traits_requested", func(dex: int) -> void: open_traits(dex, "dex"))
 	_curtain = ColorRect.new()
 	_curtain.name = "Cortina"
 	_curtain.color = Color(0, 0, 0, 0)
@@ -108,7 +117,10 @@ func _ready() -> void:
 
 func _unhandled_input(event: InputEvent) -> void:
 	if _screens.visible and event.is_action_pressed("ui_cancel"):
-		back_to_title()
+		if _open_screen == "traits":
+			_close_traits()
+		else:
+			back_to_title()
 		get_viewport().set_input_as_handled()
 
 
@@ -152,6 +164,24 @@ func open_shop(tab := "shop") -> void:
 	_shop.call("focus_default")
 
 
+## Traits: `dex` 0 = a linha do parceiro; `from` "dex" volta para a Pokédex ao fechar.
+func open_traits(dex := 0, from := "") -> void:
+	_menu.select("collection")
+	_traits_from = from
+	_show_screen("traits")
+	_traits.call("open", dex)
+	_traits.call("focus_default")
+
+
+func _close_traits() -> void:
+	if _traits_from == "dex":
+		_traits_from = ""
+		_show_screen("dex")
+		_dex.call("refresh")
+		return
+	back_to_title()
+
+
 func open_gacha() -> void:
 	_menu.select("collection")
 	_show_screen("gacha")
@@ -162,7 +192,7 @@ func back_to_title() -> void:
 	var was := _open_screen
 	_show_screen("")
 	_refresh_partner()
-	_menu.refocus({"dex": "Pokedex", "gacha": "Gacha", "upgrades": "Tenda", "mastery": "Maestria", "shop": "Loja"}.get(was, ""))
+	_menu.refocus({"dex": "Pokedex", "gacha": "Gacha", "upgrades": "Tenda", "mastery": "Maestria", "shop": "Loja", "traits": "Traits"}.get(was, ""))
 
 
 ## "Partir": escurece a tela e entra na run. A entrada fica travada durante o fade.
@@ -224,6 +254,7 @@ func _show_screen(which: String) -> void:
 	_upgrades.visible = which == "upgrades"
 	_mastery.visible = which == "mastery"
 	_shop.visible = which == "shop"
+	_traits.visible = which == "traits"
 	_picker.visible = false
 	if which == "gacha" and _gacha.has_method("refresh"):
 		_gacha.call("refresh")
@@ -247,6 +278,9 @@ func _refresh_partner() -> void:
 		dex = int(cfg.dex)
 		_menu.set_tickets(int(cfg.tickets), int(cfg.tickets_ten))
 		_menu.set_collection((cfg.owned as Array).size(), _dex_rows.size(), int(cfg.tickets), int(cfg.tickets_ten))
+	var save_t := get_node_or_null("/root/SaveGame")
+	if save_t:
+		_menu.set_traits_count(Traits.owned_total(save_t.call("data")))
 	var save := get_node_or_null("/root/SaveGame")
 	if save:
 		_menu.set_coins(int(save.call("coins")))

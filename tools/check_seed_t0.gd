@@ -13,14 +13,17 @@ func _initialize() -> void:
 	_scene = (load("res://scenes/slice_clearing.tscn") as PackedScene).instantiate()
 	root.add_child(_scene)
 
-func _rocks(fire: Node, player: Node2D, seed_value: int) -> Array:
+## Onde caem as rochas de uma Erupção (METEOR do AreaSystem; plano 2026-12-09-fogo-no-sistema-comum).
+func _rocks(player: Node2D, seed_value: int) -> Array:
 	root.get_node("Rng").call("begin_run", seed_value)
-	(fire.get("_meteors") as Array).clear()
-	fire.call("_erupt", player, {"count": 4, "radius": 48.0, "fall": 0.7}, 10.0)
+	var area: Node = (load("res://scripts/area_system.gd") as GDScript).call("of", self)
+	area.set("count", 0)
+	area.call("cast", {"id": "eruption", "type": "fire", "kind": "meteor", "count": 4, "radius": 48.0, "fall": 0.7, "dmg": 10.0}, player, 10.0, Color.WHITE)
 	var out: Array = []
-	for rock: Dictionary in fire.get("_meteors"):
-		out.append(rock["pos"])
-	(fire.get("_meteors") as Array).clear()
+	var at: PackedVector2Array = area.get("at")
+	for i in int(area.get("count")):
+		out.append(at[i])
+	area.set("count", 0)
 	return out
 
 func _process(_delta: float) -> bool:
@@ -31,10 +34,9 @@ func _process(_delta: float) -> bool:
 	if phase:
 		phase.free()
 	var player: Node2D = _scene.get_node("Charmander")
-	var fire: Node = player.get_node("FireCast")
-	var a := _rocks(fire, player, 7)
-	var b := _rocks(fire, player, 7)
-	var c := _rocks(fire, player, 8)
+	var a := _rocks(player, 7)
+	var b := _rocks(player, 7)
+	var c := _rocks(player, 8)
 	if a.size() != 4 or a != b:
 		push_error("mesma seed, rochas diferentes: %s / %s" % [a, b])
 		quit(1)

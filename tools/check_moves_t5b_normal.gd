@@ -15,7 +15,6 @@ var _scene: Node
 var _player: Node2D
 var _horde: Node
 var _caster: Node
-var _fire: Node
 var _combat: Node
 var _moves: Dictionary
 var _hp := {}
@@ -47,7 +46,6 @@ func _physics_process(_delta: float) -> bool:
 		_player = _scene.get_node("Charmander")
 		_horde = _scene.get_node("Horda")
 		_caster = _player.get("caster")
-		_fire = _player.get_node("FireCast")
 		_combat = root.get_node("Combat")
 		_player.set("dev_god", true)
 		_player.set("aim_mouse", false)

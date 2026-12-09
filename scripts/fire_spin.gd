@@ -4,25 +4,23 @@ const Vfx := preload("res://scripts/fire_vfx.gd")
 const ORBIT_SHADER := preload("res://shaders/fire_orbit.gdshader")
 const HAZE_SHADER := preload("res://shaders/heat_haze.gdshader")
 
-## Giro de Fogo: orbes de fogo girando em volta do Charmander.
-## Três pontos do anel causam 18 de dano. A tecla 3 continua ligando e desligando.
-## Visual (docs/plans/2026-11-29-vfx-fogo.md): todos os orbes (ou o anel da evolução) num quad com
-## shader, faíscas presas a cada orbe, distorção de calor em anel e luz tremulando.
+## Vista do Giro de Fogo: só desenho (plano 2026-12-09-fogo-no-sistema-comum). Os acertos são do AreaSystem (ORBIT, ramo
+## de Fogo), que cria esta vista como filha de quem lança (nome `FireSpin`) e a alimenta a cada tique; sem alimento por
+## FEED_GAP s, ela some (o golpe saiu da bolsa).
+## Visual (docs/plans/2026-11-29-vfx-fogo.md): todos os orbes (ou o anel da evolução) num quad com shader, faíscas presas
+## a cada orbe, distorção de calor em anel e luz tremulando.
 
 const RADIUS := 62.0
-const SPEED := 3.0
 const LIFT := 18.0
 const FLAMES := 3
 ## Folga do quad além do raio, para as línguas que sobem e o brilho.
 const QUAD_PAD := 34.0
 ## Mesmo z absoluto da distorção do Lança-chamas (uma cópia de tela para as duas).
 const HAZE_Z := 1
+const FEED_GAP := 0.15
 
-## Candidatos do Combat (sem alocar por golpe).
-static var _foes := PackedInt32Array()
-
-var spinning := true
 var _time := 0.0
+var _fed := 0.0
 var _ring: Node2D
 var _quad: Sprite2D
 var _mat: ShaderMaterial
@@ -36,98 +34,41 @@ var _spark_mat: ParticleProcessMaterial
 var _shown_orbs := -1
 var _shown_radius := -1.0
 var _shown_evolved := false
-var _hit_cd: Array[float] = [0.0, 0.0, 0.0]
 var _orbs := FLAMES
-var _spin_dmg := 18.0
-var _spin_speed := SPEED
 var _spin_radius := RADIUS
 var _evolved := false
-var _ring_cd: Dictionary = {}
 
 
 func _ready() -> void:
+	visible = false
 	_build()
 
 
-func arm(stats: Dictionary) -> void:
-	_spin_dmg = float(stats.get("dmg", 18.0))
-	_spin_speed = float(stats.get("speed", SPEED))
-	_spin_radius = float(stats.get("radius", RADIUS)) * Combat.reach_of(get_parent(), stats)
-	var extra := 0
-	var owner := get_parent()
-	if owner and owner.get("orbit_add") != null:
-		extra = int(owner.get("orbit_add"))
-	_orbs = maxi(1, int(stats.get("count", FLAMES)) + extra)
-	_evolved = bool(stats.get("evolved", false))
-
-
-func set_spin_enabled(on: bool) -> void:
-	spinning = on
-	visible = on
-	_sync_look()
+## Um tique do golpe: ângulo do anel, orbes, raio (já com a área) e evolução.
+func feed(rot: float, orbs: int, radius: float, evolved: bool) -> void:
+	_fed = FEED_GAP
+	_orbs = orbs
+	_spin_radius = radius
+	_evolved = evolved
+	if _ring:
+		_ring.rotation = rot
+	if not visible:
+		visible = true
+		_sync_look()
 
 
 func _process(delta: float) -> void:
-	if _ring == null:
+	if _ring == null or not visible:
 		return
-	if not visible:
+	_fed -= delta
+	if _fed <= 0.0:
+		visible = false
+		_sync_look()
 		return
 	_time += delta
-	_ring.rotation = _time * _spin_speed
 	_sync_look()
 	_mat.set_shader_parameter("rot", _ring.rotation)
 	_light.energy = 1.0 + 0.18 * sin(_time * 21.0) + 0.1 * sin(_time * 33.0 + 0.7)
-	if not spinning:
-		return
-	if _evolved:
-		_ring_tick(delta)
-		return
-	while _hit_cd.size() < _orbs:
-		_hit_cd.append(0.0)
-	for i in _orbs:
-		_hit_cd[i] = maxf(0.0, _hit_cd[i] - delta)
-		if _hit_cd[i] > 0.0:
-			continue
-		var a0 := TAU * float(i) / float(_orbs)
-		var at := _ring.to_global(Vector2(cos(a0), sin(a0)) * _spin_radius)
-		var target := Combat.first_in_circle(at, 12.0)
-		if target != Combat.NONE:
-			Combat.crit_hurt(target, _spin_dmg * Combat.attack_mul(Stats.SPECIAL, "fire"), "Giro de Fogo", Stats.SPECIAL)
-			_hit_cd[i] = 0.34 * _cd_mul()
-
-
-func _cd_mul() -> float:
-	var owner := get_parent()
-	if owner == null or owner.get("cd_mul") == null:
-		return 1.0
-	return float(owner.get("cd_mul"))
-
-
-
-func _ring_tick(delta: float) -> void:
-	var owner := get_parent() as Node2D
-	if owner == null:
-		return
-	# Recarga por alvo, pela ref do Combat. Quem sai do anel ou zera a recarga sai do dicionário
-	# (ausente = 0), para ele não crescer com cada inimigo da run.
-	for id: int in _ring_cd.keys():
-		var left := float(_ring_cd[id]) - delta
-		if left <= 0.0:
-			_ring_cd.erase(id)
-		else:
-			_ring_cd[id] = left
-	if _foes.is_empty():
-		_foes.resize(Combat.MAX_REFS)
-	var n := Combat.each_in_circle(owner.global_position, _spin_radius + 18.0, _foes)
-	for k in n:
-		var ref := _foes[k]
-		var dist := owner.global_position.distance_to(Combat.pos(ref))
-		if absf(dist - _spin_radius) > 18.0:
-			continue
-		if _ring_cd.has(ref):
-			continue
-		Combat.crit_hurt(ref, _spin_dmg * Combat.attack_mul(Stats.SPECIAL, "fire"), "Giro de Fogo", Stats.SPECIAL)
-		_ring_cd[ref] = 0.34 * _cd_mul()
 
 
 func _build() -> void:
@@ -187,7 +128,7 @@ func _build() -> void:
 func _sync_look() -> void:
 	if _mat == null:
 		return
-	var on := spinning and visible
+	var on := visible
 	if _orbs != _shown_orbs or _evolved != _shown_evolved:
 		_shown_orbs = _orbs
 		_shown_evolved = _evolved

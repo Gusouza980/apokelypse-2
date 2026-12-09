@@ -34,7 +34,9 @@ func _fail(msg: String) -> void:
 func _check() -> void:
 	var player: Node2D = _scene.get_node("Charmander")
 	var bag: Node = player.get_node("MoveBag")
-	var cast: Node = player.get_node("FireCast")
+	# Fogo-fátuo no AreaSystem (plano 2026-12-09-fogo-no-sistema-comum): a rajada é `wisp_shot`, os fantasmas são WISP.
+	var area: Node = (load("res://scripts/area_system.gd") as GDScript).call("of", self)
+	area.set("_player", player)
 	var mul := float(root.get_node("Balance").get("wisp_ember_mul"))
 	if mul <= 0.0 or mul >= 1.0:
 		_fail("wisp_ember_mul fora de (0, 1): %s" % mul)
@@ -42,10 +44,11 @@ func _check() -> void:
 		_fail("não equipou o Fogo-fátuo")
 		return
 	var wisp: Dictionary = bag.call("get_move", "will-o-wisp")
+	var s := int(area.call("_slot", wisp))
 	# Brasa nível 1.
-	var shot: Dictionary = cast.call("_wisp_shot", player, wisp)
+	var shot: Dictionary = area.call("wisp_shot", s)
 	_near(float(shot["dmg"]), EMBER_DMG * mul, "dano nível 1")
-	if int(shot["count"]) != 1 or str(shot["palette"]) != "wisp" or str(shot["label"]) != "Fogo Fátuo":
+	if int(shot["count"]) != 1 or str(shot["palette"]) != "wisp" or str(shot["name"]) != "Fogo Fátuo":
 		_fail("rajada nível 1 errada: %s" % str(shot))
 	# Brasa nível 5 (+1, ×1,45, −25%, +1) e evoluída; Saraivada +1; Fogo-fátuo nível 2 (×1,4).
 	for i in 4:
@@ -55,7 +58,8 @@ func _check() -> void:
 	player.set("count_add", 1)
 	var ember: Dictionary = bag.call("get_move", "ember")
 	wisp = bag.call("get_move", "will-o-wisp")
-	shot = cast.call("_wisp_shot", player, wisp)
+	s = int(area.call("_slot", wisp))
+	shot = area.call("wisp_shot", s)
 	_near(float(shot["dmg"]), EMBER_DMG * 1.45 * 1.4 * mul * 1.4, "dano nível 5 + evolução + Fogo-fátuo nível 2")
 	if int(shot["count"]) != 4:
 		_fail("projéteis: %d, esperava 3 da Brasa + 1 da Saraivada" % int(shot["count"]))
@@ -68,30 +72,45 @@ func _check() -> void:
 	# Um fantasma por lançamento (count 1), que dispara a rajada inteira num inimigo ao alcance.
 	var horde: Node = _scene.get_node("Horda")
 	horde.call("spawn", 0, player.global_position + Vector2(90, 0))
-	cast.call("_wisp", player, 0.0, wisp)
-	var ghosts: Array = cast.get("_ghosts")
+	player.set("aim", 0.0)
+	area.call("cast", wisp, player, float(wisp["dmg"]), Color.WHITE)
+	var ghosts := _wisps(area)
 	if ghosts.size() != 1:
 		_fail("fantasmas: %d, esperava 1" % ghosts.size())
 		return
-	var ghost: Node2D = ghosts[0]
 	var before := _ember_count()
-	ghost.call("_shoot", player.global_position + Vector2(90, 0))
+	area.call("_wisp_shoot", ghosts[0], player.global_position + Vector2(90, 0))
 	var fired := _ember_count() - before
 	if fired != 4:
 		_fail("rajada do fantasma: %d brasas, esperava 4" % fired)
-	cast.call("_wisp", player, 0.0, wisp)
-	if not ghost.is_queued_for_deletion() and float(ghost.get("_life")) > float(ghost.get("_age")) + 0.3:
-		_fail("o fantasma antigo não foi dispensado além do limite")
+	var first_age: float = (area.get("age") as PackedFloat32Array)[ghosts[0]]
+	area.call("cast", wisp, player, float(wisp["dmg"]), Color.WHITE)
+	# O antigo (o de maior idade) foi dispensado: some em até WISP_FADE s.
+	var lives: PackedFloat32Array = area.get("life")
+	var ages: PackedFloat32Array = area.get("age")
+	var kept := 0
+	for i in _wisps(area):
+		if lives[i] > ages[i] + 0.3:
+			kept += 1
+	if kept != 1 or first_age < 0.0:
+		_fail("o fantasma antigo não foi dispensado além do limite (%d inteiros)" % kept)
 	if not _failed:
 		print("check_wisp: ok")
 
 
+## Brasas em voo (tiros do ShotSystem; plano 2026-12-09-fogo-no-sistema-comum).
+func _wisps(area: Node) -> Array[int]:
+	var k := int((load("res://scripts/area_system.gd") as GDScript).get_script_constant_map()["WISP"])
+	var kinds: PackedInt32Array = area.get("kind")
+	var out: Array[int] = []
+	for i in int(area.get("count")):
+		if kinds[i] == k:
+			out.append(i)
+	return out
+
+
 func _ember_count() -> int:
-	var n := 0
-	for node in _scene.get_children():
-		if node.get_script() == load("res://scripts/ember_shot.gd") and not node.is_queued_for_deletion():
-			n += 1
-	return n
+	return int((load("res://scripts/shot_system.gd") as Script).call("of", self).call("alive"))
 
 
 func _near(got: float, want: float, what: String) -> void:

@@ -230,6 +230,13 @@ func _base_column(player: Node, cfg: Node) -> Control:
 	var vit := _vitamin_text(player)
 	if vit != "":
 		col.add_child(PauseTabs.body("Vitaminas: " + vit, 13, Color("c2477e")))
+	# Traits equipadas na linha nesta run (plano 2026-12-09-traits; as resolvidas em Traits.begin_run).
+	if Traits.ids_run.is_empty():
+		col.add_child(PauseTabs.body("Trait: nenhuma equipada (Coleção > Traits).", 13, PauseTabs.SOFT))
+	for id in Traits.ids_run:
+		var t := PauseTabs.body("Trait %s (%s): %s" % [Traits.name_of(id), Traits.rarity_name(Traits.rarity_of(id)), Traits.desc(id)], 13, Color("7a3fb0"))
+		t.name = "Trait_" + id.replace(":", "_")
+		col.add_child(t)
 	col.add_child(PauseTabs.body("Defesa e Defesa Especial mudam o dano que você recebe de golpes físicos e especiais.", 13, PauseTabs.SOFT))
 	return col
 

@@ -20,6 +20,7 @@ class Attack:
 	var windup := 0.0
 	var speed := 0.0
 	var time := 0.0
+	var rage_only := false ## só com o ás em fúria (fatia K5: o Surfar do Gyarados)
 
 
 class Member:
@@ -45,6 +46,7 @@ class Gym:
 	var horde_s := 480.0
 	var mechanic := ""
 	var arena_text := ""
+	var rage_text := "" ## faixa da fúria do ás: "<Pokémon> está furioso! " + isto (o que a arena faz)
 	var layout := PackedStringArray()
 	var arena_cfg: Dictionary = {} ## bloco de `arenas.<mecânica>` (lido uma vez pela mecânica)
 	var team: Array[Member] = []
@@ -122,6 +124,7 @@ static func _gym_from(site_id: String, ld: Dictionary, arenas: Dictionary) -> Gy
 	var ar: Dictionary = ld["arena"]
 	g.mechanic = str(ar["mechanic"])
 	g.arena_text = str(ar.get("text", s.arena))
+	g.rage_text = str(ar.get("rage_text", "A arena acelera"))
 	for line: Variant in ar["layout"]:
 		g.layout.append(str(line))
 	g.arena_cfg = arenas.get(g.mechanic, {})
@@ -148,6 +151,7 @@ static func _gym_from(site_id: String, ld: Dictionary, arenas: Dictionary) -> Gy
 			a.windup = float(ad.get("windup", 0.0))
 			a.speed = float(ad.get("speed", 0.0))
 			a.time = float(ad.get("time", 0.0))
+			a.rage_only = bool(ad.get("rage_only", false))
 			m.attacks.append(a)
 		g.team.append(m)
 	return g

@@ -17,10 +17,12 @@ const INSTANCE_FLOATS := 12 ## transform 2D (8) + dados customizados (4) por pe�
 ## teia de aranha. Só aparecem quando o tema do local liga as chances delas (SiteTheme.deco_*).
 ## BOULDER e CRACK_TUFT são do chão de pedra (Ginásio de Pewter, fatia K3): matacão rachado e matinho que sai de uma fresta
 ## do piso (a fresta vem desenhada na peça); ligam com SiteTheme.deco_boulder e deco_crack_tuft.
-enum { TUFT, TUFT_SMALL, TUFT_WARM, FLOWER_Y, FLOWER_P, FLOWER_W, REED, PEBBLE, ROCK, MUSHROOM, FERN, LOG, BUSH, GLOW, WEB, BOULDER, CRACK_TUFT, CELLS }
+## PALM, BUOY e PUDDLE são do ginásio aquático (Cerulean, fatia K5): palmeirinha num vaso de cerâmica, boia salva-vidas
+## largada no piso e uma poça rasa com brilho; ligam com SiteTheme.deco_palm, deco_buoy e deco_puddle.
+enum { TUFT, TUFT_SMALL, TUFT_WARM, FLOWER_Y, FLOWER_P, FLOWER_W, REED, PEBBLE, ROCK, MUSHROOM, FERN, LOG, BUSH, GLOW, WEB, BOULDER, CRACK_TUFT, PALM, BUOY, PUDDLE, CELLS }
 
 ## Quanto cada peça balança (0 = parada).
-const SWAY: Array[float] = [1.0, 0.8, 1.0, 0.7, 0.7, 0.7, 1.2, 0.0, 0.0, 0.0, 0.6, 0.0, 0.35, 0.0, 0.25, 0.0, 0.5]
+const SWAY: Array[float] = [1.0, 0.8, 1.0, 0.7, 0.7, 0.7, 1.2, 0.0, 0.0, 0.0, 0.6, 0.0, 0.35, 0.0, 0.25, 0.0, 0.5, 0.45, 0.0, 0.0]
 
 var _player: Node2D
 var _mat: ShaderMaterial
@@ -39,6 +41,10 @@ var _p_boulder := 0.0
 var _p_crack_tuft := 0.0
 var _p_flowers := 1.0
 var _p_reeds := 1.0
+var _p_palm := 0.0
+var _p_pebbles := 1.0
+var _p_buoy := 0.0
+var _p_puddle := 0.0
 
 
 func _ready() -> void:
@@ -66,6 +72,10 @@ func use_theme(theme: SiteTheme) -> void:
 	_p_crack_tuft = theme.deco_crack_tuft
 	_p_flowers = theme.deco_flowers
 	_p_reeds = theme.deco_reeds
+	_p_palm = theme.deco_palm
+	_p_pebbles = theme.deco_pebbles
+	_p_buoy = theme.deco_buoy
+	_p_puddle = theme.deco_puddle
 	if _mat != null:
 		_mat.set_shader_parameter("glow_cell", GLOW if _p_glow > 0.0 else -1)
 		_mat.set_shader_parameter("deco_tint", Vector3(theme.deco_tint.r, theme.deco_tint.g, theme.deco_tint.b))
@@ -140,7 +150,7 @@ func tile(tx: int, ty: int, spots: Array[Vector3]) -> void:
 	# Terra: o mesmo campo do terrain.gdshader (centro do tile, em px de arte).
 	var dirt := Gen._fbm(float(tx * CELL + 8) / 96.0, float(ty * CELL + 8) / 96.0, Gen.SEED + 303) > 0.64
 	if clearing:
-		if h < 0.03:
+		if h < 0.03 * _p_pebbles:
 			_add(tx, ty, 0, PEBBLE, spots)
 		return
 	if near_water and _p_reeds > 0.0 and PmdHash.unit(tx, ty, 951) < 0.6:
@@ -160,7 +170,7 @@ func tile(tx: int, ty: int, spots: Array[Vector3]) -> void:
 		if _p_web > 0.0 and PmdHash.unit(tx, ty, 991) < _p_web:
 			_add(tx, ty, 8, WEB, spots)
 	if dirt or wall_north:
-		if h < 0.07:
+		if h < 0.07 * _p_pebbles:
 			_add(tx, ty, 1, PEBBLE if h < 0.045 else ROCK, spots)
 		return
 	# Mata: tronco caído e moita no chão aberto (antes do capim).
@@ -177,6 +187,15 @@ func tile(tx: int, ty: int, spots: Array[Vector3]) -> void:
 		_add(tx, ty, 12, ROCK if PmdHash.unit(tx, ty, 996) < 0.4 else PEBBLE, spots)
 	if _p_crack_tuft > 0.0 and PmdHash.unit(tx, ty, 997) < _p_crack_tuft:
 		_add(tx, ty, 13, CRACK_TUFT, spots)
+	# Ginásio aquático (Cerulean): palmeirinha no vaso (mais na beira da piscina), boia e poça rasa (0 fora dele).
+	if _p_palm > 0.0 and PmdHash.unit(tx, ty, 998) < _p_palm * (3.0 if near_water else 1.0):
+		_add(tx, ty, 14, PALM, spots)
+		return
+	if _p_buoy > 0.0 and PmdHash.unit(tx, ty, 999) < _p_buoy:
+		_add(tx, ty, 15, BUOY, spots)
+		return
+	if _p_puddle > 0.0 and PmdHash.unit(tx, ty, 1000) < _p_puddle:
+		_add(tx, ty, 16, PUDDLE, spots)
 	# Capim do web: fbm(tx/5, ty/5, seed+707) > 0,66 e H(.., seed+808) < 0,75 (o tema pode adensar).
 	if Gen._fbm(float(tx) / 5.0, float(ty) / 5.0, Gen.SEED + 707) > _p_grass_fbm and PmdHash.unit(tx, ty, Gen.SEED + 808) < _p_grass_hash:
 		for n in 3:
@@ -189,7 +208,7 @@ func tile(tx: int, ty: int, spots: Array[Vector3]) -> void:
 		_add(tx, ty, 2, TUFT_SMALL if h < 0.06 else TUFT_WARM, spots)
 	elif h < 0.145 and _p_flowers > 0.0:
 		_add(tx, ty, 2, FLOWER_Y + int(PmdHash.unit(tx, ty, 954) * 3.0) % 3, spots)
-	elif h < 0.16:
+	elif h < 0.16 and _p_pebbles > 0.0:
 		_add(tx, ty, 2, PEBBLE, spots)
 
 
@@ -277,6 +296,12 @@ func _paint_atlas() -> Image:
 				_boulder()
 			CRACK_TUFT:
 				_crack_tuft()
+			PALM:
+				_palm()
+			BUOY:
+				_buoy()
+			PUDDLE:
+				_puddle()
 	return _atlas
 
 
@@ -514,3 +539,77 @@ func _web_piece() -> void:
 			var a := TAU * float(k) / 24.0
 			var p := center + Vector2(cos(a), sin(a) * 0.8) * ring
 			_dot(int(round(p.x)), int(round(p.y)), WEB_C)
+
+
+# ---------------- peças do ginásio aquático (Ginásio de Cerulean, plano kanto K5)
+
+const POT_C: Array[Color] = [Color("#7f9fb4"), Color("#c9dce6"), Color("#f1f7fa"), Color("#2a6c9e")]
+const PALM_C: Array[Color] = [Color("#1f5a34"), Color("#2f8045"), Color("#59b25a"), Color("#9bd877")]
+const TRUNK_C: Array[Color] = [Color("#5a3c22"), Color("#8a6238")]
+const BUOY_C: Array[Color] = [Color("#b8262b"), Color("#ee4b45"), Color("#f4f1ea"), Color("#c9c2b6")]
+const PUD_C: Array[Color] = [Color(0.34, 0.6, 0.8, 0.55), Color(0.55, 0.8, 0.94, 0.6), Color(0.93, 0.98, 1.0, 0.85)]
+
+
+## Palmeirinha num vaso de cerâmica branca com faixa azul: tronco curto e 5 folhas que se abrem em arco.
+func _palm() -> void:
+	# Vaso (linhas 11 a 15): boca larga, corpo que afina, faixa azul, luz à esquerda.
+	for y in range(11, 16):
+		var half := 4 if y < 13 else 3
+		for x in range(8 - half, 8 + half):
+			var c: Color = POT_C[2] if x < 8 - half + 2 else POT_C[1]
+			if y == 12:
+				c = POT_C[3]
+			if x == 8 + half - 1:
+				c = POT_C[0]
+			_dot(x, y, c)
+	for x in range(3, 13):
+		_dot(x, 10, POT_C[0] if x == 3 or x == 12 else Color("#3b2a1c"))
+	# Tronco.
+	for y in range(5, 10):
+		_dot(7 + (1 if y < 7 else 0), y, TRUNK_C[(y & 1)])
+	# Folhas: arcos de 5 a 7 px saindo do topo do tronco, escuras embaixo e claras na ponta.
+	var top := Vector2(8, 4)
+	var leaves: Array[Vector3] = [Vector3(-1.0, -0.2, 7), Vector3(1.0, -0.2, 7), Vector3(-0.7, -0.9, 6), Vector3(0.7, -0.9, 6), Vector3(0.0, -1.0, 4)]
+	for lf in leaves:
+		var dir := Vector2(lf.x, lf.y).normalized()
+		var n := int(lf.z)
+		for i in n:
+			var k := float(i) / float(n)
+			var p := top + dir * float(i) + Vector2(0, k * k * 4.0)
+			var c: Color = PALM_C[3] if k > 0.75 else (PALM_C[2] if k > 0.35 else PALM_C[1])
+			_dot(int(round(p.x)), int(round(p.y)), c)
+			if i > 0 and i < n - 1:
+				_dot(int(round(p.x)), int(round(p.y)) + 1, PALM_C[0])
+	_edge(Color("#0f2233"))
+
+
+## Boia salva-vidas deitada no piso: anel achatado em gomos vermelhos e brancos, buraco no meio.
+func _buoy() -> void:
+	var c0 := Vector2(8.0, 12.0)
+	for y in range(7, 16):
+		for x in range(1, 15):
+			var d := (Vector2(x, y) + Vector2(0.5, 0.5) - c0) / Vector2(6.5, 3.6)
+			var r := d.length()
+			if r > 1.0 or r < 0.48:
+				continue
+			var ang := atan2(d.y, d.x)
+			var seg := int(floor((ang + PI) / (TAU / 8.0))) & 1
+			var lit := -d.y > 0.2
+			var c: Color = (BUOY_C[2] if lit else BUOY_C[3]) if seg == 0 else (BUOY_C[1] if lit else BUOY_C[0])
+			_dot(x, y, c)
+	_edge(Color("#2a1414"))
+
+
+## Poça rasa no piso: elipse translúcida com um brilho claro (sem contorno: é água no chão).
+func _puddle() -> void:
+	var c0 := Vector2(8.0, 13.0)
+	for y in range(9, 16):
+		for x in range(0, 16):
+			var d := (Vector2(x, y) + Vector2(0.5, 0.5) - c0) / Vector2(7.0, 2.6)
+			var r := d.length() + (PmdHash.unit(x, y, 151) - 0.5) * 0.25
+			if r > 1.0:
+				continue
+			_dot(x, y, PUD_C[1] if r < 0.55 else PUD_C[0])
+	for x in range(5, 9):
+		_dot(x, 12, PUD_C[2])
+	_dot(10, 14, PUD_C[2])

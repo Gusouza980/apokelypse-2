@@ -1,5 +1,5 @@
 {
-	"_doc": "Luta do líder nos locais de ginásio (plano docs/plans/2026-12-09-kanto.md, fatia K3). Lido uma vez por scripts/gyms.gd (class Gyms). O local, o líder, o tipo e o nome da insígnia, a equipe (dex, o ás por último) e a duração da horda (`duration_s`, 480 s) ficam em data/regions.json; aqui ficam os números da luta. `frame`: a moldura comum a todo ginásio (anúncio, ondas, ás, arena). `leaders.<local>`: o líder (retrato, frase), o `arena` (id da mecânica de tipo, que carrega scripts/arena_<id>.gd, e o layout da arena) e um bloco por Pokémon da equipe, na ordem da equipe de regions.json. `arenas.<id>`: os números de cada mecânica de tipo. Vida, toque e dano dos tiros são do Normal e da ameaça 1: a luta multiplica pela dificuldade (RunConfig.boss_hp_mul/boss_dmg_mul/boss_spd_mul/boss_cd_mul) e pela ameaça do local (regions.json `threat`). Tempos em s, distâncias em px de mundo (tile = 32 px), ângulos em rad. Números de design do port (sem origem no web, que não tem essa luta), a calibrar em K8.",
+	"_doc": "Luta do líder nos locais de ginásio (plano docs/plans/2026-12-09-kanto.md, fatias K3 e K5). No `arena` do líder: `text` (painel e cartão) e `rage_text` (faixa quando o ás entra em fúria: o que a arena passa a fazer). Ataque com `rage_only` só sai com o ás em fúria (K5). No `floor` de cada arena: `shader` (caminho do shader do chão; sem ele, o de pedra) e as cores/números que o shader declara como uniform. Lido uma vez por scripts/gyms.gd (class Gyms). O local, o líder, o tipo e o nome da insígnia, a equipe (dex, o ás por último) e a duração da horda (`duration_s`, 480 s) ficam em data/regions.json; aqui ficam os números da luta. `frame`: a moldura comum a todo ginásio (anúncio, ondas, ás, arena). `leaders.<local>`: o líder (retrato, frase), o `arena` (id da mecânica de tipo, que carrega scripts/arena_<id>.gd, e o layout da arena) e um bloco por Pokémon da equipe, na ordem da equipe de regions.json. `arenas.<id>`: os números de cada mecânica de tipo. Vida, toque e dano dos tiros são do Normal e da ameaça 1: a luta multiplica pela dificuldade (RunConfig.boss_hp_mul/boss_dmg_mul/boss_spd_mul/boss_cd_mul) e pela ameaça do local (regions.json `threat`). Tempos em s, distâncias em px de mundo (tile = 32 px), ângulos em rad. Números de design do port (sem origem no web, que não tem essa luta), a calibrar em K8.",
 	"frame": {
 		"_doc": "intro_s: cartão de apresentação (o jogo para). gap_s: pausa entre um Pokémon e o próximo (o líder chama o próximo). arena_tiles: raio do disco da arena em tiles (o anel de muro fica nos últimos 28 px). enter: tile (relativo ao centro do layout) onde cada Pokémon entra; player: tile onde o jogador fica. ace: o último da equipe — fúria abaixo de rage_at da vida: recarga dos ataques × cd_k, velocidade × spd_k, tiros +extra por leque e a mecânica da arena acelera. xp: XP de cada Pokémon do líder. shot_color: cor dos tiros por tipo do líder.",
 		"intro_s": 3.8,
@@ -20,6 +20,7 @@
 			"arena": {
 				"mechanic": "rock",
 				"text": "Pedregulhos caem do teto (a sombra avisa onde) e muros de pedra fecham os corredores da sala central, um lado de cada vez.",
+				"rage_text": "As pedras caem mais rápido",
 				"layout": [
 					"...........................",
 					"...........................",
@@ -72,6 +73,70 @@
 					]
 				}
 			]
+		},
+		"cerulean_gym": {
+			"leader": "Misty",
+			"title": "Líder do Ginásio de Cerulean",
+			"portrait": "res://assets/trainers/misty.png",
+			"quote": "Minha política é um ataque total com Pokémon de Água!",
+			"arena": {
+				"mechanic": "water",
+				"text": "A maré sobe e desce: poças que deixam você lento se espalham e recuam, e faixas de correnteza (setas no chão) empurram para um lado.",
+				"rage_text": "A maré vem mais rápido e a correnteza fica mais forte",
+				"layout": [
+					"...........................",
+					"...........................",
+					"...........................",
+					"...........................",
+					"...........................",
+					".....##.............##.....",
+					".....##.............##.....",
+					"...........................",
+					"...........................",
+					"...........................",
+					"...........................",
+					"...........................",
+					"...........................",
+					"...........................",
+					"...........................",
+					"...........................",
+					"...........................",
+					"...........................",
+					"...........................",
+					"...........................",
+					".....##.............##.....",
+					".....##.............##.....",
+					"...........................",
+					"...........................",
+					"...........................",
+					"...........................",
+					"..........................."
+				]
+			},
+			"team": [
+				{
+					"dex": 54, "hp": 5600, "spd": 64, "touch": 15, "scale": 1.7, "radius_k": 1.5,
+					"attacks": [
+						{"kind": "fan", "every": 2.3, "n": 3, "spread": 0.26, "dmg": 13, "range": 460},
+						{"kind": "ring", "every": 4.0, "n": 10, "dmg": 10, "range": 520}
+					]
+				},
+				{
+					"dex": 121, "hp": 9200, "spd": 80, "touch": 18, "scale": 1.5, "radius_k": 1.5,
+					"attacks": [
+						{"kind": "dash", "every": 3.6, "windup": 0.5, "speed": 560, "time": 0.36, "dmg": 22, "range": 440},
+						{"kind": "ring", "every": 3.0, "n": 14, "dmg": 11, "range": 600}
+					]
+				},
+				{
+					"dex": 130, "hp": 15000, "spd": 84, "touch": 24, "scale": 1.6, "radius_k": 1.8,
+					"attacks": [
+						{"kind": "fan", "every": 2.2, "n": 5, "spread": 0.18, "dmg": 13, "range": 500},
+						{"kind": "dash", "every": 4.2, "windup": 0.65, "speed": 540, "time": 0.42, "dmg": 28, "range": 480},
+						{"kind": "ring", "every": 3.2, "n": 18, "dmg": 12, "range": 700, "rage_only": true}
+					]
+				}
+			]
 		}
 	},
 	"arenas": {
@@ -98,6 +163,47 @@
 				"ink": "#1c1814",
 				"warn": "#ffb347",
 				"boulder": ["#4a4135", "#6e6454", "#968a74", "#c2b69b"]
+			}
+		},
+		"water": {
+			"_doc": "Água (Misty; fatia K5): maré, poças e correnteza (scripts/arena_water.gd). tide: o nível da água vai de 0 (vazante) a 1 (cheia) e volta, num ciclo de `period` s (`rage_period` com o ás em fúria), começando na vazante. pool: a piscina do meio, um retângulo de meia-largura `half` (tiles) em volta do centro, sempre com água. puddles: poças (centro `at` em tiles do centro da arena; raio máximo `r` px) que começam a encher quando o nível passa de `from` e crescem até `r` na cheia; a borda ondula `edge` px. slow: quem está na água anda × `player` (o jogador; renovado por `hold` s enquanto pisa; quem voa por cima não sente), a horda leva lentidão `foe` (HordeSystem.slow_add) e os Pokémon do líder `boss` (0: são de Água e nadam). current: faixas de correnteza; cada uma (`axis` h = faixa horizontal na linha `at` em tiles, v = vertical na coluna `at`; `dir` +1/−1 é o sentido) fica `warn` s avisando (setas apagadas que piscam), `on` s ativa (setas que correm, empurra `push` px/s; `rage_push` com o ás em fúria) e `off` s parada; a primeira avisa aos `first` s; `half` é a meia-largura da faixa em px; com o ás em fúria o tempo parado × `rage_gap_k`. A correnteza empurra o jogador e a horda, não os Pokémon do líder. Números de design do port, a calibrar em K8.",
+			"tide": {"period": 14.0, "rage_period": 9.0},
+			"pool": {"half": [4, 3]},
+			"puddles": [
+				{"at": [-7, -3], "r": 92, "from": 0.1},
+				{"at": [7, 3], "r": 92, "from": 0.1},
+				{"at": [-3, 7], "r": 80, "from": 0.3},
+				{"at": [5, -7], "r": 80, "from": 0.3},
+				{"at": [-9, 5], "r": 70, "from": 0.5},
+				{"at": [9, -4], "r": 70, "from": 0.5},
+				{"at": [0, -8], "r": 74, "from": 0.6},
+				{"at": [0, 0], "r": 230, "from": 0.62}
+			],
+			"edge": 10,
+			"slow": {"player": 0.6, "foe": 0.4, "boss": 0.0, "hold": 0.25},
+			"current": {
+				"warn": 1.6, "push": 115, "rage_push": 160, "half": 44, "rage_gap_k": 0.6,
+				"lanes": [
+					{"axis": "h", "at": -5, "dir": 1, "first": 6.0, "on": 5.0, "off": 12.0},
+					{"axis": "h", "at": 5, "dir": -1, "first": 12.0, "on": 5.0, "off": 12.0},
+					{"axis": "v", "at": -10, "dir": 1, "first": 18.0, "on": 5.0, "off": 12.0}
+				]
+			},
+			"height": {"rock": 40, "gate": 30},
+			"floor": {
+				"_doc": "Arte da arena de Água (shaders/gym_floor_water.gdshader e ArenaBlock): stone = 5 tons das lajes de cerâmica (escuro → claro), joint = rejunte, line = faixas pintadas da raia, rim = 4 tons do azulejo do muro do anel, hall = salão escuro de fora, water = 4 tons da água (fundo → raso), foam = espuma e brilho, coping = 3 tons da borda da piscina, lane = cor das setas da correnteza, block = 4 tons das colunas de azulejo, ink = contorno.",
+				"shader": "res://shaders/gym_floor_water.gdshader",
+				"stone": ["#5f7f93", "#7096a8", "#83a9ba", "#97bccb", "#b0d1dc"],
+				"joint": "#587a8d",
+				"line": "#f2f7fa",
+				"rim": ["#1d4e78", "#2f6fa3", "#e8f1f6", "#bcd6e6"],
+				"hall": "#13283a",
+				"water": ["#155c8c", "#1f78ac", "#3a9ccb", "#7fcbe6"],
+				"foam": "#e9f8ff",
+				"coping": ["#c9dbe5", "#eef5f9", "#2a6c9e"],
+				"lane": "#dff6ff",
+				"block": ["#2d5f86", "#4f8db5", "#a9cde0", "#e6f2f8"],
+				"ink": "#0f2233"
 			}
 		}
 	}

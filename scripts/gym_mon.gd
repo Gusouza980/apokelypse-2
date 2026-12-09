@@ -6,6 +6,7 @@ extends Node
 ## - "fan": leque de tiros mirados no jogador (EnemyShots, em lote);
 ## - "ring": anel de tiros em volta do corpo (EnemyShots);
 ## - "dash": para, avisa a linha no chão por `windup` s e investe `time` s a `speed` px/s; fere o jogador uma vez.
+## Um ataque com `rage_only` só sai com o ás em fúria (fatia K5).
 ## O ás (último da equipe) entra em fúria abaixo de Gyms.rage_at da vida: recarga × cd_k, velocidade × spd_k, leque com
 ## +extra tiros, o corpo brilha em vermelho e a arena acelera (sinal `enraged`).
 
@@ -24,10 +25,13 @@ var angry := false
 ## Quantos tiros e investidas saíram (checks).
 var shots := 0
 var dashes := 0
+## Vezes que cada ataque saiu, na ordem dos dados (checks).
+var fired := PackedInt32Array()
 
 var _dmg_k := 1.0
 var _cd_k := 1.0
 var _color := Color.WHITE
+var _puff := Color(0.8, 0.74, 0.6) ## poeira/borrifo do anel: a cor do tiro puxada para o claro
 var _type := -1
 var _timers := PackedFloat32Array()
 var _player: Node2D
@@ -50,9 +54,11 @@ func setup(m: Gyms.Member, dmg_k: float, cd_k: float, color: Color, type_ix: int
 	_dmg_k = dmg_k
 	_cd_k = cd_k
 	_color = color
+	_puff = color.lerp(Color(0.92, 0.9, 0.84), 0.55)
 	_type = type_ix
 	_base_speed = float(body.get("speed"))
 	_timers.resize(m.attacks.size())
+	fired.resize(m.attacks.size())
 	for i in m.attacks.size():
 		# Primeiro ataque um pouco depois de entrar, desencontrados.
 		_timers[i] = m.attacks[i].every * cd_k * (0.6 + 0.25 * float(i))
@@ -88,8 +94,15 @@ func _physics_process(delta: float) -> void:
 		if _timers[i] > 0.0:
 			continue
 		var a := member.attacks[i]
+		if a.rage_only and not angry:
+			_timers[i] = RETRY
+			continue
 		# Fora de alcance: tenta de novo logo (não perde a vez inteira).
-		_timers[i] = a.every * _cd_k * (Gyms.rage_cd_k if angry else 1.0) if _attack(a) else RETRY
+		if _attack(a):
+			_timers[i] = a.every * _cd_k * (Gyms.rage_cd_k if angry else 1.0)
+			fired[i] += 1
+		else:
+			_timers[i] = RETRY
 		if _dash_phase != 0:
 			return
 
@@ -110,7 +123,7 @@ func _attack(a: Gyms.Attack) -> bool:
 			var turn := Rng.elite.randf() * TAU
 			for k in a.n:
 				_shot(from, Vector2.from_angle(turn + TAU * float(k) / float(a.n)), a.dmg)
-			Parts.burst(get_tree(), Parts.DUST, body.global_position, 3, 70.0, -PI * 0.5, TAU, Color(0.8, 0.74, 0.6), 12.0, 0.5)
+			Parts.burst(get_tree(), Parts.DUST, body.global_position, 3, 70.0, -PI * 0.5, TAU, _puff, 12.0, 0.5)
 		"dash":
 			_dash_attack = a
 			_dash_phase = 1

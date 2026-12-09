@@ -4,6 +4,7 @@ extends SceneTree
 ## horda, com a luta (arena, chão, peças de pedra, pedregulhos, muros, um chefe atirando) ou sem ela (`--plain`), por
 ## `SECS` s depois do aquecimento. O jogador é imortal e fica parado no lado dele do campo. Imprime "GYM_BENCH".
 ## Uso: __GL_SYNC_TO_VBLANK=0 godot --fixed-fps 60 --disable-vsync --path . -s res://tools/bench_gym_k3.gd [-- --plain]
+## [--site=cerulean_gym] (fatia K5: outro ginásio; a linha mostra os contadores da mecânica que existirem)
 
 const SECS := 20.0
 const WARM := 3.0
@@ -12,6 +13,7 @@ var _stress: Node
 var _run: Node
 var _player: Node2D
 var _plain := false
+var _site := "pewter_gym"
 var _t := 0.0
 var _phase := 0
 var _last := 0
@@ -20,14 +22,17 @@ var _ms := PackedFloat32Array()
 
 func _initialize() -> void:
 	_plain = OS.get_cmdline_user_args().has("--plain")
+	for arg in OS.get_cmdline_user_args():
+		if arg.begins_with("--site="):
+			_site = arg.substr(7)
 
 
 func _process(delta: float) -> bool:
 	if _stress == null:
 		var cfg := root.get_node("RunConfig")
-		cfg.set("site", "pewter_gym")
+		cfg.set("site", _site)
 		cfg.set("mode", "normal")
-		cfg.set("threat", Regions.threat_of("pewter_gym"))
+		cfg.set("threat", Regions.threat_of(_site))
 		_stress = (load("res://scenes/stress_horde.tscn") as PackedScene).instantiate()
 		_stress.set("quit_when_done", false)
 		_stress.set("duration", 9999.0)
@@ -73,9 +78,13 @@ func _process(delta: float) -> bool:
 				sorted.sort()
 				var gym := _run.get_node_or_null("Gym")
 				var mech: Node = gym.get("arena").get("mechanic") if gym != null else null
-				print("GYM_BENCH %s frames=%d avg=%.2f p95=%.2f nodes=%d draws=%d dropped=%d closes=%d" % ["plain" if _plain else "gym", _ms.size(),
+				var extra := ""
+				for key in ["dropped", "closes", "floods", "surges", "wet_s"]:
+					if mech != null and key in mech:
+						extra += " %s=%s" % [key, str(snappedf(float(mech.get(key)), 0.1))]
+				print("GYM_BENCH %s %s frames=%d avg=%.2f p95=%.2f nodes=%d draws=%d%s" % [_site, "plain" if _plain else "gym", _ms.size(),
 					sum / float(_ms.size()), sorted[int(sorted.size() * 0.95)], int(Performance.get_monitor(Performance.OBJECT_NODE_COUNT)),
-					int(Performance.get_monitor(Performance.RENDER_TOTAL_DRAW_CALLS_IN_FRAME)), int(mech.get("dropped")) if mech else 0, int(mech.get("closes")) if mech else 0])
+					int(Performance.get_monitor(Performance.RENDER_TOTAL_DRAW_CALLS_IN_FRAME)), extra])
 				quit()
 				return true
 	return false

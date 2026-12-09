@@ -21,7 +21,7 @@
 			"set": ""
 		},
 		"deco": {
-			"_doc": "Decoração do chão (scripts/scenery_deco.gd). Os números do mapa de sempre (plano visual-cenario 2.3): capim do web fbm(/5, seed+707) > grass_fbm e H(seed+808) < grass_hash; perto de árvore, cogumelo < mushroom e samambaia < fern; as peças só da floresta (glow, web, log, bush) ficam em 0 fora dela; stones (pedras soltas), boulder (matacão) e crack_tuft (matinho que sai de uma fresta do piso, com a fresta desenhada) são do chão de pedra (Pewter, fatia K3), 0 fora dele; flowers 0 tira as flores soltas do chão aberto e reeds 0 tira os juncos da beira da água (1 = como sempre).",
+			"_doc": "Decoração do chão (scripts/scenery_deco.gd). Os números do mapa de sempre (plano visual-cenario 2.3): capim do web fbm(/5, seed+707) > grass_fbm e H(seed+808) < grass_hash; perto de árvore, cogumelo < mushroom e samambaia < fern; as peças só da floresta (glow, web, log, bush) ficam em 0 fora dela; stones (pedras soltas), boulder (matacão) e crack_tuft (matinho que sai de uma fresta do piso, com a fresta desenhada) são do chão de pedra (Pewter, fatia K3), 0 fora dele; flowers 0 tira as flores soltas do chão aberto e reeds 0 tira os juncos da beira da água (1 = como sempre); palm (palmeirinha no vaso, ×3 na beira da água), buoy (boia salva-vidas) e puddle (poça rasa) são do ginásio aquático (Cerulean, fatia K5), 0 fora dele; pebbles 0 tira as pedrinhas soltas do chão de sempre (1 = como sempre).",
 			"grass_fbm": 0.66,
 			"grass_hash": 0.75,
 			"mushroom": 0.05,
@@ -35,10 +35,14 @@
 			"boulder": 0.0,
 			"crack_tuft": 0.0,
 			"flowers": 1.0,
-			"reeds": 1.0
+			"reeds": 1.0,
+			"palm": 0.0,
+			"buoy": 0.0,
+			"puddle": 0.0,
+			"pebbles": 1.0
 		},
 		"terrain": {
-			"_doc": "style 0 = campina de sempre (terrain.gdshader); 1 = chão de mata (musgo, folhas caídas, manchas de sol que passam pelas copas); 2 = chão de pedra (Pewter, fatia K3: lajes e cascalho; `moss` vira os 5 tons da pedra do chão e `litter` os 4 do cascalho e das rachaduras; o muro perde o verde). Cores em hex, do escuro ao claro. shade: quanto a sombra das árvores escurece no estilo 1. dapple: fração do chão com mancha de sol. wall_moss: limiar do musgo no topo do muro (0,5 de sempre; menor = mais musgo). water_tint: cor que multiplica a água; deco_tint: cor que multiplica o mato (scenery_deco.gdshader; os cogumelos que brilham ficam de fora).",
+			"_doc": "style 0 = campina de sempre (terrain.gdshader); 1 = chão de mata (musgo, folhas caídas, manchas de sol que passam pelas copas); 2 = chão de pedra (Pewter, fatia K3: lajes e cascalho; `moss` vira os 5 tons da pedra do chão e `litter` os 4 do cascalho e das rachaduras; o muro perde o verde); 3 = ginásio aquático (Cerulean, fatia K5: lajotas de cerâmica azulada em `moss`, e `litter` = rejunte, azulejo azul-escuro, azulejo azul e branco das faixas e da borda; a água vira piscina com borda de azulejo e o muro vira parede de azulejo; sem sombra de nuvem). Cores em hex, do escuro ao claro. shade: quanto a sombra das árvores escurece no estilo 1. dapple: fração do chão com mancha de sol. wall_moss: limiar do musgo no topo do muro (0,5 de sempre; menor = mais musgo). water_tint: cor que multiplica a água; deco_tint: cor que multiplica o mato (scenery_deco.gdshader; os cogumelos que brilham ficam de fora).",
 			"style": 0,
 			"moss": ["#173520", "#1e4326", "#26522c", "#306233", "#3d733b"],
 			"litter": ["#3a2a17", "#5a3d1e", "#7a5426", "#9a7234"],
@@ -85,6 +89,15 @@
 			"deco": {"grass_fbm": 0.74, "grass_hash": 0.0, "mushroom": 0.0, "fern": 0.0, "loose_tuft": 0.0, "flowers": 0.0, "reeds": 0.0, "stones": 0.035, "boulder": 0.02, "crack_tuft": 0.035},
 			"terrain": {"style": 2, "moss": ["#5d5548", "#6d6455", "#7e7462", "#908571", "#a69a83"], "litter": ["#3e372e", "#57503f", "#8a7e66", "#b9ad92"], "dapple": 0.0, "shade": 0.9, "wall_moss": 0.86, "water_tint": "#a4b6bf", "deco_tint": "#c8bea4"},
 			"air": {"fog": 0.0, "shafts": 0.1, "spores": 40, "spore_color": "#e0cfa6", "pollen": 0}
+		},
+		"cerulean_gym": {
+			"run": {"finale": "gym"},
+			"cast": {"types": ["water", "flying"], "quota": 0.7, "min": 3, "weight": {"water": 1.6, "flying": 1.2}},
+			"trees": {"lone": 0.0, "grove_hash": 0.0, "grove_fbm": 0.66, "set": ""},
+			"deco": {"grass_fbm": 0.74, "grass_hash": 0.0, "mushroom": 0.0, "fern": 0.0, "loose_tuft": 0.0, "flowers": 0.0, "reeds": 0.0, "palm": 0.012, "buoy": 0.008, "puddle": 0.03, "pebbles": 0.0},
+			"terrain": {"style": 3, "moss": ["#6e8fa2", "#7c9fb1", "#8db0c0", "#a1c3d0", "#b9d6df"], "litter": ["#466274", "#1f5b8a", "#3a86b8", "#eef6fa"], "dapple": 0.0, "shade": 0.9, "wall_moss": 0.86, "water_tint": "#e6f7ff", "deco_tint": "#ffffff"},
+			"air": {"fog": 0.12, "fog_color": "#cfe8f4", "fog_clear": 300, "shafts": 0.14, "spores": 36, "spore_color": "#cfefff", "pollen": 0},
+			"sound": {"layers": {"camp_water": 0.8}}
 		}
 	},
 	"events": {

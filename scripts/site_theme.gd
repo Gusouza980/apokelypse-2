@@ -44,6 +44,12 @@ var deco_crack_tuft := 0.0
 var deco_flowers := 1.0
 ## Juncos na beira da água (1 = como sempre, 0 = nenhum).
 var deco_reeds := 1.0
+## Ginásio aquático (Cerulean, fatia K5): palmeirinha no vaso, boia e poça rasa no chão aberto (chance por tile; 0 fora dele).
+var deco_palm := 0.0
+var deco_buoy := 0.0
+var deco_puddle := 0.0
+## Pedrinhas soltas do chão de sempre (1 = como sempre, 0 = nenhuma; o piso de cerâmica não tem).
+var deco_pebbles := 1.0
 ## Chão (terrain.gdshader).
 var ground_style := 0
 var ground_moss := PackedColorArray()
@@ -192,6 +198,10 @@ func _fill(site_id: String, base: Dictionary, over: Dictionary) -> void:
 	deco_crack_tuft = float(deco.get("crack_tuft", 0.0))
 	deco_flowers = float(deco.get("flowers", 1.0))
 	deco_reeds = float(deco.get("reeds", 1.0))
+	deco_palm = float(deco.get("palm", 0.0))
+	deco_buoy = float(deco.get("buoy", 0.0))
+	deco_puddle = float(deco.get("puddle", 0.0))
+	deco_pebbles = float(deco.get("pebbles", 1.0))
 	var ground := _block(base, over, "terrain")
 	ground_style = int(ground["style"])
 	for c: Variant in ground["moss"]:

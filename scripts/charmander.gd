@@ -77,6 +77,10 @@ var xspeed_t := 0.0
 var shield_t := 0.0
 ## Pegajoso de armadilha (interact.js trapEffect: slowT): segundos de lentidão que faltam.
 var slow_t := 0.0
+## Lentidão de chão com fator próprio (água rasa da arena de Água, fatia K5; `wade`): fator de velocidade e segundos que
+## faltam. Separada do Pegajoso, que tem o fator fixo da armadilha.
+var wade_k := 1.0
+var wade_t := 0.0
 var radius_mul := 1.0
 var melee_reach_mul := 1.0
 ## Golpe crítico: melhoria de acampamento e traits de companheiro (as cartas e os golpes somam no próprio golpe).
@@ -191,6 +195,11 @@ func _physics_process(delta: float) -> void:
 	rush_t = maxf(0.0, rush_t - delta)
 	tire_t = maxf(0.0, tire_t - delta)
 	slow_t = maxf(0.0, slow_t - delta)
+	if wade_t > 0.0:
+		wade_t -= delta
+		if wade_t <= 0.0:
+			wade_t = 0.0
+			wade_k = 1.0
 	shield_t = maxf(0.0, shield_t - delta)
 	if xspeed_t > 0.0:
 		xspeed_t -= delta
@@ -285,7 +294,7 @@ func speed_now() -> float:
 		var ta := Journal.types.find(str(ty[0])) if ty.size() > 0 else -1
 		var tb := Journal.types.find(str(ty[1])) if ty.size() > 1 else -1
 		wx = Weather.speed_of(ta, tb) * Weather.sand_speed_of(ta, tb) # nevada (−10%) e Tempestade de Areia (+10%)
-	return wx * (Specials.trap_player_slow if slow_t > 0.0 else 1.0) * (1.0 + float(Balance.evo["nitro_spd"]) * float(nitro_n)) * (1.0 + (float(Balance.evo["extreme_spd"]) if extreme_t > 0.0 else 0.0)) * speed_base * spd_mul * buffs.spd_factor * buffs.drag_factor * (1.0 + float(Balance.syn["frenzy_spd"]) * float(frenzy_n)) * (1.0 - float(Balance.dragon["tire_slow"]) if tire_t > 0.0 else 1.0) * (1.0 + float(Balance.dragon["shed_spd"]) * float(shed_n))
+	return wx * (Specials.trap_player_slow if slow_t > 0.0 else 1.0) * wade_k * (1.0 + float(Balance.evo["nitro_spd"]) * float(nitro_n)) * (1.0 + (float(Balance.evo["extreme_spd"]) if extreme_t > 0.0 else 0.0)) * speed_base * spd_mul * buffs.spd_factor * buffs.drag_factor * (1.0 + float(Balance.syn["frenzy_spd"]) * float(frenzy_n)) * (1.0 - float(Balance.dragon["tire_slow"]) if tire_t > 0.0 else 1.0) * (1.0 + float(Balance.dragon["shed_spd"]) * float(shed_n))
 
 
 var _held_regen_pct := 0.0
@@ -336,6 +345,12 @@ func add_power(id: int) -> void:
 
 
 ## X Velocidade: recargas ×xspeed_mul por `secs` s (renova; não soma).
+## Água rasa (fatia K5): anda × `k` por `secs` s (o fator mais forte e o tempo maior valem).
+func wade(k: float, secs: float) -> void:
+	wade_k = minf(wade_k, k) if wade_t > 0.0 else k
+	wade_t = maxf(wade_t, secs)
+
+
 func add_xspeed(secs: float) -> void:
 	ActiveItems.ensure()
 	xspeed_t = secs

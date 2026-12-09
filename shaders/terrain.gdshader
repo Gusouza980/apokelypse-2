@@ -23,6 +23,9 @@ uniform vec3 veil = vec3(0.0, 0.0, -1.0);
 // pelas frestas (f_dapple), sem a sombra das nuvens (a copa cobre o céu). wall_moss: limiar do musgo no topo do muro
 // (0,5 de sempre). water_tint multiplica a água. 2 = chão de pedra (Ginásio de Pewter, K3): lajes irregulares de rocha em
 // f_moss (5 tons), cascalho e rachaduras em f_litter (4 tons), poeira clara nas juntas; o muro fica cinza (sem verde).
+// 3 = ginásio aquático (Cerulean, K5): lajotas de cerâmica azulada em f_moss (5 tons), rejunte e faixas de azulejo em
+// f_litter (rejunte, azul-escuro, azul, branco; uma faixa a cada 16 lajotas), piso molhado com o reflexo das claraboias; a água vira piscina com borda
+// de azulejo e cáusticas; o muro vira parede de azulejo.
 uniform int ground_style = 0;
 uniform vec3 f_moss[5];
 uniform vec3 f_litter[4];
@@ -394,6 +397,73 @@ vec3 rock_ground(ivec2 ap, ivec2 tile, ivec2 lp) {
 	return col * mix(vec3(1.0), SC_SHADE * 0.86 * f_shade, s * 0.85);
 }
 
+// Piso do ginásio aquático (ground_style 3, Cerulean). Lajotas de 8 px de arte (duas por tile), rejunte, bisel; uma faixa
+// de azulejo azul a cada 16 lajotas (cruzamento branco); manchas de piso molhado (o mesmo campo de terra do chão de
+// sempre) com o reflexo trêmulo das claraboias. Mesmo contato com o muro e as mesmas sombras do chão de sempre.
+vec3 pool_ground(ivec2 ap, ivec2 tile, ivec2 lp, float t) {
+	vec2 p = vec2(ap);
+	float b = sc_bayer(ap);
+	ivec2 cell = ivec2(floor_div(ap.x, 8), floor_div(ap.y, 8));
+	ivec2 l = ap - cell * 8;
+	float tone = 1.5 + sc_hash(cell, 261) * 1.6 + sc_fbm(p / 110.0, 262) * 1.3 + (b - 0.5) * 0.5;
+	int i = clamp(int(floor(tone)), 0, 4);
+	vec3 col = f_moss[i];
+	int mx = cell.x - 16 * floor_div(cell.x, 16);
+	int my = cell.y - 16 * floor_div(cell.y, 16);
+	if (mx == 0 && my == 0) {
+		col = f_litter[3];
+	} else if (mx == 0 || my == 0) {
+		col = mix(col, ((cell.x + cell.y) & 1) == 0 ? f_litter[1] : f_litter[2], 0.6);
+	}
+	if (l.x == 0 || l.y == 0) {
+		col = f_litter[0];
+	} else if (l.x == 1 || l.y == 1) {
+		col = mix(col, vec3(1.0), 0.14);
+	} else if (l.x == 7 || l.y == 7) {
+		col = mix(col, f_litter[0], 0.3);
+	}
+	// Piso molhado: mais escuro, com o reflexo das claraboias (retângulos claros que tremem) e brilhos.
+	bool wet = is_dirt(ap) && length(vec2(tile)) >= 9.0;
+	if (wet) {
+		col *= vec3(0.8, 0.88, 0.96);
+		float wob = sin(p.y * 0.21 + t * 1.3) * 1.5;
+		vec2 q = vec2(p.x + wob, p.y);
+		vec2 c = floor(q / vec2(64.0, 88.0));
+		vec2 lq = abs(q - c * vec2(64.0, 88.0) - vec2(32.0, 44.0)) / vec2(8.0, 20.0);
+		float m = max(lq.x, lq.y);
+		if (sc_hash(ivec2(c), 263) > 0.4 && m < 1.0 && (1.0 - m) > b * 0.7) {
+			col = mix(col, vec3(0.92, 0.97, 1.0), 0.32);
+		}
+		if (((ap.x & 3) == 1) && ((ap.y & 3) == 2) && sin(t * 2.0 + sc_hash(ap >> 2, 264) * 60.0) > 0.98) {
+			col = vec3(0.95, 0.99, 1.0);
+		}
+	}
+	if (kind_at(tile + ivec2(0, -1)) == WALL) {
+		if (lp.y == 0) {
+			col = WDARK;
+		} else if (lp.y == 1 && ((lp.x + tile.y) & 1) == 0) {
+			col = f_litter[0];
+		}
+	}
+	float s = max(tree_shadow(ap, tile), wall_shadow(ap, tile, lp) * 0.8);
+	return col * mix(vec3(1.0), SC_SHADE * 0.86 * f_shade, s * 0.85);
+}
+
+// Parede de azulejo (ground_style 3): a pedra do muro vira azulejo de 4 px de arte (a luz e as sombras do desenho do
+// muro ficam, pela luminância), branco-azulado em cima e azul na cara.
+vec3 tile_wall(vec3 col, ivec2 ap, ivec2 tile, ivec2 lp) {
+	float lum = dot(col, vec3(0.3, 0.55, 0.15));
+	bool face = kind_at(tile + ivec2(0, 1)) != WALL && lp.y >= ART - FACE_H;
+	ivec2 c = ivec2(floor_div(ap.x, 4), floor_div(ap.y, 4));
+	ivec2 l = ap - c * 4;
+	vec3 base = face ? (((c.x + c.y) & 1) == 0 ? f_litter[1] : f_litter[2]) : mix(f_moss[1], f_moss[3], sc_hash(c, 265));
+	vec3 outc = base * (0.62 + lum * 0.9);
+	if (l.x == 0 || l.y == 0) {
+		outc = mix(outc, f_litter[0], 0.5);
+	}
+	return outc;
+}
+
 vec3 wall(ivec2 ap, ivec2 tile, ivec2 lp, out bool hole) {
 	hole = false;
 	bool n = kind_at(tile + ivec2(0, -1)) == WALL;
@@ -514,6 +584,33 @@ vec3 water(ivec2 ap, ivec2 tile, ivec2 lp, float t, out bool hole) {
 	if (s && e && kind_at(tile + ivec2(1, 1)) != LIQUID) {
 		d = min(d, length(vec2(float(last - x), float(last - y))) - 0.5);
 	}
+	if (ground_style == 3) {
+		// Piscina: borda de azulejo branco (3 px) com a fiada azul por dentro; a água é clara, com cáusticas.
+		if (d < 3.0) {
+			ivec2 c3 = ivec2(floor_div(ap.x, 3), floor_div(ap.y, 3));
+			return ((c3.x + c3.y) & 1) == 0 ? f_litter[3] : mix(f_litter[3], f_moss[3], 0.5);
+		}
+		if (d < 4.0) {
+			return f_litter[1];
+		}
+		float b = sc_bayer(ap);
+		vec2 p = vec2(ap);
+		float n = sc_fbm(p / 26.0 + vec2(t * 0.05, t * 0.03), 271) + (b - 0.5) * 0.25;
+		int tn = d < 7.0 ? 3 : (n > 0.6 ? 2 : (n > 0.35 ? 1 : 0));
+		vec3 pc = WATER[tn];
+		float c1 = sc_fbm(p / 15.0 + vec2(t * 0.22, t * 0.15), 272);
+		float c2 = sc_fbm(p / 15.0 - vec2(t * 0.17, -t * 0.11), 273);
+		float v = abs(c1 - c2);
+		if (v < 0.035) {
+			pc = mix(pc, FOAM, 0.6);
+		} else if (v < 0.07 && b < 0.5) {
+			pc = mix(pc, SHALLOW, 0.55);
+		}
+		if (((ap.x & 3) == 1) && ((ap.y & 3) == 2) && sin(t * 2.3 + sc_hash(ap >> 2, 274) * 60.0) > 0.985) {
+			pc = GLINT;
+		}
+		return pc;
+	}
 	if (d < 1.0) {
 		return SHORE;
 	}
@@ -584,8 +681,11 @@ void fragment() {
 	bool wet = kind == LIQUID && !hole;
 	bool forest = ground_style == 1;
 	bool rocky = ground_style == 2;
+	bool pooly = ground_style == 3;
 	if (wet) {
 		col *= water_tint;
+	} else if (kind == WALL && pooly && !hole) {
+		col = tile_wall(col, ap, tile, lp);
 	} else if (kind == WALL && forest) {
 		col *= vec3(0.64, 0.72, 0.66); // pedra à sombra da mata
 	} else if (kind == WALL && rocky && !hole) {
@@ -594,14 +694,14 @@ void fragment() {
 		col = mix(vec3(lum) * vec3(1.12, 1.04, 0.92), col, 0.18);
 	}
 	if (kind == FLOOR || hole) {
-		col = forest ? forest_ground(ap, tile, lp, t) : (rocky ? rock_ground(ap, tile, lp) : ground(ap, tile, lp, kind, t));
+		col = forest ? forest_ground(ap, tile, lp, t) : (rocky ? rock_ground(ap, tile, lp) : (pooly ? pool_ground(ap, tile, lp, t) : ground(ap, tile, lp, kind, t)));
 	}
 	// Clima no mapa (neve, seca, areia, molhado): só em terra e muro; a água fica como está.
 	if (!wet) {
 		col = sc_weather(col, ap, kind == WALL ? 0.35 : 0.0, true, t);
 	}
 	// Sombra de nuvem em terra (na água vira reflexo, acima). Na mata a copa já cobre o céu.
-	if (!wet && !forest && sc_cloud(vec2(ap) * SC_PX, t) > sc_bayer(ap + ivec2(2, 1))) {
+	if (!wet && !forest && !pooly && sc_cloud(vec2(ap) * SC_PX, t) > sc_bayer(ap + ivec2(2, 1))) {
 		col *= CLOUD_SHADE;
 	}
 	COLOR = vec4(col, 1.0);

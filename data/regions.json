@@ -64,7 +64,8 @@
 					"requires": {"sites": ["viridian_forest"], "badges": 0},
 					"reward": "Insígnia da Cascata e MT de Água",
 					"gym": {"leader": "Misty", "portrait": "res://assets/trainers/misty.png", "badge_type": "water", "badge_name": "Insígnia da Cascata", "team": [54, 121, 130],
-						"arena": "A maré sobe e desce: poças que retardam e correnteza.", "badge_bonus": 0.08}
+						"arena": "A maré sobe e desce: poças que retardam e correnteza.", "badge_bonus": 0.08},
+					"first_reward": {"tm": "whirlpool", "coins": 900}
 				},
 				{
 					"id": "vermilion_gym", "name": "Ginásio de Vermilion", "kind": "gym", "order": 5,

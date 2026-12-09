@@ -9,7 +9,10 @@ extends Node2D
 ## - carrega a mecânica de tipo pelo id dos dados (scripts/arena_<id>.gd: a dos outros líderes entra sem mexer aqui).
 ## Contrato da mecânica (Node filho "Mechanic"): `setup(arena: GymArena, cfg: Dictionary, dmg_k: float)`,
 ## `set_rage(on: bool)` e `stop()`. Ela pede à arena: `set_group(letra, fechado)`, `warn_group(letra, 0..1)`,
-## `rise_group(letra, 0..1)`, `random_floor_point(rng, margem)` e lê `center`/`radius`.
+## `rise_group(letra, 0..1)`, `random_floor_point(rng, margem)`, `floor_material()` (uniforms próprios do chão) e lê
+## `center`/`radius`.
+## O chão (fatia K5) é o shader de `floor.shader` nos dados (padrão: o de pedra); cada chave de `floor` que o shader
+## declara vira uniform (lista de cores -> vec3[], cor -> vec3, número -> float), além das de sempre.
 
 signal group_changed(letter: String, closed: bool)
 
@@ -84,7 +87,8 @@ func _make_floor(cfg: Dictionary) -> void:
 	_floor.z_as_relative = false
 	_floor.z_index = -3 # acima do terreno (-5) e do mato (-4), abaixo do aviso (-2) e de tudo que anda
 	_floor_mat = ShaderMaterial.new()
-	_floor_mat.shader = FLOOR_SHADER
+	var shader_path := str(cfg.get("shader", ""))
+	_floor_mat.shader = load(shader_path) as Shader if shader_path != "" and ResourceLoader.exists(shader_path) else FLOOR_SHADER
 	_floor_mat.set_shader_parameter("center", center)
 	_floor_mat.set_shader_parameter("radius", radius)
 	_floor_mat.set_shader_parameter("stone", _vec3s(cfg.get("stone", ["#4f493f", "#5f584c", "#6f675a", "#817868", "#958b79"])))
@@ -94,8 +98,27 @@ func _make_floor(cfg: Dictionary) -> void:
 	_floor_mat.set_shader_parameter("hall", _vec3(str(cfg.get("hall", "#2b2520"))))
 	_floor_mat.set_shader_parameter("tuft", float(cfg.get("tuft", 0.0)))
 	_floor_mat.set_shader_parameter("tuft_col", _vec3s(cfg.get("tuft_col", ["#2f5a2a", "#4c7d3a", "#77a552"])))
+	# Chaves próprias do chão de cada arena: as que o shader declara viram uniform.
+	var known := {}
+	for u: Dictionary in _floor_mat.shader.get_shader_uniform_list():
+		known[str(u["name"])] = true
+	for key: String in cfg.keys():
+		if not known.has(key) or key in ["stone", "joint", "rim", "hall", "tuft", "tuft_col"]:
+			continue
+		var v: Variant = cfg[key]
+		if v is Array:
+			_floor_mat.set_shader_parameter(key, _vec3s(v))
+		elif v is String:
+			_floor_mat.set_shader_parameter(key, _vec3(str(v)))
+		elif v is float or v is int:
+			_floor_mat.set_shader_parameter(key, float(v))
 	_floor.material = _floor_mat
 	add_child(_floor)
+
+
+## Material do chão da arena (a mecânica põe nele os uniforms dela: maré, poças, faixas de correnteza).
+func floor_material() -> ShaderMaterial:
+	return _floor_mat
 
 
 func _vec3(hex: String) -> Vector3:

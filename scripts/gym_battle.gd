@@ -261,7 +261,7 @@ func _on_down() -> void:
 func _on_rage() -> void:
 	raged = true
 	arena.set_rage(true)
-	_announce("%s está furioso! As pedras caem mais rápido" % gym.team[index].name, 2.6)
+	_announce("%s está furioso! %s" % [gym.team[index].name, gym.rage_text], 2.6)
 
 
 func _announce(text: String, secs: float) -> void:

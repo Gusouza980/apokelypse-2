@@ -1,0 +1,103 @@
+extends SceneTree
+
+## Efeitos do estilo HD-2D (plano 2026-12-09-hd2d-nivel-1, T2–T4).
+## Uso: godot --headless --path . --script res://tools/check_hd2d.gd
+## Confere: no Clássico nada do HD-2D existe (camadas, luz, vinheta e grade de sempre); o HD-2D liga e desliga na hora;
+## o passe de tela fica abaixo da HUD (e da camada nítida dos números); os números de dano mudam de hospedeiro; a clareira
+## que já nasce em HD-2D monta tudo no _ready.
+
+const TEST_FILE := "user://check_hd2d.cfg"
+
+var _scene: Node
+var _frame := 0
+var _fail := ""
+var _store: Node
+var _classic_grade := Color()
+
+
+func _initialize() -> void:
+	root.get_node("Rng").set("fixed_seed", 1)
+	_store = root.get_node("GameSettings")
+	DirAccess.remove_absolute(ProjectSettings.globalize_path(TEST_FILE))
+	_store.set("path", TEST_FILE)
+	_store.call("load_file")
+
+
+func _process(_delta: float) -> bool:
+	_frame += 1
+	if _frame == 1:
+		root.get_node("SaveGame").call("use_memory_defaults")
+		_scene = (load("res://scenes/slice_clearing.tscn") as PackedScene).instantiate()
+		root.add_child(_scene)
+		return false
+	if _frame == 4:
+		_classic_checks("Clássico ao nascer")
+		_store.call("set_visual_style", "hd2d")
+		_hd2d_checks("HD-2D na hora")
+		DamageNumbers.emit(self, Vector2(10, 10), "-1", 14, Color.WHITE, true)
+		var nums := _scene.find_child("DamageNumbers", true, false)
+		var style: Node = _scene.get_node("Hd2dStyle")
+		_check(nums != null and nums.get_parent() == style.call("sharp_layer"), "números não nasceram na camada nítida")
+		_store.call("set_visual_style", "classic")
+		_check(nums != null and is_instance_valid(nums) and nums.get_parent() == _scene, "números não voltaram ao mundo")
+		_classic_checks("Clássico na hora")
+		_store.call("set_visual_style", "hd2d")
+		_check(nums != null and is_instance_valid(nums) and nums.get_parent() == style.call("sharp_layer"), "números não subiram para a camada nítida")
+		return false
+	if _frame == 6:
+		# A clareira que já nasce em HD-2D (ajuste salvo): tudo montado no _ready, antes do primeiro quadro.
+		_scene.free()
+		_scene = (load("res://scenes/slice_clearing.tscn") as PackedScene).instantiate()
+		root.add_child(_scene)
+		_hd2d_checks("HD-2D ao nascer")
+		_store.call("set_visual_style", "classic")
+		_classic_checks("Clássico depois de nascer em HD-2D")
+		return _finish()
+	return false
+
+
+func _classic_checks(tag: String) -> void:
+	var style: Node = _scene.get_node("Hd2dStyle")
+	_check(not bool(style.get("active")), "%s: ativo" % tag)
+	_check(style.get_child_count() == 0, "%s: Hd2dStyle com %d filhos" % [tag, style.get_child_count()])
+	_check(_scene.find_child("Hd2dScreen", true, false) == null, "%s: camada de tela existe" % tag)
+	_check(get_first_node_in_group(DamageNumbers.HOST_GROUP) == null, "%s: camada nítida no grupo" % tag)
+	_check(not style.is_processing(), "%s: _process ligado" % tag)
+	var vm := (_scene.get_node("HUD/Vignette") as CanvasItem).material as ShaderMaterial
+	_check(vm.get_shader_parameter(&"strength") == null, "%s: vinheta não voltou ao padrão" % tag)
+
+
+func _hd2d_checks(tag: String) -> void:
+	var style: Node = _scene.get_node("Hd2dStyle")
+	_check(bool(style.get("active")), "%s: não ativo" % tag)
+	var screen := style.call("screen_layer") as CanvasLayer
+	var sharp := style.call("sharp_layer") as CanvasLayer
+	var hud := _scene.get_node("HUD") as CanvasLayer
+	if screen == null or sharp == null:
+		_check(false, "%s: sem camadas" % tag)
+		return
+	_check(screen.is_inside_tree() and screen.visible, "%s: camada de tela fora da árvore" % tag)
+	_check(screen.layer > 0 and screen.layer < sharp.layer and sharp.layer < hud.layer,
+		"%s: ordem das camadas mundo 0 < tela %d < nítida %d < HUD %d" % [tag, screen.layer, sharp.layer, hud.layer])
+	_check(sharp.follow_viewport_enabled, "%s: camada nítida não segue a câmera" % tag)
+	var rect := screen.get_child(0) as ColorRect
+	_check(rect != null and rect.material is ShaderMaterial and (rect.material as ShaderMaterial).shader.resource_path.ends_with("hd2d_screen.gdshader"),
+		"%s: passe sem o shader hd2d_screen" % tag)
+	_check(rect != null and rect.mouse_filter == Control.MOUSE_FILTER_IGNORE, "%s: passe pega o mouse" % tag)
+	var vm := (_scene.get_node("HUD/Vignette") as CanvasItem).material as ShaderMaterial
+	_check(vm.get_shader_parameter(&"strength") != null, "%s: vinheta sem os parâmetros do HD-2D" % tag)
+
+
+func _check(ok: bool, msg: String) -> void:
+	if not ok and _fail == "":
+		_fail = msg
+
+
+func _finish() -> bool:
+	if _fail != "":
+		push_error(_fail)
+		quit(1)
+	else:
+		print("HD2D_OK")
+		quit()
+	return true

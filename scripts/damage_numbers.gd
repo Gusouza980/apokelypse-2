@@ -42,6 +42,10 @@ const NOTICE_RISE := 18.0
 const NOTICE_OUTLINE := Color(0.04, 0.03, 0.07, 0.92)
 const NOTICE_OUTLINE_PX := 5
 
+## Estilo HD-2D (plano 2026-12-09-hd2d-nivel-1): a camada nítida (acima do passe de tela, seguindo a câmera) entra neste
+## grupo e passa a hospedar os números, para o tilt-shift não os desfocar. No Clássico o grupo fica vazio.
+const HOST_GROUP := &"damage_numbers_host"
+
 ## A cena de estresse desliga para medir o custo sem os números.
 static var enabled := true
 static var _instance: DamageNumbers
@@ -102,8 +106,10 @@ static func emit_notice(tree: SceneTree, world_pos: Vector2, text: String, color
 static func _find(tree: SceneTree) -> DamageNumbers:
 	if is_instance_valid(_instance) and _instance.is_inside_tree():
 		return _instance
-	# Só roda quando ainda não há sistema na cena: cria um no mundo.
-	var host: Node = tree.get_first_node_in_group("world")
+	# Só roda quando ainda não há sistema na cena: cria um na camada nítida do HD-2D, se houver, ou no mundo.
+	var host: Node = tree.get_first_node_in_group(HOST_GROUP)
+	if host == null:
+		host = tree.get_first_node_in_group("world")
 	if host == null:
 		host = tree.current_scene
 	if host == null:
@@ -112,6 +118,12 @@ static func _find(tree: SceneTree) -> DamageNumbers:
 	system.name = "DamageNumbers"
 	host.add_child(system)
 	return system
+
+
+## Troca o hospedeiro do sistema já criado (o estilo visual mudou no meio da run). Sem sistema, nada a fazer.
+static func move_to(host: Node) -> void:
+	if host != null and is_instance_valid(_instance) and _instance.get_parent() != host:
+		_instance.reparent(host, false)
 
 
 ## Fim de run: os números somem com a HUD da partida (a cena nova cria outro sistema, visível).

@@ -237,8 +237,51 @@ func _base_column(player: Node, cfg: Node) -> Control:
 		var t := PauseTabs.body("Trait %s (%s): %s" % [Traits.name_of(id), Traits.rarity_name(Traits.rarity_of(id)), Traits.desc(id)], 13, Color("7a3fb0"))
 		t.name = "Trait_" + id.replace(":", "_")
 		col.add_child(t)
-	col.add_child(PauseTabs.body("Defesa e Defesa Especial mudam o dano que você recebe de golpes físicos e especiais.", 13, PauseTabs.SOFT))
+	# Com insígnias, o lembrete das defesas sai para a coluna caber no papel (até 8 insígnias e os dois marcos).
+	if not _badge_rows(col):
+		col.add_child(PauseTabs.body("Defesa e Defesa Especial mudam o dano que você recebe de golpes físicos e especiais.", 13, PauseTabs.SOFT))
 	return col
+
+
+## Insígnias desta run (plano kanto, K3 e K4): o bônus de tipo de cada uma (Regions.badge_by, resolvido no começo da run)
+## e os bônus de conjunto ativos, com o Segundo Fôlego "pronto" ou "usado". Nada sem insígnia.
+## Devolve se escreveu alguma linha.
+func _badge_rows(col: VBoxContainer) -> bool:
+	# Agrupados pelo bônus ("+8%: Pedra, Água"), para caber em poucas linhas com as 8 insígnias.
+	var groups := {}
+	for i in Regions.badge_by.size():
+		if Regions.badge_by[i] > 1.0 and i < Mastery.TYPES.size():
+			var pct := roundi((Regions.badge_by[i] - 1.0) * 100.0)
+			if not groups.has(pct):
+				groups[pct] = []
+			(groups[pct] as Array).append(Mastery.type_name(Mastery.TYPES[i]))
+	if groups.is_empty() and Regions.run_sets.is_empty():
+		return false
+	if not groups.is_empty():
+		var parts: PackedStringArray = []
+		for pct: int in groups.keys():
+			parts.append("+%d%% em %s" % [pct, ", ".join(PackedStringArray(groups[pct] as Array))])
+		var t := PauseTabs.body("Insígnias: " + "; ".join(parts) + ".", 12, Color("8a6a10"))
+		t.name = "Insignias"
+		col.add_child(t)
+	# Os bônus de conjunto numa linha só ("Segundo Fôlego pronto · Campeão +1 vaga"), o texto inteiro na dica.
+	var sets: PackedStringArray = []
+	var tips: PackedStringArray = []
+	for b in Regions.run_sets:
+		var state := ""
+		if b.id == Regions.SET_SECOND_WIND:
+			state = "usado" if Regions.second_wind_used else "pronto"
+		elif b.id == Regions.SET_CHAMPION:
+			state = "+%d vaga" % b.slot_dmg
+		sets.append("%s %s" % [b.name, state])
+		tips.append("%s (%d insígnias): %s" % [b.name, b.need, b.text])
+	if not sets.is_empty():
+		var line := PauseTabs.body(" · ".join(sets) + ".", 12, Color("8a6a10"))
+		line.name = "Conjuntos"
+		line.tooltip_text = "\n".join(tips)
+		line.mouse_filter = Control.MOUSE_FILTER_PASS
+		col.add_child(line)
+	return true
 
 
 ## "Proteína ×2, Ferro ×1" (doses desta run); "" sem nenhuma.

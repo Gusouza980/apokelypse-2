@@ -7,6 +7,8 @@ extends Control
 signal tab_changed(tab: String)
 ## "Partir": abre o mapa-múndi (a dificuldade e o local se escolhem lá; plano kanto, K1).
 signal depart_requested
+## "Insígnias" (aba Jogar): abre o estojo de insígnias (plano kanto, K4).
+signal badges_requested
 signal dex_requested
 signal gacha_requested
 ## Abrir a tela de Traits (plano 2026-12-09-traits).
@@ -84,6 +86,7 @@ var _settings_btn: Button
 var _panels: Dictionary = {}
 var _depart: Button
 var _region_sub: Label
+var _badges_btn: Button
 var _partner_name: Label
 var _chips: HBoxContainer
 var _footer: Label
@@ -231,6 +234,11 @@ static func _thousands(n: int) -> String:
 ## Resumo da região na aba Jogar (locais vencidos, insígnias e o próximo local sugerido).
 func set_region_summary(text: String) -> void:
 	_region_sub.text = text
+
+
+## Legenda do botão "Insígnias": contagem e o marco de conjunto mais alto ativo (ou o próximo).
+func set_badges_summary(text: String) -> void:
+	(_badges_btn.get_node("Sub") as Label).text = text
 
 
 func type_color(typ: String) -> Color:
@@ -407,6 +415,13 @@ func _build_play() -> void:
 	_region_sub = _text("", 14, INK)
 	_region_sub.name = "ResumoRegiao"
 	col.add_child(_region_sub)
+	# Estojo de insígnias (plano kanto, K4): mora junto do resumo de Kanto, acima do "Partir".
+	_badges_btn = _option("Insígnias", "")
+	_badges_btn.name = "Insignias"
+	_badges_btn.pressed.connect(func() -> void:
+		Sfx.ui(Sfx.CONFIRM)
+		badges_requested.emit())
+	col.add_child(_badges_btn)
 	var gap := Control.new()
 	gap.size_flags_vertical = SIZE_EXPAND_FILL
 	col.add_child(gap)

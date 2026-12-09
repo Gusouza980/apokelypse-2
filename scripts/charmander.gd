@@ -464,9 +464,10 @@ func rebuild_stats() -> void:
 
 
 ## Vagas = base + melhorias do acampamento (Espaços de ataque, potencializador e melhoria) + vínculos dos companheiros, até o teto (web player.js:85-87 e ally-traits.js).
+## Ataques também somam o bônus de conjunto Campeão das insígnias (Regions.slot_dmg, plano kanto K4), dentro do mesmo teto.
 func _rebuild_slots() -> void:
 	var sl: Dictionary = Balance.slots
-	max_dmg = mini(int(sl["dmg_cap"]), int(sl["dmg_base"]) + (perks.slots_dmg if perks else 0) + bonus.slot_dmg + Traits.slot_dmg)
+	max_dmg = mini(int(sl["dmg_cap"]), int(sl["dmg_base"]) + (perks.slots_dmg if perks else 0) + bonus.slot_dmg + Traits.slot_dmg + Regions.slot_dmg)
 	max_buf = mini(int(sl["buf_cap"]), Balance.buff_max_slots + (perks.slots_buf if perks else 0) + bonus.slot_buf + Traits.slot_buf)
 	max_stat = mini(int(sl["stat_cap"]), int(sl["stat_base"]) + (perks.slots_stat if perks else 0) + bonus.slot_stat + Traits.slot_stat)
 	if bag:

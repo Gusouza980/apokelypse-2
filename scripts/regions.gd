@@ -21,6 +21,9 @@ const KIND_FINAL := "final"
 const RISKY := 0
 const EVEN := 1
 const COMFORTABLE := 2
+## Ids dos bônus de conjunto que o código conhece (fatia K4).
+const SET_SECOND_WIND := "second_wind"
+const SET_CHAMPION := "champion"
 
 
 class Site:
@@ -49,6 +52,27 @@ class Site:
 	var arena := ""
 	## Bônus de tipo da insígnia (fatia K3): +fração no dano dos golpes do jogador e dos companheiros do tipo `badge_type`, fora do teto.
 	var badge_bonus := 0.0
+	## Retrato do líder (fatia K4, painel de insígnias); "" sem retrato.
+	var portrait := ""
+
+
+## Bônus de conjunto da região (fatia K4): vale com `need` insígnias dela no save (qualquer dificuldade), só para o
+## jogador. Os números de cada efeito vêm de `badge_sets` em data/regions.json; os que o efeito não usa ficam em 0.
+class BadgeSet:
+	var id := ""
+	var region := ""
+	var need := 0
+	var name := ""
+	var text := ""
+	## Segundo Fôlego: fração da vida máxima ao levantar, segundos sem apanhar e a onda (raio, empurrão, duração, atordoar).
+	var revive_hp := 0.0
+	var grace_s := 0.0
+	var wave_r := 0.0
+	var wave_push := 0.0
+	var wave_time := 0.0
+	var wave_stun := 0.0
+	## Campeão: vagas de ataque a mais na run.
+	var slot_dmg := 0
 
 
 class Region:
@@ -61,6 +85,8 @@ class Region:
 	var sites: Array[Site] = []
 	## Pares de índices em `sites` (rotas do mapa).
 	var links: Array[Vector2i] = []
+	## Bônus de conjunto (fatia K4), do menor `need` para o maior.
+	var sets: Array[BadgeSet] = []
 
 	func gyms() -> int:
 		var n := 0
@@ -86,6 +112,12 @@ static var _even := 1.0
 ## Bônus de tipo das insígnias na run (fatia K3), por índice de Mastery.TYPES: × no dano dos golpes do jogador daquele tipo.
 ## Resolvido UMA vez no começo da run (begin_run); o combate só lê (Combat.attack_mul, depois dos tetos de maestria e traits).
 static var badge_by := PackedFloat32Array()
+## Bônus de conjunto da run (fatia K4), resolvidos em begin_run: os ativos, o Segundo Fôlego (null sem ele) e se já foi
+## gasto nesta run, e as vagas de ataque a mais do Campeão (charmander._rebuild_slots soma, dentro do teto).
+static var run_sets: Array[BadgeSet] = []
+static var second_wind: BadgeSet = null
+static var second_wind_used := false
+static var slot_dmg := 0
 
 
 static func ensure() -> void:
@@ -122,6 +154,9 @@ static func ensure() -> void:
 			_site_by[s.id] = s
 		for pair: Array in rd["links"]:
 			r.links.append(Vector2i(int(index[str(pair[0])]), int(index[str(pair[1])])))
+		for bd: Dictionary in rd.get("badge_sets", []):
+			r.sets.append(_set_from(bd, r.id))
+		r.sets.sort_custom(func(a: BadgeSet, b: BadgeSet) -> bool: return a.need < b.need)
 		regions.append(r)
 		_region_by[r.id] = r
 	for ud: Dictionary in d.get("upcoming", []):
@@ -158,7 +193,25 @@ static func _site_from(sd: Dictionary, region_id: String) -> Site:
 		s.team = PackedInt32Array(g["team"])
 		s.arena = str(g["arena"])
 		s.badge_bonus = float(g.get("badge_bonus", 0.0))
+		s.portrait = str(g.get("portrait", ""))
 	return s
+
+
+static func _set_from(bd: Dictionary, region_id: String) -> BadgeSet:
+	var b := BadgeSet.new()
+	b.id = str(bd["id"])
+	b.region = region_id
+	b.need = int(bd["need"])
+	b.name = str(bd["name"])
+	b.text = str(bd["text"])
+	b.revive_hp = float(bd.get("revive_hp", 0.0))
+	b.grace_s = float(bd.get("grace_s", 0.0))
+	b.wave_r = float(bd.get("wave_r", 0.0))
+	b.wave_push = float(bd.get("wave_push", 0.0))
+	b.wave_time = float(bd.get("wave_time", 0.0))
+	b.wave_stun = float(bd.get("wave_stun", 0.0))
+	b.slot_dmg = int(bd.get("slot_dmg", 0))
+	return b
 
 
 static func region(id: String) -> Region:
@@ -314,7 +367,8 @@ static func is_open(save: Dictionary, site_id: String) -> bool:
 ## insígnia (só na primeira) e entrega a recompensa única do local (`first_reward`: MT na Mochila e moedas no save) uma
 ## vez só, marcada em `gift` no registro do local (vitórias seguintes não repetem). Não grava em disco (quem chama
 ## grava). Devolve o resumo para o fim da run: {"site", "name", "first", "best_up", "badge", "tm", "tm_name", "coins"}
-## (`badge` = nome da insígnia nova, ou ""; `tm`/`coins` = o que a recompensa única deu agora, ou ""/0).
+## (`badge` = nome da insígnia nova, ou ""; `tm`/`coins` = o que a recompensa única deu agora, ou ""/0; `sets_new` = nomes
+## dos bônus de conjunto que esta insígnia acabou de liberar, fatia K4).
 static func record_win(save: Dictionary, site_id: String, mode: String, now_ms: int) -> Dictionary:
 	var s := site(site_id)
 	if s == null:
@@ -332,11 +386,13 @@ static func record_win(save: Dictionary, site_id: String, mode: String, now_ms: 
 		e["best"] = maxi(int(e["best"]), idx)
 		e["wins"] = int(e["wins"]) + 1
 	var badge := ""
+	var had := badge_count(save, s.region)
 	if s.kind == KIND_GYM and not (rec["badges"] as Dictionary).has(s.badge_type):
 		(rec["badges"] as Dictionary)[s.badge_type] = {"at": now_ms, "mode": idx}
 		badge = s.badge_name
 	var out := {"site": site_id, "name": s.name, "first": first, "best_up": best_up, "badge": badge, "tm": "", "tm_name": "", "coins": 0,
-		"badge_type": s.badge_type if badge != "" else "", "badge_bonus": badge_bonus_text(site_id) if badge != "" else ""}
+		"badge_type": s.badge_type if badge != "" else "", "badge_bonus": badge_bonus_text(site_id) if badge != "" else "",
+		"sets_new": sets_reached(s.region, had, badge_count(save, s.region))}
 	var entry: Dictionary = sites[site_id]
 	if (s.reward_tm != "" or s.reward_coins > 0) and not bool(entry.get("gift", false)):
 		entry["gift"] = true
@@ -392,6 +448,16 @@ static func begin_run(save: Dictionary) -> void:
 			var i := Mastery.TYPES.find(s.badge_type)
 			if i >= 0:
 				badge_by[i] += s.badge_bonus
+	# Bônus de conjunto (fatia K4): o Segundo Fôlego volta a valer a cada run; as vagas do Campeão somam.
+	run_sets = active_sets(save)
+	second_wind = null
+	second_wind_used = false
+	slot_dmg = 0
+	for b in run_sets:
+		if b.id == SET_SECOND_WIND and second_wind == null:
+			second_wind = b
+		elif b.id == SET_CHAMPION:
+			slot_dmg += b.slot_dmg
 
 
 ## Fator das insígnias nos golpes do tipo `type` (1 sem insígnia ou fora da run). Uma busca por lançamento.
@@ -408,6 +474,63 @@ static func badge_bonus_text(site_id: String) -> String:
 	if s == null or s.badge_bonus <= 0.0:
 		return ""
 	return "+%d%% no dano de golpes de %s" % [roundi(s.badge_bonus * 100.0), Mastery.type_name(s.badge_type)]
+
+
+# ---------------------------------------------------------------- bônus de conjunto (K4)
+
+## Bônus de conjunto ativos no save (todas as regiões), na ordem da região e do `need`.
+static func active_sets(save: Dictionary) -> Array[BadgeSet]:
+	ensure()
+	var out: Array[BadgeSet] = []
+	for r in regions:
+		var have := badge_count(save, r.id)
+		for b in r.sets:
+			if have >= b.need:
+				out.append(b)
+	return out
+
+
+static func set_active(save: Dictionary, b: BadgeSet) -> bool:
+	return b != null and badge_count(save, b.region) >= b.need
+
+
+## Nomes dos bônus da região `region_id` que passam a valer quando a contagem vai de `before` para `after`.
+static func sets_reached(region_id: String, before: int, after: int) -> Array[String]:
+	var out: Array[String] = []
+	var r := region(region_id)
+	if r == null:
+		return out
+	for b in r.sets:
+		if before < b.need and after >= b.need:
+			out.append(b.name)
+	return out
+
+
+## Segundo Fôlego na hora da queda (RunDirector.player_fell): devolve o bônus e o marca como gasto, ou null se a run não
+## tem o bônus ou já o gastou. Uma vez por run.
+static func take_second_wind() -> BadgeSet:
+	if second_wind == null or second_wind_used:
+		return null
+	second_wind_used = true
+	return second_wind
+
+
+## Deixa o save com as `count` primeiras insígnias da região `region_id` (na ordem dos ginásios nos dados) e sem as outras,
+## sem vencer os ginásios. Só para checks e capturas (os ginásios além de Pewter ainda não têm luta); nada no jogo chama isto.
+static func grant_badges_for_test(save: Dictionary, region_id: String, count: int) -> void:
+	var r := region(region_id)
+	if r == null:
+		return
+	var badges: Dictionary = _rec(save, region_id, true)["badges"]
+	var n := 0
+	for s in r.sites:
+		if s.kind != KIND_GYM:
+			continue
+		if n >= count:
+			badges.erase(s.badge_type)
+		elif not badges.has(s.badge_type):
+			badges[s.badge_type] = {"at": 1, "mode": 1}
+		n += 1
 
 
 # ---------------------------------------------------------------- termômetro de poder

@@ -108,6 +108,9 @@ Ordem **livre**, com ordem recomendada indicada. Nenhum bloqueio além de "vence
    Propostas para lapidar (marcos de 4 e 8; um marco a mais, em 2 ou 6, se ajudar o ritmo):
    - **4 insígnias, "Segundo Fôlego"**: uma vez por run, ao morrer, revive com 50% da vida e uma onda afasta os inimigos.
    - **8 insígnias, "Campeão"**: uma vaga de golpe extra na run, ou a primeira escolha de cada nível sai uma raridade acima.
+   - **Fechado na fatia K4 de Kanto**: os dois primeiros como estão (Campeão = +1 vaga de **ataque**, dentro do teto de
+     ataques), por região (`badge_sets` em `data/regions.json`, contando as insígnias da própria região), só para o
+     jogador. Os números ficam a calibrar.
    - Outras ideias: ímã de XP maior e permanente; cura de 10% da vida ao subir de nível; o primeiro elite de cada run
      sempre derruba um baú; +1 carta de nível para escolher.
 

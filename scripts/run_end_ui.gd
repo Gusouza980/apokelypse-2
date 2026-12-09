@@ -457,6 +457,9 @@ func _paint_rewards(payout: Dictionary) -> void:
 			var b_type := str(site.get("badge_type", ""))
 			var bonus := str(site.get("badge_bonus", ""))
 			_badge(str(site["badge"]) + (" · " + bonus if bonus != "" else ""), UiIcons.badge(b_type) if b_type != "" else null)
+		# Marco de insígnias atingido agora (plano kanto, K4): "Segundo Fôlego desbloqueado".
+		for set_name in site.get("sets_new", []):
+			_badge("%s desbloqueado" % str(set_name))
 		# Recompensa única do local (plano kanto, K2): só na vitória que a entregou.
 		if str(site.get("tm", "")) != "":
 			_badge("MT %s na Mochila" % str(site["tm_name"]))

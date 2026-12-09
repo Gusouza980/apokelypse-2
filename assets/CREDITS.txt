@@ -22,3 +22,8 @@ nenhum cry original foi gravado, baixado ou copiado.
 Retrato do líder Brock (assets/trainers/brock.png, ginásio de Pewter, fatia K3)
 Copiado sem alteração de assets/trainers/brock.png do Apokelypse (jogo web). Mesma origem e licença do
 retrato no repositório do jogo web (arte de personagem da franquia Pokémon; uso de fã, sem fins comerciais).
+
+Retratos dos líderes Misty, Lt. Surge, Erika, Koga, Sabrina, Blaine e Giovanni (assets/trainers/misty.png,
+lt-surge.png, erika.png, koga.png, sabrina.png, blaine.png e giovanni.png; painel de insígnias, fatia K4)
+Copiados sem alteração de assets/trainers/ do Apokelypse (jogo web). Mesma origem e licença do retrato do Brock
+(arte de personagem da franquia Pokémon; uso de fã, sem fins comerciais).

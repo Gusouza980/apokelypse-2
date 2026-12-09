@@ -34,6 +34,7 @@ var _meta: Dictionary = {}
 var _dex_rows: Dictionary = {}
 var _curtain: ColorRect
 var _open_screen := ""
+var _badges: Control
 var _leaving := false
 
 
@@ -51,6 +52,7 @@ func _ready() -> void:
 	ui.add_child(_menu)
 	_menu.tab_changed.connect(_on_tab)
 	_menu.depart_requested.connect(open_map)
+	_menu.badges_requested.connect(open_badges)
 	_menu.dex_requested.connect(open_dex)
 	_menu.gacha_requested.connect(open_gacha)
 	_menu.traits_requested.connect(open_traits)
@@ -113,6 +115,11 @@ func _ready() -> void:
 	_map.connect("closed", back_to_title)
 	_map.connect("start_requested", _on_site_start)
 	_screens.add_child(_map)
+	# Estojo de insígnias (plano kanto, K4): tela de 1280 px como o mapa, aberta pelo botão "Insígnias" da aba Jogar.
+	_badges = (load("res://scripts/badge_case_ui.gd") as Script).new()
+	_badges.name = "Insignias"
+	_badges.connect("closed", back_to_title)
+	_screens.add_child(_badges)
 	_curtain = ColorRect.new()
 	_curtain.name = "Cortina"
 	_curtain.color = Color(0, 0, 0, 0)
@@ -200,6 +207,14 @@ func open_map() -> void:
 	_map.call("focus_default")
 
 
+## Estojo de insígnias (mora na aba Jogar, junto do resumo de Kanto).
+func open_badges() -> void:
+	_menu.select("play")
+	_show_screen("badges")
+	_badges.call("open")
+	_badges.call("focus_default")
+
+
 func open_gacha() -> void:
 	_menu.select("collection")
 	_show_screen("gacha")
@@ -210,7 +225,7 @@ func back_to_title() -> void:
 	var was := _open_screen
 	_show_screen("")
 	_refresh_partner()
-	_menu.refocus({"dex": "Pokedex", "gacha": "Gacha", "upgrades": "Tenda", "mastery": "Maestria", "shop": "Loja", "traits": "Traits", "map": "Partir"}.get(was, ""))
+	_menu.refocus({"dex": "Pokedex", "gacha": "Gacha", "upgrades": "Tenda", "mastery": "Maestria", "shop": "Loja", "traits": "Traits", "map": "Partir", "badges": "Insignias"}.get(was, ""))
 
 
 ## "Partir": escurece a tela e entra na run. A entrada fica travada durante o fade.
@@ -277,6 +292,7 @@ func _show_screen(which: String) -> void:
 	_shop.visible = which == "shop"
 	_traits.visible = which == "traits"
 	_map.visible = which == "map"
+	_badges.visible = which == "badges"
 	_picker.visible = false
 	if which == "gacha" and _gacha.has_method("refresh"):
 		_gacha.call("refresh")
@@ -334,6 +350,21 @@ func _refresh_region() -> void:
 			break
 	_menu.set_region_summary("%s: %d / %d locais vencidos · %d / %d insígnias%s" % [r.name, Regions.sites_won(data, r.id),
 		r.sites.size(), Regions.badge_count(data, r.id), r.gyms(), ("\nSugerido: " + next) if next != "" else ""])
+	# Botão do estojo (K4): a contagem e o marco de conjunto mais alto ativo, ou quantas faltam para o próximo.
+	var have := Regions.badge_count(data, r.id)
+	var top := ""
+	var coming: Regions.BadgeSet = null
+	for b in r.sets:
+		if have >= b.need:
+			top = b.name
+		elif coming == null:
+			coming = b
+	var sub := "%d / %d conquistadas" % [have, r.gyms()]
+	if top != "":
+		sub += " · %s ativo" % top
+	elif coming != null:
+		sub += " · %s com %d" % [coming.name, coming.need]
+	_menu.set_badges_summary(sub)
 
 
 ## Pega o prêmio de uma missão (plano diario-missoes, T3). Sem prêmio pronto, avisa.

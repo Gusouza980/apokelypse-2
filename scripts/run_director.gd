@@ -51,6 +51,7 @@ var _hid_for_end := false ## hide_for_end já rodou (os autoloads voltam em _exi
 
 const Offer := preload("res://scripts/level_offer.gd")
 const PauseMenuScript := preload("res://scripts/pause_menu.gd")
+const SecondWindScript := preload("res://scripts/second_wind.gd")
 const MegaCineScene := preload("res://scenes/mega_cinematic.tscn")
 
 
@@ -435,12 +436,30 @@ func player_fell() -> void:
 	var rift := get_node_or_null("Rift")
 	if rift and rift.has_method("busy") and bool(rift.call("busy")):
 		return
+	# Segundo Fôlego (4 insígnias; plano kanto, K4): uma vez por run, a queda vira um levantar com onda de choque.
+	var wind := Regions.take_second_wind()
+	if wind != null:
+		_second_wind(wind)
+		return
 	won = false
 	state = "over"
 	Sfx.ui(Sfx.GAMEOVER)
 	get_tree().paused = true
 	_end_left = 1.3
 	_end_shown = false
+
+
+## Levanta o jogador caído (SecondWind: vida, carência e a onda) e avisa na faixa da HUD.
+func _second_wind(wind: Regions.BadgeSet) -> void:
+	var player := get_tree().get_first_node_in_group("player") as Node2D
+	if player == null:
+		return
+	var node := SecondWindScript.new()
+	node.name = "SecondWind"
+	node.process_mode = Node.PROCESS_MODE_PAUSABLE # o diretor roda sempre; a onda para com a pausa
+	add_child(node)
+	node.call("begin", player, wind)
+	announce("%s!\nVocê levantou com %d%% da vida." % [wind.name, roundi(wind.revive_hp * 100.0)], 2.6)
 
 
 ## Abandonar pelo menu de pausa: conta como derrota (web: quitRun -> endRun(false)). Paga a run, grava os recordes e as

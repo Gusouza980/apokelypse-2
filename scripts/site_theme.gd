@@ -50,6 +50,12 @@ var deco_buoy := 0.0
 var deco_puddle := 0.0
 ## Pedrinhas soltas do chão de sempre (1 = como sempre, 0 = nenhuma; o piso de cerâmica não tem).
 var deco_pebbles := 1.0
+## Ginásio elétrico (Vermilion, fatia K5b): gerador, poste com transformador (×3 junto do muro), rolo de cabo e placa de
+## perigo no chão aberto (chance por tile; 0 fora dele).
+var deco_generator := 0.0
+var deco_pole := 0.0
+var deco_cable := 0.0
+var deco_sign := 0.0
 ## Chão (terrain.gdshader).
 var ground_style := 0
 var ground_moss := PackedColorArray()
@@ -202,6 +208,10 @@ func _fill(site_id: String, base: Dictionary, over: Dictionary) -> void:
 	deco_buoy = float(deco.get("buoy", 0.0))
 	deco_puddle = float(deco.get("puddle", 0.0))
 	deco_pebbles = float(deco.get("pebbles", 1.0))
+	deco_generator = float(deco.get("generator", 0.0))
+	deco_pole = float(deco.get("pole", 0.0))
+	deco_cable = float(deco.get("cable", 0.0))
+	deco_sign = float(deco.get("sign", 0.0))
 	var ground := _block(base, over, "terrain")
 	ground_style = int(ground["style"])
 	for c: Variant in ground["moss"]:

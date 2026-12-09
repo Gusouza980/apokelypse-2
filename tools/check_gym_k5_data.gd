@@ -106,8 +106,8 @@ func _gym_data() -> void:
 	_check(shader_path != "" and load(shader_path) is Shader, "shader do chão: %s" % shader_path)
 	_check((floor_cfg["stone"] as Array).size() == 5 and (floor_cfg["water"] as Array).size() == 4 and (floor_cfg["rim"] as Array).size() == 4
 		and (floor_cfg["coping"] as Array).size() == 3, "paletas do chão")
-	# Os ginásios sem fatia seguem sem luta (K1).
-	for other in ["vermilion_gym", "celadon_gym", "fuchsia_gym", "saffron_gym", "cinnabar_gym", "viridian_gym"]:
+	# Os ginásios sem fatia seguem sem luta (K1; Vermilion ganhou a dela na K5b).
+	for other in ["celadon_gym", "fuchsia_gym", "saffron_gym", "cinnabar_gym", "viridian_gym"]:
 		_check(Gyms.of(other) == null, "%s não devia ter luta ainda" % other)
 		var o := SiteTheme.of(other)
 		_check(is_equal_approx(o.run_s, 900.0) and not o.own_finale() and o.finale_name() == "Mewtwo", "%s devia seguir 15:00 + Mewtwo" % other)

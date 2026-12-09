@@ -13,6 +13,8 @@ extends Node2D
 ## `center`/`radius`.
 ## O chão (fatia K5) é o shader de `floor.shader` nos dados (padrão: o de pedra); cada chave de `floor` que o shader
 ## declara vira uniform (lista de cores -> vec3[], cor -> vec3, número -> float), além das de sempre.
+## Peças fixas (fatia K5b): '#' é a rocha de sempre; cada caractere de `arena.pieces` nos dados é uma peça própria da
+## arena, com desenho (`style` da ArenaBlock) e altura dela. A mecânica acha as peças por `piece`.
 
 signal group_changed(letter: String, closed: bool)
 
@@ -39,7 +41,7 @@ var _warn_color := Color("ffb347")
 func build(g: Gyms.Gym, center_tile: Vector2i, dmg_k: float) -> void:
 	gym = g
 	radius = float(Gyms.arena_tiles * TILE)
-	ArenaGrid.build(center_tile, radius, g.layout)
+	ArenaGrid.build(center_tile, radius, g.layout, g.fixed_chars())
 	center = ArenaGrid.center
 	var map := get_tree().get_first_node_in_group("clearing_map")
 	if map != null and map.has_method("open_disc"):
@@ -133,7 +135,8 @@ func _vec3s(list: Variant) -> PackedVector3Array:
 	return out
 
 
-## Uma ArenaBlock por peça conexa de cada código (rocha fixa e cada grupo de muro), retângulo a retângulo.
+## Uma ArenaBlock por peça conexa de cada código e caractere (rocha fixa, cada peça própria e cada grupo de muro),
+## retângulo a retângulo.
 func _make_blocks() -> void:
 	var world := get_tree().get_first_node_in_group("world")
 	var host: Node = world if world != null else self
@@ -147,18 +150,19 @@ func _make_blocks() -> void:
 		for x in ArenaGrid.cols:
 			var i := y * ArenaGrid.cols + x
 			var code := ArenaGrid.cell_group[i]
+			var ch := ArenaGrid.cell_char[i]
 			if code == 0 or seen[i] != 0:
 				continue
-			# Retângulo guloso: estende à direita e depois para baixo enquanto o código é o mesmo.
+			# Retângulo guloso: estende à direita e depois para baixo enquanto o código e o caractere são os mesmos.
 			var w := 0
-			while x + w < ArenaGrid.cols and ArenaGrid.cell_group[y * ArenaGrid.cols + x + w] == code and seen[y * ArenaGrid.cols + x + w] == 0:
+			while x + w < ArenaGrid.cols and _same(y * ArenaGrid.cols + x + w, code, ch) and seen[y * ArenaGrid.cols + x + w] == 0:
 				w += 1
 			var h := 1
 			var grow := true
 			while grow and y + h < ArenaGrid.rows:
 				for k in w:
 					var j := (y + h) * ArenaGrid.cols + x + k
-					if ArenaGrid.cell_group[j] != code or seen[j] != 0:
+					if not _same(j, code, ch) or seen[j] != 0:
 						grow = false
 						break
 				if grow:
@@ -169,10 +173,19 @@ func _make_blocks() -> void:
 			var b := ArenaBlock.new()
 			var gate := code >= 2
 			var letter := ArenaGrid.groups[code - 2] if gate else ""
-			b.name = "Block_%s_%d_%d" % [letter if gate else "rock", x, y]
-			b.setup(Rect2i(ArenaGrid.origin + Vector2i(x, y), Vector2i(w, h)), gate, letter, gate_h if gate else rock_h, _pal, _ink)
+			var key := char(ch)
+			var piece := gym.pieces.get(key) as Gyms.Piece
+			var look := piece.style if piece != null else ""
+			var tall := gate_h if gate else (piece.height if piece != null else rock_h)
+			b.name = "Block_%s_%d_%d" % [letter if gate else (key if piece != null else "rock"), x, y]
+			b.piece = "" if gate else key
+			b.setup(Rect2i(ArenaGrid.origin + Vector2i(x, y), Vector2i(w, h)), gate, letter, tall, _pal, _ink, look)
 			host.add_child(b)
 			blocks.append(b)
+
+
+func _same(j: int, code: int, ch: int) -> bool:
+	return ArenaGrid.cell_group[j] == code and ArenaGrid.cell_char[j] == ch
 
 
 ## Fecha (sólido) ou abre o grupo de muro. Quem estava em cima é posto no chão livre mais perto (jogador, chefes,

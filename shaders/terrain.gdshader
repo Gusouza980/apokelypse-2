@@ -26,6 +26,10 @@ uniform vec3 veil = vec3(0.0, 0.0, -1.0);
 // 3 = ginásio aquático (Cerulean, K5): lajotas de cerâmica azulada em f_moss (5 tons), rejunte e faixas de azulejo em
 // f_litter (rejunte, azul-escuro, azul, branco; uma faixa a cada 16 lajotas), piso molhado com o reflexo das claraboias; a água vira piscina com borda
 // de azulejo e cáusticas; o muro vira parede de azulejo.
+// 4 = ginásio elétrico (Vermilion, K5b): chapas de aço xadrez (tread) em f_moss (5 tons de cinza), juntas, rebites,
+// grelhas no campo de terra (por tile), faixas de segurança amarelas e pretas, cabos retos no chão e LEDs que piscam nas juntas; f_litter
+// = junta escura, amarelo de segurança, preto da faixa e o amarelo claro da luz. A água vira tanque com borda de faixa de
+// segurança e faíscas; o muro vira parede de aço com faixa de perigo no pé. Sem sombra de nuvem (ambiente coberto).
 uniform int ground_style = 0;
 uniform vec3 f_moss[5];
 uniform vec3 f_litter[4];
@@ -464,6 +468,140 @@ vec3 tile_wall(vec3 col, ivec2 ap, ivec2 tile, ivec2 lp) {
 	return outc;
 }
 
+// Faixa de segurança: listras diagonais de 3 px, amarelo e preto.
+vec3 hazard(ivec2 ap) {
+	return (((ap.x + ap.y) / 3) & 1) == 0 ? f_litter[1] : f_litter[2];
+}
+
+// Grelha do piso elétrico: o campo de terra de sempre no centro do tile, fora do claro inicial.
+bool is_grate(ivec2 tile) {
+	return length(vec2(tile)) >= 9.0 && is_dirt(tile * ART + ivec2(8, 8));
+}
+
+// Piso do ginásio elétrico (ground_style 4, Vermilion). Uma chapa de aço por tile (16 px de arte) com junta, bisel e
+// rebites nos cantos; padrão xadrez (tread: traços diagonais desencontrados com luz e sombra); no campo de terra de sempre,
+// grelha com o vão escuro e uma borda de faixa de segurança (por tile); faixas de segurança a cada 20 tiles; trechos retos
+// de cabo; LEDs nas juntas que piscam cada um no seu ritmo.
+vec3 steel_ground(ivec2 ap, ivec2 tile, ivec2 lp, float t) {
+	vec2 p = vec2(ap);
+	float b = sc_bayer(ap);
+	float tone = 1.4 + sc_hash(tile, 281) * 1.2 + sc_fbm(p / 120.0, 282) * 1.2 + (b - 0.5) * 0.5;
+	int i = clamp(int(floor(tone)), 0, 4);
+	vec3 col = f_moss[i];
+	// Tread: traços de 3 px em células de 6 px, "/" e "\" alternados.
+	ivec2 c6 = ivec2(floor_div(ap.x, 6), floor_div(ap.y, 6));
+	ivec2 q = ap - c6 * 6;
+	bool slash = ((c6.x + c6.y) & 1) == 0;
+	int u = slash ? q.x + q.y - 4 : q.x - q.y;
+	if (q.x >= 1 && q.x <= 4 && q.y >= 1 && q.y <= 4) {
+		if (u == 0) {
+			col = f_moss[min(4, i + 1)];
+		} else if (u == (slash ? 1 : -1)) {
+			col = f_moss[max(0, i - 1)];
+		}
+	}
+	// Grelha no campo de terra (decidida por tile, no centro dele): barras de 1 px a cada 3 px sobre o vão escuro; a borda
+	// do tile que encosta em chapa ganha a faixa de segurança.
+	bool grate = is_grate(tile);
+	if (grate) {
+		bool edge = (lp.y < 2 && !is_grate(tile + ivec2(0, -1))) || (lp.y > ART - 3 && !is_grate(tile + ivec2(0, 1)))
+				|| (lp.x < 2 && !is_grate(tile + ivec2(-1, 0))) || (lp.x > ART - 3 && !is_grate(tile + ivec2(1, 0)));
+		if (edge) {
+			col = hazard(ap);
+		} else {
+			int gx = ap.x - 3 * floor_div(ap.x, 3);
+			int gy = ap.y - 3 * floor_div(ap.y, 3);
+			col = (gx == 0 || gy == 0) ? f_moss[2] : f_litter[0] * 0.55;
+			if (gx == 0 && gy != 0) {
+				col = f_moss[1];
+			}
+			// Brilho amarelado lá embaixo (máquinas), lento.
+			if (gx != 0 && gy != 0 && sc_fbm(p / 40.0 + vec2(t * 0.05, 0.0), 283) > 0.62) {
+				col = mix(col, f_litter[3], 0.22);
+			}
+		}
+	} else {
+		// Junta, bisel e rebites da chapa.
+		if (lp.x == 0 || lp.y == 0) {
+			col = f_litter[0];
+		} else if (lp.x == 1 || lp.y == 1) {
+			col = mix(col, f_moss[4], 0.45);
+		} else if (lp.x == ART - 1 || lp.y == ART - 1) {
+			col = mix(col, f_litter[0], 0.4);
+		}
+		ivec2 r = ivec2(lp.x < 8 ? lp.x - 3 : lp.x - 12, lp.y < 8 ? lp.y - 3 : lp.y - 12);
+		if (r == ivec2(0, 0)) {
+			col = f_moss[4];
+		} else if (r == ivec2(1, 1) || r == ivec2(0, 1)) {
+			col = f_litter[0];
+		}
+		// Chapa pintada de amarelo (painel de manutenção), rara, gasta nas bordas.
+		if (sc_hash(tile, 284) < 0.035 && lp.x > 1 && lp.y > 1 && lp.x < ART - 1 && lp.y < ART - 1 && sc_hash(ap, 285) > 0.12) {
+			col = mix(f_litter[1], f_litter[3], step(0.8, sc_hash(ap >> 1, 286))) * (0.82 + 0.18 * b);
+		}
+	}
+	// Faixas de segurança: uma linha e uma coluna de tiles a cada 20, listra no meio do tile.
+	int my = tile.y - 20 * floor_div(tile.y, 20);
+	int mx = tile.x - 20 * floor_div(tile.x, 20);
+	if ((my == 0 && lp.y >= 5 && lp.y <= 10) || (mx == 0 && lp.x >= 5 && lp.x <= 10)) {
+		col = hazard(ap);
+	}
+	// Cabos: trechos retos no meio dos tiles (horizontais e verticais), pretos com o brilho em cima; capa amarela às vezes.
+	bool run_h = sc_hash(ivec2(floor_div(tile.x, 5), tile.y), 287) < 0.06 && (lp.y == 7 || lp.y == 8);
+	bool run_v = sc_hash(ivec2(tile.x, floor_div(tile.y, 5)), 288) < 0.05 && (lp.x == 7 || lp.x == 8);
+	if (run_h || run_v) {
+		bool lit = run_h ? lp.y == 7 : lp.x == 7;
+		col = lit ? vec3(0.2, 0.2, 0.22) : vec3(0.06, 0.06, 0.07);
+		if (sc_hash(tile, 289) < 0.15) {
+			col = lit ? f_litter[3] : f_litter[1] * 0.8;
+		}
+	}
+	// LEDs nas juntas: 2 × 2 px no canto da chapa, vermelho, âmbar ou verde, piscando.
+	if (!grate && lp.x <= 1 && lp.y <= 1 && sc_hash(tile, 290) < 0.12) {
+		float k = sc_hash(tile, 291);
+		vec3 led = k < 0.45 ? vec3(1.0, 0.25, 0.18) : (k < 0.8 ? vec3(1.0, 0.72, 0.15) : vec3(0.35, 1.0, 0.45));
+		float on = step(0.5, fract(t * (0.6 + k * 1.4) + sc_hash(tile, 292)));
+		col = mix(led * 0.28, led, on);
+	}
+	if (kind_at(tile + ivec2(0, -1)) == WALL) {
+		if (lp.y == 0) {
+			col = WDARK;
+		} else if (lp.y == 1 && ((lp.x + tile.y) & 1) == 0) {
+			col = f_litter[0];
+		}
+	}
+	float s = max(tree_shadow(ap, tile), wall_shadow(ap, tile, lp) * 0.8);
+	return col * mix(vec3(1.0), SC_SHADE * 0.86 * f_shade, s * 0.85);
+}
+
+// Parede de aço (ground_style 4): chapas de 8 px com rebites no topo (a luz do desenho do muro fica, pela luminância) e
+// a cara escura com a faixa de perigo no pé.
+vec3 steel_wall(vec3 col, ivec2 ap, ivec2 tile, ivec2 lp) {
+	float lum = dot(col, vec3(0.3, 0.55, 0.15));
+	bool face = kind_at(tile + ivec2(0, 1)) != WALL && lp.y >= ART - FACE_H;
+	vec3 outc;
+	if (face) {
+		int fy = lp.y - (ART - FACE_H);
+		outc = f_moss[1] * (0.7 + lum * 0.8);
+		if ((ap.x & 7) == 0) {
+			outc = f_litter[0];
+		}
+		if (fy >= FACE_H - 4 && fy < FACE_H - 1) {
+			outc = hazard(ap);
+		}
+	} else {
+		ivec2 c = ivec2(floor_div(ap.x, 8), floor_div(ap.y, 8));
+		ivec2 l = ap - c * 8;
+		outc = mix(f_moss[2], f_moss[3], sc_hash(c, 293)) * (0.66 + lum * 0.85);
+		if (l.x == 0 || l.y == 0) {
+			outc = f_litter[0];
+		} else if (l == ivec2(2, 2) || l == ivec2(6, 2) || l == ivec2(2, 6) || l == ivec2(6, 6)) {
+			outc = f_moss[4];
+		}
+	}
+	return outc;
+}
+
 vec3 wall(ivec2 ap, ivec2 tile, ivec2 lp, out bool hole) {
 	hole = false;
 	bool n = kind_at(tile + ivec2(0, -1)) == WALL;
@@ -611,6 +749,29 @@ vec3 water(ivec2 ap, ivec2 tile, ivec2 lp, float t, out bool hole) {
 		}
 		return pc;
 	}
+	if (ground_style == 4) {
+		// Tanque de resfriamento: borda de faixa de segurança (3 px) e lábio de aço; água escura, ondas lentas e
+		// faíscas azuis que estalam na superfície.
+		if (d < 3.0) {
+			return hazard(ap);
+		}
+		if (d < 4.5) {
+			return f_moss[1];
+		}
+		float b = sc_bayer(ap);
+		vec2 p = vec2(ap);
+		float n = sc_fbm(p / 24.0 + vec2(t * 0.04, -t * 0.03), 294) + (b - 0.5) * 0.25;
+		vec3 pc = mix(vec3(0.07, 0.17, 0.22), vec3(0.12, 0.3, 0.36), step(0.5, n));
+		if (d < 6.5) {
+			pc *= 0.7;
+		}
+		float c1 = sc_fbm(p / 14.0 + vec2(t * 0.3, t * 0.2), 295);
+		float c2 = sc_fbm(p / 14.0 - vec2(t * 0.25, -t * 0.17), 296);
+		if (abs(c1 - c2) < 0.02 && sin(t * 9.0 + sc_hash(ap >> 3, 297) * 50.0) > 0.6) {
+			pc = vec3(0.62, 0.9, 1.0);
+		}
+		return pc;
+	}
 	if (d < 1.0) {
 		return SHORE;
 	}
@@ -682,10 +843,13 @@ void fragment() {
 	bool forest = ground_style == 1;
 	bool rocky = ground_style == 2;
 	bool pooly = ground_style == 3;
+	bool steel = ground_style == 4;
 	if (wet) {
 		col *= water_tint;
 	} else if (kind == WALL && pooly && !hole) {
 		col = tile_wall(col, ap, tile, lp);
+	} else if (kind == WALL && steel && !hole) {
+		col = steel_wall(col, ap, tile, lp);
 	} else if (kind == WALL && forest) {
 		col *= vec3(0.64, 0.72, 0.66); // pedra à sombra da mata
 	} else if (kind == WALL && rocky && !hole) {
@@ -694,14 +858,14 @@ void fragment() {
 		col = mix(vec3(lum) * vec3(1.12, 1.04, 0.92), col, 0.18);
 	}
 	if (kind == FLOOR || hole) {
-		col = forest ? forest_ground(ap, tile, lp, t) : (rocky ? rock_ground(ap, tile, lp) : (pooly ? pool_ground(ap, tile, lp, t) : ground(ap, tile, lp, kind, t)));
+		col = forest ? forest_ground(ap, tile, lp, t) : (rocky ? rock_ground(ap, tile, lp) : (pooly ? pool_ground(ap, tile, lp, t) : (steel ? steel_ground(ap, tile, lp, t) : ground(ap, tile, lp, kind, t))));
 	}
 	// Clima no mapa (neve, seca, areia, molhado): só em terra e muro; a água fica como está.
 	if (!wet) {
 		col = sc_weather(col, ap, kind == WALL ? 0.35 : 0.0, true, t);
 	}
 	// Sombra de nuvem em terra (na água vira reflexo, acima). Na mata a copa já cobre o céu.
-	if (!wet && !forest && !pooly && sc_cloud(vec2(ap) * SC_PX, t) > sc_bayer(ap + ivec2(2, 1))) {
+	if (!wet && !forest && !pooly && !steel && sc_cloud(vec2(ap) * SC_PX, t) > sc_bayer(ap + ivec2(2, 1))) {
 		col *= CLOUD_SHADE;
 	}
 	COLOR = vec4(col, 1.0);

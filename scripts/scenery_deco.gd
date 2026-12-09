@@ -19,10 +19,16 @@ const INSTANCE_FLOATS := 12 ## transform 2D (8) + dados customizados (4) por pe�
 ## do piso (a fresta vem desenhada na peça); ligam com SiteTheme.deco_boulder e deco_crack_tuft.
 ## PALM, BUOY e PUDDLE são do ginásio aquático (Cerulean, fatia K5): palmeirinha num vaso de cerâmica, boia salva-vidas
 ## largada no piso e uma poça rasa com brilho; ligam com SiteTheme.deco_palm, deco_buoy e deco_puddle.
-enum { TUFT, TUFT_SMALL, TUFT_WARM, FLOWER_Y, FLOWER_P, FLOWER_W, REED, PEBBLE, ROCK, MUSHROOM, FERN, LOG, BUSH, GLOW, WEB, BOULDER, CRACK_TUFT, PALM, BUOY, PUDDLE, CELLS }
+## GENERATOR, POLE, CABLE e SIGN são do ginásio elétrico (Vermilion, fatia K5b): gerador com lâmpada, poste com
+## transformador e lâmpada no alto, rolo de cabo com o plugue e placa de perigo; ligam com SiteTheme.deco_generator,
+## deco_pole, deco_cable e deco_sign. As lâmpadas piscam no shader (BLINK_CELLS: pixel de alfa LAMP_A na peça).
+enum { TUFT, TUFT_SMALL, TUFT_WARM, FLOWER_Y, FLOWER_P, FLOWER_W, REED, PEBBLE, ROCK, MUSHROOM, FERN, LOG, BUSH, GLOW, WEB, BOULDER, CRACK_TUFT, PALM, BUOY, PUDDLE, GENERATOR, POLE, CABLE, SIGN, CELLS }
 
 ## Quanto cada peça balança (0 = parada).
-const SWAY: Array[float] = [1.0, 0.8, 1.0, 0.7, 0.7, 0.7, 1.2, 0.0, 0.0, 0.0, 0.6, 0.0, 0.35, 0.0, 0.25, 0.0, 0.5, 0.45, 0.0, 0.0]
+const SWAY: Array[float] = [1.0, 0.8, 1.0, 0.7, 0.7, 0.7, 1.2, 0.0, 0.0, 0.0, 0.6, 0.0, 0.35, 0.0, 0.25, 0.0, 0.5, 0.45, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0]
+## Peças com lâmpada que pisca (bit por célula no uniform `blink_mask` do shader) e o alfa que marca o pixel da lâmpada.
+const BLINK_CELLS: Array[int] = [GENERATOR, POLE]
+const LAMP_A := 0.75
 
 var _player: Node2D
 var _mat: ShaderMaterial
@@ -45,6 +51,10 @@ var _p_palm := 0.0
 var _p_pebbles := 1.0
 var _p_buoy := 0.0
 var _p_puddle := 0.0
+var _p_generator := 0.0
+var _p_pole := 0.0
+var _p_cable := 0.0
+var _p_sign := 0.0
 
 
 func _ready() -> void:
@@ -76,8 +86,16 @@ func use_theme(theme: SiteTheme) -> void:
 	_p_pebbles = theme.deco_pebbles
 	_p_buoy = theme.deco_buoy
 	_p_puddle = theme.deco_puddle
+	_p_generator = theme.deco_generator
+	_p_pole = theme.deco_pole
+	_p_cable = theme.deco_cable
+	_p_sign = theme.deco_sign
 	if _mat != null:
 		_mat.set_shader_parameter("glow_cell", GLOW if _p_glow > 0.0 else -1)
+		var mask := 0
+		for c in BLINK_CELLS:
+			mask |= 1 << c
+		_mat.set_shader_parameter("blink_mask", mask)
 		_mat.set_shader_parameter("deco_tint", Vector3(theme.deco_tint.r, theme.deco_tint.g, theme.deco_tint.b))
 
 
@@ -196,6 +214,19 @@ func tile(tx: int, ty: int, spots: Array[Vector3]) -> void:
 		return
 	if _p_puddle > 0.0 and PmdHash.unit(tx, ty, 1000) < _p_puddle:
 		_add(tx, ty, 16, PUDDLE, spots)
+	# Ginásio elétrico (Vermilion): gerador, poste com transformador (mais perto do muro), rolo de cabo e placa de perigo.
+	if _p_generator > 0.0 and PmdHash.unit(tx, ty, 1001) < _p_generator:
+		_add(tx, ty, 17, GENERATOR, spots)
+		return
+	if _p_pole > 0.0 and PmdHash.unit(tx, ty, 1002) < _p_pole * (3.0 if wall_north else 1.0):
+		_add(tx, ty, 18, POLE, spots)
+		return
+	if _p_cable > 0.0 and PmdHash.unit(tx, ty, 1003) < _p_cable:
+		_add(tx, ty, 19, CABLE, spots)
+		return
+	if _p_sign > 0.0 and PmdHash.unit(tx, ty, 1004) < _p_sign:
+		_add(tx, ty, 20, SIGN, spots)
+		return
 	# Capim do web: fbm(tx/5, ty/5, seed+707) > 0,66 e H(.., seed+808) < 0,75 (o tema pode adensar).
 	if Gen._fbm(float(tx) / 5.0, float(ty) / 5.0, Gen.SEED + 707) > _p_grass_fbm and PmdHash.unit(tx, ty, Gen.SEED + 808) < _p_grass_hash:
 		for n in 3:
@@ -302,6 +333,14 @@ func _paint_atlas() -> Image:
 				_buoy()
 			PUDDLE:
 				_puddle()
+			GENERATOR:
+				_generator()
+			POLE:
+				_pole()
+			CABLE:
+				_cable()
+			SIGN:
+				_sign()
 	return _atlas
 
 
@@ -613,3 +652,104 @@ func _puddle() -> void:
 	for x in range(5, 9):
 		_dot(x, 12, PUD_C[2])
 	_dot(10, 14, PUD_C[2])
+
+
+# ---------------- peças do ginásio elétrico (Ginásio de Vermilion, plano kanto K5b)
+
+const METAL_C: Array[Color] = [Color("#2b3036"), Color("#4a525c"), Color("#6f7984"), Color("#a3adb7")]
+const SAFETY_C: Array[Color] = [Color("#b98a12"), Color("#f2c230"), Color("#ffe27a")]
+const CABLE_C: Array[Color] = [Color("#141518"), Color("#2c2e33"), Color("#4a4d55")]
+const LAMP_RED := Color(1.0, 0.28, 0.2, LAMP_A)
+const INK_STEEL := Color("#0e1013")
+
+
+## Gerador: caixa de aço com o topo claro, faixa amarela de perigo, grade de ventilação, raio pintado, escapamento e a
+## lâmpada vermelha que pisca.
+func _generator() -> void:
+	for y in range(6, 16):
+		for x in range(2, 14):
+			var c: Color = METAL_C[2]
+			if y <= 7:
+				c = METAL_C[3] if x < 12 else METAL_C[2]
+			elif x == 13:
+				c = METAL_C[1]
+			elif y == 9 or y == 10:
+				c = SAFETY_C[1] if ((x + y) / 2) % 2 == 0 else METAL_C[0]
+			elif y >= 12 and y <= 14 and x >= 3 and x <= 7 and (y & 1) == 0:
+				c = METAL_C[0]
+			if y == 15:
+				c = METAL_C[0]
+			_dot(x, y, c)
+	# Raio amarelo na frente.
+	for v: Vector2i in [Vector2i(10, 11), Vector2i(9, 12), Vector2i(10, 12), Vector2i(11, 12), Vector2i(10, 13), Vector2i(9, 14)]:
+		_dot(v.x, v.y, SAFETY_C[2])
+	# Escapamento e a lâmpada.
+	for y in range(3, 6):
+		_dot(4, y, METAL_C[1])
+		_dot(5, y, METAL_C[0])
+	_dot(10, 5, LAMP_RED)
+	_dot(11, 5, LAMP_RED)
+	_dot(10, 4, LAMP_RED)
+	_dot(11, 4, LAMP_RED)
+	_edge(INK_STEEL)
+
+
+## Poste com cruzeta, isoladores brancos, o tambor do transformador pendurado e a lâmpada vermelha no alto.
+func _pole() -> void:
+	for y in range(2, 16):
+		_dot(7, y, METAL_C[2])
+		_dot(8, y, METAL_C[1])
+	for x in range(3, 13):
+		_dot(x, 4, METAL_C[1])
+	for x: int in [3, 12]:
+		_dot(x, 3, Color("#e8ecef"))
+	# Transformador: cilindro cinza com aros escuros e a faixa amarela.
+	for y in range(6, 12):
+		for x in range(9, 13):
+			var c: Color = METAL_C[3] if x == 9 else (METAL_C[1] if x == 12 else METAL_C[2])
+			if y == 6 or y == 11:
+				c = METAL_C[0]
+			elif y == 9:
+				c = SAFETY_C[1]
+			_dot(x, y, c)
+	# Fio do transformador até a cruzeta.
+	_dot(11, 5, CABLE_C[1])
+	# Lâmpada no alto.
+	_dot(7, 1, LAMP_RED)
+	_dot(8, 1, LAMP_RED)
+	_dot(7, 0, LAMP_RED)
+	_dot(8, 0, LAMP_RED)
+	_edge(INK_STEEL)
+
+
+## Rolo de cabo preto deitado, com a ponta solta e o plugue amarelo.
+func _cable() -> void:
+	var c0 := Vector2(7.0, 12.5)
+	for y in range(8, 16):
+		for x in range(0, 15):
+			var d := (Vector2(x, y) + Vector2(0.5, 0.5) - c0) / Vector2(6.0, 3.0)
+			var r := d.length()
+			if r > 1.0 or r < 0.35:
+				continue
+			var ring := int(r * 4.0) % 2
+			_dot(x, y, CABLE_C[2] if (ring == 0 and d.y < 0.0) else (CABLE_C[1] if ring == 0 else CABLE_C[0]))
+	for x in range(10, 14):
+		_dot(x, 14, CABLE_C[1])
+	_dot(14, 13, SAFETY_C[1])
+	_dot(15, 13, SAFETY_C[0])
+	_dot(14, 14, SAFETY_C[0])
+	_edge(INK_STEEL)
+
+
+## Placa de perigo: triângulo amarelo com borda preta e o raio no meio, num poste curto.
+func _sign() -> void:
+	for y in range(10, 16):
+		_dot(8, y, METAL_C[2])
+	for y in range(1, 11):
+		var half := (y - 1) * 6 / 9
+		for x in range(8 - half - 1, 8 + half + 1):
+			var edge := x == 8 - half - 1 or x == 8 + half or y == 10
+			_dot(x, y, INK_STEEL if edge else SAFETY_C[1])
+	for v: Vector2i in [Vector2i(8, 4), Vector2i(7, 5), Vector2i(8, 5), Vector2i(8, 6), Vector2i(9, 6), Vector2i(8, 7)]:
+		_dot(v.x, v.y, INK_STEEL)
+	_edge(INK_STEEL)

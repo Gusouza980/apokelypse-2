@@ -74,7 +74,8 @@
 					"requires": {"sites": ["viridian_forest"], "badges": 0},
 					"reward": "Insígnia do Trovão e MT Elétrica",
 					"gym": {"leader": "Lt. Surge", "portrait": "res://assets/trainers/lt-surge.png", "badge_type": "electric", "badge_name": "Insígnia do Trovão", "team": [100, 25, 26],
-						"arena": "Grade de placas que carregam em sequência e dão choque.", "badge_bonus": 0.08}
+						"arena": "Grade de placas que carregam em sequência e dão choque.", "badge_bonus": 0.08},
+					"first_reward": {"tm": "electro-ball", "coins": 1000}
 				},
 				{
 					"id": "rocket_hideout", "name": "Esconderijo Rocket", "kind": "special", "order": 6,

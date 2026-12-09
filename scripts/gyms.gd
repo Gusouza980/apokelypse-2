@@ -23,6 +23,13 @@ class Attack:
 	var rage_only := false ## só com o ás em fúria (fatia K5: o Surfar do Gyarados)
 
 
+## Peça fixa própria da arena (fatia K5b, `arena.pieces`): o caractere do layout, o desenho (ArenaBlock) e a altura.
+class Piece:
+	var key := ""
+	var style := ""
+	var height := 40.0
+
+
 class Member:
 	var dex := 0
 	var name := ""
@@ -48,8 +55,16 @@ class Gym:
 	var arena_text := ""
 	var rage_text := "" ## faixa da fúria do ás: "<Pokémon> está furioso! " + isto (o que a arena faz)
 	var layout := PackedStringArray()
+	var pieces: Dictionary = {} ## caractere -> Piece (peças fixas além do '#')
 	var arena_cfg: Dictionary = {} ## bloco de `arenas.<mecânica>` (lido uma vez pela mecânica)
 	var team: Array[Member] = []
+
+	## Caracteres de peça fixa do layout ('#' e os de `pieces`), para a ArenaGrid.
+	func fixed_chars() -> String:
+		var out := "#"
+		for k: String in pieces.keys():
+			out += k
+		return out
 
 	## "Geodude, Onix e Kabutops (ás)".
 	func team_text() -> String:
@@ -127,6 +142,13 @@ static func _gym_from(site_id: String, ld: Dictionary, arenas: Dictionary) -> Gy
 	g.rage_text = str(ar.get("rage_text", "A arena acelera"))
 	for line: Variant in ar["layout"]:
 		g.layout.append(str(line))
+	var pd: Dictionary = ar.get("pieces", {})
+	for key: String in pd.keys():
+		var pc := Piece.new()
+		pc.key = key
+		pc.style = str((pd[key] as Dictionary).get("style", ""))
+		pc.height = float((pd[key] as Dictionary).get("height", 40.0))
+		g.pieces[key] = pc
 	g.arena_cfg = arenas.get(g.mechanic, {})
 	var rows: Array = ld["team"]
 	for i in rows.size():

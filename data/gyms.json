@@ -1,5 +1,5 @@
 {
-	"_doc": "Luta do líder nos locais de ginásio (plano docs/plans/2026-12-09-kanto.md, fatias K3 e K5). No `arena` do líder: `text` (painel e cartão) e `rage_text` (faixa quando o ás entra em fúria: o que a arena passa a fazer). Ataque com `rage_only` só sai com o ás em fúria (K5). No `floor` de cada arena: `shader` (caminho do shader do chão; sem ele, o de pedra) e as cores/números que o shader declara como uniform. Lido uma vez por scripts/gyms.gd (class Gyms). O local, o líder, o tipo e o nome da insígnia, a equipe (dex, o ás por último) e a duração da horda (`duration_s`, 480 s) ficam em data/regions.json; aqui ficam os números da luta. `frame`: a moldura comum a todo ginásio (anúncio, ondas, ás, arena). `leaders.<local>`: o líder (retrato, frase), o `arena` (id da mecânica de tipo, que carrega scripts/arena_<id>.gd, e o layout da arena) e um bloco por Pokémon da equipe, na ordem da equipe de regions.json. `arenas.<id>`: os números de cada mecânica de tipo. Vida, toque e dano dos tiros são do Normal e da ameaça 1: a luta multiplica pela dificuldade (RunConfig.boss_hp_mul/boss_dmg_mul/boss_spd_mul/boss_cd_mul) e pela ameaça do local (regions.json `threat`). Tempos em s, distâncias em px de mundo (tile = 32 px), ângulos em rad. Números de design do port (sem origem no web, que não tem essa luta), a calibrar em K8.",
+	"_doc": "Luta do líder nos locais de ginásio (plano docs/plans/2026-12-09-kanto.md, fatias K3, K5 e K5b). No `arena` do líder: `text` (painel e cartão) e `rage_text` (faixa quando o ás entra em fúria: o que a arena passa a fazer). Ataque com `rage_only` só sai com o ás em fúria (K5). No `floor` de cada arena: `shader` (caminho do shader do chão; sem ele, o de pedra) e as cores/números que o shader declara como uniform. Lido uma vez por scripts/gyms.gd (class Gyms). O local, o líder, o tipo e o nome da insígnia, a equipe (dex, o ás por último) e a duração da horda (`duration_s`, 480 s) ficam em data/regions.json; aqui ficam os números da luta. `frame`: a moldura comum a todo ginásio (anúncio, ondas, ás, arena). `leaders.<local>`: o líder (retrato, frase), o `arena` (id da mecânica de tipo, que carrega scripts/arena_<id>.gd, e o layout da arena) e um bloco por Pokémon da equipe, na ordem da equipe de regions.json. `arenas.<id>`: os números de cada mecânica de tipo. Vida, toque e dano dos tiros são do Normal e da ameaça 1: a luta multiplica pela dificuldade (RunConfig.boss_hp_mul/boss_dmg_mul/boss_spd_mul/boss_cd_mul) e pela ameaça do local (regions.json `threat`). Tempos em s, distâncias em px de mundo (tile = 32 px), ângulos em rad. Números de design do port (sem origem no web, que não tem essa luta), a calibrar em K8.",
 	"frame": {
 		"_doc": "intro_s: cartão de apresentação (o jogo para). gap_s: pausa entre um Pokémon e o próximo (o líder chama o próximo). arena_tiles: raio do disco da arena em tiles (o anel de muro fica nos últimos 28 px). enter: tile (relativo ao centro do layout) onde cada Pokémon entra; player: tile onde o jogador fica. ace: o último da equipe — fúria abaixo de rage_at da vida: recarga dos ataques × cd_k, velocidade × spd_k, tiros +extra por leque e a mecânica da arena acelera. xp: XP de cada Pokémon do líder. shot_color: cor dos tiros por tipo do líder.",
 		"intro_s": 3.8,
@@ -137,6 +137,76 @@
 					]
 				}
 			]
+		},
+		"vermilion_gym": {
+			"leader": "Lt. Surge",
+			"title": "Líder do Ginásio de Vermilion",
+			"portrait": "res://assets/trainers/lt-surge.png",
+			"quote": "Eletricidade é poder, garoto! Vamos ver se você aguenta o choque!",
+			"arena": {
+				"mechanic": "electric",
+				"text": "Bobinas e transformadores energizam as placas do piso: elas acendem em sequência (amarelo, depois branco) e dão um choque que atordoa quem está em cima.",
+				"rage_text": "As placas carregam mais rápido e mudam de padrão",
+				"pieces": {
+					"T": {"style": "coil", "height": 78},
+					"G": {"style": "machine", "height": 40},
+					"c": {"style": "can", "height": 24}
+				},
+				"layout": [
+					"...........................",
+					"...........................",
+					"...........................",
+					"...........................",
+					".......GG.........GG.......",
+					".......GG.........GG.......",
+					"...........................",
+					"...........................",
+					".......c..c..c..c..c.......",
+					"...........................",
+					"...........................",
+					"...........................",
+					".TT.....................TT.",
+					".TT....c..c..c..c..c....TT.",
+					".TT.....................TT.",
+					"...........................",
+					"...........................",
+					"...........................",
+					".......c..c..c..c..c.......",
+					"...........................",
+					"...........................",
+					".......GG.........GG.......",
+					".......GG.........GG.......",
+					"...........................",
+					"...........................",
+					"...........................",
+					"..........................."
+				]
+			},
+			"team": [
+				{
+					"dex": 100, "hp": 5800, "spd": 90, "touch": 16, "scale": 2.0, "radius_k": 1.5,
+					"attacks": [
+						{"kind": "dash", "every": 3.0, "windup": 0.45, "speed": 600, "time": 0.4, "dmg": 20, "range": 460},
+						{"kind": "ring", "every": 3.6, "n": 14, "dmg": 11, "range": 560}
+					]
+				},
+				{
+					"dex": 25, "hp": 9400, "spd": 86, "touch": 16, "scale": 1.9, "radius_k": 1.4,
+					"attacks": [
+						{"kind": "fan", "every": 1.9, "n": 3, "spread": 0.24, "dmg": 12, "range": 480},
+						{"kind": "fan", "every": 3.0, "n": 2, "spread": 0.07, "dmg": 16, "range": 640},
+						{"kind": "ring", "every": 4.6, "n": 8, "dmg": 10, "range": 420}
+					]
+				},
+				{
+					"dex": 26, "hp": 15600, "spd": 88, "touch": 24, "scale": 1.65, "radius_k": 1.7,
+					"attacks": [
+						{"kind": "fan", "every": 2.0, "n": 5, "spread": 0.17, "dmg": 13, "range": 520},
+						{"kind": "dash", "every": 4.0, "windup": 0.55, "speed": 620, "time": 0.42, "dmg": 28, "range": 500},
+						{"kind": "ring", "every": 2.8, "n": 20, "dmg": 12, "range": 720, "rage_only": true}
+					]
+				}
+			]
 		}
 	},
 	"arenas": {
@@ -204,6 +274,34 @@
 				"lane": "#dff6ff",
 				"block": ["#2d5f86", "#4f8db5", "#a9cde0", "#e6f2f8"],
 				"ink": "#0f2233"
+			}
+		},
+		"electric": {
+			"_doc": "Elétrico (Lt. Surge; fatia K5b): grade de placas que carregam em sequência e dão choque (scripts/arena_electric.gd). plates: grade de `grid` × `grid` placas quadradas de `size` tiles, centrada na arena (a do meio no centro); entra só a placa que tem um pedaço a mais de `margin` px dentro do anel, e não há placa onde `skip_solid` ou mais dos tiles dela são peça fixa (bobina, transformador). feeders: quem alimenta cada onda (peças fixas do layout, `arena.pieces` do líder): `cols` = as bobinas (a varredura de colunas sai da bobina do lado em que começa), `rows` = os transformadores (a de linhas sai dos do lado dela), o xadrez = todos; antes da onda a peça fica `feed` s energizada (brilho, raios) e só então a primeira placa começa a carregar. Cada onda acende grupos de placas um depois do outro (`step` s entre grupos): a placa fica `charge` s carregando (amarelo que cresce), `hold` s carregada (branco que treme), descarrega por `zap` s (raios) e brilha `glow` s apagando. Na entrada da descarga, quem está em cima leva o choque: o jogador `player.dmg` (× dificuldade e ameaça) e fica atordoado `player.daze` s (não anda); a horda leva `foe.dmg` e `foe.stun` s; os Pokémon do líder são imunes. Padrões: `cols` (colunas uma a uma), `rows` (linhas) e `checker` (xadrez: as casas de uma cor e depois as da outra, `checker_step` s depois); cada onda alterna o sentido da varredura. A primeira onda começa em `first` s e há `gap` s de folga entre ondas. Com o ás em fúria: charge × `rage.charge_k`, step e checker_step × `rage.step_k`, gap × `rage.gap_k` e a lista de padrões passa a `rage.patterns`. Números de design do port, a calibrar em K8.",
+			"plates": {"grid": 9, "size": 3, "margin": 12, "skip_solid": 4},
+			"feeders": {"cols": "T", "rows": "G", "feed": 0.7},
+			"charge": 1.1, "hold": 0.4, "zap": 0.3, "glow": 0.5,
+			"step": 0.5, "checker_step": 1.5, "gap": 2.2, "first": 4.0,
+			"patterns": ["cols", "rows"],
+			"rage": {"charge_k": 0.7, "step_k": 0.6, "gap_k": 0.45, "patterns": ["checker", "cols", "checker", "rows"]},
+			"player": {"dmg": 18, "daze": 0.6},
+			"foe": {"dmg": 60, "stun": 0.8},
+			"floor": {
+				"_doc": "Arte da arena Elétrica (shaders/gym_floor_electric.gdshader e as ArenaBlock das peças: `coil`, `machine` e `can`): stone = 5 tons do aço do piso fora das placas (escuro → claro), joint = junta, line = faixa pintada, rim = 4 tons do muro do anel (aço escuro, aço, amarelo e preto da faixa de perigo), hall = salão escuro de fora, plate = 4 tons da placa, copper = 3 tons dos contatos de cobre, charge = amarelo da carga, hot = branco da placa carregada, arc = azul dos raios, lamp = lâmpada do anel que pisca, block = 4 tons do aço das peças + amarelo de segurança + lâmpada, ink = contorno.",
+				"shader": "res://shaders/gym_floor_electric.gdshader",
+				"stone": ["#363c43", "#444b53", "#535b64", "#646d77", "#7c8690"],
+				"joint": "#1a1d21",
+				"line": "#f2c230",
+				"rim": ["#22262b", "#3f464e", "#f2c230", "#18191b"],
+				"hall": "#121417",
+				"plate": ["#262b31", "#323840", "#3f464f", "#58616c"],
+				"copper": ["#6d3f1c", "#b56f34", "#f0b06a"],
+				"charge": "#ffd23a",
+				"hot": "#fffbe0",
+				"arc": "#a9e8ff",
+				"lamp": "#ff4b36",
+				"block": ["#2d3238", "#4b535c", "#737d88", "#a7b1bb", "#f2c230", "#ff4b36"],
+				"ink": "#0d0f12"
 			}
 		}
 	}

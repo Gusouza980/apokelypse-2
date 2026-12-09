@@ -78,8 +78,8 @@ func _gym_data() -> void:
 	var b: Dictionary = g.arena_cfg["boulders"]
 	_check(float(b["warn"]) > float(b["fall"]) and float(b["radius"]) > 0.0 and float(b["dmg"]) > 0.0 and float(b["rage_every"]) < float(b["every"]), "pedregulhos: %s" % [b])
 	_check((g.arena_cfg["floor"] as Dictionary).has("stone") and (g.arena_cfg["floor"]["stone"] as Array).size() == 5, "paleta do chão da arena")
-	# Os ginásios sem fatia ainda não têm luta (K1; Cerulean ganhou a dela na K5).
-	for other in ["vermilion_gym", "celadon_gym", "fuchsia_gym", "saffron_gym", "cinnabar_gym", "viridian_gym"]:
+	# Os ginásios sem fatia ainda não têm luta (K1; Cerulean ganhou a dela na K5 e Vermilion na K5b).
+	for other in ["celadon_gym", "fuchsia_gym", "saffron_gym", "cinnabar_gym", "viridian_gym"]:
 		_check(Gyms.of(other) == null, "%s não devia ter luta ainda" % other)
 
 
@@ -117,7 +117,7 @@ func _theme() -> void:
 	deco.free()
 	WorldGen.configure(SiteTheme.of(""))
 	_check(Array(t.cast_types) == ["rock", "ground", "bug"] and t.weight_of(["rock"]) > 1.0, "elenco de Pedra/Terra/Inseto")
-	for other in ["vermilion_gym", "saffron_gym", "viridian_gym"]:
+	for other in ["celadon_gym", "saffron_gym", "viridian_gym"]:
 		var o := SiteTheme.of(other)
 		_check(is_equal_approx(o.run_s, 900.0) and not o.own_finale() and o.finale_name() == "Mewtwo", "%s devia seguir 15:00 + Mewtwo" % other)
 	var d := SiteTheme.of("")
@@ -190,8 +190,8 @@ func _panel() -> void:
 		and info.contains("Equipe: Geodude, Onix e Kabutops (ás)") and info.contains("Dica: golpes de Água, Planta, Lutador, Terra e Aço")
 		and info.contains("Arena: Pedregulhos caem") and info.contains("Insígnia da Rocha: +8% no dano de golpes de Pedra"), "painel de Pewter: %s" % info)
 	_check(not (_map.get("_p_note") as Label).visible, "Pewter não devia mostrar o aviso de prévia")
-	_map.call("select_site", "vermilion_gym")
-	_check((_map.get("_p_note") as Label).visible and str((_map.get("_p_info") as Label).text).contains("15 min + Mewtwo"), "Vermilion ainda com o aviso de prévia")
+	_map.call("select_site", "celadon_gym")
+	_check((_map.get("_p_note") as Label).visible and str((_map.get("_p_info") as Label).text).contains("15 min + Mewtwo"), "Celadon ainda com o aviso de prévia")
 
 
 func _check(ok: bool, msg: String) -> void:

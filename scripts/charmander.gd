@@ -81,6 +81,8 @@ var slow_t := 0.0
 ## faltam. Separada do Pegajoso, que tem o fator fixo da armadilha.
 var wade_k := 1.0
 var wade_t := 0.0
+## Atordoado (choque da arena Elétrica, fatia K5b; `daze`): segundos que faltam sem andar. Os golpes seguem saindo.
+var daze_t := 0.0
 var radius_mul := 1.0
 var melee_reach_mul := 1.0
 ## Golpe crítico: melhoria de acampamento e traits de companheiro (as cartas e os golpes somam no próprio golpe).
@@ -200,6 +202,7 @@ func _physics_process(delta: float) -> void:
 		if wade_t <= 0.0:
 			wade_t = 0.0
 			wade_k = 1.0
+	daze_t = maxf(0.0, daze_t - delta)
 	shield_t = maxf(0.0, shield_t - delta)
 	if xspeed_t > 0.0:
 		xspeed_t -= delta
@@ -259,6 +262,8 @@ func _physics_process(delta: float) -> void:
 	velocity = axis * speed_now() * (1.0 + spin_boost if spin_t > 0.0 else 1.0)
 	if brace_t > 0.0:
 		brace_t -= delta
+		velocity = Vector2.ZERO
+	if daze_t > 0.0:
 		velocity = Vector2.ZERO
 	move_and_slide()
 	_collide_map()
@@ -344,13 +349,18 @@ func add_power(id: int) -> void:
 	rebuild_stats()
 
 
-## X Velocidade: recargas ×xspeed_mul por `secs` s (renova; não soma).
 ## Água rasa (fatia K5): anda × `k` por `secs` s (o fator mais forte e o tempo maior valem).
 func wade(k: float, secs: float) -> void:
 	wade_k = minf(wade_k, k) if wade_t > 0.0 else k
 	wade_t = maxf(wade_t, secs)
 
 
+## Atordoa por `secs` s (o mais longo vale): não anda; os golpes seguem saindo (arena Elétrica, fatia K5b).
+func daze(secs: float) -> void:
+	daze_t = maxf(daze_t, secs)
+
+
+## X Velocidade: recargas ×xspeed_mul por `secs` s (renova; não soma).
 func add_xspeed(secs: float) -> void:
 	ActiveItems.ensure()
 	xspeed_t = secs

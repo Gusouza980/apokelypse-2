@@ -13,6 +13,9 @@ uniform float push_radius = 34.0;
 // (pulsam devagar, cada touceira na sua fase; -1 = nenhuma).
 uniform vec3 deco_tint = vec3(1.0);
 uniform int glow_cell = -1;
+// Ginásio elétrico (plano kanto K5b): bit por célula com lâmpada; nessas peças o pixel de alfa 0,75 (LAMP_A de
+// scenery_deco.gd) é a lâmpada, que pisca acesa/apagada, cada peça na sua fase.
+uniform int blink_mask = 0;
 const float CELL = 16.0;
 
 varying vec4 cd;
@@ -49,7 +52,11 @@ void fragment() {
 		// Capim e flores: a ponta (alto da célula) pega a neve primeiro; preso ao pé da peça, não ao balanço.
 		c.rgb = sc_weather(c.rgb, ivec2(vec2(sx, tp.y) + floor(base / SC_PX)), h * 0.8, false, t);
 	}
-	if (int(cd.x + 0.5) == glow_cell) {
+	int cell_i = int(cd.x + 0.5);
+	if (((blink_mask >> cell_i) & 1) != 0 && c.a > 0.6 && c.a < 0.9) {
+		float on = step(0.45, fract(t * 1.1 + ph * 0.159));
+		c = vec4(c.rgb * mix(0.35, 1.55, on), 1.0);
+	} else if (cell_i == glow_cell) {
 		float pulse = 0.5 + 0.5 * sin(t * 1.7 + ph);
 		c.rgb *= 1.0 + 0.55 * pulse * step(0.6, c.g); // só os chapéus claros acendem
 	} else {

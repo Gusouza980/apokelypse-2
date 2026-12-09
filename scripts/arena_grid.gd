@@ -7,6 +7,8 @@ extends RefCounted
 ## por tile, sem física: ClearingMap (solid, push_out, shot_block), ShotSystem._blocked, FlowField._blocked e
 ## WildEnemy.can_step (horda e chefes). Estado estático em arrays tipados, como o Obstacles; nada aqui roda por quadro.
 ## O layout vem dos dados (data/gyms.json, `layout`): '.' chão, '#' rocha fixa, letra = grupo de muro que abre e fecha.
+## Peças fixas próprias de cada arena (fatia K5b, `arena.pieces` nos dados): os caracteres de `fixed` também são fixos e
+## sólidos, e `cell_char` guarda o caractere de cada célula (a GymArena desenha cada tipo de peça no estilo dele).
 
 const TILE := 32
 ## Anel do disco que é muro (ClearingMap.solid: gap entre r - RING e r).
@@ -22,6 +24,8 @@ static var rows := 0
 static var cell_group := PackedByteArray()
 ## Célula sólida agora (rocha, ou muro do grupo fechado).
 static var solid := PackedByteArray()
+## Caractere do layout de cada célula (código ASCII; 0 = chão).
+static var cell_char := PackedByteArray()
 ## Letras dos grupos de muro, na ordem do índice.
 static var groups: PackedStringArray = PackedStringArray()
 ## Sobe a cada mudança (abrir, fechar, montar).
@@ -29,8 +33,9 @@ static var version := 0
 static var _open_r2 := 0.0
 
 
-## Monta a grade a partir das linhas do layout, centrada no tile `center_tile` (o centro do layout).
-static func build(center_tile: Vector2i, disc_radius: float, layout: PackedStringArray) -> void:
+## Monta a grade a partir das linhas do layout, centrada no tile `center_tile` (o centro do layout). `fixed`: caracteres
+## de peça fixa (sólida sempre); o resto que não é chão é grupo de muro.
+static func build(center_tile: Vector2i, disc_radius: float, layout: PackedStringArray, fixed := "#") -> void:
 	rows = layout.size()
 	cols = 0
 	for line in layout:
@@ -46,6 +51,9 @@ static func build(center_tile: Vector2i, disc_radius: float, layout: PackedStrin
 	solid = PackedByteArray()
 	solid.resize(cols * rows)
 	solid.fill(0)
+	cell_char = PackedByteArray()
+	cell_char.resize(cols * rows)
+	cell_char.fill(0)
 	groups = PackedStringArray()
 	for y in rows:
 		var line: String = layout[y]
@@ -54,7 +62,8 @@ static func build(center_tile: Vector2i, disc_radius: float, layout: PackedStrin
 			if ch == "." or ch == " ":
 				continue
 			var i := y * cols + x
-			if ch == "#":
+			cell_char[i] = ch.unicode_at(0) & 0xff
+			if fixed.contains(ch):
 				cell_group[i] = 1
 				solid[i] = 1
 				continue
@@ -73,6 +82,7 @@ static func close() -> void:
 	rows = 0
 	cell_group = PackedByteArray()
 	solid = PackedByteArray()
+	cell_char = PackedByteArray()
 	groups = PackedStringArray()
 	version += 1
 

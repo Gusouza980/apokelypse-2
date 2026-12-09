@@ -26,6 +26,13 @@ const BARK_DARK: Array[Color] = [Color("#1b120c"), Color("#302018"), Color("#463
 const BARK_MOSS: Array[Color] = [Color("#2c4a22"), Color("#3f6430"), Color("#5c8540")]
 const FUNGUS: Array[Color] = [Color("#7a4a1e"), Color("#c98a3e"), Color("#efc47a")]
 const LICHEN: Array[Color] = [Color("#3c5a34"), Color("#5f7f4c"), Color("#8eaa6c")]
+## Jardim de Celadon (style "garden", plano kanto K5c): cerejeiras em flor (rosa; a quente, quase branca), bordos
+## japoneses (vermelho; a quente, laranja) e o pinheiro podado em nuvens (niwaki), de casca escura.
+const SAKURA: Array[Color] = [Color("#7a2f4c"), Color("#a3456a"), Color("#c9628a"), Color("#e486a8"), Color("#f2a9c3"), Color("#fbcadb"), Color("#fff0f5")]
+const SAKURA_WHITE: Array[Color] = [Color("#7d4a5c"), Color("#a86a80"), Color("#cf93a8"), Color("#e9b8c8"), Color("#f6d6e0"), Color("#fdeef2"), Color("#ffffff")]
+const MAPLE: Array[Color] = [Color("#4a0f12"), Color("#6e161a"), Color("#952321"), Color("#b8352a"), Color("#d6503a"), Color("#ec7a4c"), Color("#ffb070")]
+const MAPLE_ORANGE: Array[Color] = [Color("#5a2a0e"), Color("#7e3c12"), Color("#a65518"), Color("#c9721f"), Color("#e2922c"), Color("#f2b448"), Color("#ffd98a")]
+const NIWAKI: Array[Color] = [Color("#0f2a1e"), Color("#173c28"), Color("#1f5030"), Color("#2c663a"), Color("#3f7f45"), Color("#5f9b55"), Color("#93c475")]
 
 var _w := 0
 var _h := 0
@@ -42,6 +49,8 @@ var _seed := 0
 func paint(shape: int, warm: bool, style := "") -> Image:
 	if style == "forest":
 		return _paint_forest(shape, warm)
+	if style == "garden":
+		return _paint_garden(shape, warm)
 	_bark = BARK
 	_seed = 101 + shape * 17
 	_pal = LEAF_WARM if warm else LEAF_COOL
@@ -127,6 +136,57 @@ func _paint_forest(shape: int, warm: bool) -> Image:
 	if shape != 1:
 		_lichen()
 	_fungi(trunk)
+	_outline()
+	var out := _img
+	_img = null
+	return out
+
+
+## Jardim (style "garden"): mesmas 6 formas e o mesmo número de imagens (tree_index não muda). 0, 2 e 4: cerejeiras em
+## flor; 3 e 5: bordos; 1: pinheiro podado em nuvens (camadas chatas presas a galhos tortos).
+func _paint_garden(shape: int, warm: bool) -> Image:
+	_bark = BARK_DARK
+	_seed = 503 + shape * 29
+	match shape:
+		0:
+			_pal = SAKURA_WHITE if warm else SAKURA
+			_begin(40, 46)
+			_trunk(18, 21, 30, 44, 0.0)
+			_branch(18, 32, 10, 22)
+			_branch(21, 32, 30, 21)
+			_canopy([Vector4(20, 10, 10, 7), Vector4(10, 16, 8, 6), Vector4(30, 15, 8, 6), Vector4(20, 19, 12, 7), Vector4(11, 24, 6, 4), Vector4(29, 24, 6, 4)])
+		1:
+			_pal = NIWAKI
+			_begin(44, 46)
+			_trunk(20, 23, 30, 44, 3.0 / 14.0)
+			_branch(20, 34, 9, 27)
+			_branch(23, 30, 35, 23)
+			_branch(21, 24, 18, 12)
+			_canopy([Vector4(20, 9, 9, 4), Vector4(9, 24, 8, 4), Vector4(35, 19, 8, 4), Vector4(24, 30, 7, 3)])
+		2:
+			_pal = SAKURA_WHITE if warm else SAKURA
+			_begin(50, 42)
+			_trunk(23, 27, 27, 40, 0.0)
+			_branch(23, 32, 12, 22)
+			_branch(27, 32, 39, 21)
+			_canopy([Vector4(25, 10, 10, 6), Vector4(13, 14, 9, 6), Vector4(37, 13, 9, 6), Vector4(25, 18, 15, 7), Vector4(9, 21, 7, 5), Vector4(41, 20, 7, 5)])
+		3:
+			_pal = MAPLE_ORANGE if warm else MAPLE
+			_begin(40, 44)
+			_trunk(18, 21, 28, 42, 0.0)
+			_branch(18, 30, 10, 20)
+			_branch(21, 30, 29, 19)
+			_canopy([Vector4(11, 9, 7, 5), Vector4(28, 8, 7, 5), Vector4(13, 16, 9, 6), Vector4(27, 15, 9, 6), Vector4(20, 21, 9, 5)])
+		4:
+			_pal = SAKURA_WHITE if warm else SAKURA
+			_begin(44, 34)
+			_trunk(20, 23, 22, 32, 0.0)
+			_canopy([Vector4(22, 10, 10, 6), Vector4(12, 13, 8, 5), Vector4(32, 12, 8, 5), Vector4(22, 16, 13, 6)])
+		_:
+			_pal = MAPLE_ORANGE if warm else MAPLE
+			_begin(36, 46)
+			_trunk(16, 19, 26, 44, 4.0 / 18.0)
+			_canopy([Vector4(21, 6, 6, 4), Vector4(20, 13, 9, 6), Vector4(12, 18, 7, 5), Vector4(28, 17, 7, 5), Vector4(19, 23, 9, 5)])
 	_outline()
 	var out := _img
 	_img = null

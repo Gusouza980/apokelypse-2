@@ -24,10 +24,14 @@ class Attack:
 
 
 ## Peça fixa própria da arena (fatia K5b, `arena.pieces`): o caractere do layout, o desenho (ArenaBlock) e a altura.
+## Fatia K5c: `shots` false = peça baixa (o tiro passa por cima; o lago e os canteiros de Celadon) e `flat` true = sem
+## ArenaBlock (o shader do chão desenha a peça, como o lago).
 class Piece:
 	var key := ""
 	var style := ""
 	var height := 40.0
+	var shots := true
+	var flat := false
 
 
 class Member:
@@ -64,6 +68,14 @@ class Gym:
 		var out := "#"
 		for k: String in pieces.keys():
 			out += k
+		return out
+
+	## Caracteres de peça baixa (o tiro passa por cima), para a ArenaGrid.
+	func pass_chars() -> String:
+		var out := ""
+		for k: String in pieces.keys():
+			if not (pieces[k] as Piece).shots:
+				out += k
 		return out
 
 	## "Geodude, Onix e Kabutops (ás)".
@@ -148,6 +160,8 @@ static func _gym_from(site_id: String, ld: Dictionary, arenas: Dictionary) -> Gy
 		pc.key = key
 		pc.style = str((pd[key] as Dictionary).get("style", ""))
 		pc.height = float((pd[key] as Dictionary).get("height", 40.0))
+		pc.shots = bool((pd[key] as Dictionary).get("shots", true))
+		pc.flat = bool((pd[key] as Dictionary).get("flat", false))
 		g.pieces[key] = pc
 	g.arena_cfg = arenas.get(g.mechanic, {})
 	var rows: Array = ld["team"]

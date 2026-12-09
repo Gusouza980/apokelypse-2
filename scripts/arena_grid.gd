@@ -9,6 +9,9 @@ extends RefCounted
 ## O layout vem dos dados (data/gyms.json, `layout`): '.' chão, '#' rocha fixa, letra = grupo de muro que abre e fecha.
 ## Peças fixas próprias de cada arena (fatia K5b, `arena.pieces` nos dados): os caracteres de `fixed` também são fixos e
 ## sólidos, e `cell_char` guarda o caractere de cada célula (a GymArena desenha cada tipo de peça no estilo dele).
+## Peça baixa (fatia K5c, `shots: false` da peça nos dados: o lago e os canteiros de Celadon): bloqueia corpo e caminho, mas
+## o tiro passa por cima (`shot_solid_at`, lido pelo ClearingMap.shot_block e pelo ShotSystem._blocked). Sem peça baixa no
+## layout, tiro e corpo leem a mesma grade (Pewter, Cerulean e Vermilion como antes).
 
 const TILE := 32
 ## Anel do disco que é muro (ClearingMap.solid: gap entre r - RING e r).
@@ -26,6 +29,8 @@ static var cell_group := PackedByteArray()
 static var solid := PackedByteArray()
 ## Caractere do layout de cada célula (código ASCII; 0 = chão).
 static var cell_char := PackedByteArray()
+## Célula de peça baixa (o tiro passa por cima).
+static var low := PackedByteArray()
 ## Letras dos grupos de muro, na ordem do índice.
 static var groups: PackedStringArray = PackedStringArray()
 ## Sobe a cada mudança (abrir, fechar, montar).
@@ -35,7 +40,7 @@ static var _open_r2 := 0.0
 
 ## Monta a grade a partir das linhas do layout, centrada no tile `center_tile` (o centro do layout). `fixed`: caracteres
 ## de peça fixa (sólida sempre); o resto que não é chão é grupo de muro.
-static func build(center_tile: Vector2i, disc_radius: float, layout: PackedStringArray, fixed := "#") -> void:
+static func build(center_tile: Vector2i, disc_radius: float, layout: PackedStringArray, fixed := "#", pass_shots := "") -> void:
 	rows = layout.size()
 	cols = 0
 	for line in layout:
@@ -54,6 +59,9 @@ static func build(center_tile: Vector2i, disc_radius: float, layout: PackedStrin
 	cell_char = PackedByteArray()
 	cell_char.resize(cols * rows)
 	cell_char.fill(0)
+	low = PackedByteArray()
+	low.resize(cols * rows)
+	low.fill(0)
 	groups = PackedStringArray()
 	for y in rows:
 		var line: String = layout[y]
@@ -66,6 +74,8 @@ static func build(center_tile: Vector2i, disc_radius: float, layout: PackedStrin
 			if fixed.contains(ch):
 				cell_group[i] = 1
 				solid[i] = 1
+				if pass_shots.contains(ch):
+					low[i] = 1
 				continue
 			var g := groups.find(ch)
 			if g < 0:
@@ -83,6 +93,7 @@ static func close() -> void:
 	cell_group = PackedByteArray()
 	solid = PackedByteArray()
 	cell_char = PackedByteArray()
+	low = PackedByteArray()
 	groups = PackedStringArray()
 	version += 1
 
@@ -109,6 +120,16 @@ static func group_closed(letter: String) -> bool:
 		if cell_group[i] == code:
 			return solid[i] != 0
 	return false
+
+
+## O ponto bloqueia tiro? (sólido e não é peça baixa)
+static func shot_solid_at(p: Vector2) -> bool:
+	var x := floori(p.x / float(TILE)) - origin.x
+	var y := floori(p.y / float(TILE)) - origin.y
+	if x < 0 or y < 0 or x >= cols or y >= rows:
+		return false
+	var i := y * cols + x
+	return solid[i] != 0 and low[i] == 0
 
 
 ## Ponto dentro da parte aberta do disco (fora do anel de muro).

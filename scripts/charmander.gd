@@ -83,6 +83,9 @@ var wade_k := 1.0
 var wade_t := 0.0
 ## Atordoado (choque da arena Elétrica, fatia K5b; `daze`): segundos que faltam sem andar. Os golpes seguem saindo.
 var daze_t := 0.0
+## Confuso pelo pólen (arena de Planta, fatia K5c; `confuse`): segundos que faltam com o movimento invertido (as setas
+## andam ao contrário, sem sorteio). A mira e os golpes seguem normais.
+var conf_t := 0.0
 var radius_mul := 1.0
 var melee_reach_mul := 1.0
 ## Golpe crítico: melhoria de acampamento e traits de companheiro (as cartas e os golpes somam no próprio golpe).
@@ -203,6 +206,7 @@ func _physics_process(delta: float) -> void:
 			wade_t = 0.0
 			wade_k = 1.0
 	daze_t = maxf(0.0, daze_t - delta)
+	conf_t = maxf(0.0, conf_t - delta)
 	shield_t = maxf(0.0, shield_t - delta)
 	if xspeed_t > 0.0:
 		xspeed_t -= delta
@@ -231,6 +235,8 @@ func _physics_process(delta: float) -> void:
 	buffs.tick(delta)
 	Combat.read_anchor(buffs, delta, global_position)
 	var axis := _axis()
+	if conf_t > 0.0:
+		axis = -axis
 	var regen_now := regen_total()
 	if regen_now > 0.0:
 		hp = minf(max_hp, hp + regen_now * delta)
@@ -358,6 +364,11 @@ func wade(k: float, secs: float) -> void:
 ## Atordoa por `secs` s (o mais longo vale): não anda; os golpes seguem saindo (arena Elétrica, fatia K5b).
 func daze(secs: float) -> void:
 	daze_t = maxf(daze_t, secs)
+
+
+## Confunde por `secs` s (o mais longo vale): o movimento fica invertido (arena de Planta, fatia K5c).
+func confuse(secs: float) -> void:
+	conf_t = maxf(conf_t, secs)
 
 
 ## X Velocidade: recargas ×xspeed_mul por `secs` s (renova; não soma).

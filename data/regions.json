@@ -91,7 +91,8 @@
 					"requires": {"sites": ["viridian_forest"], "badges": 0},
 					"reward": "Insígnia do Arco-Íris e MT de Planta",
 					"gym": {"leader": "Erika", "portrait": "res://assets/trainers/erika.png", "badge_type": "grass", "badge_name": "Insígnia do Arco-Íris", "team": [114, 71, 45],
-						"arena": "Pólen (confusão leve) e trepadeiras que prendem.", "badge_bonus": 0.08}
+						"arena": "Pólen (confusão leve) e trepadeiras que prendem.", "badge_bonus": 0.08},
+					"first_reward": {"tm": "giga-drain", "coins": 1100}
 				},
 				{
 					"id": "pokemon_tower", "name": "Torre Pokémon", "kind": "special", "order": 8,

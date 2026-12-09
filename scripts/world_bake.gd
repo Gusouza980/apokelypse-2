@@ -9,12 +9,12 @@ extends RefCounted
 
 const TREES_PATH := "res://data/baked_trees.bin"
 ## Conjuntos de árvores dos temas de local (SiteTheme.tree_set; plano kanto K2): data/baked_trees_<set>.bin.
-const TREE_SETS: Array[String] = ["", "forest"]
+const TREE_SETS: Array[String] = ["", "forest", "garden"]
 const TreePainter := preload("res://scripts/tree_painter.gd")
 
 
 ## Pinta as árvores do zero: `shapes` formas, cada uma fria e quente (índice = forma * 2 + quente). `style`: "" o
-## bosque de sempre, "forest" a mata da Floresta de Viridian (TreePainter.paint).
+## bosque de sempre, "forest" a mata da Floresta de Viridian, "garden" o jardim de Celadon (TreePainter.paint).
 static func paint_trees(shapes: int, style := "") -> Array[Image]:
 	var painter := TreePainter.new()
 	var out: Array[Image] = []

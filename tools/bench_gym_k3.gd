@@ -79,7 +79,7 @@ func _process(delta: float) -> bool:
 				var gym := _run.get_node_or_null("Gym")
 				var mech: Node = gym.get("arena").get("mechanic") if gym != null else null
 				var extra := ""
-				for key in ["dropped", "closes", "floods", "surges", "wet_s", "waves", "zaps", "player_hits"]:
+				for key in ["dropped", "closes", "floods", "surges", "wet_s", "waves", "zaps", "player_hits", "puffs", "confusions", "vines_cast", "roots"]:
 					if mech != null and key in mech:
 						extra += " %s=%s" % [key, str(snappedf(float(mech.get(key)), 0.1))]
 				print("GYM_BENCH %s %s frames=%d avg=%.2f p95=%.2f nodes=%d draws=%d%s" % [_site, "plain" if _plain else "gym", _ms.size(),

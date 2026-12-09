@@ -1,5 +1,5 @@
 {
-	"_doc": "Luta do líder nos locais de ginásio (plano docs/plans/2026-12-09-kanto.md, fatias K3, K5 e K5b). No `arena` do líder: `text` (painel e cartão) e `rage_text` (faixa quando o ás entra em fúria: o que a arena passa a fazer). Ataque com `rage_only` só sai com o ás em fúria (K5). No `floor` de cada arena: `shader` (caminho do shader do chão; sem ele, o de pedra) e as cores/números que o shader declara como uniform. Lido uma vez por scripts/gyms.gd (class Gyms). O local, o líder, o tipo e o nome da insígnia, a equipe (dex, o ás por último) e a duração da horda (`duration_s`, 480 s) ficam em data/regions.json; aqui ficam os números da luta. `frame`: a moldura comum a todo ginásio (anúncio, ondas, ás, arena). `leaders.<local>`: o líder (retrato, frase), o `arena` (id da mecânica de tipo, que carrega scripts/arena_<id>.gd, e o layout da arena) e um bloco por Pokémon da equipe, na ordem da equipe de regions.json. `arenas.<id>`: os números de cada mecânica de tipo. Vida, toque e dano dos tiros são do Normal e da ameaça 1: a luta multiplica pela dificuldade (RunConfig.boss_hp_mul/boss_dmg_mul/boss_spd_mul/boss_cd_mul) e pela ameaça do local (regions.json `threat`). Tempos em s, distâncias em px de mundo (tile = 32 px), ângulos em rad. Números de design do port (sem origem no web, que não tem essa luta), a calibrar em K8.",
+	"_doc": "Luta do líder nos locais de ginásio (plano docs/plans/2026-12-09-kanto.md, fatias K3, K5, K5b e K5c). No `arena` do líder: `text` (painel e cartão) e `rage_text` (faixa quando o ás entra em fúria: o que a arena passa a fazer). Ataque com `rage_only` só sai com o ás em fúria (K5). Peças da arena (`arena.pieces`, K5b): `style`, `height`; K5c: `shots: false` (o tiro passa por cima) e `flat: true` (sem bloco; o chão desenha). No `floor` de cada arena: `shader` (caminho do shader do chão; sem ele, o de pedra) e as cores/números que o shader declara como uniform. Lido uma vez por scripts/gyms.gd (class Gyms). O local, o líder, o tipo e o nome da insígnia, a equipe (dex, o ás por último) e a duração da horda (`duration_s`, 480 s) ficam em data/regions.json; aqui ficam os números da luta. `frame`: a moldura comum a todo ginásio (anúncio, ondas, ás, arena). `leaders.<local>`: o líder (retrato, frase), o `arena` (id da mecânica de tipo, que carrega scripts/arena_<id>.gd, e o layout da arena) e um bloco por Pokémon da equipe, na ordem da equipe de regions.json. `arenas.<id>`: os números de cada mecânica de tipo. Vida, toque e dano dos tiros são do Normal e da ameaça 1: a luta multiplica pela dificuldade (RunConfig.boss_hp_mul/boss_dmg_mul/boss_spd_mul/boss_cd_mul) e pela ameaça do local (regions.json `threat`). Tempos em s, distâncias em px de mundo (tile = 32 px), ângulos em rad. Números de design do port (sem origem no web, que não tem essa luta), a calibrar em K8.",
 	"frame": {
 		"_doc": "intro_s: cartão de apresentação (o jogo para). gap_s: pausa entre um Pokémon e o próximo (o líder chama o próximo). arena_tiles: raio do disco da arena em tiles (o anel de muro fica nos últimos 28 px). enter: tile (relativo ao centro do layout) onde cada Pokémon entra; player: tile onde o jogador fica. ace: o último da equipe — fúria abaixo de rage_at da vida: recarga dos ataques × cd_k, velocidade × spd_k, tiros +extra por leque e a mecânica da arena acelera. xp: XP de cada Pokémon do líder. shot_color: cor dos tiros por tipo do líder.",
 		"intro_s": 3.8,
@@ -207,6 +207,76 @@
 					]
 				}
 			]
+		},
+		"celadon_gym": {
+			"leader": "Erika",
+			"title": "Líder do Ginásio de Celadon",
+			"portrait": "res://assets/trainers/erika.png",
+			"quote": "Que tempo agradável... Meus Pokémon de Planta não vão perder.",
+			"arena": {
+				"mechanic": "grass",
+				"text": "Flores gigantes soltam nuvens de pólen (dentro delas os comandos se invertem) e trepadeiras saem dos canteiros e prendem quem estiver no círculo.",
+				"rage_text": "As flores soltam mais pólen e as trepadeiras crescem mais rápido",
+				"pieces": {
+					"F": {"style": "bloom", "height": 46},
+					"B": {"style": "bed", "height": 14, "shots": false},
+					"w": {"style": "pond", "flat": true, "shots": false}
+				},
+				"layout": [
+					"...........................",
+					"...........................",
+					"...........................",
+					"...........................",
+					"...........................",
+					"......FF...........FF......",
+					"......FF...........FF......",
+					"...........................",
+					"........BBB.....BBB........",
+					"...........................",
+					"..........ww...ww..........",
+					"........wwww...wwww........",
+					"...B...wwwww...wwwww...B...",
+					"...B..wwwwww...wwwwww..B...",
+					"...B...wwwww...wwwww...B...",
+					"........wwww...wwww........",
+					"..........ww...ww..........",
+					"...........................",
+					"........BBB.....BBB........",
+					"...........................",
+					"......FF...........FF......",
+					"......FF...........FF......",
+					"...........................",
+					"...........................",
+					"...........................",
+					"...........................",
+					"..........................."
+				]
+			},
+			"team": [
+				{
+					"dex": 114, "hp": 6000, "spd": 70, "touch": 16, "scale": 1.8, "radius_k": 1.5,
+					"attacks": [
+						{"kind": "fan", "every": 2.2, "n": 5, "spread": 0.3, "dmg": 12, "range": 420},
+						{"kind": "fan", "every": 3.2, "n": 2, "spread": 0.08, "dmg": 15, "range": 620}
+					]
+				},
+				{
+					"dex": 71, "hp": 9800, "spd": 78, "touch": 18, "scale": 1.6, "radius_k": 1.6,
+					"attacks": [
+						{"kind": "fan", "every": 2.0, "n": 3, "spread": 0.22, "dmg": 13, "range": 500},
+						{"kind": "ring", "every": 3.4, "n": 16, "dmg": 11, "range": 600},
+						{"kind": "dash", "every": 4.2, "windup": 0.55, "speed": 540, "time": 0.4, "dmg": 24, "range": 460}
+					]
+				},
+				{
+					"dex": 45, "hp": 16200, "spd": 72, "touch": 24, "scale": 1.8, "radius_k": 1.7,
+					"attacks": [
+						{"kind": "ring", "every": 3.0, "n": 18, "dmg": 12, "range": 640},
+						{"kind": "fan", "every": 2.1, "n": 5, "spread": 0.18, "dmg": 13, "range": 520},
+						{"kind": "ring", "every": 2.6, "n": 24, "dmg": 12, "range": 720, "rage_only": true}
+					]
+				}
+			]
 		}
 	},
 	"arenas": {
@@ -302,6 +372,36 @@
 				"lamp": "#ff4b36",
 				"block": ["#2d3238", "#4b535c", "#737d88", "#a7b1bb", "#f2c230", "#ff4b36"],
 				"ink": "#0d0f12"
+			}
+		},
+		"grass": {
+			"_doc": "Planta (Erika; fatia K5c): o jardim de Celadon (scripts/arena_grass.gd). Peças do layout (`arena.pieces` da líder): `F` flor gigante (fonte do pólen; bloqueia corpo e tiro), `B` canteiro (de onde saem as trepadeiras; baixo: bloqueia corpo, o tiro passa) e `w` lago com ninfeias (chato, desenhado pelo chão; bloqueia corpo, o tiro passa); `bridge` = a ponte de madeira sobre o lago (retângulo em tiles do centro, [x0, y0, x1, y1]). pollen: a cada `every` s (`rage_every` com o ás em fúria) as flores, uma de cada vez em rodízio (`rage_per` por vez na fúria), puxam o ar por `inhale` s (a flor brilha) e soltam uma nuvem que cresce em `grow` s até o raio `r` (`rage_r`), vaga com a brisa (direção que gira `wind_turn` rad/s) a `drift` px/s (`rage_drift`) puxada `steer` (0..1) para o jogador, dura `life` s e some nos últimos `fade` s; no máximo `max` (`rage_max`) nuvens. Na fúria, o ás solta uma nuvem do corpo a cada `ace_every` s. Confusão: o jogador que fica `expose` s dentro de uma nuvem (núcleo = `core` × raio) fica confuso `secs` s (`rage_secs`): o movimento fica invertido; depois tem `grace` s sem pegar pólen de novo. A horda na nuvem leva `foe.stacks` de confusão a cada `foe.every` s. vines: a cada `every` s (`rage_every`) saem `n` (`rage_n`) trepadeiras: a primeira mira onde o jogador estará em `lead` s, as outras sorteadas no disco (a `spread_min` px umas das outras); cada uma sai do canteiro mais perto e rasteja pelo chão por `warn` s (`rage_warn`) até o círculo de raio `r` (`rage_r`), irrompe e prende quem está dentro: o jogador leva `player.dmg` (× dificuldade e ameaça) e fica preso `player.root` s (não anda; depois `player.grace` s sem ser preso de novo), a horda leva `foe.root` acúmulos de Ancorado e `foe.stun` s parada; fica `hold` s enrolada e recolhe em `retract` s. A primeira sai aos `first` s. Os Pokémon da líder são imunes ao pólen e às trepadeiras. Números de design do port, a calibrar em K8.",
+			"bridge": [-1, -3, 1, 3],
+			"pollen": {"every": 4.2, "rage_every": 2.6, "rage_per": 2, "inhale": 0.9, "grow": 1.0, "r": 74, "rage_r": 92, "drift": 26, "rage_drift": 36, "wind_turn": 0.12, "steer": 0.35, "life": 9.0, "fade": 1.5, "max": 8, "rage_max": 12, "ace_every": 5.0, "first": 2.0},
+			"confusion": {"core": 0.85, "expose": 0.35, "secs": 2.2, "rage_secs": 2.6, "grace": 2.0},
+			"foe": {"stacks": 2, "every": 0.5, "root": 3, "stun": 1.2},
+			"vines": {"every": 4.6, "rage_every": 3.0, "n": 2, "rage_n": 3, "lead": 0.45, "warn": 1.3, "rage_warn": 1.05, "r": 56, "rage_r": 66, "hold": 1.0, "retract": 0.45, "spread_min": 110, "first": 4.0, "max": 8},
+			"player": {"dmg": 10, "root": 1.0, "grace": 1.5},
+			"floor": {
+				"_doc": "Arte do jardim (shaders/gym_floor_grass.gdshader, shaders/gym_air_grass.gdshader e as ArenaBlock `bloom` e `bed`): stone = 5 tons do cascalho rastelado (escuro → claro), joint = sulco do rastelo, moss = 4 tons do musgo, path = 3 tons das pedras de pisar, rim = 4 tons da cerca de bambu (amarra, bambu escuro, bambu, nó claro), hall = folhagem escura de fora, water = 4 tons do lago (fundo → raso), pad = 3 tons da ninfeia, lotus = flor da ninfeia, koi = 2 cores das carpas, wood = 3 tons da ponte, lacquer = vermelho do corrimão, lamp = lanterna de papel da cerca, vine = 4 tons da trepadeira, pollen = 3 tons do pólen (sombra, nuvem, brilho), block = 4 tons das folhas das peças + pétala + miolo + madeira, ink = contorno.",
+				"shader": "res://shaders/gym_floor_grass.gdshader",
+				"stone": ["#a8a291", "#b9b3a1", "#c8c3b1", "#d6d1c0", "#e6e2d4"],
+				"joint": "#8f8a7a",
+				"moss": ["#2f5a24", "#3f7230", "#558c3c", "#73a64c"],
+				"path": ["#5e5a52", "#7d786d", "#a29c8e"],
+				"rim": ["#2b2a1c", "#6f7b33", "#9fae4c", "#d7d98a"],
+				"hall": "#10200f",
+				"water": ["#123c3a", "#1b524b", "#2a6b5e", "#4b8f78"],
+				"pad": ["#2f6b2a", "#4e9a3a", "#86c65a"],
+				"lotus": "#f6a8c8",
+				"koi": ["#f07a2a", "#f6f1e6"],
+				"wood": ["#5a3a22", "#7d5530", "#a3743f"],
+				"lacquer": "#c8342c",
+				"lamp": "#ffcf7a",
+				"vine": ["#1f4a1c", "#33702a", "#4f9a38", "#8fd060"],
+				"pollen": ["#c9b347", "#f2dc62", "#fff6b8"],
+				"block": ["#2a5a26", "#3f7d32", "#62a446", "#9bd06a", "#e2457a", "#ffd34e", "#7a5232"],
+				"ink": "#14200f"
 			}
 		}
 	}

@@ -15,6 +15,8 @@ extends Node2D
 ## declara vira uniform (lista de cores -> vec3[], cor -> vec3, número -> float), além das de sempre.
 ## Peças fixas (fatia K5b): '#' é a rocha de sempre; cada caractere de `arena.pieces` nos dados é uma peça própria da
 ## arena, com desenho (`style` da ArenaBlock) e altura dela. A mecânica acha as peças por `piece`.
+## Peça baixa e chata (fatia K5c): `shots: false` deixa o tiro passar (ArenaGrid.low) e `flat: true` não monta ArenaBlock
+## (o shader do chão desenha; o lago de Celadon).
 
 signal group_changed(letter: String, closed: bool)
 
@@ -41,7 +43,7 @@ var _warn_color := Color("ffb347")
 func build(g: Gyms.Gym, center_tile: Vector2i, dmg_k: float) -> void:
 	gym = g
 	radius = float(Gyms.arena_tiles * TILE)
-	ArenaGrid.build(center_tile, radius, g.layout, g.fixed_chars())
+	ArenaGrid.build(center_tile, radius, g.layout, g.fixed_chars(), g.pass_chars())
 	center = ArenaGrid.center
 	var map := get_tree().get_first_node_in_group("clearing_map")
 	if map != null and map.has_method("open_disc"):
@@ -170,11 +172,13 @@ func _make_blocks() -> void:
 			for yy in h:
 				for xx in w:
 					seen[(y + yy) * ArenaGrid.cols + x + xx] = 1
-			var b := ArenaBlock.new()
 			var gate := code >= 2
 			var letter := ArenaGrid.groups[code - 2] if gate else ""
 			var key := char(ch)
 			var piece := gym.pieces.get(key) as Gyms.Piece
+			if piece != null and piece.flat and not gate:
+				continue
+			var b := ArenaBlock.new()
 			var look := piece.style if piece != null else ""
 			var tall := gate_h if gate else (piece.height if piece != null else rock_h)
 			b.name = "Block_%s_%d_%d" % [letter if gate else (key if piece != null else "rock"), x, y]

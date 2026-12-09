@@ -254,7 +254,7 @@ func shot_block(point: Vector2) -> int:
 	if _veil_r > 0.0:
 		var gap := point.distance_to(_veil_c)
 		if gap < _veil_r - 28.0:
-			return SHOT_WALL if ArenaGrid.active and ArenaGrid.solid_at(point) else 0
+			return SHOT_WALL if ArenaGrid.active and ArenaGrid.shot_solid_at(point) else 0
 		if gap < _veil_r:
 			return SHOT_WALL
 	var c := int(floor((point.x - shot_origin.x) / SHOT_CELL))

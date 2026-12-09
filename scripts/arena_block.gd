@@ -13,6 +13,11 @@ extends Node2D
 ## - "coil": bobina de Tesla (pedestal de aço, enrolamento de cobre e o toroide no alto);
 ## - "can": a lata do ginásio de Vermilion (tampa, gomos, faixa amarela com o raio).
 ## `set_charge` (0..1) acende a peça quando a mecânica a energiza (halo e brilho; a bobina e o transformador).
+## Estilos da arena de Planta (fatia K5c), paleta = 4 tons das folhas, a pétala, o miolo e a madeira:
+## - "bloom": flor gigante (pétalas com pintas em volta do miolo de pólen, folhas largas na base); `set_charge` = a flor
+##   puxando o ar antes de soprar o pólen (halo amarelo);
+## - "bed": canteiro de madeira com terra, tulipas e brotos de trepadeira; `set_charge` = a trepadeira saindo (halo verde e
+##   o canteiro tremendo).
 
 const PX := 2
 const TILE := 32
@@ -63,6 +68,10 @@ func setup(rect: Rect2i, is_gate: bool, group: String, face_px: float, pal: Pack
 			img = _paint_coil(pal, ink)
 		"can":
 			img = _paint_can(pal, ink)
+		"bloom":
+			img = _paint_bloom(pal, ink)
+		"bed":
+			img = _paint_bed(pal, ink)
 		_:
 			img = _paint(pal, ink)
 	_tex = ImageTexture.create_from_image(img)
@@ -112,16 +121,23 @@ func _draw() -> void:
 	var x0 := -w * 0.5
 	var jitter := roundf(sin(float(Engine.get_process_frames()) * 1.7) * 2.0 * _shake)
 	# Sombra no chão, para baixo e à direita (sol de cima-esquerda, como as árvores); a lata e a bobina são redondas.
-	if style == "can" or style == "coil":
+	if style == "can" or style == "coil" or style == "bloom":
 		draw_circle(Vector2(4.0, -top * 0.3 + 2.0), w * 0.45, Color(0.05, 0.04, 0.03, 0.35 * rise))
 	else:
 		draw_rect(Rect2(x0 + 6.0, -top + 6.0, w, top), Color(0.05, 0.04, 0.03, 0.35 * rise))
 	# A imagem: topo (altura `top`) + frente (`face` cheia); com `rise` < 1 mostra só o alto dela acima do chão.
 	var shown := float(_top + _face) * PX - (float(_face * PX) - face)
 	var src := Rect2(0, 0, _w, shown / PX)
+	if style == "bed" and charge > 0.0:
+		jitter = roundf(sin(float(Engine.get_process_frames()) * 2.3) * 1.5 * charge) # a trepadeira mexe a terra
 	var dst := Rect2(x0 + jitter, -shown, w, shown)
 	draw_texture_rect_region(_tex, dst, src)
-	if charge > 0.0 and rise >= 1.0:
+	if charge > 0.0 and rise >= 1.0 and style == "bed":
+		# Trepadeira saindo: brilho verde rente à terra.
+		var flick := 0.8 + 0.2 * sin(float(Engine.get_process_frames()) * 1.9)
+		draw_rect(Rect2(x0, -shown, w, top), Color(0.55, 0.95, 0.4, 0.16 * charge * flick))
+		draw_circle(Vector2(0.0, -shown + top * 0.5), 10.0 + 18.0 * charge, Color(0.6, 1.0, 0.45, 0.12 * charge * flick))
+	elif charge > 0.0 and rise >= 1.0:
 		# Energizada: halo amarelo em volta do ponto dos raios e um clarão branco por cima.
 		var tp := Vector2(0.0, -float((_face + 10) * PX))
 		var flick := 0.8 + 0.2 * sin(float(Engine.get_process_frames()) * 1.9)
@@ -382,6 +398,151 @@ func _paint_can(pal: PackedColorArray, ink: Color) -> Image:
 		var py := by + v.y
 		if py < h:
 			img.set_pixel(px, py, ink)
+	_outline(img, ink)
+	return img
+
+
+## Flor gigante (estilo "bloom", fatia K5c): folhas largas em leque na base (a frente) e a flor em cima, achatada: cinco
+## pétalas com pintas claras em volta do miolo escuro com os grãos de pólen. Fora da silhueta, transparente.
+func _paint_bloom(pal: PackedColorArray, ink: Color) -> Image:
+	var h := _top + _face
+	var img := Image.create(_w, h, false, Image.FORMAT_RGBA8)
+	img.fill(Color(0, 0, 0, 0))
+	var petal := pal[4] if pal.size() > 4 else Color("#e2457a")
+	var core := pal[5] if pal.size() > 5 else Color("#ffd34e")
+	var cx := float(_w) * 0.5
+	# Folhas: leque de 5 folhas pontudas saindo do pé.
+	var base := Vector2(cx, float(h) - 2.0)
+	for y in h:
+		for x in _w:
+			var q := Vector2(x + 0.5, y + 0.5) - base
+			var dist := q.length()
+			if dist < 1.0 or q.y > 1.0:
+				continue
+			var ang := atan2(q.y, q.x) # -PI (esquerda) .. 0 (direita), para cima é -PI/2
+			var best := 99.0
+			var tone := 0
+			for k in 5:
+				var la := -PI + PI * (0.12 + 0.19 * float(k))
+				var span := 0.24
+				var da := absf(ang - la)
+				var length := float(h) * (0.62 if k == 2 else 0.5)
+				var u := dist / length
+				if u > 1.0:
+					continue
+				var width := span * sin(u * PI) * (1.0 - u * 0.3)
+				if da < width and da / maxf(width, 0.01) < best:
+					best = da / maxf(width, 0.01)
+					tone = 2 if (ang - la) < 0.0 else 1
+					if best < 0.12:
+						tone = 3 # nervura
+			if best < 1.0:
+				var c: Color = pal[tone]
+				if best > 0.82:
+					c = pal[0]
+				img.set_pixel(x, y, c)
+	# Flor: cinco pétalas achatadas (a vista de cima-frente), miolo escuro com o pólen.
+	var fc := Vector2(cx, float(_top) * 0.58)
+	var rx := float(_w) * 0.49
+	var ry := float(_top) * 0.5
+	for y in h:
+		for x in _w:
+			var q := (Vector2(x + 0.5, y + 0.5) - fc) / Vector2(rx, ry)
+			var r := q.length()
+			if r > 1.0:
+				continue
+			var ang := atan2(q.y, q.x)
+			var lobe := 0.7 + 0.3 * absf(cos(ang * 2.5 + 0.3))
+			if r > lobe:
+				continue
+			var c: Color
+			if r < 0.3:
+				c = Color("#5a1630") if r > 0.22 else Color("#3a0e1f")
+				if r < 0.24 and PmdHash.unit(x, y, 561) < 0.5:
+					c = core
+				if r < 0.08:
+					c = core.lightened(0.3)
+			else:
+				var lit := -q.x * 0.5 - q.y * 0.85
+				c = petal.darkened(0.25) if lit < -0.3 else (petal if lit < 0.35 else petal.lightened(0.18))
+				if r > lobe - 0.08:
+					c = petal.darkened(0.4)
+				# Pintas claras (verrugas) e os sulcos entre as pétalas.
+				if PmdHash.unit(x / 2, y / 2, 562) < 0.11 and r < lobe - 0.12:
+					c = Color("#ffe6ec")
+				if absf(cos(ang * 2.5 + 0.3)) < 0.1 and r > 0.4:
+					c = petal.darkened(0.45)
+			img.set_pixel(x, y, c)
+	_outline(img, ink)
+	return img
+
+
+## Canteiro (estilo "bed", fatia K5c): moldura de tábuas, terra escura com fileiras de tulipas e folhas, brotos de
+## trepadeira enrolados e a frente de tábuas com uma trepadeira caindo pela borda.
+func _paint_bed(pal: PackedColorArray, ink: Color) -> Image:
+	var h := _top + _face
+	var img := Image.create(_w, h, false, Image.FORMAT_RGBA8)
+	img.fill(Color(0, 0, 0, 0))
+	var wood := pal[6] if pal.size() > 6 else Color("#7a5232")
+	var soil := [Color("#3a2618"), Color("#4c3220"), Color("#5e3f28")]
+	var tulips := [Color("#e2457a"), Color("#ffd34e"), Color("#f2f0ff"), Color("#ff7a3a")]
+	var seed := tiles.position.x * 37 + tiles.position.y * 91
+	var tall := _top > _w
+	for y in h:
+		for x in _w:
+			var c: Color
+			if y < _top:
+				# Moldura de 2 px e a terra.
+				if x < 2 or y < 2 or x >= _w - 2 or y >= _top - 2:
+					c = wood.lightened(0.15) if (x < 2 or y < 2) else wood
+					if (x + y) % 7 == 0:
+						c = wood.darkened(0.3)
+				else:
+					c = soil[int(PmdHash.unit(x / 2 + seed, y / 2, 571) * 3.0)]
+			else:
+				var fy := y - _top
+				c = wood if (fy / 3) % 2 == 0 else wood.darkened(0.15)
+				if fy % 3 == 2:
+					c = wood.darkened(0.4)
+				if x % 16 == 0:
+					c = wood.darkened(0.45)
+				if fy == 0:
+					c = wood.lightened(0.25)
+			img.set_pixel(x, y, c)
+	# Fileiras de tulipas (caule, folhas e a flor de 2 × 2) na terra.
+	var step_ := 4
+	var lo := 4
+	var hi := (_w - 4) if not tall else (_top - 4)
+	for k in range(lo, hi, step_):
+		var fx := k if not tall else _w / 2 - 2 + (k / step_ % 2) * 4
+		var fy := _top / 2 + ((k / step_) % 2) * 3 - 2 if not tall else k
+		if fx < 3 or fx > _w - 4 or fy < 3 or fy > _top - 3:
+			continue
+		var col: Color = tulips[int(PmdHash.unit(k, seed, 572) * 4.0)]
+		img.set_pixel(fx, fy + 1, pal[1])
+		img.set_pixel(fx - 1, fy + 2, pal[2])
+		img.set_pixel(fx + 1, fy + 2, pal[2])
+		img.set_pixel(fx, fy - 1, col)
+		img.set_pixel(fx + 1, fy - 1, col.darkened(0.2))
+		img.set_pixel(fx, fy, col.darkened(0.15))
+		img.set_pixel(fx + 1, fy, col.darkened(0.3))
+	# Brotos de trepadeira enrolados (espirais de 1 px) e uma trepadeira caindo pela frente.
+	for k in 3:
+		var bx := int(float(_w) * (0.2 + 0.3 * float(k)))
+		var by := _top / 2
+		for a in 9:
+			var ang := float(a) * 0.8
+			var rr := 1.0 + float(a) * 0.35
+			var px := bx + int(roundf(cos(ang) * rr))
+			var py := by + int(roundf(sin(ang) * rr * 0.7))
+			if px > 1 and px < _w - 2 and py > 1 and py < _top - 1:
+				img.set_pixel(px, py, pal[3] if a > 6 else pal[2])
+	var vx := _w / 3
+	for y in range(_top - 2, h - 1):
+		var px := vx + int(roundf(sin(float(y) * 0.9) * 1.5))
+		img.set_pixel(px, y, pal[1])
+		if y % 3 == 0:
+			img.set_pixel(px + 1, y, pal[3])
 	_outline(img, ink)
 	return img
 

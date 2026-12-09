@@ -1714,7 +1714,7 @@ func _blocked(at_: Vector2) -> bool:
 		var gap := at_.distance_squared_to(Vector2(_veil.x, _veil.y))
 		var open := _veil.z - 28.0
 		if gap < open * open:
-			return ArenaGrid.active and ArenaGrid.solid_at(at_) # arena do ginásio (plano kanto K3)
+			return ArenaGrid.active and ArenaGrid.shot_solid_at(at_) # arena do ginásio (plano kanto K3; peça baixa: K5c)
 		if gap < _veil.z * _veil.z:
 			return true
 	var c := int((at_.x - _gorig.x) / SHOT_CELL)

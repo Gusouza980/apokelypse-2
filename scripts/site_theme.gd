@@ -56,6 +56,12 @@ var deco_generator := 0.0
 var deco_pole := 0.0
 var deco_cable := 0.0
 var deco_sign := 0.0
+## Jardim de Celadon (fatia K5c): lanterna de pedra, azaleia podada e touceira de bambu no chão aberto e íris na beira do
+## lago (chance por tile; 0 fora dele).
+var deco_lantern := 0.0
+var deco_azalea := 0.0
+var deco_bamboo := 0.0
+var deco_iris := 0.0
 ## Chão (terrain.gdshader).
 var ground_style := 0
 var ground_moss := PackedColorArray()
@@ -212,6 +218,10 @@ func _fill(site_id: String, base: Dictionary, over: Dictionary) -> void:
 	deco_pole = float(deco.get("pole", 0.0))
 	deco_cable = float(deco.get("cable", 0.0))
 	deco_sign = float(deco.get("sign", 0.0))
+	deco_lantern = float(deco.get("lantern", 0.0))
+	deco_azalea = float(deco.get("azalea", 0.0))
+	deco_bamboo = float(deco.get("bamboo", 0.0))
+	deco_iris = float(deco.get("iris", 0.0))
 	var ground := _block(base, over, "terrain")
 	ground_style = int(ground["style"])
 	for c: Variant in ground["moss"]:

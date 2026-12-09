@@ -22,10 +22,13 @@ const INSTANCE_FLOATS := 12 ## transform 2D (8) + dados customizados (4) por pe�
 ## GENERATOR, POLE, CABLE e SIGN são do ginásio elétrico (Vermilion, fatia K5b): gerador com lâmpada, poste com
 ## transformador e lâmpada no alto, rolo de cabo com o plugue e placa de perigo; ligam com SiteTheme.deco_generator,
 ## deco_pole, deco_cable e deco_sign. As lâmpadas piscam no shader (BLINK_CELLS: pixel de alfa LAMP_A na peça).
-enum { TUFT, TUFT_SMALL, TUFT_WARM, FLOWER_Y, FLOWER_P, FLOWER_W, REED, PEBBLE, ROCK, MUSHROOM, FERN, LOG, BUSH, GLOW, WEB, BOULDER, CRACK_TUFT, PALM, BUOY, PUDDLE, GENERATOR, POLE, CABLE, SIGN, CELLS }
+## LANTERN, AZALEA, BAMBOO e IRIS são do jardim de Celadon (fatia K5c): lanterna de pedra com a luz acesa, azaleia podada em
+## bola com flores, touceira de bambu e íris roxas na beira do lago (no lugar dos juncos); ligam com SiteTheme.deco_lantern,
+## deco_azalea, deco_bamboo e deco_iris.
+enum { TUFT, TUFT_SMALL, TUFT_WARM, FLOWER_Y, FLOWER_P, FLOWER_W, REED, PEBBLE, ROCK, MUSHROOM, FERN, LOG, BUSH, GLOW, WEB, BOULDER, CRACK_TUFT, PALM, BUOY, PUDDLE, GENERATOR, POLE, CABLE, SIGN, LANTERN, AZALEA, BAMBOO, IRIS, CELLS }
 
 ## Quanto cada peça balança (0 = parada).
-const SWAY: Array[float] = [1.0, 0.8, 1.0, 0.7, 0.7, 0.7, 1.2, 0.0, 0.0, 0.0, 0.6, 0.0, 0.35, 0.0, 0.25, 0.0, 0.5, 0.45, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0]
+const SWAY: Array[float] = [1.0, 0.8, 1.0, 0.7, 0.7, 0.7, 1.2, 0.0, 0.0, 0.0, 0.6, 0.0, 0.35, 0.0, 0.25, 0.0, 0.5, 0.45, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.3, 0.7, 0.9]
 ## Peças com lâmpada que pisca (bit por célula no uniform `blink_mask` do shader) e o alfa que marca o pixel da lâmpada.
 const BLINK_CELLS: Array[int] = [GENERATOR, POLE]
 const LAMP_A := 0.75
@@ -55,6 +58,10 @@ var _p_generator := 0.0
 var _p_pole := 0.0
 var _p_cable := 0.0
 var _p_sign := 0.0
+var _p_lantern := 0.0
+var _p_azalea := 0.0
+var _p_bamboo := 0.0
+var _p_iris := 0.0
 
 
 func _ready() -> void:
@@ -90,6 +97,10 @@ func use_theme(theme: SiteTheme) -> void:
 	_p_pole = theme.deco_pole
 	_p_cable = theme.deco_cable
 	_p_sign = theme.deco_sign
+	_p_lantern = theme.deco_lantern
+	_p_azalea = theme.deco_azalea
+	_p_bamboo = theme.deco_bamboo
+	_p_iris = theme.deco_iris
 	if _mat != null:
 		_mat.set_shader_parameter("glow_cell", GLOW if _p_glow > 0.0 else -1)
 		var mask := 0
@@ -171,6 +182,10 @@ func tile(tx: int, ty: int, spots: Array[Vector3]) -> void:
 		if h < 0.03 * _p_pebbles:
 			_add(tx, ty, 0, PEBBLE, spots)
 		return
+	# Jardim (Celadon): íris roxas na beira do lago, no lugar dos juncos.
+	if near_water and _p_iris > 0.0 and PmdHash.unit(tx, ty, 1005) < _p_iris:
+		_add(tx, ty, 21, IRIS, spots)
+		return
 	if near_water and _p_reeds > 0.0 and PmdHash.unit(tx, ty, 951) < 0.6:
 		_add(tx, ty, 0, REED, spots)
 		if PmdHash.unit(tx, ty, 952) < 0.5:
@@ -226,6 +241,16 @@ func tile(tx: int, ty: int, spots: Array[Vector3]) -> void:
 		return
 	if _p_sign > 0.0 and PmdHash.unit(tx, ty, 1004) < _p_sign:
 		_add(tx, ty, 20, SIGN, spots)
+		return
+	# Jardim (Celadon): lanterna de pedra, azaleia podada e touceira de bambu no chão aberto (0 fora dele).
+	if _p_lantern > 0.0 and PmdHash.unit(tx, ty, 1006) < _p_lantern:
+		_add(tx, ty, 22, LANTERN, spots)
+		return
+	if _p_azalea > 0.0 and PmdHash.unit(tx, ty, 1007) < _p_azalea:
+		_add(tx, ty, 23, AZALEA, spots)
+		return
+	if _p_bamboo > 0.0 and PmdHash.unit(tx, ty, 1008) < _p_bamboo:
+		_add(tx, ty, 24, BAMBOO, spots)
 		return
 	# Capim do web: fbm(tx/5, ty/5, seed+707) > 0,66 e H(.., seed+808) < 0,75 (o tema pode adensar).
 	if Gen._fbm(float(tx) / 5.0, float(ty) / 5.0, Gen.SEED + 707) > _p_grass_fbm and PmdHash.unit(tx, ty, Gen.SEED + 808) < _p_grass_hash:
@@ -341,6 +366,14 @@ func _paint_atlas() -> Image:
 				_cable()
 			SIGN:
 				_sign()
+			LANTERN:
+				_lantern()
+			AZALEA:
+				_azalea()
+			BAMBOO:
+				_bamboo()
+			IRIS:
+				_iris()
 	return _atlas
 
 
@@ -753,3 +786,91 @@ func _sign() -> void:
 	for v: Vector2i in [Vector2i(8, 4), Vector2i(7, 5), Vector2i(8, 5), Vector2i(8, 6), Vector2i(9, 6), Vector2i(8, 7)]:
 		_dot(v.x, v.y, INK_STEEL)
 	_edge(INK_STEEL)
+
+
+# ---------------- jardim de Celadon (fatia K5c) ----------------
+
+const LANTERN_C: Array[Color] = [Color("#4f4c45"), Color("#77736a"), Color("#a19c90"), Color("#c9c4b6")]
+const LANTERN_LIGHT: Array[Color] = [Color("#ffb347"), Color("#ffe39a")]
+const AZALEA_LEAF: Array[Color] = [Color("#1f4d22"), Color("#2f6b2c"), Color("#4c9a3f")]
+const AZALEA_FLOWER: Array[Color] = [Color("#c23a6e"), Color("#f06aa0"), Color("#ffc2da")]
+const BAMBOO_C: Array[Color] = [Color("#3e6a1e"), Color("#6f9e2e"), Color("#a9cf55"), Color("#d8e88a")]
+const IRIS_C: Array[Color] = [Color("#3b2a7a"), Color("#6a4fc4"), Color("#b9a6ff"), Color("#ffd34e")]
+const INK_GARDEN := Color("#14200f")
+
+
+## Lanterna de pedra (tōrō): base larga, coluna, a caixa da luz com a janela acesa, o telhado de cantos virados e a ponta.
+func _lantern() -> void:
+	for x in range(4, 12):
+		_dot(x, 15, LANTERN_C[0])
+		_dot(x, 14, LANTERN_C[1] if x > 4 else LANTERN_C[2])
+	for y in range(10, 14):
+		_dot(7, y, LANTERN_C[2])
+		_dot(8, y, LANTERN_C[1])
+	for x in range(5, 11):
+		_dot(x, 9, LANTERN_C[1])
+	for y in range(5, 9):
+		for x in range(5, 11):
+			var c: Color = LANTERN_C[2] if x < 7 else LANTERN_C[1]
+			if x >= 6 and x <= 9 and y >= 6 and y <= 7:
+				c = LANTERN_LIGHT[1] if y == 6 else LANTERN_LIGHT[0]
+			_dot(x, y, c)
+	for x in range(3, 13):
+		_dot(x, 4, LANTERN_C[3] if x < 8 else LANTERN_C[2])
+	_dot(2, 3, LANTERN_C[2])
+	_dot(13, 3, LANTERN_C[1])
+	for x in range(5, 11):
+		_dot(x, 3, LANTERN_C[2])
+	_dot(7, 2, LANTERN_C[3])
+	_dot(8, 2, LANTERN_C[2])
+	_dot(7, 1, LANTERN_C[2])
+	_edge(INK_GARDEN)
+
+
+## Azaleia podada em bola: folhagem densa com luz em cima-esquerda e flores rosa salpicadas.
+func _azalea() -> void:
+	var c0 := Vector2(8.0, 10.5)
+	for y in range(4, 16):
+		for x in range(1, 15):
+			var d := (Vector2(x, y) + Vector2(0.5, 0.5) - c0) / Vector2(6.6, 5.2)
+			var r := d.length() + (PmdHash.unit(x, y, 1101) - 0.5) * 0.12
+			if r > 1.0:
+				continue
+			var lit := -d.x * 0.5 - d.y * 0.85
+			var c: Color = AZALEA_LEAF[2] if lit > 0.35 else (AZALEA_LEAF[1] if lit > -0.3 else AZALEA_LEAF[0])
+			if PmdHash.unit(x / 2, y / 2, 1102) < 0.38 and PmdHash.unit(x, y, 1103) < 0.6:
+				c = AZALEA_FLOWER[2] if lit > 0.3 else (AZALEA_FLOWER[1] if lit > -0.3 else AZALEA_FLOWER[0])
+			_dot(x, y, c)
+	_edge(INK_GARDEN)
+
+
+## Touceira de bambu: quatro varas com nós, alturas diferentes, folhas finas no alto.
+func _bamboo() -> void:
+	var stalks: Array[Vector2i] = [Vector2i(4, 15), Vector2i(7, 13), Vector2i(10, 15), Vector2i(12, 11)]
+	for s in stalks:
+		for i in s.y:
+			var y := 15 - i
+			var node := i % 4 == 3
+			_dot(s.x, y, BAMBOO_C[3] if node else BAMBOO_C[2])
+			_dot(s.x + 1, y, BAMBOO_C[0] if node else BAMBOO_C[1])
+		var top := 15 - s.y
+		for l: Vector2i in [Vector2i(-2, 1), Vector2i(-1, 0), Vector2i(2, 0), Vector2i(3, 1), Vector2i(-2, 3), Vector2i(3, 3)]:
+			_dot(s.x + l.x, top + l.y + 1, BAMBOO_C[1] if l.y > 0 else BAMBOO_C[2])
+	_edge(INK_GARDEN)
+
+
+## Íris na beira do lago: folhas em espada e três flores roxas com a mancha amarela.
+func _iris() -> void:
+	for b: Vector3i in [Vector3i(5, 10, -1), Vector3i(7, 12, 0), Vector3i(9, 11, 1), Vector3i(11, 8, 1)]:
+		for i in b.y:
+			var x := b.x + (b.z if i > b.y / 2 else 0)
+			_dot(x, 15 - i, BAMBOO_C[1] if i > b.y / 2 else BAMBOO_C[0])
+	for f: Vector2i in [Vector2i(6, 4), Vector2i(10, 5), Vector2i(8, 2)]:
+		_dot(f.x, f.y - 1, IRIS_C[2])
+		_dot(f.x - 1, f.y, IRIS_C[1])
+		_dot(f.x + 1, f.y, IRIS_C[1])
+		_dot(f.x, f.y, IRIS_C[3])
+		_dot(f.x, f.y + 1, IRIS_C[0])
+		_dot(f.x - 1, f.y + 1, IRIS_C[0])
+		_dot(f.x + 1, f.y + 1, IRIS_C[0])
+	_edge(INK_GARDEN)

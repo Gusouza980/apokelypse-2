@@ -9,6 +9,10 @@ shader_type canvas_item;
 
 uniform vec2 push = vec2(1.0e6, 1.0e6);
 uniform float push_radius = 34.0;
+// Tema do local (plano kanto K2): tom que multiplica o mato (a mata é mais escura) e a célula dos cogumelos que brilham
+// (pulsam devagar, cada touceira na sua fase; -1 = nenhuma).
+uniform vec3 deco_tint = vec3(1.0);
+uniform int glow_cell = -1;
 const float CELL = 16.0;
 
 varying vec4 cd;
@@ -45,8 +49,14 @@ void fragment() {
 		// Capim e flores: a ponta (alto da célula) pega a neve primeiro; preso ao pé da peça, não ao balanço.
 		c.rgb = sc_weather(c.rgb, ivec2(vec2(sx, tp.y) + floor(base / SC_PX)), h * 0.8, false, t);
 	}
-	if (sc_cloud(w, t) > sc_bayer(ivec2(floor(w / SC_PX)) + ivec2(2, 1))) {
-		c.rgb *= vec3(0.82, 0.86, 0.95);
+	if (int(cd.x + 0.5) == glow_cell) {
+		float pulse = 0.5 + 0.5 * sin(t * 1.7 + ph);
+		c.rgb *= 1.0 + 0.55 * pulse * step(0.6, c.g); // só os chapéus claros acendem
+	} else {
+		c.rgb *= deco_tint;
+		if (sc_cloud(w, t) > sc_bayer(ivec2(floor(w / SC_PX)) + ivec2(2, 1))) {
+			c.rgb *= vec3(0.82, 0.86, 0.95);
+		}
 	}
 	COLOR = c * tint;
 }

@@ -41,7 +41,8 @@ const ROUTE_OPEN := Color("c9a25e")
 const LOCKED := Color("4b564d")
 const WON := Color("e0b84a")
 const BODY := 13 ## texto corrido do painel (fonte padrão, mais legível que a de pixel)
-const PREVIEW_NOTE := "Prévia: por ora todo local usa a run de 15:00 com o Mewtwo no fim."
+## Aviso dos locais que ainda não têm final próprio (SiteTheme.own_finale): rodam a run de 15:00 com o Mewtwo (K1).
+const PREVIEW_NOTE := "Prévia: este local ainda usa a run de 15:00 com o Mewtwo no fim."
 
 var _view := "world"
 var _region_id := ""
@@ -64,6 +65,7 @@ var _p_theme: Label
 var _p_info: Label
 var _p_state: Label
 var _p_reward: Label
+var _p_note: Label
 var _mode_buttons: Dictionary = {}
 var _p_mode_text: Label
 var _p_power: Label
@@ -397,9 +399,9 @@ func _build_panel() -> void:
 	var gap := Control.new()
 	gap.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	col.add_child(gap)
-	var note := _body(PREVIEW_NOTE, UiStyle.MUTED)
-	note.add_theme_font_size_override("font_size", 11)
-	col.add_child(note)
+	_p_note = _body(PREVIEW_NOTE, UiStyle.MUTED)
+	_p_note.add_theme_font_size_override("font_size", 11)
+	col.add_child(_p_note)
 	_start = Button.new()
 	_start.name = "Iniciar"
 	_start.text = "Iniciar"
@@ -516,7 +518,13 @@ func _paint_panel() -> void:
 		Regions.KIND_FINAL:
 			lines.append("Duração: %d min + %s" % [mins, s.boss_name])
 		_:
-			lines.append("Duração: %d min" % mins)
+			var th := SiteTheme.of(s.id)
+			if th.own_finale():
+				lines.append("Duração: %d min + %s" % [mins, th.finale_name()])
+			else:
+				lines.append("Duração: 15 min + Mewtwo")
+			if th.event_name() != "":
+				lines.append("Evento: %s" % th.event_name())
 	lines.append("Ameaça: ×%s na vida e no dano dos selvagens" % _num(s.threat))
 	_p_info.text = "\n".join(lines)
 	var reason := Regions.lock_reason(save, s.id)
@@ -530,7 +538,8 @@ func _paint_panel() -> void:
 	else:
 		_p_state.text = "Aberto"
 		_p_state.add_theme_color_override("font_color", UiStyle.GREEN)
-	_p_reward.text = ("Primeira vitória (já recebida): " if best >= 0 else "Primeira vitória: ") + s.reward
+	_p_reward.text = ("Primeira vitória (já recebida): " if best >= 0 else "Primeira vitória: ") + Regions.reward_text(s.id)
+	_p_note.visible = not SiteTheme.of(s.id).own_finale()
 	for m: String in _mode_buttons.keys():
 		var on := m == _mode
 		var b: Button = _mode_buttons[m]

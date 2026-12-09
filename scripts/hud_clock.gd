@@ -1,7 +1,7 @@
 extends HudPiece
 
 ## Placar do topo (HUD da run, plano 2026-12-03-hud-da-run): uma placa de madeira em três casas. No meio, o
-## tempo da run grande e o limite "/15:00" pequeno, com uma trilha que enche até o chefe final e marca os
+## tempo da run grande e o limite ("/15:00", ou a duração do local com final próprio, SiteTheme.run_s) pequeno, com uma trilha que enche até o chefe final e marca os
 ## chefes de marco (vermelho: ainda vem; dourado: já passou). À esquerda, os derrotados; à direita, os tickets.
 ## Pendurada embaixo, a plaquinha do modo (Fácil, Normal, Difícil) na cor dele, com o nome do local do mapa na frente.
 ## No chefe final, o meio mostra o tempo de luta contra o Mewtwo; na arena da fenda, o tempo que resta nela.
@@ -10,7 +10,10 @@ const RunDirectorScript := preload("res://scripts/run_director.gd")
 const RiftScript := preload("res://scripts/rift_system.gd")
 const MODE_NAME: Dictionary = preload("res://scripts/run_end_ui.gd").MODE_NAME
 const MODE_COLOR := {"easy": Color("3f8f4a"), "normal": Color("b8862a"), "hard": Color("b0402f")}
-const LIMIT := 900.0 ## s até o Mewtwo (run_director._process)
+## s até o final (run_director.run_s: 15:00 com o Mewtwo, ou a duração do local com final próprio; plano kanto K2).
+var limit := 900.0
+var _finale_label := "MEWTWO"
+var _theme: SiteTheme
 const SIZE := Vector2(392, 60)
 const LEFT := Rect2(6, 6, 112, 48)
 const MID := Rect2(120, 6, 152, 48)
@@ -60,6 +63,12 @@ func tick(_delta: float) -> void:
 	if r == null:
 		return
 	var dirty := false
+	var th: SiteTheme = r.get("theme")
+	if th != _theme:
+		_theme = th
+		limit = th.run_s if th != null else 900.0
+		_finale_label = th.finale_clock() if th != null else "MEWTWO"
+		_secs = -1
 	var view := "run"
 	var secs := floori(float(r.get("time")))
 	var left := -1.0
@@ -69,9 +78,9 @@ func tick(_delta: float) -> void:
 	if left >= 0.0:
 		view = "rift"
 		secs = ceili(left)
-	elif hud.finale_up and secs >= int(LIMIT):
+	elif hud.finale_up and secs >= int(limit):
 		view = "finale"
-		secs -= int(LIMIT)
+		secs -= int(limit)
 	if secs != _secs or view != _view:
 		_secs = secs
 		_view = view
@@ -82,13 +91,13 @@ func tick(_delta: float) -> void:
 				_time_color = RIFT_TINT
 				_track = clampf(1.0 - left / RiftScript.ARENA_TIME, 0.0, 1.0)
 			"finale":
-				_limit_text = "MEWTWO"
+				_limit_text = _finale_label
 				_time_color = FINALE_TINT
 				_track = 1.0
 			_:
-				_limit_text = "/15:00"
+				_limit_text = "/" + HudKit.mmss(int(limit))
 				_time_color = UiStyle.GOLD
-				_track = clampf(float(secs) / LIMIT, 0.0, 1.0)
+				_track = clampf(float(secs) / limit, 0.0, 1.0)
 		dirty = true
 	var kills := int(r.get("kills"))
 	if kills != _kills:
@@ -168,7 +177,9 @@ func _paint_track() -> void:
 	if _view == "run":
 		for slot: Dictionary in RunDirectorScript._MARKS:
 			var at := float(slot["at"])
-			var x := inner.position.x + floorf(inner.size.x * at / LIMIT / HudKit.PX) * HudKit.PX
+			if at >= limit:
+				continue
+			var x := inner.position.x + floorf(inner.size.x * at / limit / HudKit.PX) * HudKit.PX
 			var passed := float(_secs) >= at
 			draw_rect(Rect2(x - HudKit.PX, TRACK.position.y - HudKit.PX * 2.0, HudKit.PX * 3.0, TRACK.size.y + HudKit.PX * 4.0), HudKit.INK)
 			draw_rect(Rect2(x, TRACK.position.y - HudKit.PX, HudKit.PX, TRACK.size.y + HudKit.PX * 2.0), UiStyle.GOLD if passed else HudKit.HP_LOW)

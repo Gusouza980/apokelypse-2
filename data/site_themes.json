@@ -1,0 +1,113 @@
+{
+	"_doc": "Tema de cada local do mapa regional (plano docs/plans/2026-12-09-kanto.md, fatia K2). Lido uma vez por scripts/site_theme.gd (class SiteTheme). `default` é o mapa de sempre (run avulsa e todo local sem entrada em `sites`); cada local em `sites` sobrescreve só os blocos e chaves que mudam (mescla de um nível: bloco a bloco, chave a chave). Blocos: `run` (duração e final), `cast` (viés de tipos do elenco), `trees` (densidade e conjunto de árvores), `deco` (mato e peças do chão), `terrain` (paleta do chão), `air` (neblina, esporos e fachos de luz), `sound` (camadas de ambiente do AudioDirector) e `event` (evento próprio). A duração planejada do local (`duration_s`) fica em data/regions.json; ela só vale quando o local tem final próprio (`run.finale` diferente de mewtwo), senão a run segue com `run.default_s` e o Mewtwo (comportamento de K1).",
+	"default": {
+		"run": {
+			"_doc": "default_s: duração da run sem final próprio (15:00, run_director); finale: 'mewtwo' (laboratório e cinemática) ou o id de um bloco de `finales`.",
+			"default_s": 900,
+			"finale": "mewtwo"
+		},
+		"cast": {
+			"_doc": "Viés de tipos (web: js/systems/spawn-theme.js e js/data/enemies.js pickQuota: THEME_RATIO 0,8, THEME_MIN 3). types vazio = sorteio uniforme de sempre. quota: fração das espécies de cada tramo que saem do tema (o resto de fora, para manter a variedade); min: menos que isso no tramo e o sorteio fica uniforme. weight: peso extra na sacola de spawn por tipo (multiplica o peso da espécie que tem o tipo; o maior vale).",
+			"types": [],
+			"quota": 0.0,
+			"min": 3,
+			"weight": {}
+		},
+		"trees": {
+			"_doc": "Árvores do WorldGen (web world.js placeProps): lone = chance de árvore solta (H < 0,006), grove_hash = teto do sorteio no bosque (H < 0,07), grove_fbm = limiar do campo de bosque (fbm(/10, seed+505) > 0,6). set: '' = data/baked_trees.bin; outro nome = data/baked_trees_<set>.bin (tools/bake_world.gd).",
+			"lone": 0.006,
+			"grove_hash": 0.07,
+			"grove_fbm": 0.6,
+			"set": ""
+		},
+		"deco": {
+			"_doc": "Decoração do chão (scripts/scenery_deco.gd). Os números do mapa de sempre (plano visual-cenario 2.3): capim do web fbm(/5, seed+707) > grass_fbm e H(seed+808) < grass_hash; perto de árvore, cogumelo < mushroom e samambaia < fern; as peças só da floresta (glow, web, log, bush) ficam em 0 fora dela.",
+			"grass_fbm": 0.66,
+			"grass_hash": 0.75,
+			"mushroom": 0.05,
+			"fern": 0.3,
+			"loose_tuft": 0.10,
+			"glow": 0.0,
+			"web": 0.0,
+			"log": 0.0,
+			"bush": 0.0
+		},
+		"terrain": {
+			"_doc": "style 0 = campina de sempre (terrain.gdshader); 1 = chão de mata (musgo, folhas caídas, manchas de sol que passam pelas copas). Cores em hex, do escuro ao claro. shade: quanto a sombra das árvores escurece no estilo 1. dapple: fração do chão com mancha de sol. wall_moss: limiar do musgo no topo do muro (0,5 de sempre; menor = mais musgo). water_tint: cor que multiplica a água; deco_tint: cor que multiplica o mato (scenery_deco.gdshader; os cogumelos que brilham ficam de fora).",
+			"style": 0,
+			"moss": ["#173520", "#1e4326", "#26522c", "#306233", "#3d733b"],
+			"litter": ["#3a2a17", "#5a3d1e", "#7a5426", "#9a7234"],
+			"dapple": 0.0,
+			"shade": 1.0,
+			"wall_moss": 0.5,
+			"water_tint": "#ffffff",
+			"deco_tint": "#ffffff"
+		},
+		"air": {
+			"_doc": "Atmosfera (scripts/atmosphere.gd). fog: opacidade da neblina (0 = sem a camada; shaders/forest_air.gdshader, um quad no mundo, sem BackBufferCopy), fog_color em hex, fog_clear: raio (px de mundo) em volta do jogador onde a neblina abre; shafts: opacidade dos fachos de sol; spores: quantas partículas de esporo (0 = nenhuma); pollen: partículas de pólen.",
+			"fog": 0.0,
+			"fog_color": "#c8d8c0",
+			"fog_clear": 260,
+			"shafts": 0.16,
+			"spores": 0,
+			"spore_color": "#d8f08a",
+			"pollen": 90
+		},
+		"sound": {
+			"_doc": "Camadas de ambiente que tocam na run deste local (nome do arquivo em assets/audio/ambient -> ganho 0..1). A música da run é a de sempre.",
+			"layers": {}
+		},
+		"event": {
+			"_doc": "Evento próprio do local ('' = nenhum). Os números moram no bloco `events`.",
+			"id": ""
+		}
+	},
+	"sites": {
+		"viridian_forest": {
+			"run": {"finale": "hive_king"},
+			"cast": {"types": ["bug", "normal", "grass"], "quota": 0.7, "min": 3, "weight": {"bug": 2.0}},
+			"trees": {"lone": 0.012, "grove_hash": 0.1, "grove_fbm": 0.55, "set": "forest"},
+			"deco": {"grass_fbm": 0.52, "grass_hash": 0.85, "mushroom": 0.08, "fern": 0.5, "loose_tuft": 0.2, "glow": 0.07, "web": 0.06, "log": 0.014, "bush": 0.07},
+			"terrain": {"style": 1, "dapple": 0.2, "shade": 0.62, "wall_moss": 0.42, "water_tint": "#6e9c84", "deco_tint": "#b0c4ac"},
+			"air": {"fog": 0.34, "fog_color": "#a9c7a4", "fog_clear": 230, "shafts": 0.26, "spores": 70, "spore_color": "#d8f08a", "pollen": 0},
+			"sound": {"layers": {"forest_insects": 1.0, "camp_leaves": 0.55}},
+			"event": {"id": "hive"}
+		}
+	},
+	"events": {
+		"hive": {
+			"_doc": "Colmeia (só do port; plano kanto, K2): um Beedrill-rei (elite em nó, Elite.spawn, sem afixos) surge perto do jogador e solta enxames de Beedrill da horda em lote (HordeSystem.spawn, espécie extra do elenco fora da sacola) e ferrões em leque (EnemyShots) por `secs` s; morto dentro do tempo, solta o espólio de elite e um baú pequeno; vivo no fim, voa embora sem espólio. Calendário: o 1º em `first` s, depois a cada every_lo..every_hi s; nunca com chefe vivo (marco, final, fenda), nem a menos de `clear_of_mark` s de um chefe de marco ou do final; se não pode, tenta de novo em `retry` s. Tempos em s, distâncias em px de mundo.",
+			"name": "Colmeia",
+			"first": 150,
+			"every_lo": 170,
+			"every_hi": 210,
+			"retry": 8,
+			"clear_of_mark": 35,
+			"secs": 30,
+			"king": {"dex": 15, "name": "Beedrill-rei", "scale": 1.55, "radius_k": 1.4, "hp_k": 1.2},
+			"swarm": {"dex": 15, "tier": 1, "every": 2.6, "n": 6, "max": 30, "ring": 56, "hp": 0.5, "dmg": 0.6, "spd": 1.3, "cap_extra": 24},
+			"sting": {"every": 2.4, "n": 3, "spread": 0.32, "dmg_k": 0.8, "range": 340, "color": "#ffd23f"},
+			"leave_speed": 260,
+			"chest": 1
+		}
+	},
+	"finales": {
+		"hive_king": {
+			"_doc": "Final da Floresta de Viridian (só do port; plano kanto, K2): o Beedrill-rei grande, no grupo 'finale' (vencê-lo vence o local), com o mesmo cérebro da Colmeia sem limite de tempo. Vida = hp × RunConfig.boss_hp_mul (como o Mewtwo, 35 × 900 × boss_hp_mul); dano e recarga com boss_dmg_mul e boss_cd_mul; abaixo de `rage_at` da vida os enxames vêm a cada swarm.every × rage_k. `base`: bloco de `events` de onde vêm o enxame e os ferrões (events.hive), com os ajustes daqui.",
+			"name": "Beedrill-rei",
+			"base": "hive",
+			"clock": "BEEDRILL-REI",
+			"dex": 15,
+			"hp": 24000,
+			"spd": 84,
+			"touch": 16,
+			"scale": 2.0,
+			"radius_k": 1.8,
+			"rage_at": 0.5,
+			"rage_k": 0.6,
+			"swarm": {"every": 3.6, "n": 8, "max": 40},
+			"sting": {"every": 1.9, "n": 5, "spread": 0.26, "dmg": 13.0},
+			"banner": "O Beedrill-rei defende a colmeia!"
+		}
+	}
+}

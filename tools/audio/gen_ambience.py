@@ -210,6 +210,58 @@ def owl(seed=15, variant=0, sr=SR):
     return S.fade(S.normalize(out, 0.5), sr, 0.0, 0.4)
 
 
+# ================================================================== Floresta de Viridian (plano kanto, K2)
+
+
+def forest_insects(seed=17, dur=16.0, sr=SR):
+    """Mata de Viridian: chiado de cigarras que cresce e some em ondas, zumbido grave de abelhas que passam (tom
+    150–240 Hz com vibrato e pan andando), trinado de pássaros ao longe e estalos de galho. Mono e curto (peso baixo):
+    o estéreo da floresta já vem das folhas (camp_leaves), tocadas juntas na run do local."""
+    rng = np.random.default_rng(seed)
+    n = int(dur * sr)
+    t = np.arange(n) / sr
+    out = np.zeros(n)
+    # Cigarras: ruído em faixa estreita (4,2–6,4 kHz) com pulsação rápida e ondas lentas de volume.
+    for k in range(3):
+        bed = S.bandpass(S.noise(rng, n, "white", 1), sr, 4200 + 700 * k, 5200 + 600 * k, 3)
+        buzz = 0.55 + 0.45 * np.sin(S.TAU * S.loop_freq(rng.uniform(70, 110), n, sr) * t)
+        swell = S.slow_curve(rng, n, sr, 0.09, 0.0, 1.0) ** 2.2
+        out += bed * buzz * swell * (0.05 - 0.012 * k)
+    # Abelhas passando: zumbido serrilhado com vibrato, sobe e desce de volume (Doppler leve no tom).
+    for k in range(5):
+        at = rng.uniform(0, dur)
+        d = rng.uniform(1.6, 3.2)
+        m = int(d * sr)
+        tt = np.arange(m) / sr
+        f0 = rng.uniform(150, 240)
+        doppler = 1.0 + 0.05 * np.cos(np.pi * tt / d)
+        f = f0 * doppler * (1.0 + 0.02 * np.sin(S.TAU * rng.uniform(5, 8) * tt))
+        ph = np.cumsum(f) * S.TAU / sr
+        saw = sum(np.sin(h * ph) / h for h in range(1, 7))
+        env = np.sin(np.pi * tt / d) ** 2
+        hum = S.lowpass(saw * env, sr, 1600, 2, circular=False)[:m]
+        S.place(out, hum, int(at * sr), rng.uniform(0.05, 0.09))
+    # Pássaros ao longe: trinados curtos (glissando 2,4–4,2 kHz), em grupos.
+    for k in range(9):
+        at = rng.uniform(0, dur)
+        f0 = rng.uniform(2400, 4200)
+        for j in range(int(rng.integers(2, 5))):
+            d = rng.uniform(0.05, 0.11)
+            m = int(d * sr)
+            tt = np.arange(m) / sr
+            f = f0 * (1.0 + rng.uniform(-0.25, 0.3) * tt / d)
+            chirp = np.sin(np.cumsum(f) * S.TAU / sr) * np.sin(np.pi * tt / d) ** 2
+            S.place(out, chirp, int((at + j * rng.uniform(0.09, 0.16)) * sr), rng.uniform(0.02, 0.04))
+    # Estalos de galho e folhas secas: grãos curtos e graves.
+    _events(rng, out, sr, 0.6, lambda: _grain_bp(rng, sr, 0.05, rng.uniform(700, 1600), 2.0, 0.012),
+        gain_fn=lambda: rng.uniform(0.04, 0.09))
+    ir = S.reverb_ir(rng, sr, t60=1.2, pre=0.02, damp=0.7, stereo=False)
+    if ir.ndim == 2:
+        ir = ir[:, 0]
+    out = S.add_reverb(out, ir, 0.3)
+    return out
+
+
 # ================================================================== clima
 
 

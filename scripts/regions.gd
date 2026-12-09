@@ -37,6 +37,9 @@ class Site:
 	var req_sites: Array[String] = []
 	var req_badges := 0
 	var reward := ""
+	## Recompensa única da primeira vitória (fatia K2): MT (id do golpe) e moedas. Vazio/0 = só o texto `reward`.
+	var reward_tm := ""
+	var reward_coins := 0
 	var boss_name := ""
 	## Ginásio (vazio nos outros).
 	var leader := ""
@@ -138,6 +141,9 @@ static func _site_from(sd: Dictionary, region_id: String) -> Site:
 		s.req_sites.append(str(id))
 	s.req_badges = int(req.get("badges", 0))
 	s.reward = str(sd["reward"])
+	var gift: Dictionary = sd.get("first_reward", {})
+	s.reward_tm = str(gift.get("tm", ""))
+	s.reward_coins = int(gift.get("coins", 0))
 	s.boss_name = str(sd.get("boss_name", ""))
 	if sd.has("gym"):
 		var g: Dictionary = sd["gym"]
@@ -298,9 +304,11 @@ static func is_open(save: Dictionary, site_id: String) -> bool:
 	return lock_reason(save, site_id) == ""
 
 
-## Vitória no local `site_id` na dificuldade `mode`: grava a melhor dificuldade, conta a vitória e, no ginásio,
-## dá a insígnia (só na primeira). Não grava em disco (quem chama grava). Devolve o resumo para o fim da run:
-## {"site", "name", "first", "best_up", "badge"} (`badge` = nome da insígnia nova, ou "").
+## Vitória no local `site_id` na dificuldade `mode`: grava a melhor dificuldade, conta a vitória, no ginásio dá a
+## insígnia (só na primeira) e entrega a recompensa única do local (`first_reward`: MT na Mochila e moedas no save) uma
+## vez só, marcada em `gift` no registro do local (vitórias seguintes não repetem). Não grava em disco (quem chama
+## grava). Devolve o resumo para o fim da run: {"site", "name", "first", "best_up", "badge", "tm", "tm_name", "coins"}
+## (`badge` = nome da insígnia nova, ou ""; `tm`/`coins` = o que a recompensa única deu agora, ou ""/0).
 static func record_win(save: Dictionary, site_id: String, mode: String, now_ms: int) -> Dictionary:
 	var s := site(site_id)
 	if s == null:
@@ -321,7 +329,40 @@ static func record_win(save: Dictionary, site_id: String, mode: String, now_ms: 
 	if s.kind == KIND_GYM and not (rec["badges"] as Dictionary).has(s.badge_type):
 		(rec["badges"] as Dictionary)[s.badge_type] = {"at": now_ms, "mode": idx}
 		badge = s.badge_name
-	return {"site": site_id, "name": s.name, "first": first, "best_up": best_up, "badge": badge}
+	var out := {"site": site_id, "name": s.name, "first": first, "best_up": best_up, "badge": badge, "tm": "", "tm_name": "", "coins": 0}
+	var entry: Dictionary = sites[site_id]
+	if (s.reward_tm != "" or s.reward_coins > 0) and not bool(entry.get("gift", false)):
+		entry["gift"] = true
+		if s.reward_tm != "":
+			KecleonShop.grant_tm(save, s.reward_tm)
+			out["tm"] = s.reward_tm
+			out["tm_name"] = tm_name(s.reward_tm)
+		if s.reward_coins > 0:
+			save["coins"] = int(save.get("coins", 0)) + s.reward_coins
+			out["coins"] = s.reward_coins
+	return out
+
+
+## Nome do golpe da MT ("Zumbido"), ou o id se o port não o conhece.
+static func tm_name(move_id: String) -> String:
+	return str(KecleonShop.move_info(move_id).get("name", move_id))
+
+
+## Texto da recompensa única para o painel: a de `first_reward` quando existe ("MT Zumbido (Inseto) e 600 moedas"),
+## senão o texto livre `reward` (locais que ainda não têm a recompensa ligada).
+static func reward_text(site_id: String) -> String:
+	var s := site(site_id)
+	if s == null:
+		return ""
+	if s.reward_tm == "" and s.reward_coins <= 0:
+		return s.reward
+	var parts: Array[String] = []
+	if s.reward_tm != "":
+		var info := KecleonShop.move_info(s.reward_tm)
+		parts.append("MT %s (%s)" % [str(info.get("name", s.reward_tm)), Mastery.type_name(str(info.get("type", "")))])
+	if s.reward_coins > 0:
+		parts.append("%d moedas" % s.reward_coins)
+	return " e ".join(parts)
 
 
 # ---------------------------------------------------------------- termômetro de poder

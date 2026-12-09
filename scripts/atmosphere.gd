@@ -23,15 +23,30 @@ var _mist_fx: GPUParticles2D
 var _fly_fx: Array[GPUParticles2D] = []
 var _map: Node
 var _seen := -1
+## Tema do local (plano kanto K2): pólen, fachos, neblina e esporos (SiteTheme `air`).
+var _theme: SiteTheme
+var _fog: Polygon2D
+var _fog_mat: ShaderMaterial
+var _spores: Array[GPUParticles2D] = []
+var _player: Node2D
+const FOG_SHADER := preload("res://shaders/forest_air.gdshader")
 
 
 func _ready() -> void:
 	z_index = 4
+	_theme = SiteTheme.current()
 	_pollen = _make_pollen()
+	_pollen.amount = maxi(1, _theme.pollen)
+	_pollen.emitting = _theme.pollen > 0
+	_pollen.visible = _theme.pollen > 0
 	_leaves()
 	_mist()
 	_fireflies()
 	_make_shafts()
+	if _theme.spores > 0:
+		_make_spores()
+	if _theme.fog > 0.0:
+		_make_fog()
 	_fit_pollen()
 	get_viewport().size_changed.connect(_fit_pollen)
 	# O mapa (irmão anterior) já montou a janela inicial: os pontos entram antes do primeiro quadro, com o preprocess.
@@ -48,6 +63,13 @@ func _process(_delta: float) -> void:
 	var focus := cam.get_screen_center_position()
 	_pollen.global_position = focus
 	_shafts.global_position = focus
+	for p in _spores:
+		p.global_position = focus
+	if _fog != null:
+		_fog.global_position = focus
+		if _player == null or not is_instance_valid(_player):
+			_player = get_tree().get_first_node_in_group("player") as Node2D
+		_fog_mat.set_shader_parameter("player", _player.global_position if _player != null else focus)
 	if not is_instance_valid(_map):
 		_map = get_tree().get_first_node_in_group("clearing_map")
 	if _map != null and int(_map.get("atmo_version")) != _seen:
@@ -82,6 +104,12 @@ func _fit_pollen() -> void:
 	(_pollen.process_material as ParticleProcessMaterial).emission_box_extents = Vector3(ext.x, ext.y, 1.0)
 	var seen := ext + POLLEN_BLEED
 	_pollen.visibility_rect = Rect2(-seen, seen * 2.0)
+	for p in _spores:
+		(p.process_material as ParticleProcessMaterial).emission_box_extents = Vector3(ext.x, ext.y, 1.0)
+		p.visibility_rect = Rect2(-seen, seen * 2.0)
+	if _fog != null:
+		var half := view / CameraFollow.zoom_for(view) * 0.5 + POLLEN_PAD
+		_fog.polygon = PackedVector2Array([-half, Vector2(half.x, -half.y), half, Vector2(-half.x, half.y)])
 
 
 ## Quadradinho branco de 1 px de arte (2×2 px de mundo), para partículas nítidas.
@@ -287,6 +315,66 @@ func _make_shafts() -> void:
 		sprite.position = SHAFTS[i]
 		sprite.rotation = -0.35 + float(i) * 0.18
 		sprite.scale = Vector2(1.6, 2.2)
-		sprite.modulate = Color(1, 0.95, 0.8, 0.16)
+		sprite.modulate = Color(1, 0.95, 0.8, _theme.shafts)
 		sprite.name = "Shaft%d" % i
 		_shafts.add_child(sprite)
+
+
+# ---------------- mata (Floresta de Viridian, plano kanto K2)
+
+## Neblina: um quad do tamanho da vista com forest_air.gdshader, por cima do mundo e embaixo da HUD.
+func _make_fog() -> void:
+	_fog = Polygon2D.new()
+	_fog.name = "ForestFog"
+	_fog_mat = ShaderMaterial.new()
+	_fog_mat.shader = FOG_SHADER
+	_fog_mat.set_shader_parameter("fog_color", _theme.fog_color)
+	_fog_mat.set_shader_parameter("fog_alpha", _theme.fog)
+	_fog_mat.set_shader_parameter("clear_r", _theme.fog_clear)
+	_fog.material = _fog_mat
+	add_child(_fog)
+
+
+## Esporos: pontinhos que brilham e sobem devagar, presos à vista como o pólen, com um halo suave (o mesmo emissor
+## com a textura de brilho, como os vaga-lumes).
+func _make_spores() -> void:
+	var particles := GPUParticles2D.new()
+	particles.name = "Spores"
+	particles.amount = _theme.spores
+	particles.lifetime = 9.0
+	particles.preprocess = 8.0
+	particles.local_coords = false
+	particles.texture = _dot()
+	particles.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	particles.material = Vfx.add_blend()
+	particles.light_mask = Vfx.LIGHT_MASK_ADDITIVE
+	var material := ParticleProcessMaterial.new()
+	material.particle_flag_disable_z = true
+	material.emission_shape = ParticleProcessMaterial.EMISSION_SHAPE_BOX
+	material.direction = Vector3(0.3, -1.0, 0)
+	material.spread = 50.0
+	material.initial_velocity_min = 3.0
+	material.initial_velocity_max = 9.0
+	material.gravity = Vector3(2.0, -2.5, 0)
+	material.turbulence_enabled = true
+	material.turbulence_noise_strength = 4.0
+	material.turbulence_noise_scale = 4.0
+	material.turbulence_influence_min = 0.04
+	material.turbulence_influence_max = 0.1
+	material.color = _theme.spore_color
+	material.alpha_curve = _fade(0.85)
+	particles.process_material = material
+	particles.use_fixed_seed = true
+	particles.seed = 5151
+	add_child(particles)
+	var glow := particles.duplicate() as GPUParticles2D
+	glow.name = "SporeGlow"
+	glow.texture = Vfx.tex("res://assets/vfx/glow.png")
+	glow.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
+	var glow_mat := material.duplicate() as ParticleProcessMaterial
+	glow_mat.scale_min = 0.12
+	glow_mat.scale_max = 0.12
+	glow_mat.color = Color(_theme.spore_color, 0.3)
+	glow.process_material = glow_mat
+	add_child(glow)
+	_spores = [particles, glow]

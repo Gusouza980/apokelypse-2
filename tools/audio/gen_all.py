@@ -54,6 +54,7 @@ JOBS = {
     "camp_leaves": ("ambient", lambda: (A.leaves(), A.SR), True, ("rms", -28.0)),
     "camp_fire": ("ambient", lambda: (mono(A.fire()), A.SR), True, ("rms", -27.0)),
     "camp_water": ("ambient", lambda: (mono(A.water()), A.SR), True, ("rms", -32.0)),
+    "forest_insects": ("ambient", lambda: (mono(A.forest_insects()), A.SR), True, ("rms", -30.0)),
     "owl_0": ("ambient", lambda: (A.owl(variant=0), A.SR), False, ("peak", -9.0)),
     "owl_1": ("ambient", lambda: (A.owl(variant=1), A.SR), False, ("peak", -9.0)),
     "rain_light": ("weather", lambda: (A.rain(heavy=False), A.SR), True, ("rms", -27.0)),

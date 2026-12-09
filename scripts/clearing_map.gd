@@ -37,6 +37,8 @@ const JUMP_CHUNKS := 1
 const DEPTH_WRAP := 254
 const _NONE := 0x7FFFFFFF
 
+## Tema do local da run (SiteTheme): o mapa de sempre sem local.
+var theme: SiteTheme
 var _veil_c := Vector2.ZERO
 var _veil_r := -1.0
 var _veil_hide := -1.0
@@ -118,6 +120,9 @@ func _ready() -> void:
 	var host := get_parent()
 	if host and not host.is_in_group("world"):
 		host.add_to_group("world")
+	# Tema do local (plano kanto, K2): regras de árvore, conjunto de árvores, paleta do chão e mato.
+	theme = SiteTheme.current()
+	Gen.configure(theme)
 	_tree_tex = _pixel_trees()
 	_tree_mat = ShaderMaterial.new()
 	_tree_mat.shader = TREE_SHADER
@@ -706,6 +711,7 @@ func _build_terrain() -> void:
 	_terrain_mat.set_shader_parameter("map_tex", _map_tex)
 	_terrain_mat.set_shader_parameter("map_size", Vector2i(WIN_TW, WIN_TH))
 	_terrain_mat.set_shader_parameter("wrap", true)
+	_apply_ground_theme()
 	var w := float(WIN_TW * Gen.TILE)
 	var h := float(WIN_TH * Gen.TILE)
 	_ground = Polygon2D.new()
@@ -719,6 +725,26 @@ func _build_terrain() -> void:
 	_deco.set_script(DECO)
 	_deco.z_index = -4
 	add_child(_deco)
+	(_deco as DECO).use_theme(theme)
+
+
+## Paleta e estilo do chão do tema (terrain.gdshader: style 1 = chão de mata). O estilo 0 deixa o shader como sempre.
+func _apply_ground_theme() -> void:
+	_terrain_mat.set_shader_parameter("ground_style", theme.ground_style)
+	_terrain_mat.set_shader_parameter("wall_moss", theme.wall_moss)
+	_terrain_mat.set_shader_parameter("water_tint", Vector3(theme.water_tint.r, theme.water_tint.g, theme.water_tint.b))
+	if theme.ground_style == 0:
+		return
+	var moss := PackedVector3Array()
+	for c in theme.ground_moss:
+		moss.append(Vector3(c.r, c.g, c.b))
+	var litter := PackedVector3Array()
+	for c in theme.ground_litter:
+		litter.append(Vector3(c.r, c.g, c.b))
+	_terrain_mat.set_shader_parameter("f_moss", moss)
+	_terrain_mat.set_shader_parameter("f_litter", litter)
+	_terrain_mat.set_shader_parameter("f_dapple", theme.ground_dapple)
+	_terrain_mat.set_shader_parameter("f_shade", theme.ground_shade)
 
 
 ## A sombra das árvores escondidas pela fenda some junto (uniform veil do terrain.gdshader), e os Sprite2D também.
@@ -766,7 +792,7 @@ const TREE_SHAPES := 6
 
 
 func _pixel_trees() -> Array[Texture2D]:
-	_tree_img = WorldBake.load_trees()
+	_tree_img = WorldBake.load_trees(theme.tree_set if theme != null else "")
 	var out: Array[Texture2D] = []
 	_tree_runs.clear()
 	for img in _tree_img:

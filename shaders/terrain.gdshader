@@ -18,6 +18,17 @@ uniform ivec2 map_origin = ivec2(-64, -48);
 uniform ivec2 map_size = ivec2(128, 96);
 // Árvores escondidas pela fenda/Mewtwo: centro (mundo) e raio. z < 0 = nenhuma.
 uniform vec3 veil = vec3(0.0, 0.0, -1.0);
+// Tema do local (plano 2026-12-09-kanto, K2; data/site_themes.json `terrain`). ground_style 0 = a campina de sempre;
+// 1 = chão de mata: musgo escuro, folhas caídas em montinhos, gravetos, sombra de copa grande e manchas de sol que passam
+// pelas frestas (f_dapple), sem a sombra das nuvens (a copa cobre o céu). wall_moss: limiar do musgo no topo do muro
+// (0,5 de sempre). water_tint multiplica a água.
+uniform int ground_style = 0;
+uniform vec3 f_moss[5];
+uniform vec3 f_litter[4];
+uniform float f_dapple = 0.0;
+uniform float f_shade = 1.0;
+uniform float wall_moss = 0.5;
+uniform vec3 water_tint = vec3(1.0);
 
 const int FLOOR = 0;
 const int WALL = 1;
@@ -248,6 +259,71 @@ vec3 ground(ivec2 ap, ivec2 tile, ivec2 lp, int kind, float t) {
 	return col * mix(vec3(1.0), SC_SHADE * 0.86, s * 0.85);
 }
 
+// Chão de mata (ground_style 1). Mesmo contato com o muro e as mesmas sombras de árvore e de muro do chão de sempre.
+vec3 forest_ground(ivec2 ap, ivec2 tile, ivec2 lp, float t) {
+	vec2 p = vec2(ap);
+	float b = sc_bayer(ap);
+	bool on_dirt = is_dirt(ap);
+	vec3 col;
+	if (on_dirt) {
+		// Terra escura de trilha, pontilhada entre os dois tons mais escuros das folhas.
+		float d = sc_fbm(p / 30.0, 231) + (b - 0.5) * 0.5 + (sc_hash(ap, 232) - 0.5) * 0.3;
+		col = d > 0.55 ? f_litter[1] * 0.8 : f_litter[0];
+	} else {
+		// Musgo: tom pelo campo grande, pontilhado e grão fino; tufinhos claros de 1 px.
+		float tone = sc_fbm(p / 70.0, 221) * 3.6 + (b - 0.5) * 0.9 + (sc_hash(ap, 222) - 0.5) * 0.5;
+		if (sc_hash(ap, 233) < 0.05) {
+			tone += 1.3;
+		}
+		col = f_moss[clamp(int(floor(tone)), 0, 4)];
+	}
+	// Folhas caídas: montinhos de 3 × 2 px, mais densos onde o campo de folhas sobe; lado claro em cima.
+	float field = sc_fbm(p / 34.0 + vec2(13.0, 7.0), 223);
+	ivec2 c3 = ivec2(floor_div(ap.x, 3), floor_div(ap.y, 2));
+	ivec2 l = ap - c3 * ivec2(3, 2);
+	float density = smoothstep(0.42, 0.78, field) * 0.5 + 0.05;
+	if (sc_hash(c3, 224) < density) {
+		int k = int(sc_hash(c3, 225) * 3.0);
+		if (l.y == 0 && l.x < 2) {
+			col = f_litter[k + 1];
+		} else if (l.y == 1 && l.x > 0) {
+			col = f_litter[k];
+		}
+	}
+	// Gravetos: risco diagonal de 4 px em ~1 de cada 9 tiles.
+	if (sc_hash(tile, 226) < 0.11) {
+		ivec2 q = lp - ivec2(3 + int(sc_hash(tile, 227) * 8.0), 4 + int(sc_hash(tile, 228) * 8.0));
+		bool down = sc_hash(tile, 229) < 0.5;
+		if (q.x >= 0 && q.x < 5 && q.y == (down ? q.x / 2 : -q.x / 2)) {
+			col = f_litter[0] * 0.75;
+		}
+	}
+	if (kind_at(tile + ivec2(0, -1)) == WALL) {
+		if (lp.y == 0) {
+			col = WDARK;
+		} else if (lp.y == 1 && ((lp.x + tile.y) & 1) == 0) {
+			col = f_moss[0];
+		}
+	}
+	// Sombra das copas grandes (luz filtrada): manchas lentas presas ao mundo, em 3 degraus pontilhados.
+	float canopy = sc_fbm(p / 180.0 + vec2(5.0, 11.0), 234);
+	float dim = canopy + (b - 0.5) * 0.16 > 0.55 ? 0.82 : (canopy + (b - 0.5) * 0.16 > 0.42 ? 0.92 : 1.0);
+	col *= dim;
+	float s = max(tree_shadow(ap, tile), wall_shadow(ap, tile, lp) * 0.8);
+	col *= mix(vec3(1.0), SC_SHADE * 0.86 * f_shade, s * 0.9);
+	// Manchas de sol pelas frestas: só onde a copa abre (dim = 1) e fora da sombra das árvores; balançam com o vento.
+	if (f_dapple > 0.0 && s < 0.5 && dim > 0.99) {
+		vec2 sway = vec2(sin(t * 0.35) * 0.35, t * 0.04);
+		float fleck = sc_fbm(p / 22.0 + sway, 235) + (b - 0.5) * 0.14;
+		if (fleck > 1.0 - f_dapple) {
+			col = col * 1.55 + vec3(0.07, 0.06, 0.0);
+		} else if (fleck > 0.97 - f_dapple && b < 0.5) {
+			col = col * 1.25 + vec3(0.03, 0.025, 0.0);
+		}
+	}
+	return col;
+}
+
 vec3 wall(ivec2 ap, ivec2 tile, ivec2 lp, out bool hole) {
 	hole = false;
 	bool n = kind_at(tile + ivec2(0, -1)) == WALL;
@@ -312,7 +388,7 @@ vec3 wall(ivec2 ap, ivec2 tile, ivec2 lp, out bool hole) {
 		} else if (sc_hash(ap, 24) < 0.08) {
 			col = WTOP[(top + 1) % 3];
 		}
-		if (sc_fbm(vec2(ap) / 10.0, 28) + (sc_bayer(ap) - 0.5) * 0.18 > 0.5) {
+		if (sc_fbm(vec2(ap) / 10.0, 28) + (sc_bayer(ap) - 0.5) * 0.18 > wall_moss) {
 			col = MOSS[int(sc_hash(ap, 24) * 2.2 + sc_hash(ap >> 1, 20) * 0.8) % 3];
 		}
 		// Luz ao norte e a oeste, sombra a leste; franja de grama no alto.
@@ -436,15 +512,21 @@ void fragment() {
 		col = water(ap, tile, lp, t, hole);
 	}
 	bool wet = kind == LIQUID && !hole;
+	bool forest = ground_style == 1;
+	if (wet) {
+		col *= water_tint;
+	} else if (kind == WALL && forest) {
+		col *= vec3(0.64, 0.72, 0.66); // pedra à sombra da mata
+	}
 	if (kind == FLOOR || hole) {
-		col = ground(ap, tile, lp, kind, t);
+		col = forest ? forest_ground(ap, tile, lp, t) : ground(ap, tile, lp, kind, t);
 	}
 	// Clima no mapa (neve, seca, areia, molhado): só em terra e muro; a água fica como está.
 	if (!wet) {
 		col = sc_weather(col, ap, kind == WALL ? 0.35 : 0.0, true, t);
 	}
-	// Sombra de nuvem em terra (na água vira reflexo, acima).
-	if (!wet && sc_cloud(vec2(ap) * SC_PX, t) > sc_bayer(ap + ivec2(2, 1))) {
+	// Sombra de nuvem em terra (na água vira reflexo, acima). Na mata a copa já cobre o céu.
+	if (!wet && !forest && sc_cloud(vec2(ap) * SC_PX, t) > sc_bayer(ap + ivec2(2, 1))) {
 		col *= CLOUD_SHADE;
 	}
 	COLOR = vec4(col, 1.0);

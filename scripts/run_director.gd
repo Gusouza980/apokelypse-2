@@ -29,6 +29,9 @@ var pickup_coins := 0
 var _mark_done: Dictionary = {}
 var _mark_cursor := 0.0
 var _finale_spawned := false
+## Tema do local (SiteTheme, plano kanto K2): a duração da run (`run_s`, 15:00 sem final próprio) e o final.
+var theme: SiteTheme
+var run_s := 900.0
 var _mew: Control
 var _banner_left := 0.0
 ## Menu de pausa (plano 2026-12-03-melhorias-visuais-da-run, item 4): abre e fecha em set_paused.
@@ -55,6 +58,8 @@ func _ready() -> void:
 	add_to_group("run")
 	process_mode = Node.PROCESS_MODE_ALWAYS
 	Rng.begin_run()
+	theme = SiteTheme.current()
+	run_s = theme.run_s
 	Obstacles.clear() # sobrou algo de uma run anterior? (os dois campos abaixo registram os seus)
 	ChestField.spawn.call_deferred(get_parent())
 	SpecialField.spawn.call_deferred(get_parent())
@@ -100,6 +105,11 @@ func _ready() -> void:
 	var elites := EliteRun.new()
 	elites.name = "Elite"
 	add_child(elites)
+	# Evento próprio do local (Colmeia da Floresta de Viridian; plano kanto, K2).
+	if theme.event_id == "hive":
+		var hive := HiveEvent.new()
+		hive.name = "Hive"
+		add_child(hive)
 	_pause_menu = CanvasLayer.new()
 	_pause_menu.name = "PauseMenu"
 	_pause_menu.set_script(PauseMenuScript)
@@ -128,13 +138,16 @@ func _process(delta: float) -> void:
 			_banner_left -= delta
 			if _banner_left <= 0.0:
 				_banner("")
-		if time >= 900.0:
-			_begin_mewtwo()
+		if time >= run_s:
+			_begin_finale()
 
 
 func _cross_marks(prev: float, now: float) -> void:
 	for slot in _MARKS:
 		var at := int(slot["at"])
+		# Marco no fim da run ou depois dele não sai (web enemies.js rollRun: slot.at >= finaleAt).
+		if float(at) >= run_s:
+			continue
 		if _mark_done.has(at) or prev >= float(at) or now < float(at):
 			continue
 		_mark_done[at] = true
@@ -170,6 +183,72 @@ func _spawn_milestone(slot: Dictionary) -> void:
 	brain.set_script(load("res://scripts/milestone_boss.gd"))
 	body.add_child(brain)
 	brain.setup(float(slot["shot"]))
+
+
+## Segundo do próximo chefe (marco ainda não saído ou o final), para quem não quer atropelar a luta (Colmeia).
+func next_boss_at(t: float) -> float:
+	var best := run_s
+	for slot in _MARKS:
+		var at := float(slot["at"])
+		if at > t and at < best and not _mark_done.has(int(slot["at"])):
+			best = at
+	return best
+
+
+## Fim do tempo do local: o final próprio do tema (Floresta: Beedrill-rei) ou o Mewtwo de sempre.
+func _begin_finale() -> void:
+	if theme != null and theme.own_finale():
+		_begin_own_finale()
+	else:
+		_begin_mewtwo()
+
+
+## Final próprio do local (sem cinemática): hoje só o Beedrill-rei da Floresta (finales.hive_king, cérebro HiveKing).
+func _begin_own_finale() -> void:
+	if _finale_spawned or state == "over" or state == "evolve":
+		return
+	var rift := get_node_or_null("Rift")
+	if rift and rift.has_method("busy") and bool(rift.call("busy")):
+		return
+	if rift and rift.has_method("dismiss"):
+		rift.call("dismiss")
+	var host: Node = get_tree().get_first_node_in_group("world")
+	var player := get_tree().get_first_node_in_group("player") as Node2D
+	var horde := get_parent().get_node_or_null("Horda") as HordeSystem if get_parent() else null
+	if host == null or player == null or horde == null or horde.run_cast == null:
+		return
+	_finale_spawned = true
+	var cfg := theme.finale_cfg
+	var cast := horde.run_cast
+	var info: Dictionary = ShinyWild.def_of(cast, int(cfg["dex"]), cast.swarm_sid).duplicate()
+	info["name"] = str(cfg["name"])
+	info["hp"] = float(cfg["hp"]) * _cfg_num("boss_hp_mul", 0.75)
+	info["spd"] = float(cfg["spd"]) * _cfg_num("boss_spd_mul", 0.88)
+	info["dmg"] = float(cfg["touch"]) * _cfg_num("boss_dmg_mul", 0.80)
+	info["xp"] = 0
+	var body := Node2D.new()
+	body.set_script(load("res://scripts/wild_enemy.gd"))
+	host.add_child(body)
+	var at := player.global_position + Vector2(220, 0)
+	var map := get_tree().get_first_node_in_group("clearing_map")
+	for _i in 8:
+		if map == null or not bool(map.call("solid", at)):
+			break
+		at += Vector2(32, 0)
+	body.global_position = at
+	body.setup(info)
+	body.add_to_group("boss")
+	body.add_to_group("finale")
+	HiveEvent.dress(body, float(cfg["scale"]), float(cfg["radius_k"]))
+	Sfx.ui(Sfx.BOSS)
+	var brain := HiveKing.new()
+	brain.name = "Hive"
+	body.add_child(brain)
+	var sting: Dictionary = cfg["sting"]
+	brain.setup(theme.hive_cfg(), cfg, cast.swarm_sid, cast.hp_mul(time), cast.dmg_mul(time), cast.spd_mul(time),
+		float(sting["dmg"]) * _cfg_num("boss_dmg_mul", 0.80), 0.0, _cfg_num("boss_cd_mul", 1.20))
+	_banner(str(cfg["banner"]), "boss")
+	_banner_left = 3.0
 
 
 func _begin_mewtwo() -> void:
@@ -965,8 +1044,8 @@ func debug_add_time(seconds: float) -> void:
 func debug_to_boss() -> void:
 	for slot in _MARKS:
 		_mark_done[int(slot["at"])] = true
-	time = 900.0
-	_begin_mewtwo()
+	time = run_s
+	_begin_finale()
 
 
 func debug_level() -> void:

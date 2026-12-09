@@ -454,6 +454,11 @@ func _paint_rewards(payout: Dictionary) -> void:
 			_badge("%s: nova melhor dificuldade" % str(site["name"]))
 		if str(site["badge"]) != "":
 			_badge(str(site["badge"]))
+		# Recompensa única do local (plano kanto, K2): só na vitória que a entregou.
+		if str(site.get("tm", "")) != "":
+			_badge("MT %s na Mochila" % str(site["tm_name"]))
+		if int(site.get("coins", 0)) > 0:
+			_badge("+%d moedas do local" % int(site["coins"]))
 
 
 # ---------------------------------------------------------------- animação

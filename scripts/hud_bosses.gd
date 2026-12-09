@@ -132,6 +132,9 @@ func _view_of(node: Node) -> BossView:
 	var dex := int(node.get("dex")) if "dex" in node else 0
 	var mon := Stats.mon_of(dex)
 	v.name = str(mon.get("name", node.get("mon_name") if "mon_name" in node else "Chefe")).to_upper()
+	# Final com nome próprio (Beedrill-rei da Floresta; plano kanto K2): o nome do corpo, não o da espécie.
+	if v.role == "finale" and "mon_name" in node and str(node.get("mon_name")) != "":
+		v.name = str(node.get("mon_name")).to_upper()
 	for t in mon.get("types", []):
 		v.type_labels.append(MoveText.type_name(str(t)).to_upper())
 		v.type_colors.append(UiIcons.type_color(str(t)))

@@ -8,21 +8,28 @@ extends RefCounted
 ## jogo (plano 2026-12-08-mapa-infinito).
 
 const TREES_PATH := "res://data/baked_trees.bin"
+## Conjuntos de árvores dos temas de local (SiteTheme.tree_set; plano kanto K2): data/baked_trees_<set>.bin.
+const TREE_SETS: Array[String] = ["", "forest"]
 const TreePainter := preload("res://scripts/tree_painter.gd")
 
 
-## Pinta as árvores do zero: `shapes` formas, cada uma fria e quente (índice = forma * 2 + quente).
-static func paint_trees(shapes: int) -> Array[Image]:
+## Pinta as árvores do zero: `shapes` formas, cada uma fria e quente (índice = forma * 2 + quente). `style`: "" o
+## bosque de sempre, "forest" a mata da Floresta de Viridian (TreePainter.paint).
+static func paint_trees(shapes: int, style := "") -> Array[Image]:
 	var painter := TreePainter.new()
 	var out: Array[Image] = []
 	for shape in shapes:
 		for warm in 2:
-			out.append(painter.paint(shape, warm == 1))
+			out.append(painter.paint(shape, warm == 1, style))
 	return out
 
 
-static func save_trees(images: Array[Image]) -> void:
-	var f := FileAccess.open(TREES_PATH, FileAccess.WRITE)
+static func path_of(style: String) -> String:
+	return TREES_PATH if style == "" else "res://data/baked_trees_%s.bin" % style
+
+
+static func save_trees(images: Array[Image], style := "") -> void:
+	var f := FileAccess.open(path_of(style), FileAccess.WRITE)
 	f.store_16(images.size())
 	for img in images:
 		f.store_16(img.get_width())
@@ -30,9 +37,9 @@ static func save_trees(images: Array[Image]) -> void:
 		f.store_buffer(img.get_data())
 
 
-static func load_trees() -> Array[Image]:
+static func load_trees(style := "") -> Array[Image]:
 	var out: Array[Image] = []
-	var f := FileAccess.open(TREES_PATH, FileAccess.READ)
+	var f := FileAccess.open(path_of(style), FileAccess.READ)
 	var n := f.get_16()
 	for i in n:
 		var w := f.get_16()

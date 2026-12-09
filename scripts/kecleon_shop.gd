@@ -287,6 +287,12 @@ static func _take(save: Dictionary, key: String, id: String) -> bool:
 	return true
 
 
+## Põe uma MT na Mochila (recompensa única de local, Regions.record_win; plano kanto, K2).
+static func grant_tm(save: Dictionary, id: String) -> void:
+	ensure()
+	_give(save, "tms", id)
+
+
 static func _give(save: Dictionary, key: String, id: String) -> void:
 	if not (save.get(key) is Dictionary):
 		save[key] = {}

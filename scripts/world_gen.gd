@@ -34,6 +34,11 @@ static var _ky := PackedInt32Array()
 static var _kind := PackedByteArray()
 static var _tree := PackedByteArray()
 static var _ring := PackedByteArray()
+## Árvores do tema do local (SiteTheme.tree_*, plano kanto K2): árvore solta, teto do sorteio no bosque e limiar do campo
+## de bosque. Os valores iniciais são os do web (mapa de sempre); `configure` troca e esvazia o cache se mudou.
+static var tree_lone := 0.006
+static var tree_grove_hash := 0.07
+static var tree_grove_fbm := 0.6
 ## Diagnóstico (checks e medição): pedaços calculados e o tempo gasto neles.
 static var chunks_made := 0
 static var gen_usec := 0
@@ -65,6 +70,16 @@ static func is_tree(tx: int, ty: int) -> bool:
 	if _kx[s] != cx or _ky[s] != cy:
 		_make(s, cx, cy)
 	return _tree[(s << 8) | ((ty & 15) << 4) | (tx & 15)] == 1
+
+
+## Regras de árvore do tema do local. Se mudou, o cache é esvaziado (o terreno é refeito com as regras novas).
+static func configure(theme: SiteTheme) -> void:
+	if theme.tree_lone == tree_lone and theme.tree_grove_hash == tree_grove_hash and theme.tree_grove_fbm == tree_grove_fbm:
+		return
+	tree_lone = theme.tree_lone
+	tree_grove_hash = theme.tree_grove_hash
+	tree_grove_fbm = theme.tree_grove_fbm
+	clear_cache()
 
 
 ## O pedaço (cx, cy) já está no cache?
@@ -208,8 +223,8 @@ static func _raw_terrain(tx: int, ty: int) -> int:
 
 
 ## Árvore no tile de chão (world.js placeProps: fora do claro de 7 tiles, com os 8 vizinhos de chão,
-## H(seed+404) < 0,07 no bosque e 0,006 fora). `r` = índice do tile em _ring. O fbm do bosque só é calculado quando
-## o sorteio ainda pode dar árvore (h < 0,07); o resultado é o mesmo.
+## H(seed+404) < 0,07 no bosque e 0,006 fora; os três números vêm do tema, `configure`). `r` = índice do tile em _ring.
+## O fbm do bosque só é calculado quando o sorteio ainda pode dar árvore (h < tree_grove_hash); o resultado é o mesmo.
 static func _raw_tree(tx: int, ty: int, r: int) -> bool:
 	if tx * tx + ty * ty < 49:
 		return false
@@ -218,11 +233,11 @@ static func _raw_tree(tx: int, ty: int, r: int) -> bool:
 			if _ring[r + b * _RING + a] != FLOOR:
 				return false
 	var h := PmdHash.unit(tx, ty, SEED + 404)
-	if h >= 0.07:
+	if h >= tree_grove_hash:
 		return false
-	if h < 0.006:
+	if h < tree_lone:
 		return true
-	return _fbm(float(tx) / 10.0, float(ty) / 10.0, SEED + 505) > 0.6
+	return _fbm(float(tx) / 10.0, float(ty) / 10.0, SEED + 505) > tree_grove_fbm
 
 
 static func _fbm(x: float, y: float, s: int) -> float:

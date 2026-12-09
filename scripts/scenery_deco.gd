@@ -13,13 +13,25 @@ const CELL := 16 ## célula do atlas, em px de arte
 const SIZE := CELL * PX ## lado do quad, em px de mundo
 const INSTANCE_FLOATS := 12 ## transform 2D (8) + dados customizados (4) por peça no buffer
 
-enum { TUFT, TUFT_SMALL, TUFT_WARM, FLOWER_Y, FLOWER_P, FLOWER_W, REED, PEBBLE, ROCK, MUSHROOM, FERN, CELLS }
+## As quatro últimas são da mata (Floresta de Viridian, plano kanto K2): tronco caído, moita, cogumelos que brilham e
+## teia de aranha. Só aparecem quando o tema do local liga as chances delas (SiteTheme.deco_*).
+enum { TUFT, TUFT_SMALL, TUFT_WARM, FLOWER_Y, FLOWER_P, FLOWER_W, REED, PEBBLE, ROCK, MUSHROOM, FERN, LOG, BUSH, GLOW, WEB, CELLS }
 
 ## Quanto cada peça balança (0 = parada).
-const SWAY: Array[float] = [1.0, 0.8, 1.0, 0.7, 0.7, 0.7, 1.2, 0.0, 0.0, 0.0, 0.6]
+const SWAY: Array[float] = [1.0, 0.8, 1.0, 0.7, 0.7, 0.7, 1.2, 0.0, 0.0, 0.0, 0.6, 0.0, 0.35, 0.0, 0.25]
 
 var _player: Node2D
 var _mat: ShaderMaterial
+## Chances do tema do local (SiteTheme.deco_*; as do mapa de sempre sem local).
+var _p_grass_fbm := 0.66
+var _p_grass_hash := 0.75
+var _p_mushroom := 0.05
+var _p_fern := 0.3
+var _p_loose_tuft := 0.1
+var _p_glow := 0.0
+var _p_web := 0.0
+var _p_log := 0.0
+var _p_bush := 0.0
 
 
 func _ready() -> void:
@@ -29,6 +41,22 @@ func _ready() -> void:
 	_mat.shader = SHADER
 	material = _mat
 	multimesh = _new_multimesh(0)
+
+
+## Chances do mato do tema do local (chamado pelo ClearingMap antes da janela inicial).
+func use_theme(theme: SiteTheme) -> void:
+	_p_grass_fbm = theme.deco_grass_fbm
+	_p_grass_hash = theme.deco_grass_hash
+	_p_mushroom = theme.deco_mushroom
+	_p_fern = theme.deco_fern
+	_p_loose_tuft = theme.deco_loose_tuft
+	_p_glow = theme.deco_glow
+	_p_web = theme.deco_web
+	_p_log = theme.deco_log
+	_p_bush = theme.deco_bush
+	if _mat != null:
+		_mat.set_shader_parameter("glow_cell", GLOW if _p_glow > 0.0 else -1)
+		_mat.set_shader_parameter("deco_tint", Vector3(theme.deco_tint.r, theme.deco_tint.g, theme.deco_tint.b))
 
 
 func _process(_delta: float) -> void:
@@ -110,23 +138,34 @@ func tile(tx: int, ty: int, spots: Array[Vector3]) -> void:
 		return
 	if near_tree:
 		var k := PmdHash.unit(tx, ty, 953)
-		if k < 0.05:
+		if k < _p_mushroom:
 			_add(tx, ty, 0, MUSHROOM, spots)
-		elif k < 0.3:
+		elif k < _p_fern:
 			_add(tx, ty, 0, FERN, spots)
+		# Mata: cogumelos que brilham e teias entre as árvores (sorteios próprios; 0 fora da mata).
+		if _p_glow > 0.0 and PmdHash.unit(tx, ty, 990) < _p_glow:
+			_add(tx, ty, 7, GLOW, spots)
+		if _p_web > 0.0 and PmdHash.unit(tx, ty, 991) < _p_web:
+			_add(tx, ty, 8, WEB, spots)
 	if dirt or wall_north:
 		if h < 0.07:
 			_add(tx, ty, 1, PEBBLE if h < 0.045 else ROCK, spots)
 		return
-	# Capim do web: fbm(tx/5, ty/5, seed+707) > 0,66 e H(.., seed+808) < 0,75.
-	if Gen._fbm(float(tx) / 5.0, float(ty) / 5.0, Gen.SEED + 707) > 0.66 and PmdHash.unit(tx, ty, Gen.SEED + 808) < 0.75:
+	# Mata: tronco caído e moita no chão aberto (antes do capim).
+	if _p_log > 0.0 and PmdHash.unit(tx, ty, 992) < _p_log:
+		_add(tx, ty, 9, LOG, spots)
+		return
+	if _p_bush > 0.0 and PmdHash.unit(tx, ty, 993) < _p_bush:
+		_add(tx, ty, 10, BUSH, spots)
+	# Capim do web: fbm(tx/5, ty/5, seed+707) > 0,66 e H(.., seed+808) < 0,75 (o tema pode adensar).
+	if Gen._fbm(float(tx) / 5.0, float(ty) / 5.0, Gen.SEED + 707) > _p_grass_fbm and PmdHash.unit(tx, ty, Gen.SEED + 808) < _p_grass_hash:
 		for n in 3:
 			var c := TUFT if PmdHash.unit(tx, ty, 960 + n) < 0.55 else (TUFT_SMALL if n != 1 else TUFT_WARM)
 			_add(tx, ty, 2 + n, c, spots)
 		if h < 0.25:
 			_add(tx, ty, 6, FLOWER_Y + int(PmdHash.unit(tx, ty, 954) * 3.0) % 3, spots)
 		return
-	if h < 0.10:
+	if h < _p_loose_tuft:
 		_add(tx, ty, 2, TUFT_SMALL if h < 0.06 else TUFT_WARM, spots)
 	elif h < 0.145:
 		_add(tx, ty, 2, FLOWER_Y + int(PmdHash.unit(tx, ty, 954) * 3.0) % 3, spots)
@@ -203,6 +242,14 @@ func _paint_atlas() -> Image:
 				_mushroom(10, 15, 1)
 			FERN:
 				_fern()
+			LOG:
+				_log_piece()
+			BUSH:
+				_bush_piece()
+			GLOW:
+				_glow_shrooms()
+			WEB:
+				_web_piece()
 	return _atlas
 
 
@@ -323,3 +370,81 @@ func _edge(col: Color) -> void:
 				marks.append(Vector2i(x, y))
 	for m in marks:
 		_dot(m.x, m.y, col)
+
+
+# ---------------- peças da mata (Floresta de Viridian, plano kanto K2)
+
+const LOG_C: Array[Color] = [Color("#2a1b12"), Color("#4a3322"), Color("#6b4a30"), Color("#8c6a45")]
+const LOG_END: Array[Color] = [Color("#9c7a50"), Color("#c4a273"), Color("#6b4a30")]
+const LOG_MOSS: Array[Color] = [Color("#2f5a2a"), Color("#4c7d3a"), Color("#77a552")]
+const BUSH_C: Array[Color] = [Color("#12301c"), Color("#1d4626"), Color("#2b5e30"), Color("#3f7a3a"), Color("#69a052")]
+const GLOW_C: Array[Color] = [Color("#3f6f78"), Color("#8fe3d8"), Color("#e6fff6")]
+const WEB_C := Color(0.92, 0.95, 1.0, 0.62)
+
+
+## Tronco caído com musgo em cima e o anel do corte à direita.
+func _log_piece() -> void:
+	for y in range(9, 15):
+		for x in range(1, 13):
+			var k := y - 9
+			var c: Color = LOG_C[3] if k == 0 else (LOG_C[2] if k < 3 else (LOG_C[1] if k < 5 else LOG_C[0]))
+			if (x * 3 + y) % 7 == 0 and k > 0 and k < 5:
+				c = LOG_C[maxi(0, (2 if k < 3 else 1) - 1)]
+			_dot(x, y, c)
+	for y in range(9, 15):
+		var r := absf(float(y) - 11.5)
+		_dot(13, y, LOG_END[2] if r > 2.2 else LOG_END[0])
+		_dot(14, y, LOG_END[2] if r > 2.0 else (LOG_END[1] if r < 1.0 else LOG_END[0]))
+	for x in range(1, 12):
+		if PmdHash.unit(x, 0, 994) < 0.7:
+			_dot(x, 8, LOG_MOSS[1])
+			_dot(x, 9, LOG_MOSS[0] if PmdHash.unit(x, 1, 994) < 0.5 else LOG_MOSS[1])
+		if PmdHash.unit(x, 2, 994) < 0.3:
+			_dot(x, 7, LOG_MOSS[2])
+	_edge(Color("#140c08"))
+
+
+## Moita da mata: um monte de folhas largas com luz de cima-esquerda.
+func _bush_piece() -> void:
+	for y in range(3, 16):
+		for x in range(0, 16):
+			var nx := (float(x) - 7.5) / 7.5
+			var ny := (float(y) - 10.5) / 6.0
+			var d := nx * nx + ny * ny + (PmdHash.unit(x / 2, y / 2, 995) - 0.5) * 0.35
+			if d > 1.0:
+				continue
+			var lit := -nx * 0.5 - ny * 0.8 + (PmdHash.unit(x, y, 996) - 0.5) * 0.5
+			var i := clampi(int(floor((lit + 0.9) * 2.4)), 0, 4)
+			if y >= 14:
+				i = 0
+			_dot(x, y, BUSH_C[i])
+	_edge(Color("#081a10"))
+
+
+## Cogumelos que brilham (o shader pulsa a luz deles, glow_cell): 3 chapéus claros em talos finos.
+func _glow_shrooms() -> void:
+	var caps: Array[Vector3i] = [Vector3i(5, 15, 3), Vector3i(9, 15, 4), Vector3i(12, 15, 2)]
+	for c in caps:
+		for y in range(c.y - c.z, c.y + 1):
+			_dot(c.x, y, GLOW_C[0])
+		var top := c.y - c.z - 1
+		_dot(c.x - 1, top, GLOW_C[1])
+		_dot(c.x, top, GLOW_C[2])
+		_dot(c.x + 1, top, GLOW_C[1])
+		_dot(c.x, top - 1, GLOW_C[1])
+	_edge(Color("#10262a"))
+
+
+## Teia de aranha: raios do centro e fios em volta, translúcida (presa entre os troncos).
+func _web_piece() -> void:
+	var center := Vector2(8.0, 6.0)
+	for k in 8:
+		var a := TAU * float(k) / 8.0 + 0.2
+		for i in range(1, 8):
+			var p := center + Vector2(cos(a), sin(a) * 0.8) * float(i)
+			_dot(int(round(p.x)), int(round(p.y)), WEB_C)
+	for ring: float in [2.5, 4.5, 6.5]:
+		for k in 24:
+			var a := TAU * float(k) / 24.0
+			var p := center + Vector2(cos(a), sin(a) * 0.8) * ring
+			_dot(int(round(p.x)), int(round(p.y)), WEB_C)

@@ -20,6 +20,10 @@ var defs: Array[Dictionary] = []
 var species_tier := PackedInt32Array()
 ## Como a espécie entra na sacola: normal, apoio (peso × papéis × modo) ou nunca (a cria do invocador).
 var species_bag := PackedInt32Array()
+## Peso extra de cada espécie na sacola (viés do tema do local, SiteTheme.cast_weight; 1 sem viés).
+var species_weight := PackedFloat32Array()
+## Espécie do enxame do local (Colmeia e final da Floresta; fora da sacola), -1 se o local não tem enxame.
+var swarm_sid := -1
 const BAG_NORMAL := 0
 const BAG_SUPPORT := 1
 const BAG_NEVER := 2
@@ -57,12 +61,14 @@ var _miles := PackedFloat32Array() # pares (tempo, fator)
 ## Sorteia o elenco da run. `region_gen`: geração da região (Kanto = 1); -1 usa a de data/enemies.json. `mode`
 ## ("easy", "normal", "hard") muda o peso dos apoios (Fácil 0,6×; Difícil +1 papel por tramo): tiers.js:206-215.
 ## `site_threat`: ameaça do local do mapa regional (data/regions.json; plano kanto, K1), × vida e dano no nascimento.
-static func roll(rng: RandomNumberGenerator, region_gen: int = -1, mode: String = "normal", site_threat: float = 1.0) -> RunCast:
+## `theme`: tema do local (SiteTheme, plano kanto K2): viés de tipos (cota por tramo, como o pickQuota do web), peso
+## extra na sacola e a espécie do enxame. Null ou sem tipos = o sorteio de sempre (mesma sequência do `rng`).
+static func roll(rng: RandomNumberGenerator, region_gen: int = -1, mode: String = "normal", site_threat: float = 1.0, theme: SiteTheme = null) -> RunCast:
 	var cast := RunCast.new()
 	cast._read_config()
 	cast._read_mode(mode)
 	cast.threat = site_threat
-	cast._roll(rng, region_gen)
+	cast._roll(rng, region_gen, theme)
 	return cast
 
 
@@ -123,6 +129,8 @@ func _weight(sid: int, t: float) -> int:
 	if t < from or species_bag[sid] == BAG_NEVER:
 		return 0
 	var w := _w_old if t - from > _old_after else _w_new
+	if species_weight[sid] != 1.0:
+		w = roundi(float(w) * species_weight[sid])
 	if species_bag[sid] == BAG_SUPPORT:
 		# Apoio: peso × (1 + papéis extras) × modo, nunca abaixo de 1 (enemies.js:339-348).
 		var sup := float(1 + support_extra) * support_mul
@@ -208,7 +216,7 @@ func _read_config() -> void:
 		_miles.append(float(pair[1]))
 
 
-func _roll(rng: RandomNumberGenerator, region_gen: int) -> void:
+func _roll(rng: RandomNumberGenerator, region_gen: int, theme: SiteTheme) -> void:
 	var gen := int(_cfg["region_gen"]) if region_gen < 0 else region_gen
 	var dex_list: Array = JSON.parse_string(FileAccess.get_file_as_string(DEX_PATH))
 	var sheets: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(SHEETS_PATH))
@@ -230,7 +238,8 @@ func _roll(rng: RandomNumberGenerator, region_gen: int) -> void:
 			var plain: Array = _cfg["plain_behaviors"]
 			pool = pool.filter(func(p: Dictionary) -> bool: return plain.has(behavior_of(p)))
 		var entries: Array = []
-		for p: Dictionary in _pick_n(pool, size, rng):
+		var picked := _pick_quota(pool, size, rng, theme) if theme != null and not theme.cast_types.is_empty() else _pick_n(pool, size, rng)
+		for p: Dictionary in picked:
 			entries.append(p.duplicate())
 		_stamp_roles(entries, rng)
 		for p: Dictionary in entries:
@@ -241,6 +250,7 @@ func _roll(rng: RandomNumberGenerator, region_gen: int) -> void:
 			defs.append(def)
 			species_tier.append(ti)
 			species_bag.append(BAG_SUPPORT if def["behavior"] in ["shielder", "summoner"] else BAG_NORMAL)
+			species_weight.append(theme.weight_of(p["types"]) if theme != null else 1.0)
 	# A cria de cada invocador é uma espécie à parte (a folha da forma básica), fora da sacola, com os stats do
 	# invocador: o nascimento aplica os fatores da cria (vida 0,35, dano 0,6, velocidade 1,1).
 	var base_count := defs.size()
@@ -262,6 +272,22 @@ func _roll(rng: RandomNumberGenerator, region_gen: int) -> void:
 		defs.append(twin)
 		species_tier.append(species_tier[sid])
 		species_bag.append(BAG_NEVER)
+		species_weight.append(1.0)
+	# Enxame do local (Colmeia; plano kanto, K2): uma espécie à parte, fora da sacola, que persegue, com os stats do tramo
+	# `swarm.tier`. Vem por último, então os sid das outras não mudam; não usa o `rng`.
+	var hive := theme.hive_cfg() if theme != null else {}
+	if not hive.is_empty():
+		var sw: Dictionary = hive["swarm"]
+		var sdex := int(sw["dex"])
+		if dex_by.has(sdex) and sheets.has(str(sdex)):
+			var ti := clampi(int(sw["tier"]), 0, tier_count - 1)
+			var def := _def_for(dex_by[sdex], tiers[ti], sheets, hovers, ti)
+			def["behavior"] = "chase"
+			swarm_sid = defs.size()
+			defs.append(def)
+			species_tier.append(ti)
+			species_bag.append(BAG_NEVER)
+			species_weight.append(1.0)
 
 
 ## Papéis do elenco de um tramo (enemies.js:146-190): `1 + extra` apoios distintos em espécies sorteadas e, entre as
@@ -323,6 +349,28 @@ func _candidates(dex_list: Array, sheets: Dictionary, gen: int, lo: float, hi: f
 	if gen != 0 and list.size() < 4:
 		list = dex_list.filter(func(p: Dictionary) -> bool: return ok.call(p) and float(p["bst"]) >= lo - 80.0 and float(p["bst"]) <= hi + 80.0)
 	return list
+
+
+## n espécies com a cota do tema (js/data/enemies.js pickQuota): round(n × quota) do tema e o resto de fora; faltando de
+## fora, completa com o tema. Menos de `cast_min` do tema no pool: sorteio uniforme (como o web).
+func _pick_quota(pool: Array, n: int, rng: RandomNumberGenerator, theme: SiteTheme) -> Array:
+	var inn: Array = []
+	var out: Array = []
+	for p: Dictionary in pool:
+		if theme.matches(p["types"]):
+			inn.append(p)
+		else:
+			out.append(p)
+	if inn.size() < theme.cast_min:
+		return _pick_n(pool, n, rng)
+	var themed := mini(inn.size(), roundi(float(n) * theme.cast_quota))
+	var got := _pick_n(inn, themed, rng)
+	var rest := _pick_n(out, n - themed, rng)
+	got.append_array(rest)
+	if got.size() < n:
+		var left := inn.filter(func(p: Dictionary) -> bool: return not got.has(p))
+		got.append_array(_pick_n(left, n - got.size(), rng))
+	return got
 
 
 ## n distintos do pool, sem repetir (sorteio parcial, na ordem do dex para a seed valer).
@@ -401,7 +449,7 @@ func _def_for(p: Dictionary, tier: Dictionary, sheets: Dictionary, hovers: Dicti
 		hp = roundi(float(hp) * float((behaviors["roles"] as Dictionary)["runner_hp"]))
 	var meta: Dictionary = sheets[str(int(p["dex"]))]
 	var def := {
-		"dex": int(p["dex"]), "name": str(p["name"]), "tier": ti, "behavior": behavior,
+		"dex": int(p["dex"]), "name": str(p["name"]), "tier": ti, "behavior": behavior, "types": (p["types"] as Array).duplicate(),
 		"hp": hp, "spd": spd, "dmg": dmg, "xp": roundi(float(xp) * _xp_k),
 		"hovers": hovers.has(int(p["dex"])),
 		"idle": meta["Idle"], "walk": meta["Walk"],

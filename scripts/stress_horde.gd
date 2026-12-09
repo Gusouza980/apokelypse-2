@@ -23,6 +23,7 @@ extends Node
 ## --walk=VX,VY anda com o jogador a (VX, VY) px/s sem colisão (mede a geração do mapa infinito em movimento; plano
 ## 2026-12-08-mapa-infinito); --at=X,Y começa nesse ponto. A linha STRESS ganha stream_max (pior quadro do fluxo do
 ## mapa, ms) e chunks (pedaços de terreno gerados).
+## --site=ID usa o tema do local (data/site_themes.json; ex.: viridian_forest) no mapa e no ar (e no elenco com --cast=1).
 ## --style=classic|hd2d escolhe o estilo visual (plano 2026-12-09-hd2d-nivel-1, T5), sem gravar o ajuste de quem joga.
 ## Diagnóstico: --strip=No1,No2 (remove nós da clareira) e --shot=arquivo.png (salva um quadro).
 ## Resultado: uma linha "STRESS ..." no stdout e anexada em user://stress_results.txt.
@@ -96,7 +97,13 @@ func _enter_tree() -> void:
 	if save:
 		save.call("use_memory_defaults")
 	# --dex=N joga com outro Pokémon (plano golpes-agua-planta). Lido aqui, antes do jogador.
+	# --site=ID mede no cenário de um local do mapa regional (SiteTheme: árvores, mato, chão, neblina, esporos; plano
+	# kanto K2). Lido aqui, antes do mapa e da atmosfera. Sem ele, o mapa de sempre (a run avulsa).
 	for arg in OS.get_cmdline_user_args():
+		if arg.begins_with("--site="):
+			var site_cfg := get_node_or_null("/root/RunConfig")
+			if site_cfg:
+				site_cfg.site = arg.trim_prefix("--site=")
 		if arg.begins_with("--dex="):
 			var cfg := get_node_or_null("/root/RunConfig")
 			if cfg:
@@ -146,7 +153,7 @@ func _ready() -> void:
 	if use_horde:
 		_horde = _world.get_node("Horda") as Node2D
 		if run_cast:
-			_bag = RunCast.roll(Rng.spawn)
+			_bag = RunCast.roll(Rng.spawn, -1, "normal", 1.0, SiteTheme.current())
 			_horde.call("set_cast", _bag)
 		if not horde_draw:
 			var view: Node = _horde.get("renderer")

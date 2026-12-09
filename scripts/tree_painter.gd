@@ -17,6 +17,15 @@ const LEAF_WARM: Array[Color] = [Color("#22381c"), Color("#2f4f22"), Color("#406
 const PINE: Array[Color] = [Color("#0f2e22"), Color("#163f2a"), Color("#1f5332"), Color("#2b6a3a"), Color("#3e8445"), Color("#5c9f55"), Color("#8cc46e")]
 const BARK: Array[Color] = [Color("#2c1b12"), Color("#47301d"), Color("#654327"), Color("#845a33"), Color("#a67745")]
 const OUTLINE := Color("#0d2116")
+## Mata da Floresta de Viridian (style "forest", plano kanto K2): copas mais escuras e frias (luz filtrada), casca
+## escura com musgo, barba-de-velho pendurada, orelhas-de-pau no tronco e raízes largas. Árvores maiores que as do bosque.
+const LEAF_DEEP: Array[Color] = [Color("#0a1f17"), Color("#0f2d1e"), Color("#163d25"), Color("#1d502c"), Color("#286634"), Color("#3a7e3e"), Color("#64a052")]
+const LEAF_MOSS: Array[Color] = [Color("#16241a"), Color("#1f331f"), Color("#2a4625"), Color("#38592b"), Color("#4a6f32"), Color("#64893b"), Color("#97ad57")]
+const PINE_DEEP: Array[Color] = [Color("#071a16"), Color("#0c281f"), Color("#123526"), Color("#1a462d"), Color("#255a36"), Color("#367243"), Color("#5a955a")]
+const BARK_DARK: Array[Color] = [Color("#1b120c"), Color("#302018"), Color("#463122"), Color("#5c432e"), Color("#77593c")]
+const BARK_MOSS: Array[Color] = [Color("#2c4a22"), Color("#3f6430"), Color("#5c8540")]
+const FUNGUS: Array[Color] = [Color("#7a4a1e"), Color("#c98a3e"), Color("#efc47a")]
+const LICHEN: Array[Color] = [Color("#3c5a34"), Color("#5f7f4c"), Color("#8eaa6c")]
 
 var _w := 0
 var _h := 0
@@ -24,11 +33,16 @@ var _img: Image
 var _id := PackedInt32Array() ## cacho dono de cada pixel (-1 = vazio)
 var _tone := PackedInt32Array() ## tom do pixel de copa (0..6), -1 = não é copa
 var _pal: Array[Color] = []
+var _bark: Array[Color] = BARK
 var _seed := 0
 
 
-## shape 0..5 (ordem do web); warm escolhe a paleta amarelada.
-func paint(shape: int, warm: bool) -> Image:
+## shape 0..5 (ordem do web); warm escolhe a paleta amarelada (na mata, a musgosa). `style` "forest" pinta a mata da
+## Floresta de Viridian (_paint_forest).
+func paint(shape: int, warm: bool, style := "") -> Image:
+	if style == "forest":
+		return _paint_forest(shape, warm)
+	_bark = BARK
 	_seed = 101 + shape * 17
 	_pal = LEAF_WARM if warm else LEAF_COOL
 	match shape:
@@ -63,6 +77,120 @@ func paint(shape: int, warm: bool) -> Image:
 	var out := _img
 	_img = null
 	return out
+
+
+## Mata (style "forest"): as 6 silhuetas ficam na mesma ordem (bolas, pino, roble, bifurcada, baixa, torcida), mas
+## maiores, com casca escura e musgo. Número de imagens igual ao do bosque (tree_index não muda).
+func _paint_forest(shape: int, warm: bool) -> Image:
+	_bark = BARK_DARK
+	_seed = 307 + shape * 23
+	_pal = LEAF_MOSS if warm else LEAF_DEEP
+	var trunk := Vector4i.ZERO # x0, x1, y0, y1 (para musgo, fungos e raízes)
+	match shape:
+		0:
+			_begin(50, 60)
+			trunk = Vector4i(21, 28, 40, 58)
+			_trunk(21, 28, 40, 58, 0.0)
+			_canopy([Vector4(25, 13, 12, 10), Vector4(13, 20, 10, 8), Vector4(37, 20, 10, 8), Vector4(25, 25, 15, 10), Vector4(11, 31, 9, 6), Vector4(39, 31, 9, 6), Vector4(25, 36, 12, 5)])
+		1:
+			_pal = PINE_DEEP if not warm else LEAF_MOSS
+			_begin(38, 70)
+			trunk = Vector4i(17, 21, 56, 68)
+			_trunk(17, 21, 56, 68, 0.0)
+			_pine(19, [Vector3i(42, 58, 18), Vector3i(32, 48, 15), Vector3i(22, 38, 12), Vector3i(12, 27, 9), Vector3i(4, 16, 6), Vector3i(0, 8, 3)])
+		2:
+			_begin(58, 54)
+			trunk = Vector4i(25, 32, 34, 52)
+			_trunk(25, 32, 34, 52, 0.0)
+			_branch(25, 38, 14, 24)
+			_branch(32, 38, 44, 23)
+			_canopy([Vector4(29, 11, 10, 7), Vector4(16, 15, 10, 7), Vector4(42, 14, 10, 7), Vector4(29, 21, 17, 9), Vector4(12, 24, 9, 7), Vector4(46, 23, 9, 7), Vector4(29, 30, 14, 6)])
+		3:
+			_begin(50, 58)
+			trunk = Vector4i(22, 26, 36, 56)
+			_trunk(22, 26, 36, 56, 0.0)
+			_branch(22, 40, 12, 24)
+			_branch(26, 40, 38, 22)
+			_canopy([Vector4(13, 10, 8, 6), Vector4(37, 8, 8, 6), Vector4(14, 18, 11, 8), Vector4(36, 16, 11, 8), Vector4(19, 26, 9, 6), Vector4(31, 25, 9, 6)])
+		4:
+			_begin(50, 42)
+			trunk = Vector4i(22, 27, 28, 40)
+			_trunk(22, 27, 28, 40, 0.0)
+			_canopy([Vector4(25, 11, 11, 7), Vector4(13, 16, 10, 7), Vector4(37, 15, 10, 7), Vector4(25, 20, 16, 8), Vector4(25, 26, 12, 5)])
+		_:
+			_begin(42, 60)
+			trunk = Vector4i(18, 22, 32, 58)
+			_trunk(18, 22, 32, 58, 3.0 / 26.0)
+			_canopy([Vector4(24, 7, 6, 5), Vector4(23, 15, 10, 8), Vector4(15, 21, 9, 7), Vector4(31, 20, 8, 6), Vector4(22, 27, 11, 7), Vector4(22, 32, 9, 4)])
+	_roots(trunk.x, trunk.y, trunk.w)
+	_bark_moss(trunk)
+	if shape != 1:
+		_lichen()
+	_fungi(trunk)
+	_outline()
+	var out := _img
+	_img = null
+	return out
+
+
+## Raízes largas no pé: 2 de cada lado, descendo em diagonal (casca escura, luz por cima).
+func _roots(x0: int, x1: int, y1: int) -> void:
+	for side: int in [-1, 1]:
+		var from: int = x0 if side < 0 else x1
+		for k in 2:
+			var length := 3 + k * 2
+			for i in length:
+				var x: int = from + side * (i + 1 + k)
+				var y := y1 - 1 - k + int(float(i) * 0.5)
+				if y > y1:
+					continue
+				_put(x, y, _bark[3] if i == 0 else _bark[1])
+				_put(x, y + 1, _bark[0])
+
+
+## Musgo na casca: manchas verdes do lado do sol (esquerda) e no pé do tronco.
+func _bark_moss(trunk: Vector4i) -> void:
+	for y in range(trunk.z, trunk.w + 1):
+		for x in range(trunk.x - 3, trunk.y + 4):
+			var px := x + PAD
+			if px < 0 or px >= _w or _img.get_pixel(px, y).a < 0.5 or _tone[y * _w + px] >= 0:
+				continue
+			var k := float(x - trunk.x) / float(maxi(trunk.y - trunk.x, 1))
+			var foot := float(y - trunk.z) / float(maxi(trunk.w - trunk.z, 1))
+			var chance := (0.55 - k * 0.5) + foot * 0.25
+			if _h01(x / 2, y / 2, 61) < chance * 0.6:
+				_put(x, y, BARK_MOSS[clampi(int(_h01(x, y, 62) * 3.0 - k), 0, 2)])
+
+
+## Barba-de-velho: fios de líquen que caem da borda de baixo da copa (2 a 6 px), em ~1 de cada 3 colunas.
+func _lichen() -> void:
+	for x in _w:
+		var low := -1
+		for y in range(_h - 1, -1, -1):
+			if _tone[y * _w + x] >= 0:
+				low = y
+				break
+		if low < 0 or _h01(x, 0, 71) > 0.34:
+			continue
+		var length := 2 + int(_h01(x, 1, 72) * 5.0)
+		for i in length:
+			var y := low + 1 + i
+			if y >= _h or _img.get_pixel(x, y).a > 0.5:
+				break
+			_img.set_pixel(x, y, LICHEN[2] if i == 0 else (LICHEN[1] if i < length - 1 else LICHEN[0]))
+
+
+## Orelhas-de-pau: 1 ou 2 fungos em prateleira no lado da sombra do tronco.
+func _fungi(trunk: Vector4i) -> void:
+	var n := 1 + int(_h01(trunk.x, trunk.w, 81) * 2.0)
+	for k in n:
+		var y := trunk.z + 6 + int(_h01(k, trunk.w, 82) * float(maxi(trunk.w - trunk.z - 10, 1)))
+		var x := trunk.y + (1 if k == 0 else 0)
+		_put(x - 1, y, FUNGUS[1])
+		_put(x, y, FUNGUS[2])
+		_put(x + 1, y, FUNGUS[1])
+		_put(x, y + 1, FUNGUS[0])
+		_put(x - 1, y + 1, FUNGUS[0])
 
 
 func _begin(w: int, h: int) -> void:
@@ -114,7 +242,7 @@ func _trunk(x0: int, x1: int, y0: int, y1: int, lean: float) -> void:
 			# Sombra da copa nas primeiras linhas.
 			if y < y0 + 6:
 				tone = maxi(tone - (2 if y < y0 + 3 else 1), 0)
-			_put(x, y, BARK[tone])
+			_put(x, y, _bark[tone])
 
 
 ## Galho do tronco até a copa (bifurcada), 2 px de largura.
@@ -124,8 +252,8 @@ func _branch(x0: int, y0: int, x1: int, y1: int) -> void:
 		var t := float(i) / float(steps)
 		var x := int(round(lerpf(float(x0), float(x1), t)))
 		var y := int(round(lerpf(float(y0), float(y1), t)))
-		_put(x, y, BARK[3])
-		_put(x + 1, y, BARK[1])
+		_put(x, y, _bark[3])
+		_put(x + 1, y, _bark[1])
 
 
 ## Distância normalizada ao centro do montinho de folhas mais perto (0 no centro, ~1 na borda).

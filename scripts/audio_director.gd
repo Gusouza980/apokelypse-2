@@ -35,6 +35,7 @@ const LAYERS := {
 	"camp_leaves": ["ambient", &"Ambience", -2.0],
 	"camp_fire": ["ambient", &"Ambience", 1.0], # o arquivo tem RMS −28,8 (picos dos estalos seguram o nível)
 	"camp_water": ["ambient", &"Ambience", -2.0],
+	"forest_insects": ["ambient", &"Ambience", -1.0], # Floresta de Viridian (plano kanto K2; SiteTheme.sound_layers)
 	"rain_light": ["weather", &"Ambience", 0.0],
 	"rain_heavy": ["weather", &"Ambience", -1.0],
 	"wind": ["weather", &"Ambience", -2.0],
@@ -329,7 +330,18 @@ func _read_context() -> void:
 	_weather_k = 1.0
 	if mode == "run":
 		_run_context(tree)
+		_site_goals()
 	_weather_goals()
+
+
+## Ambiente do local da run (data/site_themes.json `sound.layers`, plano kanto K2): camada -> ganho; o clima soma por cima.
+func _site_goals() -> void:
+	var layers := SiteTheme.current().sound_layers
+	var k := _weather_k
+	for layer: Variant in layers.keys():
+		var i := _names.find(str(layer))
+		if i >= 0:
+			_goal[i] = float(layers[layer]) * k
 
 
 func _run_context(tree: SceneTree) -> void:

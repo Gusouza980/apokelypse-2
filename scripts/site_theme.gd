@@ -1,0 +1,200 @@
+class_name SiteTheme
+extends RefCounted
+
+## Tema do local do mapa regional (plano docs/plans/2026-12-09-kanto.md, fatia K2): duração e final da run, viés de
+## tipos do elenco, árvores, mato, paleta do chão, ar (neblina, esporos, fachos), ambiente de som e evento próprio.
+## Lê data/site_themes.json UMA vez e monta um SiteTheme tipado por local (o `default` mesclado com o bloco do local).
+## Quem usa: RunLoader/RunCast (elenco), ClearingMap/WorldGen/SceneryDeco (mapa), Atmosphere (ar), AudioDirector (som),
+## RunDirector (duração, final, evento), HudClock (placar) e o mapa regional (texto). Nada aqui roda por quadro.
+
+const PATH := "res://data/site_themes.json"
+const FINALE_MEWTWO := "mewtwo"
+
+var site := ""
+## Run: duração em s (a do local quando ele tem final próprio; senão default_s) e o final ("mewtwo" ou id de `finales`).
+var run_s := 900.0
+var finale := FINALE_MEWTWO
+## Elenco.
+var cast_types: Array[String] = []
+var cast_quota := 0.0
+var cast_min := 3
+var cast_weight: Dictionary = {} ## tipo -> peso extra na sacola (lido só no sorteio do elenco)
+## Árvores (WorldGen) e conjunto assado.
+var tree_lone := 0.006
+var tree_grove_hash := 0.07
+var tree_grove_fbm := 0.6
+var tree_set := ""
+## Mato (SceneryDeco).
+var deco_grass_fbm := 0.66
+var deco_grass_hash := 0.75
+var deco_mushroom := 0.05
+var deco_fern := 0.3
+var deco_loose_tuft := 0.1
+var deco_glow := 0.0
+var deco_web := 0.0
+var deco_log := 0.0
+var deco_bush := 0.0
+## Chão (terrain.gdshader).
+var ground_style := 0
+var ground_moss := PackedColorArray()
+var ground_litter := PackedColorArray()
+var ground_dapple := 0.0
+var ground_shade := 1.0
+var wall_moss := 0.5
+var water_tint := Color.WHITE
+var deco_tint := Color.WHITE
+## Ar (Atmosphere).
+var fog := 0.0
+var fog_color := Color.WHITE
+var fog_clear := 260.0
+var shafts := 0.16
+var spores := 0
+var spore_color := Color.WHITE
+var pollen := 90
+## Som: camada de ambiente -> ganho (0..1).
+var sound_layers: Dictionary = {}
+## Evento próprio ("" = nenhum) e os números dele (bloco `events`); final próprio (bloco `finales`, vazio no Mewtwo).
+var event_id := ""
+var event_cfg: Dictionary = {}
+var finale_cfg: Dictionary = {}
+
+static var _raw: Dictionary = {}
+static var _cache: Dictionary = {}
+
+
+static func _ensure() -> void:
+	if not _raw.is_empty():
+		return
+	var parsed: Variant = JSON.parse_string(FileAccess.get_file_as_string(PATH))
+	if not (parsed is Dictionary):
+		push_error("site_themes.json ilegível")
+		_raw = {"default": {}, "sites": {}, "events": {}, "finales": {}}
+		return
+	_raw = parsed
+
+
+## Tema do local (o padrão para "" ou um local sem entrada). Montado uma vez por local.
+static func of(site_id: String) -> SiteTheme:
+	_ensure()
+	if _cache.has(site_id):
+		return _cache[site_id]
+	var sites: Dictionary = _raw.get("sites", {})
+	var t := SiteTheme.new()
+	t._fill(site_id, _raw.get("default", {}), sites.get(site_id, {}))
+	_cache[site_id] = t
+	return t
+
+
+## Tema da run atual (RunConfig.site). O autoload é buscado na árvore (não pelo nome): as ferramentas `--script`
+## compilam este arquivo antes de os autoloads existirem.
+static func current() -> SiteTheme:
+	var tree := Engine.get_main_loop() as SceneTree
+	var cfg := tree.root.get_node_or_null("RunConfig") if tree != null else null
+	return of(str(cfg.get("site")) if cfg != null else "")
+
+
+## O local tem final próprio (não é o Mewtwo de 15:00).
+func own_finale() -> bool:
+	return finale != FINALE_MEWTWO and not finale_cfg.is_empty()
+
+
+## Nome do final para o painel e o placar ("Mewtwo" no padrão).
+func finale_name() -> String:
+	return str(finale_cfg.get("name", "Mewtwo")) if own_finale() else "Mewtwo"
+
+
+func finale_clock() -> String:
+	return str(finale_cfg.get("clock", "MEWTWO")) if own_finale() else "MEWTWO"
+
+
+func event_name() -> String:
+	return str(event_cfg.get("name", ""))
+
+
+## Números do enxame (bloco de `events` com `swarm`): o do evento próprio ou, sem ele, o `base` do final. {} se o local
+## não tem enxame (o elenco então não ganha a espécie extra).
+func hive_cfg() -> Dictionary:
+	if event_cfg.has("swarm"):
+		return event_cfg
+	var base := str(finale_cfg.get("base", "")) if own_finale() else ""
+	return (_raw.get("events", {}) as Dictionary).get(base, {}) if base != "" else {}
+
+
+## Peso extra da espécie de tipos `types` na sacola (o maior entre os tipos dela; 1 sem viés).
+func weight_of(types: Array) -> float:
+	var w := 1.0
+	for ty: Variant in types:
+		w = maxf(w, float(cast_weight.get(str(ty), 1.0)))
+	return w
+
+
+## A espécie de tipos `types` entra no tema do elenco?
+func matches(types: Array) -> bool:
+	for ty: Variant in types:
+		if cast_types.has(str(ty)):
+			return true
+	return false
+
+
+func _fill(site_id: String, base: Dictionary, over: Dictionary) -> void:
+	site = site_id
+	var run := _block(base, over, "run")
+	finale = str(run.get("finale", FINALE_MEWTWO))
+	finale_cfg = (_raw.get("finales", {}) as Dictionary).get(finale, {})
+	run_s = float(run.get("default_s", 900))
+	var where := Regions.site(site_id) if site_id != "" else null
+	if own_finale() and where != null and where.duration_s > 0:
+		run_s = float(where.duration_s)
+	var cast := _block(base, over, "cast")
+	for ty: Variant in cast.get("types", []):
+		cast_types.append(str(ty))
+	cast_quota = float(cast.get("quota", 0.0))
+	cast_min = int(cast.get("min", 3))
+	cast_weight = cast.get("weight", {})
+	var trees := _block(base, over, "trees")
+	tree_lone = float(trees["lone"])
+	tree_grove_hash = float(trees["grove_hash"])
+	tree_grove_fbm = float(trees["grove_fbm"])
+	tree_set = str(trees.get("set", ""))
+	var deco := _block(base, over, "deco")
+	deco_grass_fbm = float(deco["grass_fbm"])
+	deco_grass_hash = float(deco["grass_hash"])
+	deco_mushroom = float(deco["mushroom"])
+	deco_fern = float(deco["fern"])
+	deco_loose_tuft = float(deco["loose_tuft"])
+	deco_glow = float(deco["glow"])
+	deco_web = float(deco["web"])
+	deco_log = float(deco["log"])
+	deco_bush = float(deco["bush"])
+	var ground := _block(base, over, "terrain")
+	ground_style = int(ground["style"])
+	for c: Variant in ground["moss"]:
+		ground_moss.append(Color(str(c)))
+	for c: Variant in ground["litter"]:
+		ground_litter.append(Color(str(c)))
+	ground_dapple = float(ground["dapple"])
+	ground_shade = float(ground["shade"])
+	wall_moss = float(ground["wall_moss"])
+	water_tint = Color(str(ground["water_tint"]))
+	deco_tint = Color(str(ground["deco_tint"]))
+	var air := _block(base, over, "air")
+	fog = float(air["fog"])
+	fog_color = Color(str(air["fog_color"]))
+	fog_clear = float(air["fog_clear"])
+	shafts = float(air["shafts"])
+	spores = int(air["spores"])
+	spore_color = Color(str(air["spore_color"]))
+	pollen = int(air["pollen"])
+	sound_layers = _block(base, over, "sound").get("layers", {})
+	event_id = str(_block(base, over, "event").get("id", ""))
+	event_cfg = (_raw.get("events", {}) as Dictionary).get(event_id, {}) if event_id != "" else {}
+
+
+## Bloco `key` do padrão com as chaves do local por cima (um nível).
+static func _block(base: Dictionary, over: Dictionary, key: String) -> Dictionary:
+	var out: Dictionary = (base.get(key, {}) as Dictionary).duplicate()
+	var mine: Variant = over.get(key)
+	if mine is Dictionary:
+		for k: Variant in (mine as Dictionary).keys():
+			out[k] = (mine as Dictionary)[k]
+	return out

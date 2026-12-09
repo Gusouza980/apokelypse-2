@@ -1,0 +1,260 @@
+{
+	"_doc": "Melhorias do Pokémon, compradas com moedas e guardadas no save em pupg[raiz da linha]. Mesma lista e mesmos números de js/data/upgrades.js (LIST), nomes em português. Custo do nível lvl: round(base * grow^lvl / 10) * 10. Lido uma vez pelo autoload Upgrades (scripts/upgrades.gd).",
+	"port": [
+		"hp",
+		"atk",
+		"spd",
+		"cd",
+		"def",
+		"regen",
+		"xp",
+		"infestn",
+		"infestpct",
+		"multihit",
+		"area",
+		"mreach",
+		"crit",
+		"moves",
+		"slotsDmg",
+		"slotsBuf",
+		"slotsStat",
+		"dotdmg",
+		"dotcd",
+		"shots",
+		"start",
+		"start2"
+	],
+	"_port_doc": "ids que o port já honra na run; o painel mostra só estes (plano 2026-11-29-melhorias.md)",
+	"cap": {
+		"base": 60,
+		"easy": 70,
+		"normal": 85,
+		"hard": 100,
+		"_src": "js/data/upgrades.js capOf: 60, ou 70/85/100 conforme a dificuldade mais alta vencida com a linha (save.pdiff)"
+	},
+	"list": [
+		{
+			"id": "hp",
+			"icon": "heart",
+			"name": "Vitalidade",
+			"unit": "+8 de vida",
+			"max": 10,
+			"base": 70,
+			"grow": 1.4
+		},
+		{
+			"id": "atk",
+			"icon": "fist",
+			"name": "Força",
+			"unit": "+4% de dano",
+			"max": 10,
+			"base": 100,
+			"grow": 1.43
+		},
+		{
+			"id": "spd",
+			"icon": "boot",
+			"name": "Passada",
+			"unit": "+3% de velocidade",
+			"max": 8,
+			"base": 80,
+			"grow": 1.45
+		},
+		{
+			"id": "cd",
+			"icon": "clock",
+			"name": "Reflexos",
+			"unit": "-3% de recarga",
+			"max": 8,
+			"base": 110,
+			"grow": 1.47
+		},
+		{
+			"id": "def",
+			"icon": "shield",
+			"name": "Couraça",
+			"unit": "+2% de defesa",
+			"max": 8,
+			"base": 100,
+			"grow": 1.45
+		},
+		{
+			"id": "regen",
+			"icon": "sprout",
+			"name": "Síntese",
+			"unit": "+0,2 de vida/s",
+			"max": 5,
+			"base": 140,
+			"grow": 1.55
+		},
+		{
+			"id": "xp",
+			"icon": "book",
+			"name": "Sabedoria",
+			"unit": "+5% de experiência",
+			"max": 8,
+			"base": 120,
+			"grow": 1.47
+		},
+		{
+			"id": "moves",
+			"icon": "cards",
+			"name": "Repertório",
+			"unit": "Começa com 2 golpes",
+			"max": 1,
+			"base": 1800,
+			"grow": 1
+		},
+		{
+			"id": "slotsDmg",
+			"icon": "fist",
+			"name": "Espaços de ataque",
+			"unit": "+1 espaço de ataque",
+			"max": 3,
+			"base": 1200,
+			"grow": 2.1
+		},
+		{
+			"id": "slotsBuf",
+			"icon": "up",
+			"name": "Espaços de potencializador",
+			"unit": "+1 espaço de potencializador",
+			"max": 2,
+			"base": 1200,
+			"grow": 2.3
+		},
+		{
+			"id": "slotsStat",
+			"icon": "heart",
+			"name": "Espaços de melhoria",
+			"unit": "+1 espaço de melhoria",
+			"max": 3,
+			"base": 1200,
+			"grow": 2.1
+		},
+		{
+			"id": "crit",
+			"icon": "star",
+			"name": "Golpe Crítico",
+			"unit": "+3% de críticos (x1,5 de dano)",
+			"max": 10,
+			"base": 110,
+			"grow": 1.45
+		},
+		{
+			"id": "dotdmg",
+			"icon": "flame",
+			"name": "Toxinas",
+			"unit": "+6% de dano de queimadura e veneno",
+			"max": 8,
+			"base": 110,
+			"grow": 1.45,
+			"affects": [
+				"contagion"
+			]
+		},
+		{
+			"id": "dotcd",
+			"icon": "drop",
+			"name": "Contágio",
+			"unit": "-5% entre tiques de queimadura e veneno",
+			"max": 6,
+			"base": 120,
+			"grow": 1.47,
+			"affects": [
+				"contagion"
+			]
+		},
+		{
+			"id": "infestn",
+			"icon": "friends",
+			"name": "Enxame",
+			"unit": "+1 inimigo na Infestação",
+			"max": 4,
+			"base": 130,
+			"grow": 1.48,
+			"affects": [
+				"infest"
+			]
+		},
+		{
+			"id": "infestpct",
+			"icon": "bond",
+			"name": "Elo",
+			"unit": "+10% de dano compartilhado na Infestação",
+			"max": 4,
+			"base": 130,
+			"grow": 1.48,
+			"affects": [
+				"infest"
+			]
+		},
+		{
+			"id": "multihit",
+			"icon": "shots",
+			"name": "Multigolpe",
+			"unit": "+1 no mínimo e no máximo do multigolpe",
+			"max": 4,
+			"base": 140,
+			"grow": 1.5,
+			"affects": [
+				"multihit"
+			]
+		},
+		{
+			"id": "area",
+			"icon": "area",
+			"name": "Amplitude",
+			"unit": "+5% de área de ataque",
+			"max": 8,
+			"base": 110,
+			"grow": 1.45,
+			"affects": [
+				"area"
+			]
+		},
+		{
+			"id": "mreach",
+			"icon": "fist",
+			"name": "Braços Longos",
+			"unit": "+6% de alcance corpo a corpo",
+			"max": 8,
+			"base": 120,
+			"grow": 1.47,
+			"affects": [
+				"melee"
+			]
+		},
+		{
+			"id": "shots",
+			"icon": "shots",
+			"name": "Rajada",
+			"unit": "+1 projétil",
+			"max": 2,
+			"base": 3000,
+			"grow": 2.1,
+			"affects": [
+				"projectile"
+			]
+		},
+		{
+			"id": "start",
+			"icon": "cursor",
+			"name": "Golpe inicial",
+			"unit": "Escolhe com que ataque começa a run",
+			"max": 1,
+			"base": 400,
+			"grow": 1
+		},
+		{
+			"id": "start2",
+			"icon": "cursor",
+			"name": "Segundo golpe inicial",
+			"unit": "Escolhe o segundo ataque inicial (precisa de Repertório)",
+			"max": 1,
+			"base": 400,
+			"grow": 1,
+			"needs": "moves"
+		}
+	]
+}

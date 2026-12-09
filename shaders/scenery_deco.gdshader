@@ -1,0 +1,52 @@
+shader_type canvas_item;
+
+// Decoração do mapa em lote (plano 2026-11-29-visual-cenario, 2.3). Uma instância por peça.
+// INSTANCE_CUSTOM = (célula do atlas, força do balanço, pé x, pé y em px de mundo).
+// O balanço desloca cada linha por pixels inteiros (como tree_sway); perto do jogador (push)
+// a ponta se inclina para longe dele. Nuvens escurecem junto com o chão.
+
+#include "res://shaders/scenery_common.gdshaderinc"
+
+uniform vec2 push = vec2(1.0e6, 1.0e6);
+uniform float push_radius = 34.0;
+const float CELL = 16.0;
+
+varying vec4 cd;
+varying vec4 tint;
+
+void vertex() {
+	cd = INSTANCE_CUSTOM;
+	tint = COLOR;
+}
+
+void fragment() {
+	vec2 tp = floor(UV * CELL);
+	vec2 base = cd.zw;
+	float h = (CELL - 1.0 - tp.y) / (CELL - 1.0); // 0 no pé, 1 no topo
+	float bend = h * h;
+	float t = TIME;
+	float ph = sc_hash(ivec2(base), 61) * 6.2832;
+	float sw = sin(t * 2.2 + ph) * 0.5 + sc_gust(base, t) * 1.4;
+	vec2 away = base - push;
+	float dist = length(away);
+	float lean = 0.0;
+	if (dist < push_radius && cd.y > 0.0) {
+		lean = (away.x >= 0.0 ? 1.0 : -1.0) * (1.0 - dist / push_radius) * 4.0;
+	}
+	float off = round((sw * cd.y * 1.4 + lean) * bend);
+	float sx = tp.x - off;
+	vec4 c = vec4(0.0);
+	if (sx >= 0.0 && sx < CELL) {
+		vec2 atlas = vec2(textureSize(TEXTURE, 0));
+		c = texture(TEXTURE, (vec2(cd.x * CELL + sx, tp.y) + 0.5) / atlas);
+	}
+	vec2 w = base + (UV - vec2(0.5, 1.0)) * CELL * SC_PX;
+	if (c.a > 0.5 && dot(wx_look, vec4(1.0)) > 0.0) {
+		// Capim e flores: a ponta (alto da célula) pega a neve primeiro; preso ao pé da peça, não ao balanço.
+		c.rgb = sc_weather(c.rgb, ivec2(vec2(sx, tp.y) + floor(base / SC_PX)), h * 0.8, false, t);
+	}
+	if (sc_cloud(w, t) > sc_bayer(ivec2(floor(w / SC_PX)) + ivec2(2, 1))) {
+		c.rgb *= vec3(0.82, 0.86, 0.95);
+	}
+	COLOR = c * tint;
+}

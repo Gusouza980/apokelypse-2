@@ -1,0 +1,35 @@
+{
+	"_doc": "Climas da run (plano 2026-12-08-clima; js/systems/weather.js). from/check em s; chance por checagem; weights = bioma floresta do web (o port tem um bioma só). mult = dano por tipo do golpe; safe = tipos imunes ao dano e à lentidão; chip_* = dano de areia e neve a cada chip_every s com intensidade > chip_level.",
+	"from": 120.0,
+	"check": 60.0,
+	"chance": 0.18,
+	"dur_min": 55.0,
+	"dur_max": 75.0,
+	"fade": 3.0,
+	"chip_every": 2.0,
+	"chip_level": 0.5,
+	"chip_player": 0.012,
+	"chip_enemy": 0.02,
+	"chip_enemy_flat": 1.0,
+	"slow": 0.1,
+	"sand_speed": 0.1,
+	"sand_speed_types": ["ground", "rock", "steel"],
+	"_doc_sand_speed": "Tempestade de Areia (golpe sandstorm-ground): +10% de andar a Terra/Pedra/Aço por `dur` s do golpe (web combat-ground.js:184 sandT, player.js:237). Vem do lançamento, não do clima sorteado.",
+	"map": {
+		"_doc": "Clima no mapa (plano 2026-12-08-clima-no-mapa). *_in / *_out: s para ir de 0 a 1 e de 1 a 0 (acumula e seca devagar, depois do fade de 3 s do clima). fog_*: px de mundo em volta do jogador; fog_min = alfa mínimo do inimigo comum longe.",
+		"snow_in": 24.0, "snow_out": 14.0,
+		"dry_in": 30.0, "dry_out": 18.0,
+		"sand_in": 18.0, "sand_out": 12.0,
+		"wet_in": 10.0, "wet_out": 16.0,
+		"fog_in": 4.0, "fog_out": 3.0,
+		"fog_near": 210.0, "fog_far": 380.0, "fog_min": 0.1
+	},
+	"weights": {"rain": 3.0, "fog": 2.0, "sun": 1.5, "snow": 0.5, "sand": 0.5},
+	"kinds": {
+		"sun": {"name": "Sol abrasador", "color": "#ffcb3d", "tint": [255, 190, 90, 0.07], "mult": {"fire": 1.5, "water": 0.5}, "safe": [], "slow": false, "hint": "o Fogo se potencia e a Água se enfraquece"},
+		"rain": {"name": "Chuva", "color": "#7fb8ff", "tint": [50, 90, 170, 0.09], "mult": {"water": 1.5, "electric": 1.2, "fire": 0.5}, "safe": [], "slow": false, "hint": "a Água se potencia e o Fogo se enfraquece"},
+		"sand": {"name": "Tempestade de areia", "color": "#e0bf73", "tint": [200, 160, 90, 0.09], "mult": {"rock": 1.3, "ground": 1.3, "steel": 1.3}, "safe": ["rock", "ground", "steel"], "slow": false, "hint": "Pedra, Terra e Aço se potencializam; o resto sofre"},
+		"snow": {"name": "Nevada", "color": "#d8f1ff", "tint": [210, 230, 255, 0.08], "mult": {"ice": 1.5}, "safe": ["ice"], "slow": true, "hint": "o Gelo se potencia; o resto sofre e anda mais devagar"},
+		"fog": {"name": "Névoa", "color": "#c9cfdc", "tint": [190, 195, 210, 0.12], "mult": {"ghost": 1.3, "fairy": 1.3, "psychic": 1.3}, "safe": [], "slow": false, "hint": "Fantasma, Fada e Psíquico se potencializam"}
+	}
+}

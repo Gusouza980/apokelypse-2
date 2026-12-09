@@ -1,0 +1,18 @@
+{
+	"_doc": "Captura de lendários (plano 2026-12-09-captura-de-lendarios). Números de js/systems/rift.js (LEG_CAPTURE, captureRate, cineFailShake), js/data/trainer.js (legcap) e js/data/tiers.js (Mewtwo no Difícil). A isca (lure_legend) e a Master Ball ficam em data/actives.json. Lido uma vez por LegendCapture.",
+	"base": 0.10,
+	"_base_src": "rift.js:56 LEG_CAPTURE",
+	"cap": 0.30,
+	"_cap_src": "rift.js:642 Math.min(0.30, LEG_CAPTURE + tr.legCapture); a isca soma por fora do teto",
+	"legcap_per_level": 0.05,
+	"_legcap_src": "trainer.js:28,69 legCapture = nível × 0,05 (máx. 4)",
+	"fail_shake_weights": [34, 33, 33],
+	"_fail_src": "rift.js:73 cineFailShake: 34% 1 balanço, 33% 2, 33% 3; sucesso sempre 3",
+	"hard_win": {
+		"dex": 150,
+		"first_guaranteed": true,
+		"_src": "tiers.js:238-246: vencer no Difícil rola a captura do chefe da região (Kanto: Mewtwo), garantida se ainda não o tem"
+	},
+	"from_rift": "rift",
+	"from_hard": "hard"
+}

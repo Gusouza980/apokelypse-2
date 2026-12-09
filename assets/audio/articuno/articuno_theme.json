@@ -1,0 +1,9 @@
+{
+ "_fonte": "tools/gen_articuno_audio.py (síntese própria, seed 144)",
+ "rate": 32000,
+ "bpm": 104.0,
+ "loop_begin": 147692,
+ "loop_end": 1329231,
+ "intro_s": 4.6154,
+ "loop_s": 36.9231
+}

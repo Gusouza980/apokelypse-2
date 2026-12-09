@@ -1,0 +1,22 @@
+{
+  "_fonte": "js/world/world.js:397-437 e js/systems/interact.js (plano 2026-12-08-altares-fontes-armadilhas)",
+  "trap_hi": 0.0032,
+  "min_dist_tiles": 12,
+  "altar": {"r": 9, "reach_min": 30, "reach_pad": 14, "power_time": 25.0},
+  "powers": [
+    {"id": "dmg", "name": "Fúria", "desc": "dano ×2", "color": "ff5f6d", "atk": 2.0},
+    {"id": "spd", "name": "Raio", "desc": "+45% velocidade", "color": "5fd4ff", "spd": 1.45},
+    {"id": "mag", "name": "Ímã", "desc": "atrai tudo de longe", "color": "ff8ad8", "magnet": 4.0},
+    {"id": "cd", "name": "Pressa", "desc": "-40% recarga", "color": "ffd23f", "cd": 0.6}
+  ],
+  "spring": {"r": 22, "reach": 26, "heal": 0.14, "drain": 0.09, "recharge_time": 45.0, "dry": 0.02, "show_full": 0.15},
+  "trap": {
+    "r": 9, "player_reach": 13, "enemy_reach": 3, "radius": 74.0, "player_frac": 0.7, "lift": 8.0,
+    "kinds": [
+      {"id": "poison", "color": "c86bdc", "poison": 5, "dmg_base": 14.0, "dmg_per_level": 3.0, "player_frac": 0.1},
+      {"id": "sticky", "color": "8bd94a", "slow": 0.65, "slow_time": 4.5, "dmg_base": 4.0, "dmg_per_level": 0.0, "player_slow": 0.5, "player_slow_time": 3.5},
+      {"id": "blast", "color": "ff7b3d", "dmg_base": 90.0, "dmg_per_level": 18.0, "knock": 220.0, "player_frac": 0.2}
+    ]
+  },
+  "chest": {"reach_min": 46, "reach_pad": 24}
+}

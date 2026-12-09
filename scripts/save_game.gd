@@ -1,0 +1,391 @@
+extends Node
+
+## Progresso salvo em disco (plano docs/plans/2026-11-29-persistencia.md), no formato do save do
+## web (js/core/db.js, newSave, v 4): mesmas chaves para o que o port já tem. Chaves que o port
+## não usa ficam preservadas como vieram. O jogo continua lendo o RunConfig; este autoload carrega
+## o arquivo nele e grava quando algo muda (só em eventos, nunca por quadro).
+
+signal saved
+
+const VERSION := 4 ## db.js VERSION
+const STARTER_DEX := 4 ## o port começa com o Charmander (o web sorteia no teste de personalidade)
+const BACKUP_EVERY_MS := 600000 ## db.js backupOf: cópia .bak no máximo a cada 10 min
+const STAT_KEYS: Array[String] = ["runs", "bestTime", "bestLevel", "totalKills", "pulls", "coinsEarned"]
+
+## Arquivo principal; .tmp, .bak e .bad ficam ao lado. Os testes apontam para outro.
+var path := "user://save.json"
+## Desligado = tudo só na memória: scripts de teste (-s) e a cena de estresse, para não ler nem
+## escrever o progresso de quem joga e para as medições não dependerem dele.
+var enabled := true
+## O que aconteceu na última carga: "new", "ok", "backup" (usou o .bak) ou "fresh_after_bad".
+var last_load := ""
+
+var _data: Dictionary = {}
+var _last_backup_ms := -BACKUP_EVERY_MS
+var _queued := false
+## Quantas gravações de fato aconteceram (testes e medição).
+var writes := 0
+
+
+func _ready() -> void:
+	var args := OS.get_cmdline_args()
+	if args.has("-s") or args.has("--script"):
+		enabled = false
+	if enabled:
+		load_file()
+	else:
+		_data = _memory_save()
+	var cfg := _config()
+	if cfg:
+		cfg.connect("changed", _on_changed)
+
+
+## Mudança no RunConfig: anota o que é só do save (pulls) e agenda UMA gravação no fim do quadro,
+## para uma tirada de 10 (10 grants + pulls) gravar uma vez só.
+func _on_changed(reason: String, amount: int) -> void:
+	if reason == "pulls":
+		_data["stats"]["pulls"] = stat("pulls") + amount
+	if _queued:
+		return
+	_queued = true
+	_flush.call_deferred()
+
+
+## Hoje só o gacha concede Pokémon, então os novos entram com `from: "gacha"`.
+func _flush() -> void:
+	_queued = false
+	commit("gacha")
+
+
+## db.js newSave, só com as chaves que o port usa (as outras entram quando o port as tiver).
+static func new_save() -> Dictionary:
+	var now := _now_ms()
+	return {
+		"v": VERSION,
+		"created": now,
+		"updated": now,
+		"coins": Balance.start_coins,
+		"owned": {str(STARTER_DEX): {"at": now, "from": "starter"}},
+		"partner": STARTER_DEX,
+		"shiny": {},  # forma -> {at, from}: brilhantes que o jogador tem (plano shinies, S2)
+		"partnerShiny": false,  # jogar com a versão brilhante do parceiro (se a tiver)
+		"seen": {},  # forma -> {at, from}: vistas na Pokédex sem possuir (capturas e evoluções de companheiros)
+		"starter": STARTER_DEX,
+		"tickets": {"t1": 0, "t10": 0},
+		"pupg": {},  # raiz da linha -> {id: nível}: melhorias do Pokémon (plano melhorias)
+		"tupg": {},  # id -> nível: melhorias do treinador
+		"pstart": {},  # dex -> id do golpe: Golpe inicial escolhido (web pstart)
+		"pstart2": {},  # dex -> id do golpe: Segundo golpe inicial escolhido (web pstart2)
+		"pbond": {},  # raiz da linha -> segundos de vínculo (megaevolução)
+		"mstones": {},  # dex -> {raridade: quantidade}: megapedras
+		"mseq": {},  # raiz da linha -> {dex, tier}: megapedra equipada
+		"pdiff": {},  # raiz da linha -> 0|1|2: dificuldade mais alta vencida
+		"pmastery": {},  # raiz da linha -> {kills, done, doneSec, pm, sm}: medalhas de maestria (plano maestria)
+		"pmasteryXp": {},  # tipo -> décimos de nível de maestria (10 = 1 nível, teto 300), refeito das medalhas
+		"pmasteryOver": {},  # tipo -> abates da barra antiga do web (só lida, mastery.js consumeOver)
+		"bag": {},  # Mochila: id -> quantos (mint; cap/caph do web ficam guardados) (plano loja-kecleon)
+		"tms": {},  # MTs não usadas: golpe -> quantas
+		"ptm": {},  # raiz da linha -> [golpes aprendidos por MT] (para sempre)
+		"pnat": {},  # raiz da linha -> [natureza, data]: a trocada com Menta
+		"tmbuy": {},  # {"AAAAMMDD": [golpes]}: MTs compradas no dia (limite de 1 por MT por dia; só o dia da última compra)
+		"stats": {"runs": 0, "bestTime": 0, "bestLevel": 0, "totalKills": 0, "pulls": 0, "coinsEarned": 0, "shinies": 0},
+	}
+
+
+## db.js migrate: preenche o que faltar a partir de new_save, sem apagar nada.
+static func migrate(save: Dictionary) -> Dictionary:
+	var base := new_save()
+	for key: String in base.keys():
+		if not save.has(key) or save[key] == null:
+			save[key] = base[key]
+	for sub: String in ["tickets", "stats"]:
+		if not (save[sub] is Dictionary):
+			save[sub] = base[sub]
+		for key: String in (base[sub] as Dictionary).keys():
+			if not (save[sub] as Dictionary).has(key):
+				save[sub][key] = base[sub][key]
+	if not (save["owned"] is Dictionary) or (save["owned"] as Dictionary).is_empty():
+		save["owned"] = base["owned"]
+	if save["partner"] == null or not (save["owned"] as Dictionary).has(str(int(save["partner"]))):
+		save["partner"] = int(str((save["owned"] as Dictionary).keys()[0]))
+	if not (save["shiny"] is Dictionary):
+		save["shiny"] = {}
+	for key: String in ["bag", "tms", "ptm", "pnat", "tmbuy"]:
+		if not (save[key] is Dictionary):
+			save[key] = {}
+	save["partnerShiny"] = bool(save["partnerShiny"]) and (save["shiny"] as Dictionary).has(str(int(save["partner"])))
+	MegaEvo.sanitize(save)
+	Mastery.sanitize(save)
+	save["v"] = VERSION
+	return save
+
+
+## IV guardado na entrada de `owned` (formato do web); sem IV vale neutro (14), como db.js migrate.
+static func _iv_of_entry(entry: Variant) -> PackedInt32Array:
+	var iv := Ivs.from_dict((entry as Dictionary).get("iv") if entry is Dictionary else null)
+	return Ivs.neutral() if iv.is_empty() else iv
+
+
+func data() -> Dictionary:
+	return _data
+
+
+func coins() -> int:
+	return int(_data.get("coins", 0))
+
+
+## Gasta moedas, se houver. Não grava: quem compra grava depois de anotar o que comprou.
+func spend_coins(amount: int) -> bool:
+	if amount < 0 or coins() < amount:
+		return false
+	_data["coins"] = coins() - amount
+	return true
+
+
+## Soma moedas (reembolso do gacha). Não grava: o `changed` da tirada agenda a gravação.
+func add_coins(amount: int) -> void:
+	if amount > 0:
+		_data["coins"] = coins() + amount
+
+
+func stat(key: String) -> int:
+	return int((_data.get("stats", {}) as Dictionary).get(key, 0))
+
+
+## Lê o arquivo (ou o .bak, se o principal estiver ilegível) e carrega no RunConfig.
+func load_file() -> void:
+	var text := _read(path)
+	var parsed: Variant = _parse(text)
+	if text == "":
+		_data = new_save()
+		last_load = "new"
+	elif parsed is Dictionary:
+		_data = migrate(_normalize(parsed))
+		last_load = "ok"
+	else:
+		# db.js read: o registro ilegível é guardado à parte antes de qualquer gravação.
+		_write_raw(_side("bad"), text)
+		var backup: Variant = _parse(_read(_side("bak")))
+		if backup is Dictionary:
+			_data = migrate(_normalize(backup))
+			last_load = "backup"
+		else:
+			_data = new_save()
+			last_load = "fresh_after_bad"
+		push_warning("save ilegível em %s; guardado em %s (%s)" % [path, _side("bad"), last_load])
+	apply_to_config()
+
+
+## Arquivo → RunConfig (o que o jogo consulta).
+func apply_to_config() -> void:
+	var cfg := _config()
+	if cfg == null:
+		return
+	var owned: Array[int] = []
+	for key in (_data["owned"] as Dictionary).keys():
+		owned.append(int(str(key)))
+	owned.sort()
+	cfg.owned = owned
+	cfg.ivs.clear()
+	for id in owned:
+		cfg.ivs[id] = _iv_of_entry((_data["owned"] as Dictionary)[str(id)])
+	cfg.seen.clear()
+	for key in (_data["seen"] as Dictionary).keys():
+		cfg.seen.append(int(str(key)))
+	cfg.dex = int(_data["partner"])
+	cfg.tickets = int(_data["tickets"]["t1"])
+	cfg.tickets_ten = int(_data["tickets"]["t10"])
+
+
+## RunConfig → arquivo. Pokémon novos ganham `at` e `from`; os que já existiam ficam como estão.
+func pull_from_config(from: String = "gacha") -> void:
+	var cfg := _config()
+	if cfg == null:
+		return
+	var owned: Dictionary = _data["owned"]
+	for id: int in cfg.owned:
+		if not owned.has(str(id)):
+			owned[str(id)] = {"at": _now_ms(), "from": from}
+		(owned[str(id)] as Dictionary)["iv"] = Ivs.to_dict(cfg.iv_of(id))
+	var seen: Dictionary = _data["seen"]
+	for id: int in cfg.seen:
+		if not seen.has(str(id)):
+			seen[str(id)] = {"at": _now_ms(), "from": from}
+	_data["partner"] = int(cfg.dex)
+	_data["tickets"]["t1"] = int(cfg.tickets)
+	_data["tickets"]["t10"] = int(cfg.tickets_ten)
+
+
+## Tem o brilhante de `dex`?
+func owns_shiny(dex: int) -> bool:
+	return ShinyCollection.owns(_data, dex)
+
+
+## Dá o brilhante de `dex` e da linha dele (e a versão normal de `dex`, se não a tinha: o jogador a ganha junto, como no web).
+## Devolve true se alguma forma brilhante nova entrou. Não grava: quem chama grava (commit).
+func grant_shiny(dex: int, from: String) -> bool:
+	var cfg := _config()
+	if cfg:
+		cfg.grant(dex)
+	elif not (_data["owned"] as Dictionary).has(str(dex)):
+		(_data["owned"] as Dictionary)[str(dex)] = {"at": _now_ms(), "from": from}
+	return ShinyCollection.grant_line(_data, dex, from, _now_ms())
+
+
+## O parceiro de agora (o RunConfig pode ter trocado antes de o save gravar).
+func partner_dex() -> int:
+	return _partner_dex()
+
+
+func _partner_dex() -> int:
+	var cfg := _config()
+	return int(cfg.dex) if cfg else int(_data["partner"])
+
+
+## O parceiro joga com a versão brilhante? Só vale se ele tem o brilhante da forma atual.
+func partner_shiny() -> bool:
+	return bool(_data.get("partnerShiny", false)) and owns_shiny(_partner_dex())
+
+
+## Escolhe jogar com o brilhante do parceiro (ignora se não o tem). Não grava.
+func set_partner_shiny(on: bool) -> void:
+	_data["partnerShiny"] = on and owns_shiny(_partner_dex())
+
+
+## Copia o RunConfig para o save e grava (se `enabled`). Devolve se gravou.
+func commit(from: String = "gacha") -> bool:
+	pull_from_config(from)
+	return save_file()
+
+
+func save_file() -> bool:
+	_data["updated"] = _now_ms()
+	if not enabled:
+		return false
+	var text := JSON.stringify(_data, "\t", false, true)
+	var tmp := _side("tmp")
+	if not _write_raw(tmp, text):
+		push_error("não gravou %s" % tmp)
+		return false
+	var now := Time.get_ticks_msec()
+	if FileAccess.file_exists(path) and now - _last_backup_ms >= BACKUP_EVERY_MS:
+		_last_backup_ms = now
+		DirAccess.copy_absolute(ProjectSettings.globalize_path(path), ProjectSettings.globalize_path(_side("bak")))
+	var err := DirAccess.rename_absolute(ProjectSettings.globalize_path(tmp), ProjectSettings.globalize_path(path))
+	if err != OK:
+		push_error("não trocou %s por %s (%d)" % [tmp, path, err])
+		return false
+	writes += 1
+	saved.emit()
+	return true
+
+
+## Fim da run: js/game.js applyPayout. `seconds` é o tempo da run (o `ranked` do web), `bosses`
+## os chefes derrotados. Soma estatísticas, moedas e o ticket de quem passou de 60 s, grava e
+## devolve o resumo para o painel de resultado.
+func record_run(seconds: float, level: int, kills: int, bosses: int, pickup_coins := 0) -> Dictionary:
+	var ranked := int(seconds)
+	# Treinador: "Arranque" entra como moedas pegas na run; "Fortuna" multiplica o total
+	# (game.js: recogidas = pl.coins, que começa com startCoins; coins = round(soma · coinMul)).
+	var coin_mul := 1.0
+	var start := 0
+	var up := get_node_or_null("/root/Upgrades")
+	var cfg_dex := int(_config().dex) if _config() else STARTER_DEX
+	if up:
+		var p: RefCounted = up.call("perks_for", cfg_dex)
+		coin_mul = p.coin_mul * float(up.get("run_held_coin"))
+		start = p.start_coins
+	var parts := {
+		"time": int(floor(float(ranked) / Balance.payout_seconds_per_coin)),
+		"kills": int(floor(float(kills) * Balance.payout_coins_per_kill)),
+		"bosses": bosses * Balance.payout_coins_per_boss,
+		"start": start,
+		"pickup": pickup_coins,
+	}
+	var earned := int(round(float(int(parts["time"]) + int(parts["kills"]) + int(parts["bosses"]) + start + pickup_coins) * coin_mul))
+	var stats: Dictionary = _data["stats"]
+	var record := ranked > int(stats.get("bestTime", 0))
+	stats["runs"] = int(stats.get("runs", 0)) + 1
+	stats["totalKills"] = int(stats.get("totalKills", 0)) + kills
+	stats["bestTime"] = maxi(int(stats.get("bestTime", 0)), ranked)
+	stats["bestLevel"] = maxi(int(stats.get("bestLevel", 0)), level)
+	stats["coinsEarned"] = int(stats.get("coinsEarned", 0)) + earned
+	_data["coins"] = coins() + earned
+	var ticket := 0
+	var cfg := _config()
+	if float(ranked) > Balance.payout_ticket_after and cfg:
+		# Direto no RunConfig, sem o sinal: o commit logo abaixo já grava.
+		cfg.tickets += 1
+		ticket = 1
+	commit("gacha")
+	return {"coins": earned, "parts": parts, "record": record, "ticket": ticket, "total_coins": coins()}
+
+
+## Começa do zero na memória (cena de estresse, testes): RunConfig com os padrões, sem disco.
+func use_memory_defaults() -> void:
+	enabled = false
+	_data = _memory_save()
+	apply_to_config()
+
+
+## Save só na memória: `created` 0, para o que sai dele (naturezas, Natures.rolled) não mudar com a hora do teste.
+static func _memory_save() -> Dictionary:
+	var out := new_save()
+	out["created"] = 0
+	return out
+
+
+## Caminho irmão: save.json → save.bak.json, save.tmp.json, save.bad.json.
+func _side(kind: String) -> String:
+	return path.get_basename() + "." + kind + "." + path.get_extension()
+
+
+func _config() -> Node:
+	return get_node_or_null("/root/RunConfig")
+
+
+## JSON.parse_string imprime erro a cada arquivo ruim; aqui o arquivo ruim é esperado e tratado.
+static func _parse(text: String) -> Variant:
+	if text == "":
+		return null
+	var json := JSON.new()
+	if json.parse(text) != OK:
+		return null
+	return json.data
+
+
+static func _read(file: String) -> String:
+	if not FileAccess.file_exists(file):
+		return ""
+	return FileAccess.get_file_as_string(file)
+
+
+static func _write_raw(file: String, text: String) -> bool:
+	var f := FileAccess.open(file, FileAccess.WRITE)
+	if f == null:
+		return false
+	f.store_string(text)
+	f.close()
+	return true
+
+
+## O JSON do Godot lê todo número como float; inteiros voltam a ser int para o arquivo regravado
+## sair igual ao do web (sem "500.0" nem notação científica em datas).
+static func _normalize(value: Variant) -> Variant:
+	if value is float and is_equal_approx(value, round(value)) and absf(value) < 9.0e15:
+		return int(value)
+	if value is Dictionary:
+		var out := {}
+		for key in (value as Dictionary).keys():
+			out[key] = _normalize(value[key])
+		return out
+	if value is Array:
+		var arr := []
+		for item in value:
+			arr.append(_normalize(item))
+		return arr
+	return value
+
+
+static func _now_ms() -> int:
+	return int(Time.get_unix_time_from_system() * 1000.0)

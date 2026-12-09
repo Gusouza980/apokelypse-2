@@ -1,0 +1,276 @@
+{
+	"_doc": "Modelos de missões diárias (3 por dia) e semanais (2 por semana), como js/data/missions.js. As funções do web viram campos: ev = evento que avança; match = 'boss' | 'type' | 'daily'; value = 'minutes' | 'level' | 'coins' (sem value, cada evento vale 1); mode 'max' guarda o maior, senão soma; param 'type' sorteia um dos 18 tipos. Lido pelo autoload Journal (scripts/journal.gd).",
+	"types": [
+		"normal",
+		"fire",
+		"water",
+		"grass",
+		"electric",
+		"ice",
+		"fighting",
+		"poison",
+		"ground",
+		"flying",
+		"psychic",
+		"bug",
+		"rock",
+		"ghost",
+		"dragon",
+		"dark",
+		"steel",
+		"fairy"
+	],
+	"_types_src": "ordem de Object.keys(G.U.TYPE_NAME) em js/core/util.js:149 (o sorteio do tipo depende dela)",
+	"port": [
+		"kill",
+		"killType",
+		"survive",
+		"level",
+		"boss",
+		"chest",
+		"item",
+		"coins",
+		"playType",
+		"evolve",
+		"wkill",
+		"wrift",
+		"wboss",
+		"wsurvive",
+		"wevolve",
+		"wdaily"
+	],
+	"_port_doc": "ids que o port sabe avançar; um sorteio que cair noutro é descartado e o sorteio segue no mesmo gerador",
+	"daily": [
+		{
+			"id": "kill",
+			"ev": "kill",
+			"goals": [
+				300,
+				500,
+				800
+			],
+			"reward": {
+				"t1": 2,
+				"coins": 150
+			},
+			"text": "Derrote {n} Pokémon"
+		},
+		{
+			"id": "killType",
+			"ev": "kill",
+			"param": "type",
+			"goals": [
+				30,
+				50,
+				80
+			],
+			"reward": {
+				"t1": 2,
+				"coins": 200
+			},
+			"match": "type",
+			"text": "Derrote {n} Pokémon do tipo {t}"
+		},
+		{
+			"id": "survive",
+			"ev": "runEnd",
+			"mode": "max",
+			"value": "minutes",
+			"goals": [
+				5,
+				7,
+				9
+			],
+			"reward": {
+				"t1": 3,
+				"coins": 200
+			},
+			"text": "Aguente {n} minutos numa run"
+		},
+		{
+			"id": "level",
+			"ev": "runEnd",
+			"mode": "max",
+			"value": "level",
+			"goals": [
+				8,
+				12,
+				15
+			],
+			"reward": {
+				"t1": 2,
+				"coins": 200
+			},
+			"text": "Chegue ao nível {n} numa run"
+		},
+		{
+			"id": "boss",
+			"ev": "kill",
+			"match": "boss",
+			"goals": [
+				1,
+				2
+			],
+			"reward": {
+				"t1": 3,
+				"coins": 250
+			},
+			"text": "Derrote {n} chefes",
+			"text_one": "Derrote um chefe"
+		},
+		{
+			"id": "chest",
+			"ev": "chest",
+			"goals": [
+				1,
+				2
+			],
+			"reward": {
+				"t1": 2,
+				"coins": 200
+			},
+			"text": "Abra {n} baús com cadeado",
+			"text_one": "Abra um baú com cadeado"
+		},
+		{
+			"id": "coins",
+			"ev": "runEnd",
+			"value": "coins",
+			"goals": [
+				100,
+				200,
+				300
+			],
+			"reward": {
+				"t1": 2,
+				"coins": 150
+			},
+			"text": "Junte {n} moedas nas suas runs"
+		},
+		{
+			"id": "playType",
+			"ev": "runEnd",
+			"param": "type",
+			"mode": "max",
+			"value": "minutes",
+			"goals": [
+				3
+			],
+			"reward": {
+				"t1": 3,
+				"coins": 200
+			},
+			"match": "type",
+			"text": "Aguente {n} minutos com um Pokémon do tipo {t}"
+		},
+		{
+			"id": "item",
+			"ev": "item",
+			"goals": [
+				1
+			],
+			"reward": {
+				"t1": 2,
+				"coins": 150
+			},
+			"text": "Encontre um objeto equipável"
+		},
+		{
+			"id": "evolve",
+			"ev": "evolve",
+			"goals": [
+				1
+			],
+			"reward": {
+				"t1": 3,
+				"coins": 250
+			},
+			"text": "Evolua um golpe"
+		}
+	],
+	"weekly": [
+		{
+			"id": "wkill",
+			"ev": "kill",
+			"goals": [
+				4000,
+				6000
+			],
+			"reward": {
+				"t10": 1,
+				"coins": 800
+			},
+			"text": "Derrote {n} Pokémon"
+		},
+		{
+			"id": "wrift",
+			"ev": "rift",
+			"goals": [
+				1,
+				2
+			],
+			"reward": {
+				"t10": 1,
+				"coins": 1000
+			},
+			"text": "Vença {n} lutas em fendas",
+			"text_one": "Vença uma luta numa fenda"
+		},
+		{
+			"id": "wboss",
+			"ev": "kill",
+			"match": "boss",
+			"goals": [
+				4,
+				6
+			],
+			"reward": {
+				"t10": 1,
+				"coins": 900
+			},
+			"text": "Derrote {n} chefes"
+		},
+		{
+			"id": "wsurvive",
+			"ev": "runEnd",
+			"mode": "max",
+			"value": "minutes",
+			"goals": [
+				12,
+				15
+			],
+			"reward": {
+				"t10": 1,
+				"coins": 1000
+			},
+			"text": "Aguente {n} minutos numa run"
+		},
+		{
+			"id": "wevolve",
+			"ev": "evolve",
+			"goals": [
+				3,
+				5
+			],
+			"reward": {
+				"t10": 1,
+				"coins": 900
+			},
+			"text": "Evolua {n} golpes"
+		},
+		{
+			"id": "wdaily",
+			"ev": "missionDone",
+			"match": "daily",
+			"goals": [
+				8,
+				12
+			],
+			"reward": {
+				"t10": 1,
+				"coins": 800
+			},
+			"text": "Complete {n} missões diárias"
+		}
+	]
+}

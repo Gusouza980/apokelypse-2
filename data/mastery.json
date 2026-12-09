@@ -1,0 +1,127 @@
+{
+	"_doc": "Maestria por tipo (plano docs/plans/2026-12-09-maestria.md). Lido uma vez por scripts/mastery.gd. Medalhas por Pokémon (forma inicial da linha), níveis por tipo, bônus gerais por nível e bônus temáticos por tipo nos níveis 10, 20 e 30.",
+	"_src": {
+		"max": "js/data/mastery.js:11 (MAX = 30)",
+		"max_medals": "js/data/mastery.js:21 (MAX_MEDALS = 3)",
+		"medal_mul": "js/data/mastery.js:38 (medalMul: 1×, 2×, 4×)",
+		"sec_need_mul": "js/data/mastery.js:19 (SEC_NEED_MUL = 2: o tipo secundário pede o dobro)",
+		"kills_for_level": "js/data/mastery.js:66-71 (killsForLevelUp: 1500 até o nível 10, 3000 até o 20, 4500 até o 30)",
+		"legacy_need": "js/data/mastery.js:13 (LEGACY_NEED = 5000) e 45-46 (medalha antiga sem limiar)",
+		"over_per_level": "js/data/mastery.js:110-121 (consumeOver: barra antiga pmasteryOver, com o mesmo killsForLevelUp)",
+		"weights": "js/data/mastery.js:23-25 (golpe: 100% primário, 60% secundário; globais: 80% + 40%). DESVIO: globais 70% + 30% no Pokémon de dois tipos (o web somava 120% e passava o de um tipo só, que leva 100%).",
+		"levels": "js/data/mastery.js:26-33 (PERKS), nas mesmas posições. DESVIOS (equilíbrio, plano seção 5): pa/sa +0,3 de base virou atk +2% (no web +0,9 de base ≈ +87% de dano com pa ≈ 1); dano por tipo 19% → 15%; resistência 14% → 12%; os 3 'slot' (traits, que o port não tem) viraram os 3 bônus temáticos do tipo.",
+		"weak_to": "js/data/types.js CHART (×2 nos jogos) e seAgainst: tipos que batem super eficaz em cada tipo; a resistência 'se' vale contra o ataque de inimigo desses tipos",
+		"evo_floor": "js/data/mastery.js:330-334 (evoNeed: nunca abaixo do nível 8)",
+		"themes": "desenho do port (pedido do dono, 2026-12-09): números de partida, contas na seção 5 do plano. Ajuste pós-aprovação: todo tipo tem ao menos um temático de dano direto (Elétrico, Gelo, Voador, Sombrio, Aço e Fada ganharam '<estado>_hit': +dano dos golpes do tipo em alvo que já tem o estado do tipo; Mastery.state_hit)"
+	},
+	"max": 30,
+	"max_medals": 3,
+	"medal_mul": [1, 2, 4],
+	"sec_need_mul": 2,
+	"kills_for_level": [[10, 1500], [20, 3000], [30, 4500]],
+	"legacy_need": 5000,
+	"evo_floor": 8,
+	"weights": {"typed_prim": 1.0, "typed_sec": 0.6, "global_prim": 0.7, "global_sec": 0.3, "theme_prim": 1.0, "theme_sec": 0.6},
+	"levels": [
+		{"dmg": 0.02}, {"hp": 2}, {"se": 0.02}, {"atk": 0.02}, {"evo": 1},
+		{"dmg": 0.02}, {"cdr": 0.03}, {"se": 0.02}, {"atk": 0.02}, {"theme": 0},
+		{"dmg": 0.02}, {"df": 1}, {"se": 0.02}, {"xp": 0.05}, {"evo": 1},
+		{"dmg": 0.02}, {"hp": 2}, {"se": 0.02}, {"spd": 1}, {"theme": 1},
+		{"dmg": 0.02}, {"crit": 0.03}, {"se": 0.02}, {"sd": 1}, {"evo": 1},
+		{"dmg": 0.02}, {"atk": 0.02}, {"se": 0.02}, {"dmg": 0.03}, {"theme": 2}
+	],
+	"power_cap": {"offense": 1.40, "spread": 0.05, "_src": "teto do check tools/check_mastery_power.gd: com tudo no nível 30, o fator de ataque estimado (seção 5 do plano) não passa de ×1,40 (o web chega a ×2,2) e a diferença entre o tipo mais forte e o mais fraco não passa de 5 pontos"},
+	"themes": {
+		"normal": {"state": "Equilíbrio", "tiers": [
+			{"key": "hp_add", "add": 6, "text": "+6 de vida máxima"},
+			{"key": "cd_normal", "add": 0.04, "text": "−4% de recarga dos golpes Normais"},
+			{"key": "dmg_normal", "add": 0.04, "text": "+4% de dano dos golpes Normais"}],
+			"value": 0.085, "_value": "4% de dano e 4% de recarga nos golpes Normais (1,04 / 0,96 ≈ 1,083) e um pouco de vida; o Normal não tem estado de tipo"},
+		"fire": {"state": "Queimadura", "tiers": [
+			{"key": "burn_dmg", "add": 0.10, "text": "Queimadura +10% de dano"},
+			{"key": "burn_cd", "add": 0.08, "text": "Queimadura queima 8% mais rápido"},
+			{"key": "burn_dmg", "add": 0.10, "text": "Queimadura +10% de dano"}],
+			"value": 0.09, "_value": "queimadura ×1,2 / 0,92 ≈ ×1,30 sobre ~30% do dano do Fogo"},
+		"water": {"state": "Encharcado", "tiers": [
+			{"key": "soak_dur", "add": 0.30, "text": "Encharcado dura 30% mais"},
+			{"key": "soak_hit", "add": 0.015, "text": "Golpes de Água +1,5% de dano por acúmulo de Encharcado"},
+			{"key": "soak_hit", "add": 0.015, "text": "Golpes de Água +1,5% de dano por acúmulo de Encharcado"}],
+			"value": 0.09, "_value": "+3% por acúmulo; com ~3 acúmulos médios, +9% no dano de Água"},
+		"grass": {"state": "Drenado", "tiers": [
+			{"key": "leech_dmg", "add": 0.12, "text": "Drenado +12% de dano"},
+			{"key": "leech_heal", "add": 0.25, "text": "Drenado cura 25% mais"},
+			{"key": "leech_dmg", "add": 0.12, "text": "Drenado +12% de dano"}],
+			"value": 0.08, "_value": "dreno ×1,24 sobre ~25% do dano da Planta, mais a cura"},
+		"electric": {"state": "Paralisia", "tiers": [
+			{"key": "para_hit", "add": 0.08, "text": "Golpes Elétricos +8% de dano em alvos com Paralisia"},
+			{"key": "crit_electric", "add": 0.03, "text": "+3% de crítico em golpes Elétricos"},
+			{"key": "para_stun", "add": 0.30, "text": "Trava da Paralisia dura 30% mais"}],
+			"value": 0.08, "_value": "+8% em ~70% dos acertos (todo golpe Elétrico paralisa; o 1º acerto e os Elétricos ficam de fora): +5,6%; +3% de crítico (×1,015); trava 0,28 → 0,36 s (controle)"},
+		"ice": {"state": "Frio", "tiers": [
+			{"key": "cold_hit", "add": 0.08, "text": "Golpes de Gelo +8% de dano em alvos com Frio"},
+			{"key": "brittle_add", "add": 0.10, "text": "Quebradiço ×1,25 → ×1,35"},
+			{"key": "cold_freeze", "add": 0.30, "text": "Congelamento dura 30% mais"}],
+			"value": 0.08, "_value": "+8% em ~70% dos acertos de Gelo (todo golpe de Gelo põe Frio): +5,6%; +8% no golpe que quebra o gelo; congelamento 0,45 → 0,585 s (controle)"},
+		"fighting": {"state": "Vulnerável", "tiers": [
+			{"key": "vuln_mul", "add": 0.20, "text": "Vulnerável +20% de efeito"},
+			{"key": "reach_add", "add": 0.08, "text": "+8% de alcance corpo a corpo"},
+			{"key": "vuln_mul", "add": 0.20, "text": "Vulnerável +20% de efeito"}],
+			"value": 0.08, "_value": "Vulnerável 4% → 5,6% por acúmulo: com ~4 acúmulos médios, +6,4% de dano recebido, mais alcance"},
+		"poison": {"state": "Veneno", "tiers": [
+			{"key": "poison_dmg", "add": 0.10, "text": "Veneno +10% de dano"},
+			{"key": "poison_dur", "add": 0.25, "text": "Veneno dura 25% mais"},
+			{"key": "poison_dmg", "add": 0.10, "text": "Veneno +10% de dano"}],
+			"value": 0.08, "_value": "veneno ×1,2 sobre ~35% do dano do Veneno, mais duração"},
+		"ground": {"state": "Ancorado", "tiers": [
+			{"key": "root_mul", "add": 0.20, "text": "Ancorado +20% de dano extra"},
+			{"key": "guard_add", "add": 0.03, "text": "−3% de dano recebido"},
+			{"key": "root_mul", "add": 0.20, "text": "Ancorado +20% de dano extra"}],
+			"value": 0.08, "_value": "Ancorado 5% → 7% por acúmulo nos golpes de Terra (~3 acúmulos: +6%), mais defesa"},
+		"flying": {"state": "Cegueira", "tiers": [
+			{"key": "blind_hit", "add": 0.08, "text": "Golpes Voadores +8% de dano em alvos com Cegueira"},
+			{"key": "blind_mul", "add": 0.30, "text": "Cegueira desvia 30% mais os tiros"},
+			{"key": "spd_add", "add": 0.03, "text": "+3% de velocidade"}],
+			"value": 0.075, "_value": "+8% em ~70% dos acertos Voadores (todo golpe Voador cega): +5,6%; 3% de velocidade (esquiva) e tiros inimigos mais tortos"},
+		"psychic": {"state": "Confusão", "tiers": [
+			{"key": "reso_mul", "add": 0.20, "text": "Ressonância +20%"},
+			{"key": "conf_dur", "add": 0.25, "text": "Confusão dura 25% mais"},
+			{"key": "reso_mul", "add": 0.20, "text": "Ressonância +20%"}],
+			"value": 0.08, "_value": "Ressonância 4% → 5,6% por acúmulo (~4 acúmulos: +6,4%), mais duração"},
+		"bug": {"state": "Infestação", "tiers": [
+			{"key": "infest_spread", "add": 0.08, "text": "Infestação reparte +8% do dano"},
+			{"key": "infest_time", "add": 0.25, "text": "Infestação dura 25% mais"},
+			{"key": "infest_spread", "add": 0.08, "text": "Infestação reparte +8% do dano"}],
+			"value": 0.09, "_value": "reparte 60% → 76% do dano ao grupo (×1,27 na parte repartida)"},
+		"rock": {"state": "Fragmentado", "tiers": [
+			{"key": "shat_share", "add": 0.20, "text": "Fragmentado junta 20% mais estilhaços"},
+			{"key": "guard_add", "add": 0.03, "text": "−3% de dano recebido"},
+			{"key": "shat_cap", "add": 0.20, "text": "Estouro do Fragmentado +20% de teto"}],
+			"value": 0.08, "_value": "estouros 20% maiores e mais frequentes, mais defesa"},
+		"ghost": {"state": "Assombro", "tiers": [
+			{"key": "ghost_dot", "add": 0.05, "text": "Contra dano contínuo ×1,22 → ×1,27"},
+			{"key": "crit_ghost", "add": 0.03, "text": "+3% de crítico em golpes Fantasma"},
+			{"key": "ghost_dot", "add": 0.05, "text": "Contra dano contínuo ×1,27 → ×1,32"}],
+			"value": 0.09, "_value": "+8% contra quem tem dano contínuo (1,32 / 1,22) e +3% de crítico"},
+		"dragon": {"state": "Fúria", "tiers": [
+			{"key": "dragon_k", "add": 0.12, "text": "Fúria do Dragão +12%"},
+			{"key": "wound_add", "add": 0.05, "text": "Ferida conta +5% de vida perdida"},
+			{"key": "dragon_k", "add": 0.12, "text": "Fúria do Dragão +12%"}],
+			"value": 0.08, "_value": "(1 + 0,93 × perdida) / (1 + 0,75 × perdida): com metade da vida perdida, +6,8%"},
+		"dark": {"state": "Anticura", "tiers": [
+			{"key": "dark_hit", "add": 0.08, "text": "Golpes Sombrios +8% de dano em alvos com Anticura ou Medo"},
+			{"key": "fear_dur", "add": 0.25, "text": "Medo dura 25% mais"},
+			{"key": "crit_dark", "add": 0.03, "text": "+3% de crítico em golpes Sombrios"}],
+			"value": 0.08, "_value": "+8% em ~70% dos acertos Sombrios (todo golpe Sombrio põe Anticura): +5,6%; +3% de crítico (×1,015); Medo 1,5 → 1,9 s"},
+		"steel": {"state": "Armadura rota", "tiers": [
+			{"key": "break_hit", "add": 0.08, "text": "Golpes de Aço +8% de dano em alvos com Armadura rota"},
+			{"key": "magnet_mul", "add": 0.25, "text": "Ímã +25% de dano extra"},
+			{"key": "guard_add", "add": 0.03, "text": "−3% de dano recebido"}],
+			"value": 0.08, "_value": "+8% em ~70% dos acertos de Aço (todo golpe de Aço rompe a armadura; Aço é imune): +5,6%; Ímã ×1,25 em 3 dos 12 golpes; 3% de defesa"},
+		"fairy": {"state": "Fraqueza", "tiers": [
+			{"key": "weak_hit", "add": 0.08, "text": "Golpes de Fada +8% de dano em alvos com Fraqueza"},
+			{"key": "regen_add", "add": 0.3, "text": "+0,3 de vida por segundo"},
+			{"key": "weak_mul", "add": 0.20, "text": "Fraqueza +20% de efeito"}],
+			"value": 0.075, "_value": "+8% em ~70% dos acertos de Fada (todo golpe de Fada enfraquece): +5,6%; Fraqueza 8% → 9,6% por acúmulo (o piso de 55% continua), mais cura"}
+	},
+	"weak_to": {"normal": ["fighting"], "fire": ["water", "ground", "rock"], "water": ["grass", "electric"], "grass": ["fire", "ice", "poison", "flying", "bug"], "electric": ["ground"], "ice": ["fire", "fighting", "rock", "steel"], "fighting": ["flying", "psychic", "fairy"], "poison": ["ground", "psychic"], "ground": ["water", "grass", "ice"], "flying": ["electric", "ice", "rock"], "psychic": ["bug", "ghost", "dark"], "bug": ["fire", "flying", "rock"], "rock": ["water", "grass", "fighting", "ground", "steel"], "ghost": ["ghost", "dark"], "dragon": ["ice", "dragon", "fairy"], "dark": ["fighting", "bug", "fairy"], "steel": ["fire", "fighting", "ground"], "fairy": ["poison", "steel"]}
+}

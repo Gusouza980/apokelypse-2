@@ -1,0 +1,451 @@
+shader_type canvas_item;
+
+// Chão, muros e água do mapa aberto num só shader (plano 2026-11-29-visual-cenario, 2.1).
+// O quad cobre o mapa (ou a janela dele); tudo é calculado na grade de pixel de arte (PX = 2) e quantizado em
+// paletas fixas, então sai nítido como a pixel art do web. Regras de tile iguais às de
+// js/world/tiles.js (paintFloor, paintWall, paintLiquid) e de WorldGen (tipo e árvore por tile).
+// GL Compatibility: texelFetch, int/uint, sem compute.
+
+#include "res://shaders/scenery_common.gdshaderinc"
+
+// R = tipo (0 chão, 1 muro, 2 líquido), G = árvore (255). Um texel por tile.
+// Mapa aberto (wrap = true; plano 2026-12-08-mapa-infinito): janela toroidal em volta da câmera, o tile (tx, ty) fica
+// no texel (tx mod map_size.x, ty mod map_size.y) e o quad cobre só a janela. Mapa fechado (wrap = false, o
+// acampamento): retângulo a partir de map_origin, e fora dele (e na primeira linha/coluna) é muro.
+uniform sampler2D map_tex : filter_nearest, repeat_disable;
+uniform bool wrap = false;
+uniform ivec2 map_origin = ivec2(-64, -48);
+uniform ivec2 map_size = ivec2(128, 96);
+// Árvores escondidas pela fenda/Mewtwo: centro (mundo) e raio. z < 0 = nenhuma.
+uniform vec3 veil = vec3(0.0, 0.0, -1.0);
+
+const int FLOOR = 0;
+const int WALL = 1;
+const int LIQUID = 2;
+const int ART = 16; // pixels de arte por tile
+const int FACE_H = 9; // altura da cara do muro (6 no web): mais volume
+
+const vec3 G_COOL[5] = vec3[5](vec3(0.173, 0.361, 0.180), vec3(0.204, 0.412, 0.184), vec3(0.243, 0.478, 0.224), vec3(0.282, 0.529, 0.247), vec3(0.353, 0.604, 0.298));
+const vec3 G_WARM[5] = vec3[5](vec3(0.227, 0.388, 0.161), vec3(0.271, 0.447, 0.184), vec3(0.322, 0.510, 0.212), vec3(0.388, 0.573, 0.239), vec3(0.478, 0.651, 0.282));
+const vec3 DIRT[5] = vec3[5](vec3(0.361, 0.282, 0.176), vec3(0.420, 0.337, 0.220), vec3(0.490, 0.404, 0.259), vec3(0.541, 0.455, 0.314), vec3(0.612, 0.533, 0.384));
+const vec3 FLOWER[3] = vec3[3](vec3(0.957, 0.839, 0.361), vec3(0.953, 0.604, 0.753), vec3(0.933, 0.949, 1.000));
+const vec3 WTOP[3] = vec3[3](vec3(0.365, 0.431, 0.286), vec3(0.404, 0.478, 0.314), vec3(0.337, 0.396, 0.267));
+const vec3 MOSS[3] = vec3[3](vec3(0.333, 0.478, 0.263), vec3(0.373, 0.525, 0.290), vec3(0.420, 0.569, 0.322));
+const vec3 WFACE[2] = vec3[2](vec3(0.243, 0.286, 0.204), vec3(0.212, 0.247, 0.176));
+const vec3 SPECK = vec3(0.184, 0.373, 0.169);
+const vec3 GLIGHT = vec3(0.373, 0.616, 0.314);
+const vec3 WLIGHT = vec3(0.533, 0.627, 0.431);
+const vec3 WEDGE = vec3(0.149, 0.188, 0.122);
+const vec3 WDARK = vec3(0.137, 0.165, 0.114);
+const vec3 FACE_LIGHT = vec3(0.310, 0.357, 0.259);
+const vec3 FRINGE = vec3(0.435, 0.639, 0.337);
+const vec3 FRINGE_DARK = vec3(0.298, 0.478, 0.227);
+const vec3 SHORE = vec3(0.169, 0.357, 0.165);
+const vec3 FOAM = vec3(0.702, 0.871, 0.980);
+const vec3 SHALLOW = vec3(0.494, 0.722, 0.894);
+const vec3 LIQ = vec3(0.231, 0.498, 0.776);
+const vec3 DEEP = vec3(0.173, 0.392, 0.651);
+const vec3 DEEPER = vec3(0.153, 0.353, 0.600);
+const vec3 WATER[4] = vec3[4](vec3(0.153, 0.353, 0.600), vec3(0.173, 0.392, 0.651), vec3(0.231, 0.498, 0.776), vec3(0.494, 0.722, 0.894));
+const vec3 GLINT = vec3(0.957, 0.984, 1.000);
+const vec3 CLOUD_SHADE = vec3(0.82, 0.86, 0.95);
+
+varying vec2 wpos;
+
+void vertex() {
+	wpos = (MODEL_MATRIX * vec4(VERTEX, 0.0, 1.0)).xy;
+}
+
+bool outside(ivec2 q) {
+	return q.x <= 0 || q.y <= 0 || q.x >= map_size.x || q.y >= map_size.y;
+}
+
+// Módulo sem sinal (o % do GLSL com negativo não é definido): t − size·floor(t / size).
+ivec2 wrap_tile(ivec2 t) {
+	return t - map_size * ivec2(floor(vec2(t) / vec2(map_size)));
+}
+
+int kind_at(ivec2 t) {
+	if (wrap) {
+		return int(texelFetch(map_tex, wrap_tile(t), 0).r * 255.0 + 0.5);
+	}
+	ivec2 q = t - map_origin;
+	if (outside(q)) {
+		return WALL;
+	}
+	return int(texelFetch(map_tex, q, 0).r * 255.0 + 0.5);
+}
+
+bool tree_at(ivec2 t) {
+	if (wrap) {
+		return texelFetch(map_tex, wrap_tile(t), 0).g > 0.5;
+	}
+	ivec2 q = t - map_origin;
+	if (outside(q)) {
+		return false;
+	}
+	return texelFetch(map_tex, q, 0).g > 0.5;
+}
+
+int floor_div(int a, int b) {
+	return int(floor(float(a) / float(b)));
+}
+
+// Terra: o campo contínuo do web (fbm(gx/96, gy/96, seed+303) > 0,64 com tremor de hash) e o
+// claro inicial (9 tiles), aqui com borda irregular.
+bool is_dirt(ivec2 ap) {
+	float v = sc_fbm(vec2(ap) / 96.0, 304) + (sc_hash(ap >> 1, 10) - 0.5) * 0.05;
+	if (v > 0.64) {
+		return true;
+	}
+	float r = length(vec2(ap) + 0.5) / float(ART);
+	float edge = (sc_fbm(vec2(ap) / 18.0, 77) - 0.5) * 2.6;
+	return r < 8.6 + edge;
+}
+
+vec3 grass(ivec2 ap, float t) {
+	vec2 p = vec2(ap);
+	float b = sc_bayer(ap);
+	float tone = sc_fbm(p / 150.0, 21) * 3.4 + 0.25 + (b - 0.5) * 0.9 + (sc_hash(ap, 12) - 0.5) * 0.45;
+	// Folhas de capim: traços verticais de 3 px, ponta clara e pé escuro.
+	int off = int(sc_hash(ivec2(ap.x, 7), 31) * 4.0);
+	int cy = floor_div(ap.y + off, 4);
+	int r = ap.y + off - cy * 4;
+	if (sc_hash(ivec2(ap.x, cy), 32) < 0.3) {
+		if (r == 0) {
+			tone += 1.2 + sc_gust(p * SC_PX, t) * 1.6; // a rajada clareia as pontas
+		} else if (r == 1) {
+			tone += 0.6;
+		} else if (r == 3) {
+			tone -= 0.8;
+		}
+	}
+	int i = clamp(int(floor(tone)), 0, 4);
+	bool warm = sc_fbm(p / 260.0 + vec2(40.0), 23) + (b - 0.5) * 0.12 > 0.58;
+	return warm ? G_WARM[i] : G_COOL[i];
+}
+
+vec3 dirt(ivec2 ap) {
+	float tone = sc_fbm(vec2(ap) / 40.0, 41) * 1.8 + 1.3 + (sc_bayer(ap) - 0.5) * 0.7 + (sc_hash(ap >> 1, 44) - 0.5) * 0.9 + (sc_hash(ap, 42) - 0.5) * 0.7;
+	float r = sc_hash(ap, 13);
+	if (r < 0.06) {
+		tone = 0.0;
+	} else if (r > 0.988) {
+		tone = 4.0;
+	}
+	// Pedrinhas de 2 px com sombra embaixo.
+	ivec2 cell = ap >> 2;
+	if (sc_hash(cell, 43) < 0.05) {
+		ivec2 l = ap - cell * 4;
+		if (l.y == 1 && l.x >= 1 && l.x <= 2) {
+			tone = 4.0;
+		} else if (l.y == 2 && l.x >= 1 && l.x <= 2) {
+			tone = 0.0;
+		}
+	}
+	return DIRT[clamp(int(floor(tone)), 0, 4)];
+}
+
+// Detalhes por tile do web (matojo, flor, pedrinha): só em tile de chão fora do claro.
+vec3 details(ivec2 tile, ivec2 lp, bool on_dirt, vec3 col) {
+	float d = sc_hash(tile, 14);
+	int dx = 3 + int(sc_hash(tile, 15) * 10.0);
+	int dy = 4 + int(sc_hash(tile, 16) * 9.0);
+	ivec2 q = lp - ivec2(dx, dy);
+	if (on_dirt) {
+		if (d < 0.22 && q.x >= 0 && q.x <= 1 && q.y >= 0 && q.y <= 1) {
+			return q.y == 0 ? GLIGHT : SPECK;
+		}
+		return col;
+	}
+	if (d < 0.18) {
+		if (q == ivec2(0, 0) || q == ivec2(-1, -1) || q == ivec2(1, -1) || q == ivec2(0, -2)) {
+			return GLIGHT;
+		}
+		if (q == ivec2(0, 1)) {
+			return SPECK;
+		}
+	} else if (d < 0.26) {
+		vec3 f = FLOWER[int(sc_hash(tile, 17) * 3.0) % 3];
+		if (q == ivec2(0, -1) || q == ivec2(-1, 0) || q == ivec2(1, 0) || q == ivec2(0, 1)) {
+			return f;
+		}
+		if (q == ivec2(0, 0)) {
+			return GLIGHT;
+		}
+	} else if (d < 0.32) {
+		if (q.x >= 0 && q.x <= 1 && q.y >= 0 && q.y <= 1) {
+			return q.y == 0 ? GLIGHT : SPECK;
+		}
+	}
+	return col;
+}
+
+// Sombra das árvores: elipse pontilhada deslocada para baixo-direita (sol de cima-esquerda).
+float tree_shadow(ivec2 ap, ivec2 tile) {
+	float s = 0.0;
+	float b = sc_bayer(ap);
+	for (int dy = -1; dy <= 1; dy++) {
+		for (int dx = -2; dx <= 1; dx++) {
+			ivec2 tt = tile + ivec2(dx, dy);
+			if (!tree_at(tt)) {
+				continue;
+			}
+			vec2 c = vec2(tt * ART) + vec2(13.0, 15.0); // pé da árvore (tile·16 + (8, 14)) + deslocamento do sol
+			if (veil.z > 0.0 && distance(c * SC_PX, veil.xy) <= veil.z) {
+				continue;
+			}
+			vec2 d = (vec2(ap) + 0.5 - c) / vec2(15.5, 6.0);
+			float e = dot(d, d);
+			if (e < 1.0 - b * 0.3) {
+				s = max(s, e < 0.3 ? 1.0 : 0.72);
+			}
+		}
+	}
+	return s;
+}
+
+// Sombra dos muros ao norte e a oeste (caem para baixo e para a direita).
+float wall_shadow(ivec2 ap, ivec2 tile, ivec2 lp) {
+	float b = sc_bayer(ap) * 2.0;
+	if (kind_at(tile + ivec2(0, -1)) == WALL && float(lp.y) < 6.0 - b) {
+		return 1.0;
+	}
+	if (kind_at(tile + ivec2(-1, 0)) == WALL && float(lp.x) < 4.0 - b) {
+		return 1.0;
+	}
+	if (kind_at(tile + ivec2(-1, -1)) == WALL && float(lp.x + lp.y) < 5.0 - b) {
+		return 1.0;
+	}
+	return 0.0;
+}
+
+vec3 ground(ivec2 ap, ivec2 tile, ivec2 lp, int kind, float t) {
+	bool on_dirt = is_dirt(ap);
+	bool above_dirt = is_dirt(ap - ivec2(0, 1));
+	vec3 col;
+	if (on_dirt) {
+		col = above_dirt ? dirt(ap) : SPECK; // lábio escuro em cima
+	} else {
+		col = grass(ap, t);
+		if (above_dirt && sc_hash(ap, 13) < 0.5) {
+			col = GLIGHT; // a grama invade a terra por baixo
+		}
+	}
+	bool clearing = length(vec2(tile)) < 9.0;
+	if (kind == FLOOR && !clearing) {
+		col = details(tile, lp, on_dirt, col);
+	}
+	if (kind_at(tile + ivec2(0, -1)) == WALL) {
+		// Contato sob o muro, como no web.
+		if (lp.y == 0) {
+			col = WDARK;
+		} else if (lp.y == 1 && ((lp.x + tile.y) & 1) == 0) {
+			col = SPECK;
+		}
+	}
+	float s = max(tree_shadow(ap, tile), wall_shadow(ap, tile, lp) * 0.8);
+	return col * mix(vec3(1.0), SC_SHADE * 0.86, s * 0.85);
+}
+
+vec3 wall(ivec2 ap, ivec2 tile, ivec2 lp, out bool hole) {
+	hole = false;
+	bool n = kind_at(tile + ivec2(0, -1)) == WALL;
+	bool s = kind_at(tile + ivec2(0, 1)) == WALL;
+	bool w = kind_at(tile + ivec2(-1, 0)) == WALL;
+	bool e = kind_at(tile + ivec2(1, 0)) == WALL;
+	int x = lp.x;
+	int y = lp.y;
+	int face = s ? 0 : FACE_H;
+	int last = ART - 1;
+	if ((!n && !w && x + y < 3) || (!n && !e && (last - x) + y < 3)
+			|| (!s && !w && x + (last - y) < 2) || (!s && !e && (last - x) + (last - y) < 2)) {
+		hole = true;
+		return vec3(0.0);
+	}
+	vec3 col;
+	if (y >= ART - face) {
+		int fy = y - (ART - face);
+		// Cara de pedra em colunas de 4 px: luz à esquerda, fenda à direita, veio horizontal.
+		int shift = int(sc_hash(ivec2(tile.x, tile.y), 21) * 4.0);
+		int cx = floor_div(ap.x + shift, 4);
+		int lx = ap.x + shift - cx * 4;
+		float ch = sc_hash(ivec2(cx, tile.y), 24);
+		col = ch < 0.5 ? WFACE[0] : WFACE[1];
+		if (lx == 0) {
+			col = FACE_LIGHT;
+		} else if (lx == 3 && sc_hash(ivec2(cx, fy), 26) < 0.7) {
+			col = WDARK;
+		}
+		if (fy == 4 + int(ch * 2.0) && lx != 0) {
+			col = WDARK;
+		}
+		if (fy == 0) {
+			col = WEDGE;
+		} else if (y == last || fy == face - 2 && sc_hash(ap, 22) < 0.5) {
+			col = WDARK;
+		}
+		// Musgo pendurado da borda.
+		int drip = int(sc_hash(ivec2(ap.x, tile.y), 27) * 5.0) - 2;
+		if (fy <= drip) {
+			col = fy == drip ? FRINGE_DARK : FRINGE;
+		}
+		if (!w && x == 0) {
+			col = WDARK;
+		}
+	} else {
+		// Topo de pedras irregulares (7×5 px, fileiras desencontradas, juntas só às vezes) com musgo.
+		int row = floor_div(ap.y, 5);
+		int sh = int(sc_hash(ivec2(row, tile.x), 19) * 7.0);
+		int cx = floor_div(ap.x + sh, 7);
+		int lx = ap.x + sh - cx * 7;
+		int ly = ap.y - row * 5;
+		ivec2 cell = ivec2(cx, row);
+		int top = int(sc_hash(cell, 23) * 3.0);
+		col = WTOP[top];
+		bool gap_x = lx == 6 && sc_hash(cell, 18) < 0.55;
+		bool gap_y = ly == 4 && sc_hash(ivec2(ap.x >> 1, row), 17) < 0.6;
+		if (gap_x || gap_y) {
+			col = WFACE[0];
+		} else if (ly == 0 && lx < 5 && sc_hash(cell, 16) < 0.6) {
+			col = WLIGHT;
+		} else if (sc_hash(ap, 24) < 0.08) {
+			col = WTOP[(top + 1) % 3];
+		}
+		if (sc_fbm(vec2(ap) / 10.0, 28) + (sc_bayer(ap) - 0.5) * 0.18 > 0.5) {
+			col = MOSS[int(sc_hash(ap, 24) * 2.2 + sc_hash(ap >> 1, 20) * 0.8) % 3];
+		}
+		// Luz ao norte e a oeste, sombra a leste; franja de grama no alto.
+		if (!w && x == 1) {
+			col = WLIGHT;
+		}
+		if (!e && x == last - 1) {
+			col = WFACE[0];
+		}
+		if (!n && y == 1) {
+			col = sc_hash(ap, 29) < 0.7 ? FRINGE : WLIGHT;
+		} else if (!n && y == 2 && sc_hash(ap, 30) < 0.35) {
+			col = FRINGE_DARK;
+		}
+		if (!n && y == 0) {
+			col = WEDGE;
+		}
+		if (!w && x == 0) {
+			col = WEDGE;
+		}
+		if (!e && x == last) {
+			col = WEDGE;
+		}
+	}
+	return col;
+}
+
+vec3 water(ivec2 ap, ivec2 tile, ivec2 lp, float t, out bool hole) {
+	hole = false;
+	bool n = kind_at(tile + ivec2(0, -1)) == LIQUID;
+	bool s = kind_at(tile + ivec2(0, 1)) == LIQUID;
+	bool w = kind_at(tile + ivec2(-1, 0)) == LIQUID;
+	bool e = kind_at(tile + ivec2(1, 0)) == LIQUID;
+	int x = lp.x;
+	int y = lp.y;
+	int last = ART - 1;
+	if ((!n && !w && x + y < 3) || (!n && !e && (last - x) + y < 3)
+			|| (!s && !w && x + (last - y) < 3) || (!s && !e && (last - x) + (last - y) < 3)) {
+		hole = true;
+		return vec3(0.0);
+	}
+	const float BIG = 99.0;
+	float d = min(min(n ? BIG : float(y), s ? BIG : float(last - y)), min(w ? BIG : float(x), e ? BIG : float(last - x)));
+	if (n && w && kind_at(tile + ivec2(-1, -1)) != LIQUID) {
+		d = min(d, length(vec2(float(x), float(y))) - 0.5);
+	}
+	if (n && e && kind_at(tile + ivec2(1, -1)) != LIQUID) {
+		d = min(d, length(vec2(float(last - x), float(y))) - 0.5);
+	}
+	if (s && w && kind_at(tile + ivec2(-1, 1)) != LIQUID) {
+		d = min(d, length(vec2(float(x), float(last - y))) - 0.5);
+	}
+	if (s && e && kind_at(tile + ivec2(1, 1)) != LIQUID) {
+		d = min(d, length(vec2(float(last - x), float(last - y))) - 0.5);
+	}
+	if (d < 1.0) {
+		return SHORE;
+	}
+	// Espuma que vai e volta na margem.
+	float foam = 2.0 + 0.9 * sin(t * 1.7 + float(ap.x + ap.y) * 0.21);
+	if (d < foam) {
+		return FOAM;
+	}
+	float r = sc_hash(ap, 31);
+	// Tom: 0 mais fundo, 1 fundo, 2 médio, 3 raso. Faixas do web até 6 px da margem; dali para
+	// dentro, manchas de profundidade por ruído (o web usava só o tile, que fazia quadrados).
+	int tone = 1;
+	if (d < 4.0) {
+		tone = 3;
+	} else if (d < 6.0) {
+		tone = r < 0.5 ? 2 : 3;
+	} else {
+		float n = sc_fbm(vec2(ap) / 22.0 + vec2(t * 0.04, t * 0.015), 37) + (sc_bayer(ap) - 0.5) * 0.22;
+		tone = n > 0.64 ? 2 : (n > 0.4 ? 1 : 0);
+		if (d < 8.0 && r < 0.5) {
+			tone = max(tone, 2);
+		}
+	}
+	// Reflexo das nuvens: clareia um tom onde a nuvem passa.
+	vec2 sky = vec2(ap) * SC_PX + vec2(240.0, -310.0);
+	if (d >= 3.0 && sc_cloud(sky, t) > sc_bayer(ap)) {
+		tone = min(tone + 1, 3);
+	}
+	vec3 col = WATER[tone];
+	if (d >= 3.0) {
+		// Ondinhas de 3 px que andam (as "olas" do web, animadas).
+		int drift = int(floor(t * 3.0 + sc_hash(ivec2(ap.y, 3), 35) * 8.0));
+		int gx = ap.x - drift;
+		if (sc_hash(ivec2(gx >> 2, ap.y), 33) < 0.05 && (gx & 3) != 3
+				&& sin(t * 1.4 + float(ap.y) * 0.7) > -0.3) {
+			col = tone == 3 ? FOAM : SHALLOW;
+		}
+		// Brilho do web (drawLiquid): traço 3×1 por tile, alfa k·0,7.
+		float ph = sc_hash(tile, 77) * 6.28;
+		float k = (sin(t * 1.6 + ph) + 1.0) * 0.5;
+		int sx = int(floor(sc_hash(tile, 78) * 12.0 + 2.0)) + int(round(k * 2.0));
+		int sy = int(floor(sc_hash(tile, 79) * 12.0 + 2.0));
+		if (y == sy && x >= sx && x < sx + 3 && k * 0.7 > sc_bayer(ap)) {
+			col = FOAM;
+		}
+		// Brilhos de sol que piscam.
+		ivec2 cell = ap >> 2;
+		if (((ap.x & 3) == 1) && ((ap.y & 3) == 2) && sin(t * 2.3 + sc_hash(cell, 36) * 60.0) > 0.985) {
+			col = GLINT;
+		}
+	}
+	return col;
+}
+
+void fragment() {
+	ivec2 ap = ivec2(floor(wpos / SC_PX));
+	ivec2 tile = ivec2(floor(vec2(ap) / float(ART)));
+	ivec2 lp = ap - tile * ART;
+	int kind = kind_at(tile);
+	float t = TIME;
+	vec3 col = vec3(0.0);
+	bool hole = false;
+	if (kind == WALL) {
+		col = wall(ap, tile, lp, hole);
+	} else if (kind == LIQUID) {
+		col = water(ap, tile, lp, t, hole);
+	}
+	bool wet = kind == LIQUID && !hole;
+	if (kind == FLOOR || hole) {
+		col = ground(ap, tile, lp, kind, t);
+	}
+	// Clima no mapa (neve, seca, areia, molhado): só em terra e muro; a água fica como está.
+	if (!wet) {
+		col = sc_weather(col, ap, kind == WALL ? 0.35 : 0.0, true, t);
+	}
+	// Sombra de nuvem em terra (na água vira reflexo, acima).
+	if (!wet && sc_cloud(vec2(ap) * SC_PX, t) > sc_bayer(ap + ivec2(2, 1))) {
+		col *= CLOUD_SHADE;
+	}
+	COLOR = vec4(col, 1.0);
+}

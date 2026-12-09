@@ -1,0 +1,325 @@
+extends MultiMeshInstance2D
+
+## Decoração do mapa aberto em lote (plano 2026-11-29-visual-cenario, 2.3): capim, flores, juncos,
+## pedrinhas, cogumelos e samambaias num único MultiMesh. Colocadas por hash por tile (determinístico);
+## nada em muro, água ou tile de árvore, sem colisão. O balanço e o afastar do jogador ficam no shader
+## (scenery_deco.gdshader). Mapa infinito (plano 2026-12-08-mapa-infinito): o ClearingMap monta as peças de cada
+## pedaço da janela (tile() + pack()) e entrega o buffer da janela inteira (apply()).
+
+const Gen := preload("res://scripts/world_gen.gd")
+const SHADER := preload("res://shaders/scenery_deco.gdshader")
+const PX := 2
+const CELL := 16 ## célula do atlas, em px de arte
+const SIZE := CELL * PX ## lado do quad, em px de mundo
+const INSTANCE_FLOATS := 12 ## transform 2D (8) + dados customizados (4) por peça no buffer
+
+enum { TUFT, TUFT_SMALL, TUFT_WARM, FLOWER_Y, FLOWER_P, FLOWER_W, REED, PEBBLE, ROCK, MUSHROOM, FERN, CELLS }
+
+## Quanto cada peça balança (0 = parada).
+const SWAY: Array[float] = [1.0, 0.8, 1.0, 0.7, 0.7, 0.7, 1.2, 0.0, 0.0, 0.0, 0.6]
+
+var _player: Node2D
+var _mat: ShaderMaterial
+
+
+func _ready() -> void:
+	texture = ImageTexture.create_from_image(_paint_atlas())
+	texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	_mat = ShaderMaterial.new()
+	_mat.shader = SHADER
+	material = _mat
+	multimesh = _new_multimesh(0)
+
+
+func _process(_delta: float) -> void:
+	if _player == null or not is_instance_valid(_player):
+		_player = get_tree().get_first_node_in_group("player") as Node2D
+		if _player == null:
+			return
+	_mat.set_shader_parameter("push", _player.global_position)
+
+
+## Troca as peças desenhadas pelo buffer `buf` (12 floats por peça) que cobre `area` do mundo.
+func apply(buf: PackedFloat32Array, area: Rect2) -> void:
+	var mm := multimesh
+	mm.instance_count = buf.size() / INSTANCE_FLOATS
+	if not buf.is_empty():
+		mm.buffer = buf
+	mm.custom_aabb = AABB(Vector3(area.position.x, area.position.y, -1.0), Vector3(area.size.x, area.size.y, 2.0))
+
+
+## Peças de um grupo de tiles (de tile()) no buffer do MultiMesh, de cima para baixo: quem está mais embaixo desenha
+## por cima.
+func pack(spots: Array[Vector3]) -> PackedFloat32Array:
+	spots.sort_custom(func(a: Vector3, b: Vector3) -> bool: return a.y < b.y)
+	# Layout do buffer de um MultiMesh 2D: x.x, y.x, 0, origem.x, x.y, y.y, 0, origem.y e os 4 dados
+	# customizados. Montado à mão porque o renderizador "headless" não devolve MultiMesh.buffer.
+	var buf := PackedFloat32Array()
+	buf.resize(spots.size() * INSTANCE_FLOATS)
+	for i in spots.size():
+		var s: Vector3 = spots[i]
+		var cell := int(s.z)
+		var o := i * INSTANCE_FLOATS
+		buf[o] = SIZE
+		buf[o + 3] = s.x - SIZE * 0.5
+		buf[o + 5] = SIZE
+		buf[o + 7] = s.y - SIZE
+		buf[o + 8] = float(cell)
+		buf[o + 9] = SWAY[cell]
+		buf[o + 10] = s.x
+		buf[o + 11] = s.y
+	return buf
+
+
+func _new_multimesh(count: int) -> MultiMesh:
+	var mm := MultiMesh.new()
+	mm.transform_format = MultiMesh.TRANSFORM_2D
+	mm.use_custom_data = true
+	mm.mesh = _unit_quad()
+	mm.instance_count = count
+	return mm
+
+
+## Peças de um tile de chão. As regras seguem o web quando há (capim: world.js placeProps).
+func tile(tx: int, ty: int, spots: Array[Vector3]) -> void:
+	if Gen.terrain(tx, ty) != Gen.FLOOR or Gen.is_tree(tx, ty):
+		return
+	var h := PmdHash.unit(tx, ty, 950)
+	var clearing := Vector2(tx, ty).length() < 8.5
+	var near_water := false
+	var near_tree := false
+	for b in range(-1, 2):
+		for a in range(-1, 2):
+			if a == 0 and b == 0:
+				continue
+			if Gen.terrain(tx + a, ty + b) == Gen.LIQUID and (a == 0 or b == 0):
+				near_water = true
+			if Gen.is_tree(tx + a, ty + b):
+				near_tree = true
+	var wall_north := Gen.terrain(tx, ty - 1) == Gen.WALL
+	# Terra: o mesmo campo do terrain.gdshader (centro do tile, em px de arte).
+	var dirt := Gen._fbm(float(tx * CELL + 8) / 96.0, float(ty * CELL + 8) / 96.0, Gen.SEED + 303) > 0.64
+	if clearing:
+		if h < 0.03:
+			_add(tx, ty, 0, PEBBLE, spots)
+		return
+	if near_water and PmdHash.unit(tx, ty, 951) < 0.6:
+		_add(tx, ty, 0, REED, spots)
+		if PmdHash.unit(tx, ty, 952) < 0.5:
+			_add(tx, ty, 1, REED, spots)
+		return
+	if near_tree:
+		var k := PmdHash.unit(tx, ty, 953)
+		if k < 0.05:
+			_add(tx, ty, 0, MUSHROOM, spots)
+		elif k < 0.3:
+			_add(tx, ty, 0, FERN, spots)
+	if dirt or wall_north:
+		if h < 0.07:
+			_add(tx, ty, 1, PEBBLE if h < 0.045 else ROCK, spots)
+		return
+	# Capim do web: fbm(tx/5, ty/5, seed+707) > 0,66 e H(.., seed+808) < 0,75.
+	if Gen._fbm(float(tx) / 5.0, float(ty) / 5.0, Gen.SEED + 707) > 0.66 and PmdHash.unit(tx, ty, Gen.SEED + 808) < 0.75:
+		for n in 3:
+			var c := TUFT if PmdHash.unit(tx, ty, 960 + n) < 0.55 else (TUFT_SMALL if n != 1 else TUFT_WARM)
+			_add(tx, ty, 2 + n, c, spots)
+		if h < 0.25:
+			_add(tx, ty, 6, FLOWER_Y + int(PmdHash.unit(tx, ty, 954) * 3.0) % 3, spots)
+		return
+	if h < 0.10:
+		_add(tx, ty, 2, TUFT_SMALL if h < 0.06 else TUFT_WARM, spots)
+	elif h < 0.145:
+		_add(tx, ty, 2, FLOWER_Y + int(PmdHash.unit(tx, ty, 954) * 3.0) % 3, spots)
+	elif h < 0.16:
+		_add(tx, ty, 2, PEBBLE, spots)
+
+
+## Pé da peça num ponto do tile escolhido por hash, alinhado à grade de pixel de arte.
+func _add(tx: int, ty: int, salt: int, cell: int, spots: Array[Vector3]) -> void:
+	var ox := 6 + int(PmdHash.unit(tx, ty, 970 + salt) * 20.0)
+	var oy := 10 + int(PmdHash.unit(tx, ty, 980 + salt) * 20.0)
+	var x := tx * Gen.TILE + (ox & ~1)
+	var y := ty * Gen.TILE + (oy & ~1)
+	spots.append(Vector3(x, y, cell))
+
+
+## Quad de (0, 0) a (1, 1) com UV igual à posição (como em horde_render.gd).
+func _unit_quad() -> ArrayMesh:
+	var verts := PackedVector2Array([Vector2(0, 0), Vector2(1, 0), Vector2(1, 1), Vector2(0, 0), Vector2(1, 1), Vector2(0, 1)])
+	var arrays := []
+	arrays.resize(Mesh.ARRAY_MAX)
+	arrays[Mesh.ARRAY_VERTEX] = verts
+	arrays[Mesh.ARRAY_TEX_UV] = verts
+	var mesh := ArrayMesh.new()
+	mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays, [], {}, Mesh.ARRAY_FLAG_USE_2D_VERTICES)
+	return mesh
+
+
+# ---------------- atlas (pixel art pintada em código) ----------------
+
+const GRASS: Array[Color] = [Color("#2f6b2c"), Color("#4c9a3f"), Color("#7cc45a")] ## capim do web
+const GRASS_WARM: Array[Color] = [Color("#4a6e2a"), Color("#74a03c"), Color("#b3cf62")]
+const STONE: Array[Color] = [Color("#5e6670"), Color("#7f8893"), Color("#a1aab4")] ## rocha do web
+const STONE_EDGE := Color("#22262b")
+const MOSS := Color("#5f9d50")
+const STEM := Color("#2f6b2c")
+const REED_C: Array[Color] = [Color("#3d6e33"), Color("#6a9a48"), Color("#5a3a22"), Color("#7a5130")]
+const CAP: Array[Color] = [Color("#b8302a"), Color("#e24a3a"), Color("#f4efe0")]
+const FERN_C: Array[Color] = [Color("#24612d"), Color("#3f8a3a"), Color("#6cb24f")]
+
+var _atlas: Image
+var _cell := 0
+
+
+func _paint_atlas() -> Image:
+	_atlas = Image.create(CELL * CELLS, CELL, false, Image.FORMAT_RGBA8)
+	for c in CELLS:
+		_cell = c
+		match c:
+			TUFT:
+				_tuft(11, 6, 5, GRASS, 52)
+			TUFT_SMALL:
+				_tuft(7, 4, 4, GRASS, 62)
+			TUFT_WARM:
+				_tuft(9, 5, 5, GRASS_WARM, 72)
+			FLOWER_Y:
+				_flowers(Color("#f4d65c"), Color("#c99a2e"), 81)
+			FLOWER_P:
+				_flowers(Color("#f39ac0"), Color("#c0608a"), 82)
+			FLOWER_W:
+				_flowers(Color("#eef2ff"), Color("#9fb4e0"), 83)
+			REED:
+				_reeds()
+			PEBBLE:
+				_stone(5, 13, 3, 2, 91)
+				_stone(10, 14, 2, 1, 92)
+			ROCK:
+				_stone(8, 12, 5, 3, 93)
+				for x in range(5, 10):
+					if PmdHash.unit(x, 0, 94) < 0.7:
+						_dot(x, 9, MOSS)
+			MUSHROOM:
+				_mushroom(6, 15, 2)
+				_mushroom(10, 15, 1)
+			FERN:
+				_fern()
+	return _atlas
+
+
+func _dot(x: int, y: int, c: Color) -> void:
+	if x < 0 or y < 0 or x >= CELL or y >= CELL:
+		return
+	_atlas.set_pixel(_cell * CELL + x, y, c)
+
+
+func _get_a(x: int, y: int) -> float:
+	if x < 0 or y < 0 or x >= CELL or y >= CELL:
+		return 0.0
+	return _atlas.get_pixel(_cell * CELL + x, y).a
+
+
+## Matojo em leque como o capim do web (tiles.js, grass): folhas que se inclinam para fora,
+## base escura e ponta clara; as de trás mais escuras.
+func _tuft(blades: int, min_h: int, extra_h: int, pal: Array[Color], seed: int) -> void:
+	for pass_ in 2:
+		var b := pass_
+		while b < blades:
+			var t := float(b) / float(maxi(blades - 1, 1))
+			var x0 := 8.0 - float(blades) * 0.55 + t * float(blades) * 1.1 + (PmdHash.unit(b, 7, seed) - 0.5) * 2.0
+			var hgt := min_h + int(PmdHash.unit(b, 3, seed + 1) * float(extra_h)) + (3 if absf(t - 0.5) < 0.25 else 0)
+			var lean := (t - 0.5) * 6.0
+			for i in hgt + 1:
+				var k := float(i) / float(hgt)
+				var x := int(round(x0 + lean * k * k))
+				var c: Color = pal[2] if k > 0.78 else (pal[1] if k > 0.25 else pal[0])
+				if pass_ == 0 and k <= 0.78:
+					c = pal[0]
+				_dot(x, 15 - i, c)
+			b += 2
+
+
+func _flowers(petal: Color, shade: Color, seed: int) -> void:
+	_tuft(5, 3, 2, GRASS, seed)
+	var heads: Array[Vector2i] = [Vector2i(5, 7), Vector2i(10, 8), Vector2i(8, 4)]
+	for i in heads.size():
+		var hd := heads[i]
+		if i == 2 and PmdHash.unit(seed, 0, 5) < 0.4:
+			continue
+		for y in range(hd.y + 1, 16):
+			if _get_a(hd.x, y) < 0.5:
+				_dot(hd.x, y, STEM)
+		_dot(hd.x, hd.y - 1, petal)
+		_dot(hd.x - 1, hd.y, petal)
+		_dot(hd.x + 1, hd.y, shade)
+		_dot(hd.x, hd.y + 1, shade)
+		_dot(hd.x, hd.y, Color("#f8e8a0"))
+
+
+func _reeds() -> void:
+	var stems: Array[Vector3i] = [Vector3i(5, 12, 1), Vector3i(8, 14, 1), Vector3i(11, 10, 0), Vector3i(7, 8, 0), Vector3i(10, 6, 0)]
+	for s in stems:
+		var lean := 1 if s.x > 8 else (-1 if s.x < 7 else 0)
+		for i in s.y:
+			var x := s.x + (lean if i > s.y * 2 / 3 else 0)
+			_dot(x, 15 - i, REED_C[1] if i > s.y / 2 else REED_C[0])
+		if s.z == 1:
+			var tx := s.x + lean
+			for j in 3:
+				_dot(tx, 15 - s.y + 1 + j, REED_C[3] if j == 0 else REED_C[2])
+			_dot(tx, 15 - s.y, REED_C[1])
+
+
+func _stone(cx: int, cy: int, rx: int, ry: int, seed: int) -> void:
+	for y in range(cy - ry, cy + ry + 1):
+		for x in range(cx - rx, cx + rx + 1):
+			var nx := float(x - cx) / float(maxi(rx, 1))
+			var ny := float(y - cy) / float(maxi(ry, 1))
+			if nx * nx + ny * ny + (PmdHash.unit(x, y, seed) - 0.5) * 0.15 > 1.1:
+				continue
+			var lit := -nx * 0.55 - ny * 0.85
+			var c: Color = STONE[2] if lit > 0.4 else (STONE[1] if lit > -0.2 else STONE[0])
+			if y == cy + ry:
+				c = STONE[0]
+			_dot(x, y, c)
+	_edge(STONE_EDGE)
+
+
+func _mushroom(cx: int, base: int, r: int) -> void:
+	for y in range(base - r, base + 1):
+		_dot(cx, y, CAP[2])
+	var top := base - r - 1
+	for x in range(cx - r, cx + r + 1):
+		_dot(x, top, CAP[0] if x == cx + r else CAP[1])
+		if absi(x - cx) < r:
+			_dot(x, top - 1, CAP[1])
+	_dot(cx - 1, top - 1, CAP[2])
+	if r > 2:
+		_dot(cx + 1, top, CAP[2])
+	_edge(Color("#3a1a14"))
+
+
+func _fern() -> void:
+	var fronds: Array[Vector3] = [Vector3(-1.0, 11, 0), Vector3(1.0, 11, 0), Vector3(-0.5, 13, 1), Vector3(0.5, 12, 1), Vector3(0.0, 9, 2)]
+	for f in fronds:
+		var dir := f.x
+		var length := int(f.y)
+		for i in length:
+			var k := float(i) / float(length)
+			var x := 8 + int(round(dir * 6.0 * k))
+			var y := 15 - int(round(sin(k * 2.6) * float(length) * 0.6))
+			_dot(x, y, FERN_C[int(f.z) % 3])
+			if i % 2 == 1 and i < length - 1:
+				_dot(x, y - 1, FERN_C[2])
+
+
+## Contorno escuro de 1 px em volta da célula atual.
+func _edge(col: Color) -> void:
+	var marks: Array[Vector2i] = []
+	for y in CELL:
+		for x in CELL:
+			if _get_a(x, y) > 0.5:
+				continue
+			if _get_a(x + 1, y) > 0.5 or _get_a(x - 1, y) > 0.5 or _get_a(x, y + 1) > 0.5 or _get_a(x, y - 1) > 0.5:
+				marks.append(Vector2i(x, y))
+	for m in marks:
+		_dot(m.x, m.y, col)

@@ -1,0 +1,719 @@
+{
+	"_doc": "Conquistas (medalha 1 bronze, 2 prata, 3 ouro), como js/data/achievements.js (LIST, 44 fixas). value: owned = Pokémon possuídos; shinies = brilhantes; legends = lendários vencidos; stat = save.stats[key]; stat_minutes = floor(stats[key] / 60); count = quantas chaves em save[key]. goal 'dex_total' = Pokémon de data/pokedex.json. Lido pelo autoload Journal.",
+	"cats": [
+		[
+			"coleccion",
+			"Coleção"
+		],
+		[
+			"supervivencia",
+			"Sobrevivência"
+		],
+		[
+			"combate",
+			"Combate"
+		],
+		[
+			"grietas",
+			"Fendas"
+		],
+		[
+			"legendarios",
+			"Lendários"
+		],
+		[
+			"otros",
+			"Missões e mais"
+		]
+	],
+	"port": [
+		"own1",
+		"own10",
+		"own50",
+		"own100",
+		"own250",
+		"own500",
+		"ownAll",
+		"pulls100",
+		"time5",
+		"time10",
+		"time15",
+		"time20",
+		"lvl20",
+		"lvl40",
+		"runs50",
+		"kills1k",
+		"kills10k",
+		"kills100k",
+		"boss1",
+		"boss25",
+		"boss100",
+		"evo1",
+		"evo25",
+		"rift1",
+		"rift10",
+		"leg10",
+		"leg30",
+		"mis10",
+		"mis50",
+		"mis200"
+	],
+	"_port_doc": "conquistas que o port sabe medir; as outras (brilhantes, Sentença, objetos, arenas, grupo, evoAll, legAll e as por lendário) esperam o sistema delas (plano 2026-11-29-diario-missoes.md)",
+	"list": [
+		{
+			"id": "own1",
+			"cat": "coleccion",
+			"tier": 1,
+			"name": "Primeiro parceiro",
+			"desc": "Tenha 1 Pokémon.",
+			"value": {
+				"kind": "owned"
+			},
+			"goal": 1,
+			"reward": {
+				"coins": 100
+			}
+		},
+		{
+			"id": "own10",
+			"cat": "coleccion",
+			"tier": 1,
+			"name": "Pequena equipe",
+			"desc": "Tenha 10 Pokémon.",
+			"value": {
+				"kind": "owned"
+			},
+			"goal": 10,
+			"reward": {
+				"t1": 2
+			}
+		},
+		{
+			"id": "own50",
+			"cat": "coleccion",
+			"tier": 2,
+			"name": "Colecionador",
+			"desc": "Tenha 50 Pokémon.",
+			"value": {
+				"kind": "owned"
+			},
+			"goal": 50,
+			"reward": {
+				"t1": 5
+			},
+			"title": "Colecionador"
+		},
+		{
+			"id": "own100",
+			"cat": "coleccion",
+			"tier": 2,
+			"name": "Cem amigos",
+			"desc": "Tenha 100 Pokémon.",
+			"value": {
+				"kind": "owned"
+			},
+			"goal": 100,
+			"reward": {
+				"t10": 1
+			}
+		},
+		{
+			"id": "own250",
+			"cat": "coleccion",
+			"tier": 3,
+			"name": "Mestre Pokémon",
+			"desc": "Tenha 250 Pokémon.",
+			"value": {
+				"kind": "owned"
+			},
+			"goal": 250,
+			"reward": {
+				"t10": 2
+			},
+			"title": "Mestre Pokémon"
+		},
+		{
+			"id": "own500",
+			"cat": "coleccion",
+			"tier": 3,
+			"name": "Enciclopédia",
+			"desc": "Tenha 500 Pokémon.",
+			"value": {
+				"kind": "owned"
+			},
+			"goal": 500,
+			"reward": {
+				"t10": 3
+			}
+		},
+		{
+			"id": "ownAll",
+			"cat": "coleccion",
+			"tier": 3,
+			"name": "Professor Pokémon",
+			"desc": "Tenha todos os Pokémon do jogo.",
+			"value": {
+				"kind": "owned"
+			},
+			"goal": "dex_total",
+			"reward": {
+				"t10": 10
+			},
+			"title": "Professor Pokémon"
+		},
+		{
+			"id": "shiny1",
+			"cat": "coleccion",
+			"tier": 1,
+			"name": "Algo brilha",
+			"desc": "Consiga 1 brilhante.",
+			"value": {
+				"kind": "shinies"
+			},
+			"goal": 1,
+			"reward": {
+				"t1": 3
+			},
+			"title": "Brilhante"
+		},
+		{
+			"id": "shiny5",
+			"cat": "coleccion",
+			"tier": 2,
+			"name": "Olho para o brilho",
+			"desc": "Consiga 5 brilhantes.",
+			"value": {
+				"kind": "shinies"
+			},
+			"goal": 5,
+			"reward": {
+				"t10": 1
+			}
+		},
+		{
+			"id": "shiny20",
+			"cat": "coleccion",
+			"tier": 3,
+			"name": "Caça-brilhantes",
+			"desc": "Consiga 20 brilhantes.",
+			"value": {
+				"kind": "shinies"
+			},
+			"goal": 20,
+			"reward": {
+				"t10": 2
+			},
+			"title": "Caça-brilhantes"
+		},
+		{
+			"id": "pulls100",
+			"cat": "coleccion",
+			"tier": 2,
+			"name": "Caça-níquel",
+			"desc": "Faça 100 tiradas no gacha.",
+			"value": {
+				"kind": "stat",
+				"key": "pulls"
+			},
+			"goal": 100,
+			"reward": {
+				"t10": 1
+			},
+			"title": "Sortudo"
+		},
+		{
+			"id": "time5",
+			"cat": "supervivencia",
+			"tier": 1,
+			"name": "Esquentando",
+			"desc": "Aguente 5 minutos.",
+			"value": {
+				"kind": "stat_minutes",
+				"key": "bestTime"
+			},
+			"goal": 5,
+			"reward": {
+				"coins": 200
+			}
+		},
+		{
+			"id": "time10",
+			"cat": "supervivencia",
+			"tier": 2,
+			"name": "Duro na queda",
+			"desc": "Aguente 10 minutos.",
+			"value": {
+				"kind": "stat_minutes",
+				"key": "bestTime"
+			},
+			"goal": 10,
+			"reward": {
+				"t1": 4
+			}
+		},
+		{
+			"id": "time15",
+			"cat": "supervivencia",
+			"tier": 2,
+			"name": "Resistente",
+			"desc": "Aguente 15 minutos.",
+			"value": {
+				"kind": "stat_minutes",
+				"key": "bestTime"
+			},
+			"goal": 15,
+			"reward": {
+				"t10": 1
+			}
+		},
+		{
+			"id": "time20",
+			"cat": "supervivencia",
+			"tier": 3,
+			"name": "Sobrevivente",
+			"desc": "Aguente 20 minutos.",
+			"value": {
+				"kind": "stat_minutes",
+				"key": "bestTime"
+			},
+			"goal": 20,
+			"reward": {
+				"t10": 2
+			},
+			"title": "Sobrevivente"
+		},
+		{
+			"id": "lvl20",
+			"cat": "supervivencia",
+			"tier": 1,
+			"name": "Crescendo",
+			"desc": "Chegue ao nível 15 numa run.",
+			"value": {
+				"kind": "stat",
+				"key": "bestLevel"
+			},
+			"goal": 15,
+			"reward": {
+				"t1": 2
+			}
+		},
+		{
+			"id": "lvl40",
+			"cat": "supervivencia",
+			"tier": 3,
+			"name": "Imparável",
+			"desc": "Chegue ao nível 30 numa run.",
+			"value": {
+				"kind": "stat",
+				"key": "bestLevel"
+			},
+			"goal": 30,
+			"reward": {
+				"t10": 1
+			},
+			"title": "Imparável"
+		},
+		{
+			"id": "judge",
+			"cat": "supervivencia",
+			"tier": 2,
+			"name": "A Sentença",
+			"desc": "Chegue à Sentença de Arceus (minuto 30).",
+			"value": {
+				"kind": "stat",
+				"key": "judged"
+			},
+			"goal": 1,
+			"reward": {
+				"t10": 1
+			},
+			"title": "Julgado"
+		},
+		{
+			"id": "judge60",
+			"cat": "supervivencia",
+			"tier": 3,
+			"name": "Diante do Criador",
+			"desc": "Aguente 1 minuto diante de Arceus.",
+			"value": {
+				"kind": "stat",
+				"key": "judgeTime"
+			},
+			"goal": 60,
+			"reward": {
+				"t10": 2
+			},
+			"title": "Eleito de Arceus"
+		},
+		{
+			"id": "judgeBoss",
+			"cat": "supervivencia",
+			"tier": 3,
+			"name": "Desafio divino",
+			"desc": "Derrote 3 lendários diante de Arceus numa partida.",
+			"value": {
+				"kind": "stat",
+				"key": "judgeBosses"
+			},
+			"goal": 3,
+			"reward": {
+				"t10": 2
+			}
+		},
+		{
+			"id": "runs50",
+			"cat": "supervivencia",
+			"tier": 2,
+			"name": "Explorador",
+			"desc": "Jogue 50 runs.",
+			"value": {
+				"kind": "stat",
+				"key": "runs"
+			},
+			"goal": 50,
+			"reward": {
+				"t10": 1
+			},
+			"title": "Explorador"
+		},
+		{
+			"id": "kills1k",
+			"cat": "combate",
+			"tier": 1,
+			"name": "Primeiros combates",
+			"desc": "Derrote 1.000 Pokémon.",
+			"value": {
+				"kind": "stat",
+				"key": "totalKills"
+			},
+			"goal": 1000,
+			"reward": {
+				"t1": 2
+			}
+		},
+		{
+			"id": "kills10k",
+			"cat": "combate",
+			"tier": 2,
+			"name": "Veterano",
+			"desc": "Derrote 10.000 Pokémon.",
+			"value": {
+				"kind": "stat",
+				"key": "totalKills"
+			},
+			"goal": 10000,
+			"reward": {
+				"t10": 1
+			},
+			"title": "Veterano"
+		},
+		{
+			"id": "kills100k",
+			"cat": "combate",
+			"tier": 3,
+			"name": "Lenda viva",
+			"desc": "Derrote 100.000 Pokémon.",
+			"value": {
+				"kind": "stat",
+				"key": "totalKills"
+			},
+			"goal": 100000,
+			"reward": {
+				"t10": 3
+			},
+			"title": "Lenda viva"
+		},
+		{
+			"id": "boss1",
+			"cat": "combate",
+			"tier": 1,
+			"name": "Mata-gigantes",
+			"desc": "Derrote um chefe.",
+			"value": {
+				"kind": "stat",
+				"key": "bossesTotal"
+			},
+			"goal": 1,
+			"reward": {
+				"t1": 2
+			}
+		},
+		{
+			"id": "boss25",
+			"cat": "combate",
+			"tier": 2,
+			"name": "Caça-chefes",
+			"desc": "Derrote 25 chefes.",
+			"value": {
+				"kind": "stat",
+				"key": "bossesTotal"
+			},
+			"goal": 25,
+			"reward": {
+				"t10": 1
+			},
+			"title": "Caça-chefes"
+		},
+		{
+			"id": "boss100",
+			"cat": "combate",
+			"tier": 3,
+			"name": "Terror dos chefes",
+			"desc": "Derrote 100 chefes.",
+			"value": {
+				"kind": "stat",
+				"key": "bossesTotal"
+			},
+			"goal": 100,
+			"reward": {
+				"t10": 2
+			}
+		},
+		{
+			"id": "evo1",
+			"cat": "combate",
+			"tier": 1,
+			"name": "Evolução",
+			"desc": "Evolua um golpe.",
+			"value": {
+				"kind": "stat",
+				"key": "evolutions"
+			},
+			"goal": 1,
+			"reward": {
+				"t1": 3
+			}
+		},
+		{
+			"id": "evo25",
+			"cat": "combate",
+			"tier": 2,
+			"name": "Evolucionista",
+			"desc": "Evolua 25 golpes.",
+			"value": {
+				"kind": "stat",
+				"key": "evolutions"
+			},
+			"goal": 25,
+			"reward": {
+				"t10": 1
+			},
+			"title": "Evolucionista"
+		},
+		{
+			"id": "evoAll",
+			"cat": "combate",
+			"tier": 3,
+			"name": "Mestre dos golpes",
+			"desc": "Evolua todos os golpes diferentes.",
+			"value": {
+				"kind": "count",
+				"key": "evoMoves"
+			},
+			"goal": 144,
+			"reward": {
+				"t10": 3
+			},
+			"title": "Mestre dos golpes"
+		},
+		{
+			"id": "items5",
+			"cat": "combate",
+			"tier": 1,
+			"name": "Bolsa cheia",
+			"desc": "Encontre 5 objetos diferentes.",
+			"value": {
+				"kind": "count",
+				"key": "itemsFound"
+			},
+			"goal": 5,
+			"reward": {
+				"t1": 3
+			}
+		},
+		{
+			"id": "itemsAll",
+			"cat": "combate",
+			"tier": 2,
+			"name": "Colecionador de objetos",
+			"desc": "Encontre todos os objetos.",
+			"value": {
+				"kind": "count",
+				"key": "itemsFound"
+			},
+			"goal": "items_total",
+			"reward": {
+				"t10": 1
+			},
+			"title": "Antiquário"
+		},
+		{
+			"id": "rift1",
+			"cat": "grietas",
+			"tier": 1,
+			"name": "Do outro lado",
+			"desc": "Vença sua primeira luta numa fenda.",
+			"value": {
+				"kind": "stat",
+				"key": "riftWins"
+			},
+			"goal": 1,
+			"reward": {
+				"t1": 3
+			},
+			"title": "Valente"
+		},
+		{
+			"id": "rift10",
+			"cat": "grietas",
+			"tier": 2,
+			"name": "Salta-fendas",
+			"desc": "Vença 10 lutas em fendas.",
+			"value": {
+				"kind": "stat",
+				"key": "riftWins"
+			},
+			"goal": 10,
+			"reward": {
+				"t10": 1
+			}
+		},
+		{
+			"id": "arenas",
+			"cat": "grietas",
+			"tier": 3,
+			"name": "Viajante das fendas",
+			"desc": "Vença nas 18 arenas (uma por tipo).",
+			"value": {
+				"kind": "count",
+				"key": "arenas"
+			},
+			"goal": 18,
+			"reward": {
+				"t10": 2
+			},
+			"title": "Viajante das fendas"
+		},
+		{
+			"id": "leg10",
+			"cat": "legendarios",
+			"tier": 2,
+			"name": "Caça-lendários",
+			"desc": "Vença 10 lendários diferentes.",
+			"value": {
+				"kind": "legends"
+			},
+			"goal": 10,
+			"reward": {
+				"t10": 1
+			},
+			"title": "Caça-lendários"
+		},
+		{
+			"id": "leg30",
+			"cat": "legendarios",
+			"tier": 3,
+			"name": "Domador de mitos",
+			"desc": "Vença 30 lendários diferentes.",
+			"value": {
+				"kind": "legends"
+			},
+			"goal": 30,
+			"reward": {
+				"t10": 2
+			}
+		},
+		{
+			"id": "legAll",
+			"cat": "legendarios",
+			"tier": 3,
+			"name": "Lenda",
+			"desc": "Vença todos os lendários.",
+			"value": {
+				"kind": "legends"
+			},
+			"goal": "legends_total",
+			"reward": {
+				"t10": 5
+			},
+			"title": "Lenda"
+		},
+		{
+			"id": "mis10",
+			"cat": "otros",
+			"tier": 1,
+			"name": "Cumpridor",
+			"desc": "Complete 10 missões.",
+			"value": {
+				"kind": "stat",
+				"key": "missionsDone"
+			},
+			"goal": 10,
+			"reward": {
+				"t1": 3
+			}
+		},
+		{
+			"id": "mis50",
+			"cat": "otros",
+			"tier": 2,
+			"name": "Constante",
+			"desc": "Complete 50 missões.",
+			"value": {
+				"kind": "stat",
+				"key": "missionsDone"
+			},
+			"goal": 50,
+			"reward": {
+				"t10": 1
+			},
+			"title": "Constante"
+		},
+		{
+			"id": "mis200",
+			"cat": "otros",
+			"tier": 3,
+			"name": "Incansável",
+			"desc": "Complete 200 missões.",
+			"value": {
+				"kind": "stat",
+				"key": "missionsDone"
+			},
+			"goal": 200,
+			"reward": {
+				"t10": 3
+			}
+		},
+		{
+			"id": "group1",
+			"cat": "otros",
+			"tier": 1,
+			"name": "Em companhia",
+			"desc": "Jogue uma partida em grupo.",
+			"value": {
+				"kind": "stat",
+				"key": "groupRuns"
+			},
+			"goal": 1,
+			"reward": {
+				"t1": 2
+			}
+		},
+		{
+			"id": "group10",
+			"cat": "otros",
+			"tier": 2,
+			"name": "Companheiro fiel",
+			"desc": "Jogue 10 partidas em grupo.",
+			"value": {
+				"kind": "stat",
+				"key": "groupRuns"
+			},
+			"goal": 10,
+			"reward": {
+				"t10": 1
+			},
+			"title": "Companheiro fiel"
+		}
+	]
+}

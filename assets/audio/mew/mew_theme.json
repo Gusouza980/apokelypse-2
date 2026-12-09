@@ -1,0 +1,9 @@
+{
+ "_fonte": "tools/gen_mew_audio.py (síntese própria, seed 151)",
+ "rate": 32000,
+ "bpm": 126.0,
+ "loop_begin": 121904,
+ "loop_end": 1097142,
+ "intro_s": 3.8095,
+ "loop_s": 30.4762
+}

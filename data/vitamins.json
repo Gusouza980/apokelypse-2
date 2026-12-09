@@ -1,0 +1,35 @@
+{
+	"_doc": "Vitaminas (plano docs/plans/2026-12-09-naturezas-e-vitaminas.md). Lido uma vez por scripts/vitamins.gd. Ao PULAR a carta de nível, saem duas vitaminas sorteadas (ou, às vezes, duas opções de identidade): escolhe-se uma, que vale só nesta run. Cada vitamina tem teto de doses por run. DESVIO (rebalanceamento pedido pelo dono): os valores do web (+5 PS, +0,01× de ataque, +1 de defesa/velocidade) quase não mudavam a run; aqui cada dose vale cerca de metade da carta de atributo equivalente (Vigor, Potência, Couraça, Corrida). Os valores do web ficam em `web` para comparação.",
+	"_src": {
+		"list": "js/data/vitamins.js:5-26 (ATK_MUL = 0,01 e as 6 vitaminas: hp_up +5 PS, protein +0,01 no pa, iron +1 df, calcium +0,01 no sa, zinc +1 sd, carbos +1 spd)",
+		"identity": "js/data/vitamins.js:38-47 (rr_tok +1 troca, ban_tok +1 veto, bitter: cura 25% e -8% de dano até o fim da run)",
+		"identity_chance": "js/data/vitamins.js:54-58 (rollSkip: 8% de chance de oferecer 2 das 3 de identidade no lugar das vitaminas)",
+		"pair": "js/data/vitamins.js:50-52 (rollPair: 2 vitaminas diferentes ao acaso)",
+		"skip": "js/ui/run-ui.js:147-183 e js/game.js:913 (Pular, tecla Espaço: a carta não é aplicada; escolhe 1 de 2; o nível conta como gasto)",
+		"history": "js/data/changelog.js:1233 (+1 inteiro) → 1156/2344 (+0,05×) → 1090 (2026-10-26, +0,01×): o web cortou o ataque para 1/5; o port volta a +5%, agora como % da espécie e com teto",
+		"cap": "DESVIO: o web não tem teto. Aqui 10 doses de cada vitamina por run (nos jogos, 10 vitaminas enchem um atributo)."
+	},
+	"pair": 2,
+	"identity_chance": 0.08,
+	"cap": 10,
+	"list": [
+		{"id": "hp_up", "title": "Mais PS", "stat": "hp", "amount": 10, "web": 5, "icon": "res://assets/items/vitamins/hp-up.png", "color": "#ff6b8a",
+			"desc": "+10 de vida máxima nesta run (e cura 10)."},
+		{"id": "protein", "title": "Proteína", "stat": "pa", "amount": 0.05, "web": 0.01, "icon": "res://assets/items/vitamins/protein.png", "color": "#e85d5d",
+			"desc": "+5% de Ataque (golpes físicos) nesta run."},
+		{"id": "iron", "title": "Ferro", "stat": "df", "amount": 10, "web": 1, "icon": "res://assets/items/vitamins/iron.png", "color": "#8fa3c4",
+			"desc": "+10 de Defesa nesta run (menos dano de golpes físicos)."},
+		{"id": "calcium", "title": "Cálcio", "stat": "sa", "amount": 0.05, "web": 0.01, "icon": "res://assets/items/vitamins/calcium.png", "color": "#7b9cff",
+			"desc": "+5% de At. Especial (golpes especiais) nesta run."},
+		{"id": "zinc", "title": "Zinco", "stat": "sd", "amount": 10, "web": 1, "icon": "res://assets/items/vitamins/zinc.png", "color": "#9b8cff",
+			"desc": "+10 de Def. Especial nesta run (menos dano de golpes especiais)."},
+		{"id": "carbos", "title": "Carbos", "stat": "spd", "amount": 0.04, "web": 0.01, "icon": "res://assets/items/vitamins/carbos.png", "color": "#ffd23f",
+			"desc": "+4% de velocidade nesta run."}
+	],
+	"identity": [
+		{"id": "rr_tok", "title": "Troca extra", "icon": "reroll", "color": "#5fe08a", "desc": "+1 troca de cartas nesta run."},
+		{"id": "ban_tok", "title": "Veto extra", "icon": "ban", "color": "#ff5f6d", "desc": "+1 veto de carta nesta run."},
+		{"id": "bitter", "title": "Baga amarga", "icon": "berry", "color": "#c86bdc", "heal": 0.25, "atk_mul": 0.92,
+			"desc": "Cura 25% da vida, mas -8% de dano até o fim da run."}
+	]
+}

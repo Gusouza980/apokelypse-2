@@ -1,0 +1,518 @@
+{
+	"_doc": "Objetos equipáveis da run (mesmos números de js/data/items.js). Fora do port (plano 2026-12-08-itens): Gema (sem tabela de tipos) e Cinturão Experto (sem supereficaz). mul/add aplicam em rebuild_stats; hook liga um comportamento de combate em held_state.gd; p são os números dele. Lido uma vez por HeldItems.",
+	"rarity": {
+		"common": {
+			"name": "Comum",
+			"color": "#9fb1c9",
+			"w": 10
+		},
+		"rare": {
+			"name": "Raro",
+			"color": "#4fb4ff",
+			"w": 5
+		},
+		"epic": {
+			"name": "Épico",
+			"color": "#c47bff",
+			"w": 7
+		},
+		"legend": {
+			"name": "Lendário",
+			"color": "#ffcb3d",
+			"w": 10
+		}
+	},
+	"type_boost": 1.18,
+	"type_useful_w": 2.0,
+	"type_useless_w": 0.5,
+	"drop": {
+		"small_chest": 0.08,
+		"big_chest": 0.5
+	},
+	"list": [
+		{
+			"id": "leftovers",
+			"name": "Sobras",
+			"desc": "Recupera 1,2% da sua vida por segundo.",
+			"rarity": "rare",
+			"add": {
+				"regen_pct": 0.012
+			}
+		},
+		{
+			"id": "choiceband",
+			"name": "Faixa Escolha",
+			"desc": "+30% de dano.",
+			"rarity": "epic",
+			"mul": {
+				"atk": 1.3
+			}
+		},
+		{
+			"id": "quickclaw",
+			"name": "Garra Rápida",
+			"desc": "-20% de recarga em todos os seus golpes.",
+			"rarity": "rare",
+			"mul": {
+				"cd": 0.8
+			}
+		},
+		{
+			"id": "focussash",
+			"name": "Faixa Focus",
+			"desc": "Um golpe que te deixaria KO te deixa com 1 de vida (a cada 60 s).",
+			"rarity": "epic",
+			"hook": "sash",
+			"p": {
+				"cool": 60.0,
+				"grace": 1.2
+			}
+		},
+		{
+			"id": "shellbell",
+			"name": "Concha Sino",
+			"desc": "Recupera vida com o dano que você causa.",
+			"rarity": "rare",
+			"hook": "bell",
+			"p": {
+				"frac": 0.04,
+				"cap": 4.0,
+				"rate": 4.0
+			}
+		},
+		{
+			"id": "amuletcoin",
+			"name": "Moeda Amuleto",
+			"desc": "+50% de Pokémoedas ao fim da run.",
+			"rarity": "common",
+			"mul": {
+				"coin": 1.5
+			}
+		},
+		{
+			"id": "luckyegg",
+			"name": "Ovo da Sorte",
+			"desc": "+25% de experiência.",
+			"rarity": "common",
+			"mul": {
+				"xp": 1.25
+			}
+		},
+		{
+			"id": "lifeorb",
+			"name": "Orbe da Vida",
+			"desc": "+35% de dano, mas cada ataque tira um pouco da sua vida.",
+			"rarity": "epic",
+			"mul": {
+				"atk": 1.35
+			},
+			"hook": "lifeorb",
+			"p": {
+				"cost": 0.01
+			}
+		},
+		{
+			"id": "choicescarf",
+			"name": "Lenço Escolha",
+			"desc": "+25% de velocidade.",
+			"rarity": "rare",
+			"mul": {
+				"spd": 1.25
+			}
+		},
+		{
+			"id": "rockyhelmet",
+			"name": "Capacete Áspero",
+			"desc": "Quem te acerta de perto leva dano.",
+			"rarity": "rare",
+			"hook": "thorns",
+			"p": {
+				"base": 15.0,
+				"per_level": 4.0,
+				"reach": 46.0
+			}
+		},
+		{
+			"id": "assaultvest",
+			"name": "Colete de Assalto",
+			"desc": "+20% de redução de dano recebido.",
+			"rarity": "rare",
+			"add": {
+				"reduce": 0.2
+			}
+		},
+		{
+			"id": "kingsrock",
+			"name": "Pedra do Rei",
+			"desc": "15% dos seus golpes deixam o selvagem atordoado por um instante.",
+			"rarity": "common",
+			"hook": "stun",
+			"p": {
+				"chance": 0.15,
+				"secs": 0.8
+			}
+		},
+		{
+			"id": "metronome",
+			"name": "Metrônomo",
+			"desc": "Cada abate soma dano (até +20%). Levar um golpe zera.",
+			"rarity": "rare",
+			"hook": "metro",
+			"p": {
+				"step": 0.04,
+				"cap": 0.2
+			}
+		},
+		{
+			"id": "eviolite",
+			"name": "Evolitis",
+			"desc": "Se você ainda não evoluiu, +18% de redução de dano.",
+			"rarity": "common",
+			"add": {
+				"reduce": 0.18
+			},
+			"cond": "root_form"
+		},
+		{
+			"id": "scopelens",
+			"name": "Lente de Escopo",
+			"desc": "+12% de chance de golpe crítico.",
+			"rarity": "common",
+			"add": {
+				"crit": 0.12
+			}
+		},
+		{
+			"id": "razorclaw",
+			"name": "Garra Navalha",
+			"desc": "Golpes críticos batem 40% mais forte.",
+			"rarity": "rare",
+			"add": {
+				"crit_dmg": 0.4
+			}
+		},
+		{
+			"id": "muscleband",
+			"name": "Faixa Muscular",
+			"desc": "+15% de dano com golpes físicos.",
+			"rarity": "common",
+			"mul": {
+				"phys": 1.15
+			}
+		},
+		{
+			"id": "wiseglasses",
+			"name": "Óculos Sábios",
+			"desc": "+15% de dano com golpes especiais.",
+			"rarity": "common",
+			"mul": {
+				"spec": 1.15
+			}
+		},
+		{
+			"id": "zoomlens",
+			"name": "Lente de Zoom",
+			"desc": "+15% de área em todos os seus golpes.",
+			"rarity": "common",
+			"mul": {
+				"radius": 1.15
+			}
+		},
+		{
+			"id": "flameorb",
+			"name": "Orbe Flamejante",
+			"desc": "+25% de dano, mas te queima 0,5% da vida por segundo.",
+			"rarity": "epic",
+			"mul": {
+				"atk": 1.25
+			},
+			"hook": "burn",
+			"p": {
+				"rate": 0.005
+			}
+		},
+		{
+			"id": "powerband",
+			"name": "Faixa Poder",
+			"desc": "+1 projétil nos golpes que disparam, mas -10% de dano.",
+			"rarity": "rare",
+			"add": {
+				"count": 1
+			},
+			"mul": {
+				"atk": 0.9
+			}
+		},
+		{
+			"id": "razorfang",
+			"name": "Presa Navalha",
+			"desc": "+25% de dano em élites e chefes.",
+			"rarity": "rare",
+			"mul": {
+				"elite": 1.25
+			}
+		},
+		{
+			"id": "oranberry",
+			"name": "Baga Oran",
+			"desc": "Uma vez por run, ao cair abaixo de 30% de vida, recupera 40%.",
+			"rarity": "common",
+			"hook": "berry",
+			"p": {
+				"below": 0.3,
+				"heal": 0.4
+			}
+		},
+		{
+			"id": "lumberry",
+			"name": "Baga Lum",
+			"desc": "Livra na hora das armadilhas pegajosas.",
+			"rarity": "common",
+			"hook": "lum"
+		},
+		{
+			"id": "blacksludge",
+			"name": "Lodo Negro",
+			"desc": "Regenera vida: 1,2% por segundo se você é do tipo Veneno, 0,4% se não.",
+			"rarity": "rare",
+			"regen_type": {
+				"type": "poison",
+				"hi": 0.012,
+				"lo": 0.004
+			}
+		},
+		{
+			"id": "lightclay",
+			"name": "Argila Leve",
+			"desc": "Se um golpe tira mais de 12% da sua vida, você fica invulnerável por 1,5 s (a cada 15 s).",
+			"rarity": "rare",
+			"hook": "clay",
+			"p": {
+				"frac": 0.12,
+				"secs": 1.5,
+				"cool": 15.0
+			}
+		},
+		{
+			"id": "airballoon",
+			"name": "Balão de Ar",
+			"desc": "Esquiva do primeiro golpe e de outro a cada 20 s.",
+			"rarity": "rare",
+			"hook": "balloon",
+			"p": {
+				"cool": 20.0,
+				"grace": 0.5
+			}
+		},
+		{
+			"id": "pureincense",
+			"name": "Incenso Puro",
+			"desc": "Mais chance de raridades altas nas cartas de nível.",
+			"rarity": "rare",
+			"add": {
+				"luck": 2
+			}
+		},
+		{
+			"id": "escapebell",
+			"name": "Sino de Fuga",
+			"desc": "+35% de velocidade quando resta menos de 30% de vida.",
+			"rarity": "common",
+			"hook": "escape",
+			"p": {
+				"below": 0.3,
+				"spd": 1.35
+			}
+		},
+		{
+			"id": "starpiece",
+			"name": "Fragmento Estelar",
+			"desc": "+40% de raio de coleta e +10% de experiência.",
+			"rarity": "common",
+			"mul": {
+				"magnet": 1.4,
+				"xp": 1.1
+			}
+		},
+		{
+			"id": "crystalbell",
+			"name": "Sino de Cristal",
+			"desc": "Ao derrotar um élite ou chefe, cura 4% da vida; com os demais, 0,3%.",
+			"rarity": "legend",
+			"hook": "crystal",
+			"p": {
+				"big": 0.04,
+				"small": 0.003
+			}
+		},
+		{
+			"id": "sturdyfeather",
+			"name": "Pluma Resistente",
+			"desc": "Uma vez por run, um golpe mortal te deixa com 50% de vida.",
+			"rarity": "legend",
+			"hook": "feather",
+			"p": {
+				"heal": 0.5,
+				"grace": 1.5
+			}
+		},
+		{
+			"id": "chainlightning",
+			"name": "Cadeia de Raios",
+			"desc": "Seus golpes críticos saltam para 2 selvagens próximos com 50% do dano.",
+			"rarity": "legend",
+			"hook": "chain",
+			"p": {
+				"frac": 0.5,
+				"reach": 150.0,
+				"count": 2
+			}
+		},
+		{
+			"id": "goldorb",
+			"name": "Orbe Dourado",
+			"desc": "+25% de dano enquanto estiver megaevoluído.",
+			"rarity": "legend",
+			"hook": "goldorb",
+			"p": {
+				"mul": 1.25
+			}
+		},
+		{
+			"id": "weatherrock",
+			"name": "Rocha do Clima",
+			"desc": "Com clima: +20% de dano e a areia e a neve não te ferem.",
+			"rarity": "common",
+			"hook": "weatherrock",
+			"p": {
+				"mul": 1.2
+			}
+		},
+		{
+			"id": "tb_normal",
+			"name": "Lenço de Seda",
+			"desc": "+18% de dano com os golpes do tipo Normal.",
+			"rarity": "common",
+			"type": "normal"
+		},
+		{
+			"id": "tb_fire",
+			"name": "Carvão",
+			"desc": "+18% de dano com os golpes do tipo Fogo.",
+			"rarity": "common",
+			"type": "fire"
+		},
+		{
+			"id": "tb_water",
+			"name": "Água Mística",
+			"desc": "+18% de dano com os golpes do tipo Água.",
+			"rarity": "common",
+			"type": "water"
+		},
+		{
+			"id": "tb_grass",
+			"name": "Semente Milagrosa",
+			"desc": "+18% de dano com os golpes do tipo Planta.",
+			"rarity": "common",
+			"type": "grass"
+		},
+		{
+			"id": "tb_electric",
+			"name": "Ímã",
+			"desc": "+18% de dano com os golpes do tipo Elétrico.",
+			"rarity": "common",
+			"type": "electric"
+		},
+		{
+			"id": "tb_ice",
+			"name": "Gelo Eterno",
+			"desc": "+18% de dano com os golpes do tipo Gelo.",
+			"rarity": "common",
+			"type": "ice"
+		},
+		{
+			"id": "tb_fighting",
+			"name": "Faixa Preta",
+			"desc": "+18% de dano com os golpes do tipo Lutador.",
+			"rarity": "common",
+			"type": "fighting"
+		},
+		{
+			"id": "tb_poison",
+			"name": "Farpa Venenosa",
+			"desc": "+18% de dano com os golpes do tipo Veneno.",
+			"rarity": "common",
+			"type": "poison"
+		},
+		{
+			"id": "tb_ground",
+			"name": "Areia Macia",
+			"desc": "+18% de dano com os golpes do tipo Terra.",
+			"rarity": "common",
+			"type": "ground"
+		},
+		{
+			"id": "tb_flying",
+			"name": "Bico Afiado",
+			"desc": "+18% de dano com os golpes do tipo Voador.",
+			"rarity": "common",
+			"type": "flying"
+		},
+		{
+			"id": "tb_psychic",
+			"name": "Colher Torta",
+			"desc": "+18% de dano com os golpes do tipo Psíquico.",
+			"rarity": "common",
+			"type": "psychic"
+		},
+		{
+			"id": "tb_bug",
+			"name": "Pó de Prata",
+			"desc": "+18% de dano com os golpes do tipo Inseto.",
+			"rarity": "common",
+			"type": "bug"
+		},
+		{
+			"id": "tb_rock",
+			"name": "Pedra Dura",
+			"desc": "+18% de dano com os golpes do tipo Pedra.",
+			"rarity": "common",
+			"type": "rock"
+		},
+		{
+			"id": "tb_ghost",
+			"name": "Etiqueta de Feitiço",
+			"desc": "+18% de dano com os golpes do tipo Fantasma.",
+			"rarity": "common",
+			"type": "ghost"
+		},
+		{
+			"id": "tb_dragon",
+			"name": "Presa de Dragão",
+			"desc": "+18% de dano com os golpes do tipo Dragão.",
+			"rarity": "common",
+			"type": "dragon"
+		},
+		{
+			"id": "tb_dark",
+			"name": "Óculos Escuros",
+			"desc": "+18% de dano com os golpes do tipo Sombrio.",
+			"rarity": "common",
+			"type": "dark"
+		},
+		{
+			"id": "tb_steel",
+			"name": "Revestimento Metálico",
+			"desc": "+18% de dano com os golpes do tipo Aço.",
+			"rarity": "common",
+			"type": "steel"
+		},
+		{
+			"id": "tb_fairy",
+			"name": "Laço de Fada",
+			"desc": "+18% de dano com os golpes do tipo Fada.",
+			"rarity": "common",
+			"type": "fairy"
+		}
+	]
+}

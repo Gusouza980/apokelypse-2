@@ -1,0 +1,855 @@
+{
+  "base_original": {
+    "label": "Original (#202)",
+    "f0": {
+      "name": "base_original_f0",
+      "colors": 4,
+      "palette_chars": [
+        "B",
+        "K",
+        "L",
+        "b"
+      ],
+      "palette_hex": [
+        "#7fcfff",
+        "#000000",
+        "#1f9fe7",
+        "#0067b7"
+      ],
+      "bbox": [
+        8,
+        9,
+        24,
+        32
+      ],
+      "pixel_count": 304,
+      "feet_exact": true,
+      "issues": []
+    },
+    "f1": {
+      "name": "base_original_f1",
+      "colors": 4,
+      "palette_chars": [
+        "B",
+        "K",
+        "L",
+        "b"
+      ],
+      "palette_hex": [
+        "#7fcfff",
+        "#000000",
+        "#1f9fe7",
+        "#0067b7"
+      ],
+      "bbox": [
+        8,
+        8,
+        24,
+        31
+      ],
+      "pixel_count": 304,
+      "feet_exact": true,
+      "issues": []
+    }
+  },
+  "idea1_classica": {
+    "label": "1. Mamae Noel Classica",
+    "f0": {
+      "name": "idea1_classica_f0",
+      "colors": 15,
+      "palette_chars": [
+        "B",
+        "G",
+        "H",
+        "K",
+        "L",
+        "P",
+        "R",
+        "W",
+        "Y",
+        "b",
+        "c",
+        "p",
+        "r",
+        "s",
+        "w"
+      ],
+      "palette_hex": [
+        "#000000",
+        "#d71f27",
+        "#7fcfff",
+        "#ffffff",
+        "#1f9fe7",
+        "#0067b7",
+        "#bfcff7",
+        "#9f0000",
+        "#6787af",
+        "#ff6f67",
+        "#e73f67",
+        "#3f3f4f",
+        "#ff9fb7",
+        "#fff700",
+        "#dfb700"
+      ],
+      "bbox": [
+        7,
+        3,
+        27,
+        32
+      ],
+      "pixel_count": 416,
+      "feet_exact": true,
+      "issues": []
+    },
+    "f1": {
+      "name": "idea1_classica_f1",
+      "colors": 15,
+      "palette_chars": [
+        "B",
+        "G",
+        "H",
+        "K",
+        "L",
+        "P",
+        "R",
+        "W",
+        "Y",
+        "b",
+        "c",
+        "p",
+        "r",
+        "s",
+        "w"
+      ],
+      "palette_hex": [
+        "#000000",
+        "#d71f27",
+        "#7fcfff",
+        "#ffffff",
+        "#1f9fe7",
+        "#0067b7",
+        "#bfcff7",
+        "#9f0000",
+        "#6787af",
+        "#ff6f67",
+        "#e73f67",
+        "#3f3f4f",
+        "#ff9fb7",
+        "#fff700",
+        "#dfb700"
+      ],
+      "bbox": [
+        7,
+        2,
+        28,
+        31
+      ],
+      "pixel_count": 422,
+      "feet_exact": true,
+      "issues": []
+    }
+  },
+  "idea2_confeiteira": {
+    "label": "2. Vovo Noel Confeiteira",
+    "f0": {
+      "name": "idea2_confeiteira_f0",
+      "colors": 15,
+      "palette_chars": [
+        "B",
+        "H",
+        "K",
+        "L",
+        "P",
+        "R",
+        "V",
+        "W",
+        "b",
+        "g",
+        "p",
+        "r",
+        "s",
+        "v",
+        "w"
+      ],
+      "palette_hex": [
+        "#000000",
+        "#ffffff",
+        "#7fcfff",
+        "#bfcff7",
+        "#1f9fe7",
+        "#0067b7",
+        "#d71f27",
+        "#9f0000",
+        "#e73f67",
+        "#6787af",
+        "#ff9fb7",
+        "#ff6f67",
+        "#5fb727",
+        "#478f00",
+        "#376700"
+      ],
+      "bbox": [
+        7,
+        2,
+        25,
+        32
+      ],
+      "pixel_count": 416,
+      "feet_exact": true,
+      "issues": []
+    },
+    "f1": {
+      "name": "idea2_confeiteira_f1",
+      "colors": 15,
+      "palette_chars": [
+        "B",
+        "H",
+        "K",
+        "L",
+        "P",
+        "R",
+        "V",
+        "W",
+        "b",
+        "g",
+        "p",
+        "r",
+        "s",
+        "v",
+        "w"
+      ],
+      "palette_hex": [
+        "#000000",
+        "#ffffff",
+        "#7fcfff",
+        "#bfcff7",
+        "#1f9fe7",
+        "#0067b7",
+        "#d71f27",
+        "#9f0000",
+        "#e73f67",
+        "#6787af",
+        "#ff9fb7",
+        "#ff6f67",
+        "#5fb727",
+        "#478f00",
+        "#376700"
+      ],
+      "bbox": [
+        7,
+        1,
+        25,
+        31
+      ],
+      "pixel_count": 416,
+      "feet_exact": true,
+      "issues": []
+    }
+  },
+  "idea3_gala": {
+    "label": "3. Gala de Inverno",
+    "f0": {
+      "name": "idea3_gala_f0",
+      "colors": 15,
+      "palette_chars": [
+        "B",
+        "G",
+        "H",
+        "K",
+        "L",
+        "R",
+        "W",
+        "Y",
+        "b",
+        "g",
+        "p",
+        "r",
+        "s",
+        "v",
+        "w"
+      ],
+      "palette_hex": [
+        "#000000",
+        "#7fcfff",
+        "#ffffff",
+        "#d71f27",
+        "#1f9fe7",
+        "#0067b7",
+        "#bfcff7",
+        "#6787af",
+        "#9f0000",
+        "#ff6f67",
+        "#e73f67",
+        "#fff700",
+        "#dfb700",
+        "#5fb727",
+        "#376700"
+      ],
+      "bbox": [
+        7,
+        4,
+        24,
+        32
+      ],
+      "pixel_count": 390,
+      "feet_exact": true,
+      "issues": []
+    },
+    "f1": {
+      "name": "idea3_gala_f1",
+      "colors": 15,
+      "palette_chars": [
+        "B",
+        "G",
+        "H",
+        "K",
+        "L",
+        "R",
+        "W",
+        "Y",
+        "b",
+        "g",
+        "p",
+        "r",
+        "s",
+        "v",
+        "w"
+      ],
+      "palette_hex": [
+        "#000000",
+        "#7fcfff",
+        "#ffffff",
+        "#d71f27",
+        "#1f9fe7",
+        "#0067b7",
+        "#bfcff7",
+        "#6787af",
+        "#dfb700",
+        "#9f0000",
+        "#ff6f67",
+        "#e73f67",
+        "#5fb727",
+        "#fff700",
+        "#376700"
+      ],
+      "bbox": [
+        7,
+        3,
+        24,
+        31
+      ],
+      "pixel_count": 390,
+      "feet_exact": true,
+      "issues": []
+    }
+  },
+  "idea4_presentes": {
+    "label": "4. Guardia dos Presentes",
+    "f0": {
+      "name": "idea4_presentes_f0",
+      "colors": 14,
+      "palette_chars": [
+        "B",
+        "G",
+        "H",
+        "K",
+        "L",
+        "R",
+        "W",
+        "Y",
+        "b",
+        "g",
+        "p",
+        "r",
+        "v",
+        "w"
+      ],
+      "palette_hex": [
+        "#000000",
+        "#7fcfff",
+        "#1f9fe7",
+        "#0067b7",
+        "#d71f27",
+        "#5fb727",
+        "#ff6f67",
+        "#dfb700",
+        "#ffffff",
+        "#fff700",
+        "#9f0000",
+        "#376700",
+        "#e73f67",
+        "#bfcff7"
+      ],
+      "bbox": [
+        8,
+        4,
+        24,
+        32
+      ],
+      "pixel_count": 372,
+      "feet_exact": true,
+      "issues": []
+    },
+    "f1": {
+      "name": "idea4_presentes_f1",
+      "colors": 14,
+      "palette_chars": [
+        "B",
+        "G",
+        "H",
+        "K",
+        "L",
+        "R",
+        "W",
+        "Y",
+        "b",
+        "g",
+        "p",
+        "r",
+        "v",
+        "w"
+      ],
+      "palette_hex": [
+        "#000000",
+        "#7fcfff",
+        "#1f9fe7",
+        "#0067b7",
+        "#d71f27",
+        "#5fb727",
+        "#ff6f67",
+        "#dfb700",
+        "#ffffff",
+        "#fff700",
+        "#9f0000",
+        "#376700",
+        "#e73f67",
+        "#bfcff7"
+      ],
+      "bbox": [
+        8,
+        3,
+        24,
+        31
+      ],
+      "pixel_count": 372,
+      "feet_exact": true,
+      "issues": []
+    }
+  },
+  "idea5_cozy": {
+    "label": "5. Sueter & Cachecol Cozy",
+    "f0": {
+      "name": "idea5_cozy_f0",
+      "colors": 16,
+      "palette_chars": [
+        "B",
+        "G",
+        "H",
+        "K",
+        "L",
+        "R",
+        "V",
+        "W",
+        "Y",
+        "b",
+        "g",
+        "p",
+        "r",
+        "s",
+        "v",
+        "w"
+      ],
+      "palette_hex": [
+        "#000000",
+        "#7fcfff",
+        "#ffffff",
+        "#d71f27",
+        "#1f9fe7",
+        "#0067b7",
+        "#5fb727",
+        "#bfcff7",
+        "#9f0000",
+        "#fff700",
+        "#e73f67",
+        "#ff6f67",
+        "#6787af",
+        "#478f00",
+        "#376700",
+        "#dfb700"
+      ],
+      "bbox": [
+        5,
+        1,
+        24,
+        32
+      ],
+      "pixel_count": 425,
+      "feet_exact": true,
+      "issues": []
+    },
+    "f1": {
+      "name": "idea5_cozy_f1",
+      "colors": 16,
+      "palette_chars": [
+        "B",
+        "G",
+        "H",
+        "K",
+        "L",
+        "R",
+        "V",
+        "W",
+        "Y",
+        "b",
+        "g",
+        "p",
+        "r",
+        "s",
+        "v",
+        "w"
+      ],
+      "palette_hex": [
+        "#000000",
+        "#7fcfff",
+        "#ffffff",
+        "#d71f27",
+        "#1f9fe7",
+        "#0067b7",
+        "#5fb727",
+        "#bfcff7",
+        "#9f0000",
+        "#fff700",
+        "#e73f67",
+        "#ff6f67",
+        "#6787af",
+        "#478f00",
+        "#376700",
+        "#dfb700"
+      ],
+      "bbox": [
+        4,
+        0,
+        24,
+        31
+      ],
+      "pixel_count": 426,
+      "feet_exact": true,
+      "issues": []
+    }
+  },
+  "wynaut_confeiteira": {
+    "label": "Wynaut (#360) Vovo Noel Confeiteira",
+    "f0": {
+      "name": "wynaut_confeiteira_f0",
+      "colors": 14,
+      "palette_chars": [
+        "B",
+        "H",
+        "K",
+        "L",
+        "P",
+        "R",
+        "V",
+        "W",
+        "b",
+        "g",
+        "r",
+        "s",
+        "v",
+        "w"
+      ],
+      "palette_hex": [
+        "#000000",
+        "#ffffff",
+        "#7fcfff",
+        "#1f9fe7",
+        "#d71f27",
+        "#bfcff7",
+        "#0067b7",
+        "#9f0000",
+        "#6787af",
+        "#ff6f67",
+        "#5fb727",
+        "#478f00",
+        "#376700",
+        "#ff9fb7"
+      ],
+      "bbox": [
+        5,
+        8,
+        26,
+        30
+      ],
+      "pixel_count": 297,
+      "feet_exact": true,
+      "issues": [],
+      "body_exact": true
+    },
+    "f1": {
+      "name": "wynaut_confeiteira_f1",
+      "colors": 14,
+      "palette_chars": [
+        "B",
+        "H",
+        "K",
+        "L",
+        "P",
+        "R",
+        "V",
+        "W",
+        "b",
+        "g",
+        "r",
+        "s",
+        "v",
+        "w"
+      ],
+      "palette_hex": [
+        "#000000",
+        "#ffffff",
+        "#7fcfff",
+        "#1f9fe7",
+        "#bfcff7",
+        "#d71f27",
+        "#9f0000",
+        "#0067b7",
+        "#6787af",
+        "#ff6f67",
+        "#5fb727",
+        "#478f00",
+        "#376700",
+        "#ff9fb7"
+      ],
+      "bbox": [
+        7,
+        6,
+        26,
+        28
+      ],
+      "pixel_count": 277,
+      "feet_exact": true,
+      "issues": [],
+      "body_exact": true
+    },
+    "f2": {
+      "name": "wynaut_confeiteira_f2",
+      "colors": 14,
+      "palette_chars": [
+        "B",
+        "H",
+        "K",
+        "L",
+        "P",
+        "R",
+        "V",
+        "W",
+        "b",
+        "g",
+        "r",
+        "s",
+        "v",
+        "w"
+      ],
+      "palette_hex": [
+        "#000000",
+        "#ffffff",
+        "#7fcfff",
+        "#1f9fe7",
+        "#bfcff7",
+        "#d71f27",
+        "#9f0000",
+        "#0067b7",
+        "#6787af",
+        "#ff6f67",
+        "#5fb727",
+        "#478f00",
+        "#376700",
+        "#ff9fb7"
+      ],
+      "bbox": [
+        7,
+        5,
+        26,
+        27
+      ],
+      "pixel_count": 277,
+      "feet_exact": true,
+      "issues": [],
+      "body_exact": true
+    },
+    "f3": {
+      "name": "wynaut_confeiteira_f3",
+      "colors": 14,
+      "palette_chars": [
+        "B",
+        "H",
+        "K",
+        "L",
+        "P",
+        "R",
+        "V",
+        "W",
+        "b",
+        "g",
+        "r",
+        "s",
+        "v",
+        "w"
+      ],
+      "palette_hex": [
+        "#000000",
+        "#ffffff",
+        "#7fcfff",
+        "#1f9fe7",
+        "#d71f27",
+        "#bfcff7",
+        "#0067b7",
+        "#9f0000",
+        "#6787af",
+        "#ff6f67",
+        "#5fb727",
+        "#478f00",
+        "#376700",
+        "#ff9fb7"
+      ],
+      "bbox": [
+        5,
+        4,
+        26,
+        26
+      ],
+      "pixel_count": 297,
+      "feet_exact": true,
+      "issues": [],
+      "body_exact": true
+    },
+    "f4": {
+      "name": "wynaut_confeiteira_f4",
+      "colors": 14,
+      "palette_chars": [
+        "B",
+        "H",
+        "K",
+        "L",
+        "P",
+        "R",
+        "V",
+        "W",
+        "b",
+        "g",
+        "r",
+        "s",
+        "v",
+        "w"
+      ],
+      "palette_hex": [
+        "#000000",
+        "#ffffff",
+        "#7fcfff",
+        "#1f9fe7",
+        "#bfcff7",
+        "#d71f27",
+        "#9f0000",
+        "#0067b7",
+        "#6787af",
+        "#ff6f67",
+        "#5fb727",
+        "#478f00",
+        "#376700",
+        "#ff9fb7"
+      ],
+      "bbox": [
+        6,
+        5,
+        25,
+        27
+      ],
+      "pixel_count": 277,
+      "feet_exact": true,
+      "issues": [],
+      "body_exact": true
+    },
+    "f5": {
+      "name": "wynaut_confeiteira_f5",
+      "colors": 14,
+      "palette_chars": [
+        "B",
+        "H",
+        "K",
+        "L",
+        "P",
+        "R",
+        "V",
+        "W",
+        "b",
+        "g",
+        "r",
+        "s",
+        "v",
+        "w"
+      ],
+      "palette_hex": [
+        "#000000",
+        "#ffffff",
+        "#7fcfff",
+        "#1f9fe7",
+        "#bfcff7",
+        "#d71f27",
+        "#9f0000",
+        "#0067b7",
+        "#6787af",
+        "#ff6f67",
+        "#5fb727",
+        "#478f00",
+        "#376700",
+        "#ff9fb7"
+      ],
+      "bbox": [
+        6,
+        6,
+        25,
+        28
+      ],
+      "pixel_count": 277,
+      "feet_exact": true,
+      "issues": [],
+      "body_exact": true
+    }
+  },
+  "wynaut_orig": {
+    "label": "Wynaut Original (#360)",
+    "f0": {
+      "name": "wynaut_orig_f0",
+      "colors": 8,
+      "palette_chars": [
+        "B",
+        "H",
+        "K",
+        "L",
+        "R",
+        "W",
+        "b",
+        "r"
+      ],
+      "palette_hex": [
+        "#000000",
+        "#7fcfff",
+        "#1f9fe7",
+        "#0067b7",
+        "#9f0000",
+        "#d71f27",
+        "#ffffff",
+        "#ff6f67"
+      ],
+      "bbox": [
+        5,
+        11,
+        26,
+        30
+      ],
+      "pixel_count": 242,
+      "feet_exact": true,
+      "issues": []
+    }
+  }
+}

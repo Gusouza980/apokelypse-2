@@ -1,0 +1,60 @@
+#!/bin/bash
+# Roda os checks de tools/check_*.gd em paralelo (cada um com um diretório de usuário próprio, então o save real
+# nunca é tocado) e refaz sozinho, em série, os que falharem sob carga.
+#
+# Uso:
+#   tools/run_checks.sh                 # todos (rodada de fechamento de fatia)
+#   tools/run_checks.sh chests specials # só os checks cujo nome contém um dos trechos
+#   JOBS=4 tools/run_checks.sh ...      # número de processos (padrão: metade dos núcleos, no máximo 8)
+# O caminho do Godot vem de $GODOT, ou de /tmp/claude-1000/godotpath, ou de `godot` no PATH.
+cd "$(dirname "$0")/.." || exit 1
+G="${GODOT:-$(cat /tmp/claude-1000/godotpath 2>/dev/null || command -v godot)}"
+JOBS="${JOBS:-$(( $(nproc) / 2 > 8 ? 8 : $(nproc) / 2 ))}"
+SAVE_DIR="$HOME/.local/share/godot/app_userdata/Apokelypse2"
+WORK="$(mktemp -d)"
+export G WORK SAVE_DIR
+
+# Checks que precisam do passo fixo (a simulação deixa de depender do relógio): ver CLAUDE.md, seção 1.6.
+FIXED='check_root_t[2345]|check_lutador_t[23456]|check_pedra_t[23456]|check_dragao_t[1-9]|check_fada_t[1-9]|check_aco_t[1-9]|check_dark_t[1-9]|check_ghost_t[1-9]|check_ice_t[1-9]|check_shiny_s3|check_shiny_s5|check_shiny_s7|check_slots|check_specials_p2|check_actives_a[23]|check_items_b[23]|check_specials_ui_p3|check_mega_ui_m3|check_elite_ui_e3|check_shop_run_pool'
+export FIXED
+
+run_one() {
+	f="$1"; name="$(basename "$f" .gd)"
+	extra=""; if [[ "$name" =~ ^($FIXED) ]]; then extra="--fixed-fps 60"; fi
+	home="$WORK/$name"; mkdir -p "$home/godot/app_userdata/Apokelypse2"
+	[ -f "$SAVE_DIR/save.json" ] && cp "$SAVE_DIR/save.json" "$home/godot/app_userdata/Apokelypse2/save.json"
+	out=$(XDG_DATA_HOME="$home" timeout 200 "$G" --headless $extra --path . --script "res://$f" 2>&1)
+	if echo "$out" | grep -qiE "_OK|: ok|OK$|^OK " && ! echo "$out" | grep -q "SCRIPT ERROR"; then
+		echo "OK $f"
+	else
+		echo "FALHOU $f"; echo "$out" | grep -E "ERROR" | head -3 | sed 's/^/    /'
+	fi
+	rm -rf "$home"
+}
+export -f run_one
+
+if [ $# -gt 0 ]; then
+	files=()
+	for pat in "$@"; do for f in tools/check_*"$pat"*.gd; do [ -f "$f" ] && files+=("$f"); done; done
+	mapfile -t files < <(printf '%s\n' "${files[@]}" | sort -u)
+else
+	mapfile -t files < <(ls tools/check_*.gd)
+fi
+start=$(date +%s)
+echo "${#files[@]} checks, $JOBS em paralelo"
+printf '%s\n' "${files[@]}" | xargs -P "$JOBS" -I{} bash -c 'run_one {}' > "$WORK/result.txt"
+fails=$(grep -c '^FALHOU' "$WORK/result.txt")
+if [ "$fails" -gt 0 ]; then
+	echo "$fails falharam em paralelo; refazendo em série para separar falha real de carga..."
+	grep '^FALHOU' "$WORK/result.txt" | awk '{print $2}' | while read -r f; do
+		r=$(run_one "$f")
+		echo "$r" | head -4
+	done > "$WORK/retry.txt"
+	cat "$WORK/retry.txt"
+	real=$(grep -c '^FALHOU' "$WORK/retry.txt")
+else
+	real=0
+fi
+echo "total=${#files[@]} falhas=$real tempo=$(( $(date +%s) - start ))s"
+rm -rf "$WORK"
+[ "$real" -eq 0 ]

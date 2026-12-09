@@ -1,0 +1,286 @@
+{
+	"_doc": "Melhorias do treinador, compradas com moedas e guardadas no save em tupg; valem em todas as runs. Mesma lista e mesmos números de js/data/trainer.js (LIST), nomes em português. Custo igual ao das melhorias do Pokémon. Lido uma vez pelo autoload Upgrades.",
+	"port": [
+		"coins",
+		"ticket",
+		"magnet",
+		"tmag",
+		"start",
+		"ally",
+		"allycap",
+		"catchspd",
+		"allytier",
+		"allytrait",
+		"legcap",
+		"shiny",
+		"cards4",
+		"double",
+		"reroll",
+		"ban",
+		"luck",
+		"gachaball",
+		"eye",
+		"chest",
+		"map",
+		"slots",
+		"itemluck",
+		"heldslots",
+		"megabracelet",
+		"megaluck"
+	],
+	"_port_doc": "ids que o port já honra na run; o painel mostra só estes (plano 2026-11-29-melhorias.md)",
+	"list": [
+		{
+			"id": "shiny",
+			"icon": "shiny",
+			"name": "Sorte brilhante",
+			"unit": "+0,2/4096 de brilhante selvagem",
+			"max": 5,
+			"base": 2000,
+			"grow": 1.85
+		},
+		{
+			"id": "ticket",
+			"icon": "ticket",
+			"name": "Sorte de tickets",
+			"unit": "+25% de tickets em combate",
+			"max": 5,
+			"base": 1750,
+			"grow": 1.8
+		},
+		{
+			"id": "chest",
+			"icon": "chest",
+			"name": "Caça-tesouros",
+			"unit": "+35% de baús no mapa",
+			"max": 5,
+			"base": 1500,
+			"grow": 1.8
+		},
+		{
+			"id": "cards4",
+			"icon": "cards",
+			"name": "Oferta extra",
+			"unit": "+14% de chance de 4 cartas ao subir de nível",
+			"max": 5,
+			"base": 2250,
+			"grow": 1.85
+		},
+		{
+			"id": "double",
+			"icon": "bond",
+			"name": "Escolha dupla",
+			"unit": "+8% de chance de escolher duas cartas",
+			"max": 5,
+			"base": 2500,
+			"grow": 1.9
+		},
+		{
+			"id": "magnet",
+			"icon": "magnet",
+			"name": "Ímã",
+			"unit": "+12% de coleta de orbes e objetos",
+			"max": 6,
+			"base": 1500,
+			"grow": 1.8
+		},
+		{
+			"id": "coins",
+			"icon": "coin",
+			"name": "Fortuna",
+			"unit": "+8% de moedas",
+			"max": 8,
+			"base": 1600,
+			"grow": 1.85
+		},
+		{
+			"id": "reroll",
+			"icon": "up",
+			"name": "Troca de cartas",
+			"unit": "+1 troca de cartas de nível por run",
+			"max": 5,
+			"base": 2000,
+			"grow": 2.0
+		},
+		{
+			"id": "ban",
+			"icon": "ban",
+			"name": "Veto",
+			"unit": "+1 veto de carta por run",
+			"max": 3,
+			"base": 2200,
+			"grow": 1.95
+		},
+		{
+			"id": "map",
+			"icon": "chest",
+			"name": "Mapa do tesouro",
+			"unit": "+400 px de radar de baús",
+			"max": 5,
+			"base": 1600,
+			"grow": 1.8
+		},
+		{
+			"id": "eye",
+			"icon": "shiny",
+			"name": "Olho de águia",
+			"unit": "+90 px de aviso de brilhante",
+			"max": 5,
+			"base": 1500,
+			"grow": 1.8
+		},
+		{
+			"id": "tmag",
+			"icon": "magnet",
+			"name": "Ímã de tickets",
+			"unit": "+40% de coleta de tickets",
+			"max": 5,
+			"base": 1500,
+			"grow": 1.8
+		},
+		{
+			"id": "start",
+			"icon": "coin",
+			"name": "Arranque",
+			"unit": "+40 moedas ao começar",
+			"max": 5,
+			"base": 1500,
+			"grow": 1.85
+		},
+		{
+			"id": "ally",
+			"icon": "bond",
+			"name": "Treino de ajudantes",
+			"unit": "+10% de eficiência de ajudantes",
+			"max": 5,
+			"base": 1750,
+			"grow": 1.85
+		},
+		{
+			"id": "allycap",
+			"icon": "bond",
+			"name": "Sorte de captura",
+			"unit": "+2% de captura de ajudante",
+			"max": 5,
+			"base": 1750,
+			"grow": 1.85
+		},
+		{
+			"id": "catchspd",
+			"icon": "ball",
+			"name": "Captura veloz",
+			"unit": "+20% de velocidade da animação de captura",
+			"max": 5,
+			"base": 1800,
+			"grow": 1.85
+		},
+		{
+			"id": "allytier",
+			"icon": "shiny",
+			"name": "Olho para ajudantes",
+			"unit": "+3% para raridade maior do ajudante",
+			"max": 5,
+			"base": 1900,
+			"grow": 1.85
+		},
+		{
+			"id": "allytrait",
+			"icon": "ticket",
+			"name": "Vínculos finos",
+			"unit": "+3% para raridade maior do vínculo",
+			"max": 5,
+			"base": 1900,
+			"grow": 1.85
+		},
+		{
+			"id": "gachaball",
+			"icon": "ball4",
+			"name": "Mão experiente no gacha",
+			"unit": "+3% para bola melhor no gacha",
+			"max": 5,
+			"base": 1900,
+			"grow": 1.85
+		},
+		{
+			"id": "legcap",
+			"icon": "bond",
+			"name": "Caçador de fendas",
+			"unit": "+5% de captura de lendários na fenda",
+			"max": 4,
+			"base": 2100,
+			"grow": 1.85
+		},
+		{
+			"id": "megabracelet",
+			"icon": "bond",
+			"name": "Megapulseira",
+			"unit": "Permite megaevoluir se cumprir o resto",
+			"max": 1,
+			"base": 10000,
+			"grow": 1
+		},
+		{
+			"id": "megaluck",
+			"icon": "shiny",
+			"name": "Sorte de megapedra",
+			"unit": "+0,16% de megapedra ao vencer a linha",
+			"max": 5,
+			"base": 2000,
+			"grow": 1.85
+		},
+		{
+			"id": "luck",
+			"icon": "shiny",
+			"name": "Sorte de raridade",
+			"unit": "Mais chance de raridades altas nas cartas de nível",
+			"max": 5,
+			"base": 2600,
+			"grow": 1.9
+		},
+		{
+			"id": "multihit",
+			"icon": "shots",
+			"name": "Instinto múltiplo",
+			"unit": "+1 no mínimo e no máximo do multigolpe",
+			"max": 3,
+			"base": 1800,
+			"grow": 1.85
+		},
+		{
+			"id": "slots",
+			"icon": "bag",
+			"name": "Bolsa grande",
+			"unit": "+1 espaço para itens ativos",
+			"max": 3,
+			"base": 3000,
+			"grow": 2.1
+		},
+		{
+			"id": "pokepoints",
+			"icon": "ppoint",
+			"name": "Poképontos",
+			"unit": "+2000 Poképontos por Pokémon (gastos antes das moedas)",
+			"max": 6,
+			"base": 3000,
+			"grow": 1.9
+		},
+		{
+			"id": "heldslots",
+			"icon": "bag",
+			"name": "Bolsos de objeto",
+			"unit": "+1 espaço de objeto equipável",
+			"max": 3,
+			"base": 6000,
+			"grow": 2.2
+		},
+		{
+			"id": "itemluck",
+			"icon": "shiny",
+			"name": "Faro de tesouro",
+			"unit": "+15% de chance de item ativo",
+			"max": 5,
+			"base": 1800,
+			"grow": 1.85
+		}
+	]
+}

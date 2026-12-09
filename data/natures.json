@@ -1,0 +1,209 @@
+{
+	"_doc": "Naturezas (plano docs/plans/2026-12-09-naturezas-e-vitaminas.md). Lido uma vez por scripts/natures.gd. Cada Pokémon (raiz da linha evolutiva) tem uma: +mul num atributo (up) e −mul noutro (down); 5 são neutras. Atributos: pa Ataque, sa At. Especial, df Defesa, sd Def. Especial, spd Velocidade (a vida nunca muda).",
+	"_src": {
+		"list": "js/data/natures.js:9-35 (25 naturezas, ordem e up/down do PR #236, dados da PokeAPI)",
+		"pt": "js/data/abil-pt.js:3-9 (G.NATURE_PT, nomes em português do web). DESVIO (dono, 2026-12-09): o web repete 'Mansa' (docile/mild) e 'Tímida' (bashful/timid); aqui docile = 'Dócil' e bashful = 'Acanhada'.",
+		"mul": "js/systems/mons.js:72-81 (applyNature: up ×1,1 e down ×0,9 no atributo da espécie, antes do IV)",
+		"roll": "js/systems/mons.js:46-58 (hash FNV de created:raiz:nat → índice na lista; sem Menta, não se grava)",
+		"mint": "js/systems/mons.js:60-70 (save.pnat[raiz] = [id, data] quando a Menta troca; o port só lê)"
+	},
+	"mul": 0.1,
+	"stat_names": {
+		"pa": "Ataque",
+		"sa": "At. Esp.",
+		"df": "Defesa",
+		"sd": "Def. Esp.",
+		"spd": "Velocidade"
+	},
+	"up_text": {
+		"pa": "golpes físicos batem mais",
+		"sa": "golpes especiais batem mais",
+		"df": "aguenta mais golpes físicos",
+		"sd": "aguenta mais golpes especiais",
+		"spd": "anda mais rápido"
+	},
+	"down_text": {
+		"pa": "golpes físicos batem menos",
+		"sa": "golpes especiais batem menos",
+		"df": "aguenta menos golpes físicos",
+		"sd": "aguenta menos golpes especiais",
+		"spd": "anda mais devagar"
+	},
+	"list": [
+		{
+			"id": "hardy",
+			"name": "Firme",
+			"en": "Hardy",
+			"up": "",
+			"down": ""
+		},
+		{
+			"id": "bold",
+			"name": "Ousada",
+			"en": "Bold",
+			"up": "df",
+			"down": "pa"
+		},
+		{
+			"id": "modest",
+			"name": "Modesta",
+			"en": "Modest",
+			"up": "sa",
+			"down": "pa"
+		},
+		{
+			"id": "calm",
+			"name": "Calma",
+			"en": "Calm",
+			"up": "sd",
+			"down": "pa"
+		},
+		{
+			"id": "timid",
+			"name": "Tímida",
+			"en": "Timid",
+			"up": "spd",
+			"down": "pa"
+		},
+		{
+			"id": "lonely",
+			"name": "Solitária",
+			"en": "Lonely",
+			"up": "pa",
+			"down": "df"
+		},
+		{
+			"id": "docile",
+			"name": "Dócil",
+			"en": "Docile",
+			"up": "",
+			"down": ""
+		},
+		{
+			"id": "mild",
+			"name": "Mansa",
+			"en": "Mild",
+			"up": "sa",
+			"down": "df"
+		},
+		{
+			"id": "gentle",
+			"name": "Gentil",
+			"en": "Gentle",
+			"up": "sd",
+			"down": "df"
+		},
+		{
+			"id": "hasty",
+			"name": "Apressada",
+			"en": "Hasty",
+			"up": "spd",
+			"down": "df"
+		},
+		{
+			"id": "adamant",
+			"name": "Impassível",
+			"en": "Adamant",
+			"up": "pa",
+			"down": "sa"
+		},
+		{
+			"id": "impish",
+			"name": "Travessa",
+			"en": "Impish",
+			"up": "df",
+			"down": "sa"
+		},
+		{
+			"id": "bashful",
+			"name": "Acanhada",
+			"en": "Bashful",
+			"up": "",
+			"down": ""
+		},
+		{
+			"id": "careful",
+			"name": "Cuidadosa",
+			"en": "Careful",
+			"up": "sd",
+			"down": "sa"
+		},
+		{
+			"id": "rash",
+			"name": "Afoita",
+			"en": "Rash",
+			"up": "sa",
+			"down": "sd"
+		},
+		{
+			"id": "jolly",
+			"name": "Alegre",
+			"en": "Jolly",
+			"up": "spd",
+			"down": "sa"
+		},
+		{
+			"id": "naughty",
+			"name": "Audaz",
+			"en": "Naughty",
+			"up": "pa",
+			"down": "sd"
+		},
+		{
+			"id": "lax",
+			"name": "Frouxa",
+			"en": "Lax",
+			"up": "df",
+			"down": "sd"
+		},
+		{
+			"id": "quirky",
+			"name": "Peculiar",
+			"en": "Quirky",
+			"up": "",
+			"down": ""
+		},
+		{
+			"id": "naive",
+			"name": "Ingênua",
+			"en": "Naive",
+			"up": "spd",
+			"down": "sd"
+		},
+		{
+			"id": "brave",
+			"name": "Valente",
+			"en": "Brave",
+			"up": "pa",
+			"down": "spd"
+		},
+		{
+			"id": "relaxed",
+			"name": "Relaxada",
+			"en": "Relaxed",
+			"up": "df",
+			"down": "spd"
+		},
+		{
+			"id": "quiet",
+			"name": "Quieta",
+			"en": "Quiet",
+			"up": "sa",
+			"down": "spd"
+		},
+		{
+			"id": "sassy",
+			"name": "Atrevida",
+			"en": "Sassy",
+			"up": "sd",
+			"down": "spd"
+		},
+		{
+			"id": "serious",
+			"name": "Séria",
+			"en": "Serious",
+			"up": "",
+			"down": ""
+		}
+	]
+}

@@ -1,0 +1,9 @@
+{
+ "_fonte": "tools/gen_moltres_audio.py (síntese própria, seed 146)",
+ "rate": 32000,
+ "bpm": 96.0,
+ "loop_begin": 160000,
+ "loop_end": 1440000,
+ "intro_s": 5.0,
+ "loop_s": 40.0
+}

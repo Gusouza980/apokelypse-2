@@ -1,0 +1,1012 @@
+extends Node
+
+## Relógio e estado da run Fácil. Continua a processar com a árvore pausada.
+
+var time: float = 0.0
+var state: String = "playing"
+var pending_levels: int = 0
+var won: bool = false
+var level: int = 1
+var xp: float = 0.0
+var xp_next: int = 62
+var _offering := false
+## Cartas de nível (plano cartas-de-nivel): trocas e vetos gastos, fichas de chefe, ids vetados e a escolha dupla.
+var rerolls_used := 0
+var bans_used := 0
+var reroll_tok := 0
+var ban_tok := 0
+var banned: Dictionary = {}
+var _second_due := false ## sorteada com a oferta: depois da 1ª carta vem uma 2ª oferta
+var _second_pick := false ## a oferta à vista é a 2ª (não encadeia uma 3ª)
+var _cine: Control
+var _evo_job: Dictionary = {}
+var kills := 0
+var bosses := 0
+## O pagamento do fim da run (SaveGame.record_run) acontece uma vez só.
+var _paid := false
+var _payout: Dictionary = {}
+var pickup_coins := 0
+var _mark_done: Dictionary = {}
+var _mark_cursor := 0.0
+var _finale_spawned := false
+var _mew: Control
+var _banner_left := 0.0
+## Menu de pausa (plano 2026-12-03-melhorias-visuais-da-run, item 4): abre e fecha em set_paused.
+var _pause_menu: CanvasLayer
+
+# Fácil: 35 * 900 * 0,75 = 23625. Normal 31500. Difícil 45675.
+
+const _MARKS: Array[Dictionary] = [
+	{"at": 240, "hp": 1400, "dmg": 34, "xp": 220, "shot": 34},
+	{"at": 360, "hp": 3200, "dmg": 42, "xp": 420, "shot": 42},
+	{"at": 540, "hp": 5600, "dmg": 48, "xp": 680, "shot": 48},
+	{"at": 720, "hp": 9000, "dmg": 56, "xp": 1000, "shot": 56},
+]
+var _end_left := 0.0
+var _end_shown := false
+var _hid_for_end := false ## hide_for_end já rodou (os autoloads voltam em _exit_tree)
+
+const Offer := preload("res://scripts/level_offer.gd")
+const PauseMenuScript := preload("res://scripts/pause_menu.gd")
+const MegaCineScene := preload("res://scenes/mega_cinematic.tscn")
+
+
+func _ready() -> void:
+	add_to_group("run")
+	process_mode = Node.PROCESS_MODE_ALWAYS
+	Rng.begin_run()
+	Obstacles.clear() # sobrou algo de uma run anterior? (os dois campos abaixo registram os seus)
+	ChestField.spawn.call_deferred(get_parent())
+	SpecialField.spawn.call_deferred(get_parent())
+	DamageMeter.reset()
+	var journal := get_node_or_null("/root/Journal")
+	if journal:
+		journal.call("begin_run")
+	if OS.is_debug_build():
+		var panel := CanvasLayer.new()
+		panel.name = "DevPanel"
+		panel.set_script(preload("res://scripts/dev_panel.gd"))
+		add_child(panel)
+	var layer := CanvasLayer.new()
+	layer.name = "EvolveCine"
+	layer.layer = 45
+	layer.process_mode = Node.PROCESS_MODE_ALWAYS
+	add_child(layer)
+	_cine = Control.new()
+	_cine.set_script(preload("res://scripts/evolve_cine.gd"))
+	_cine.set_anchors_preset(Control.PRESET_FULL_RECT)
+	_cine.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	layer.add_child(_cine)
+	_cine.finished.connect(_on_evo_cine)
+	var mew_layer := CanvasLayer.new()
+	mew_layer.name = "MewtwoCine"
+	mew_layer.layer = 40
+	mew_layer.process_mode = Node.PROCESS_MODE_ALWAYS
+	add_child(mew_layer)
+	_mew = Control.new()
+	_mew.name = "MewtwoIntro"
+	_mew.set_script(preload("res://scripts/mewtwo_intro.gd"))
+	_mew.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	mew_layer.add_child(_mew)
+	_mew.finished.connect(_on_mewtwo_cine)
+	add_child(MegaCineScene.instantiate())
+	var rift := Node.new()
+	rift.name = "Rift"
+	rift.set_script(preload("res://scripts/rift_system.gd"))
+	add_child(rift)
+	var weather := WeatherRun.new()
+	weather.name = "Weather"
+	add_child(weather)
+	var elites := EliteRun.new()
+	elites.name = "Elite"
+	add_child(elites)
+	_pause_menu = CanvasLayer.new()
+	_pause_menu.name = "PauseMenu"
+	_pause_menu.set_script(PauseMenuScript)
+	add_child(_pause_menu)
+
+
+func _process(delta: float) -> void:
+	if state == "over":
+		if _end_shown:
+			return
+		_end_left -= delta
+		if _end_left <= 0.0:
+			_end_shown = true
+			_show_end()
+		return
+	if state == "evolve" or state == "mewtwo":
+		return
+	if state == "playing":
+		time += delta
+		var rift := get_node_or_null("Rift")
+		var held := rift != null and rift.has_method("busy") and bool(rift.call("busy"))
+		if not held:
+			_cross_marks(_mark_cursor, time)
+			_mark_cursor = time
+		if _banner_left > 0.0:
+			_banner_left -= delta
+			if _banner_left <= 0.0:
+				_banner("")
+		if time >= 900.0:
+			_begin_mewtwo()
+
+
+func _cross_marks(prev: float, now: float) -> void:
+	for slot in _MARKS:
+		var at := int(slot["at"])
+		if _mark_done.has(at) or prev >= float(at) or now < float(at):
+			continue
+		_mark_done[at] = true
+		_spawn_milestone(slot)
+
+
+func _spawn_milestone(slot: Dictionary) -> void:
+	var host: Node = get_tree().get_first_node_in_group("world")
+	var player := get_tree().get_first_node_in_group("player") as Node2D
+	if host == null or player == null:
+		return
+	var text := FileAccess.get_file_as_string("res://data/wild_easy.json")
+	var cast: Variant = JSON.parse_string(text)
+	var info: Dictionary = {}
+	if cast is Array:
+		for item in cast:
+			if item is Dictionary and int(item.get("dex", 0)) == 25:
+				info = (item as Dictionary).duplicate(true)
+	info["name"] = "Chefe"
+	info["hp"] = int(slot["hp"])
+	info["spd"] = 66
+	info["dmg"] = int(slot["dmg"])
+	info["xp"] = int(slot["xp"])
+	var body := Node2D.new()
+	body.set_script(load("res://scripts/wild_enemy.gd"))
+	host.add_child(body)
+	body.global_position = player.global_position + Vector2(180, 0)
+	body.setup(info)
+	body.add_to_group("boss")
+	body.add_to_group("milestone")
+	Sfx.ui(Sfx.BOSS)
+	var brain := Node.new()
+	brain.set_script(load("res://scripts/milestone_boss.gd"))
+	body.add_child(brain)
+	brain.setup(float(slot["shot"]))
+
+
+func _begin_mewtwo() -> void:
+	if _finale_spawned or state == "over" or state == "mewtwo" or state == "evolve":
+		return
+	var rift := get_node_or_null("Rift")
+	if rift and rift.has_method("busy") and bool(rift.call("busy")):
+		return
+	if rift and rift.has_method("dismiss"):
+		rift.call("dismiss")
+	_finale_spawned = true
+	var ui := _level_ui()
+	_offering = false
+	if ui and ui.has_method("close_cards"):
+		ui.close_cards()
+	state = "mewtwo"
+	get_tree().paused = true
+	if _mew and _mew.has_method("play"):
+		_mew.call("play")
+		return
+	state = "playing"
+	get_tree().paused = false
+	_spawn_mewtwo(false)
+
+
+func _on_mewtwo_cine() -> void:
+	get_tree().paused = false
+	state = "playing"
+	_spawn_mewtwo(true)
+
+
+func _spawn_mewtwo(from_cine: bool = false) -> void:
+	var host: Node = get_tree().get_first_node_in_group("world")
+	var player := get_tree().get_first_node_in_group("player") as Node2D
+	if host == null or player == null:
+		return
+	var parsed: Variant = JSON.parse_string(FileAccess.get_file_as_string("res://data/evo_sheets.json"))
+	var book: Dictionary = {}
+	if parsed is Dictionary and (parsed as Dictionary).has("150"):
+		book = (parsed as Dictionary)["150"]
+	var info := {
+		"dex": 150,
+		"name": "Mewtwo",
+		"hp": _finale_hp(),
+		"spd": 96,
+		"dmg": 14.4,
+		"xp": 0,
+		"idle": book.get("Idle", {}),
+		"walk": book.get("Walk", {}),
+	}
+	var body := Node2D.new()
+	body.set_script(load("res://scripts/wild_enemy.gd"))
+	host.add_child(body)
+	var at := player.global_position + Vector2(200, 0)
+	if from_cine:
+		var lab := get_parent().get_node_or_null("LabArena") if get_parent() else null
+		at = (lab as Node2D).global_position if lab is Node2D else player.global_position + Vector2(0, -210)
+	else:
+		var map := get_tree().get_first_node_in_group("clearing_map")
+		for _i in 8:
+			if map == null or not map.has_method("solid") or not bool(map.call("solid", at)):
+				break
+			at += Vector2(32, 0)
+	body.global_position = at
+	body.setup(info)
+	body.speed = 96.0 * _cfg_num("boss_spd_mul", 0.88)
+	body.touch = 18.0 * _cfg_num("boss_dmg_mul", 0.80)
+	body.xp_value = 0
+	var sprite: Node = body.get_node_or_null("Sprite")
+	if sprite and sprite.has_method("use_line"):
+		sprite.call("use_line", 150, book)
+	body.add_to_group("boss")
+	body.add_to_group("finale")
+	Sfx.ui(Sfx.BOSS)
+	var brain := Node.new()
+	brain.set_script(load("res://scripts/mewtwo_boss.gd"))
+	body.add_child(brain)
+	if brain.has_method("setup"):
+		brain.call("setup", 2.2 * _cfg_num("boss_cd_mul", 1.20), 14.0 * _cfg_num("boss_dmg_mul", 0.80))
+	_banner("Mewtwo despertou" if from_cine else "Mewtwo apareceu!", "boss")
+	_banner_left = 3.0 if from_cine else 2.0
+
+
+func _finale_hp() -> int:
+	return int(35.0 * 900.0 * _cfg_num("boss_hp_mul", 0.75))
+
+
+func _cfg_num(method: String, fallback: float) -> float:
+	var cfg := get_tree().root.get_node_or_null("RunConfig") if is_inside_tree() else null
+	if cfg and cfg.has_method(method):
+		return float(cfg.call(method))
+	return fallback
+
+
+## Aviso curto no topo da tela (a maré de Pokémon, a fenda): some depois de `secs`. `tone` escolhe as cores
+## da plaquinha na HUD ("", "tide", "boss", "rift"; hud_banner.gd).
+func announce(text: String, secs: float, tone := "") -> void:
+	_banner(text, tone)
+	_banner_left = secs
+
+
+func _banner(text: String, tone := "") -> void:
+	var hud := get_parent().get_node_or_null("HUD") if get_parent() else null
+	if hud and hud.has_method("show_banner"):
+		hud.call("show_banner", text, tone)
+
+
+func note_kill(big := false, dex := 0) -> void:
+	kills += 1
+	Combat.note_held_kill(big)
+	Combat.note_mega_kill(dex, big)
+
+
+## Chefe derrotado (grupo "boss": marco, Mewtwo, lendário da fenda), como pl.bosses no web
+## (js/entities/enemy.js:1491). Entra no pagamento do fim da run.
+func note_boss() -> void:
+	bosses += 1
+
+
+func debug_open_rift() -> void:
+	var rift := get_node_or_null("Rift")
+	if rift and rift.has_method("debug_open"):
+		rift.call("debug_open")
+
+
+## Painel DEV: fenda do Mew colada no jogador (a entrada "O Jogo da Imitação" começa em seguida).
+func debug_mew_rift() -> void:
+	var rift := get_node_or_null("Rift")
+	if state == "playing" and rift and rift.has_method("debug_force"):
+		rift.call("debug_force", 151)
+
+
+## Painel DEV: fenda do Moltres colada no jogador (a entrada "A Última Volta da Chama" começa em
+## seguida; plano 2026-12-04-moltres-ultima-volta-da-chama).
+func debug_moltres_rift() -> void:
+	var rift := get_node_or_null("Rift")
+	if state == "playing" and rift and rift.has_method("debug_force"):
+		rift.call("debug_force", 146)
+
+
+## Painel DEV: fenda do Articuno colada no jogador (a entrada "A Fita Azul da Nevasca" começa em
+## seguida; plano 2026-12-04-articuno-fita-azul-da-nevasca).
+func debug_articuno_rift() -> void:
+	var rift := get_node_or_null("Rift")
+	if state == "playing" and rift and rift.has_method("debug_force"):
+		rift.call("debug_force", 144)
+
+
+func player_fell() -> void:
+	if state == "over":
+		return
+	var rift := get_node_or_null("Rift")
+	if rift and rift.has_method("busy") and bool(rift.call("busy")):
+		return
+	won = false
+	state = "over"
+	Sfx.ui(Sfx.GAMEOVER)
+	get_tree().paused = true
+	_end_left = 1.3
+	_end_shown = false
+
+
+## Abandonar pelo menu de pausa: conta como derrota (web: quitRun -> endRun(false)). Paga a run, grava os recordes e as
+## missões, e mostra o resumo, de onde o jogador volta ao acampamento.
+func abandon() -> void:
+	if state != "paused":
+		return
+	won = false
+	state = "over"
+	Sfx.ui(Sfx.BACK)
+	_end_left = 0.0
+	_end_shown = false
+	if _pause_menu:
+		_pause_menu.call("close")
+
+
+func win() -> void:
+	if state == "over":
+		return
+	won = true
+	state = "over"
+	Sfx.ui(Sfx.LEGEND)
+	get_tree().paused = true
+	_end_left = 1.05
+	_end_shown = false
+
+
+## `same`: recomeça já na clareira com o mesmo Pokémon e a mesma dificuldade (RunConfig fica como
+## está); senão, volta ao acampamento (título). Plano hud-fim-de-run, T1.
+func play_again(same := false) -> void:
+	get_tree().paused = false
+	if same:
+		RunLoader.start(get_tree())
+	else:
+		get_tree().change_scene_to_file("res://scenes/title.tscn")
+
+
+## Fim de run (RunEnd.show_result): só o resumo fica na tela. Somem as peças da HUD e a HUD da fenda, o painel
+## DEV, os avisos do diário (guardados), o contador de FPS, os marcadores em campo (companheiros, atordoado) e os
+## números de dano. O resumo só fecha trocando de cena (play_again, também o "jogar de novo", que recarrega a
+## clareira): a cena nova nasce com a HUD visível, e os autoloads (diário, FPS) voltam em _exit_tree.
+func hide_for_end() -> void:
+	var hud := get_parent().get_node_or_null("HUD") if get_parent() else null
+	if hud and hud.has_method("hide_for_end"):
+		hud.call("hide_for_end")
+	var dev := get_node_or_null("DevPanel") as CanvasLayer
+	if dev:
+		dev.visible = false
+	var rift_hud := get_node_or_null("Rift/RiftHud") as CanvasLayer
+	if rift_hud:
+		rift_hud.visible = false
+	get_tree().call_group("field_marker", "hide_for_end")
+	DamageNumbers.hide_all()
+	_hold_overlays(true)
+	_hid_for_end = true
+
+
+func _hold_overlays(on: bool) -> void:
+	var journal := get_node_or_null("/root/Journal")
+	if journal and journal.has_method("hold_toasts"):
+		journal.call("hold_toasts", on)
+	var settings := get_node_or_null("/root/GameSettings")
+	if settings and settings.has_method("hold_fps"):
+		settings.call("hold_fps", on)
+
+
+func _exit_tree() -> void:
+	if _hid_for_end:
+		_hid_for_end = false
+		_hold_overlays(false)
+
+
+func _show_end() -> void:
+	if not _paid:
+		_paid = true
+		# Vitória sobe o teto de melhorias da linha (upgrades.js recordWin) antes de gravar.
+		var raised := false
+		var up := get_node_or_null("/root/Upgrades")
+		var cfg := get_node_or_null("/root/RunConfig")
+		if won and up and cfg:
+			raised = bool(up.call("record_win", int(cfg.dex), str(cfg.mode)))
+		var save := get_node_or_null("/root/SaveGame")
+		if save:
+			# Maestria (mastery.js endRun): os abates entram na linha do Pokémon antes do record_run, que grava.
+			var mastery := Mastery.end_run(int(cfg.dex), kills) if cfg else {}
+			_payout = save.call("record_run", time, level, kills, bosses, pickup_coins)
+			if not mastery.is_empty():
+				_payout["mastery"] = mastery
+			if raised:
+				_payout["cap"] = int(up.call("cap_of", int(cfg.dex)))
+			# Vitória no Difícil: captura do Mewtwo (tiers.js onWin; plano 2026-12-09-captura-de-lendarios).
+			if won and cfg and str(cfg.mode) == "hard":
+				LegendCapture.hard_win(get_tree())
+			# Companheiros e lendários capturados (vitória, derrota ou abandono): a forma inicial vai para o jogador (T6).
+			var team := AllyTeam.of(get_tree())
+			if team != null and not team.caught.is_empty():
+				_payout["allies"] = team.settle()
+		# Missões e conquistas do fim da run (progress.js 'runEnd'), depois do pagamento.
+		var journal := get_node_or_null("/root/Journal")
+		if journal and cfg:
+			var kinds: Vector2i = journal.call("dex_types", int(cfg.dex))
+			var names: Array = []
+			for k in [kinds.x, kinds.y]:
+				if k >= 0:
+					names.append((journal.get("types") as Array)[k])
+			journal.call("run_end", time, level, int(_payout.get("coins", 0)), names)
+	var ui := get_parent().get_node_or_null("RunEnd") if get_parent() else null
+	if ui and ui.has_method("show_result"):
+		ui.call("show_result", won, _clock(), level, kills, _payout)
+
+
+func _clock() -> String:
+	var secs := int(floor(time))
+	var mins := int(secs / 60)
+	return "%d:%02d" % [mins, secs % 60]
+
+
+func playing() -> bool:
+	return state == "playing"
+
+
+## Pausa com o menu de pausa. Só abre com a partida correndo e a árvore solta: nunca sobre as cartas de nível,
+## a evolução, o fim da run, as cinemáticas, o loading nem a viagem da fenda (que pausa a árvore sozinha).
+func set_paused(on: bool) -> void:
+	if on:
+		if state != "playing" or get_tree().paused:
+			return
+		state = "paused"
+		get_tree().paused = true
+		Sfx.ui(Sfx.PAUSE)
+		if _pause_menu:
+			_pause_menu.call("open")
+		return
+	if state != "paused":
+		return
+	state = "playing"
+	get_tree().paused = false
+	Sfx.ui(Sfx.PAUSE)
+	if _pause_menu:
+		_pause_menu.call("close")
+
+
+## A cinemática da mega (mega_cinematic.gd, plano 2026-12-08-megaevolucao M3) começa: árvore pausada, state "mega".
+func begin_mega() -> bool:
+	if state != "playing" or get_tree().paused:
+		return false
+	state = "mega"
+	get_tree().paused = true
+	return true
+
+
+func end_mega() -> void:
+	if state != "mega":
+		return
+	state = "playing"
+	get_tree().paused = false
+
+
+## A cena da Pokébola abre: o jogo para e o menu de pausa não abre (state "capture").
+func begin_capture() -> void:
+	if state != "playing":
+		return
+	state = "capture"
+	Sfx.ui(Sfx.BALL)
+	get_tree().paused = true
+
+
+func end_capture() -> void:
+	if state != "capture":
+		return
+	state = "playing"
+	get_tree().paused = false
+
+
+func request_level_up() -> void:
+	if _offering or pending_levels <= 0 or _player_down():
+		return
+	pending_levels -= 1
+	state = "levelup"
+	Sfx.ui(Sfx.LEVELUP)
+	get_tree().paused = true
+	_offering = true
+	var player := get_tree().get_first_node_in_group("player")
+	var bag: Node = player.get_node("MoveBag") if player else null
+	_second_pick = false
+	var cards: Array = _roll_cards(true)
+	var ui := _level_ui()
+	if ui:
+		ui.open_cards(level, cards)
+
+
+## Sorteia as cartas da oferta: 3 (ou 4 com a Oferta extra) e, se `may_double`, a chance da escolha dupla.
+## Só consome o stream quando a chance é maior que zero (sem melhoria, o sorteio é o de antes).
+func _roll_cards(may_double: bool) -> Array:
+	_second_due = false
+	var player := get_tree().get_first_node_in_group("player")
+	var bag: Node = player.get_node_or_null("MoveBag") if player else null
+	if bag == null:
+		return []
+	var p: RefCounted = player.get("perks")
+	var count := 3
+	if p != null and float(p.get("cards4")) > 0.0 and Rng.offer.randf() < float(p.get("cards4")):
+		count = 4
+	var cards: Array = Offer.build(bag, player.get("stat_stacks"), player.get("stat_order"), count, banned, (int(p.get("luck")) if p != null else 0) + Upgrades.run_held_luck)
+	var chance := double_chance()
+	if may_double and chance > 0.0 and cards.size() >= 2:
+		_second_due = Rng.offer.randf() < chance
+	return cards
+
+
+## Chance de escolher duas cartas: Escolha dupla da Tenda + Vínculo Duplo dos companheiros.
+func double_chance() -> float:
+	var player := get_tree().get_first_node_in_group("player")
+	if player == null:
+		return 0.0
+	var p: RefCounted = player.get("perks")
+	var b: RefCounted = player.get("bonus")
+	var total := 0.0
+	if p != null:
+		total += float(p.get("double_pick"))
+	if b != null:
+		total += float(b.get("double_pick"))
+	return clampf(total, 0.0, 1.0)
+
+
+## Trocas: 1 grátis por run + Tenda + fichas, menos as usadas (run-ui.js rerollsLeft).
+func rerolls_left() -> int:
+	var player := get_tree().get_first_node_in_group("player")
+	var p: RefCounted = player.get("perks") if player else null
+	var extra := int(p.get("rerolls")) if p != null else 0
+	return maxi(0, 1 + extra + reroll_tok - rerolls_used)
+
+
+## Vetos: Tenda + fichas, menos os usados; não há veto grátis (run-ui.js bansLeft).
+func bans_left() -> int:
+	var player := get_tree().get_first_node_in_group("player")
+	var p: RefCounted = player.get("perks") if player else null
+	var extra := int(p.get("bans")) if p != null else 0
+	return maxi(0, extra + ban_tok - bans_used)
+
+
+## Refaz as cartas gastando uma troca; devolve [] sem trocas. A escolha dupla é sorteada de novo (menos na 2ª oferta).
+func reroll_cards() -> Array:
+	if rerolls_left() <= 0 or not _offering:
+		return []
+	rerolls_used += 1
+	return _roll_cards(not _second_pick)
+
+
+## Veta a carta `index` de `cards` (gasta um veto): sai da oferta e, se for golpe, potenciador ou evolução,
+## não volta na run. Devolve as cartas que sobram; com uma carta só (ou sem vetos) não faz nada.
+func ban_card(cards: Array, index: int) -> Array:
+	if bans_left() <= 0 or cards.size() <= 1 or index < 0 or index >= cards.size() or not _offering:
+		return cards
+	bans_used += 1
+	var card: Dictionary = cards[index]
+	if str(card.get("kind", "")) in ["new", "up", "evo"]:
+		banned[str(card.get("id", ""))] = true
+	var left: Array = cards.duplicate()
+	left.remove_at(index)
+	if _second_due and left.size() < 2:
+		_second_due = false
+	return left
+
+
+func needs_second() -> bool:
+	return _second_due and _offering
+
+
+## Chamado depois da 1ª carta aplicada: devolve a 2ª oferta (nova, sem sortear outra escolha dupla) ou [].
+func begin_second() -> Array:
+	if not needs_second():
+		return []
+	_second_due = false
+	_second_pick = true
+	return _roll_cards(false)
+
+
+## Pular a carta (run-ui.js skip): a oferta e a escolha dupla somem e saem as vitaminas (Vitamins.roll_skip, stream
+## próprio). Devolve as cartas {kind: "vitamin", id}; [] fora da oferta.
+func skip_offer() -> Array:
+	var player := get_tree().get_first_node_in_group("player")
+	if not _offering or player == null:
+		return []
+	_second_due = false
+	var stacks: PackedInt32Array = player.get("vit_stacks")
+	return Vitamins.roll_skip(stacks, Rng.vitamin)
+
+
+## Aplica a vitamina escolhida ao pular (vitamins.js apply): troca e veto extras aqui, o resto no parceiro.
+func apply_vitamin(card: Dictionary) -> bool:
+	var id := str(card.get("id", ""))
+	if id == "rr_tok":
+		reroll_tok += 1
+		return true
+	if id == "ban_tok":
+		ban_tok += 1
+		return true
+	var player := get_tree().get_first_node_in_group("player")
+	return player != null and player.has_method("take_vitamin") and bool(player.call("take_vitamin", id))
+
+
+## Ficha de chefe (rrTok / banTok): +1 troca ou +1 veto.
+## Moedas pegas na run (baús; web pl.coins): entram no pagamento do fim, com o multiplicador de moedas.
+func add_coins(amount: int) -> void:
+	pickup_coins += amount
+
+
+func add_token(kind: String) -> void:
+	if kind == "rrTok":
+		reroll_tok += 1
+	else:
+		ban_tok += 1
+
+
+func apply_card(card: Dictionary) -> bool:
+	var player := get_tree().get_first_node_in_group("player")
+	if player == null:
+		return false
+	var kind := str(card.get("kind", ""))
+	var id := str(card.get("id", ""))
+	var bag: Node = player.get_node_or_null("MoveBag")
+	if kind == "new":
+		if bag == null:
+			return false
+		if bool(bag.call("is_buff", id)):
+			return bool(bag.call("try_add_buff", id, int(card.get("tier", 0))))
+		var owned_now: Variant = bag.get("moves")
+		if bool(card.get("replace", false)) and owned_now is Array and (owned_now as Array).size() >= 2:
+			return false
+		return bool(bag.call("try_add", id, int(card.get("tier", 0))))
+	if kind == "evo":
+		if bag == null:
+			return false
+		var evolved := bool(bag.call("evolve", id))
+		var journal := get_node_or_null("/root/Journal")
+		if evolved and journal:
+			journal.call("note_evolve", id)
+		return evolved
+	if kind == "up":
+		if bag == null:
+			return false
+		return bool(bag.call("level_up", id))
+	if kind == "stat" and id == "heal":
+		var max_hp := float(player.get("max_hp"))
+		player.set("hp", minf(max_hp, float(player.get("hp")) + max_hp * 0.45 * CardRarity.mult(int(card.get("tier", 0)))))
+		return true
+	if kind == "stat":
+		return _give_stat(player, id, int(card.get("tier", 0)))
+	return false
+
+
+func replace_with(card: Dictionary, old_id: String) -> bool:
+	var player := get_tree().get_first_node_in_group("player")
+	if player == null:
+		return false
+	var bag: Node = player.get_node_or_null("MoveBag")
+	var kind := str(card.get("kind", ""))
+	var id := str(card.get("id", ""))
+	if kind == "new":
+		if bag == null or not bool(bag.call("replace", old_id, id, int(card.get("tier", 0)))):
+			return false
+		return true
+	if kind != "stat":
+		return false
+	var stacks: Dictionary = player.get("stat_stacks")
+	var order: Array = player.get("stat_order")
+	var tiers: Dictionary = player.get("stat_tiers")
+	stacks.erase(old_id)
+	tiers.erase(old_id)
+	order.erase(old_id)
+	stacks[id] = int(stacks.get(id, 0)) + 1
+	tiers[id] = [int(card.get("tier", 0))]
+	if not order.has(id):
+		order.append(id)
+	if player.has_method("rebuild_stats"):
+		player.call("rebuild_stats")
+	return true
+
+
+func finish_card() -> void:
+	_offering = false
+	_second_due = false
+	_second_pick = false
+	if pending_levels > 0 and not _player_down():
+		request_level_up()
+		return
+	state = "playing"
+	get_tree().paused = false
+	_begin_ally_evolution() # um companheiro que subiu de nível durante as cartas evolui agora
+
+
+func _give_stat(player: Node, id: String, tier := 0) -> bool:
+	var stacks: Dictionary = player.get("stat_stacks")
+	var tiers: Dictionary = player.get("stat_tiers")
+	var mult := CardRarity.mult(tier)
+	var order: Array = player.get("stat_order")
+	var fresh := int(stacks.get(id, 0)) == 0
+	if fresh and order.size() >= int(player.get("max_stat")):
+		return false
+	if id == "hp":
+		player.set("max_hp", float(player.get("max_hp")) + 20.0 * mult)
+		player.set("hp", float(player.get("hp")) + 20.0 * mult)
+	if fresh:
+		order.append(id)
+	stacks[id] = int(stacks.get(id, 0)) + 1
+	var list: Array = tiers.get(id, [])
+	list.append(tier)
+	tiers[id] = list
+	if id != "hp" and player.has_method("apply_stat_effect"):
+		player.call("apply_stat_effect", id, mult)
+	return true
+
+
+func _level_ui() -> Node:
+	var parent := get_parent()
+	if parent == null:
+		return null
+	return parent.get_node_or_null("LevelUI")
+
+
+func xp_for(rank: int) -> int:
+	return int(floor((8.0 + float(rank) * 6.0 + pow(float(rank), 1.75) * 1.6) * 4.0))
+
+
+func add_xp(amount: float) -> void:
+	xp += amount
+	var team := AllyTeam.of(get_tree())
+	if team != null and not team.allies.is_empty():
+		team.share_xp(amount, level)
+	var gained := 0
+	while xp >= float(xp_next) and gained < 500:
+		xp -= float(xp_next)
+		level += 1
+		pending_levels += 1
+		xp_next = xp_for(level)
+		gained += 1
+	if pending_levels <= 0 or state != "playing" or _player_down():
+		return
+	if _begin_species(false):
+		return
+	request_level_up()
+
+
+## Algum companheiro atingiu o nível de evoluir? Abre a mesma cena do jogador para ele (se a run está em andamento).
+func check_ally_evolution() -> bool:
+	if state != "playing" or _player_down():
+		return false
+	return _begin_ally_evolution()
+
+
+func _begin_ally_evolution() -> bool:
+	if state == "evolve" or state == "mewtwo":
+		return false
+	var team := AllyTeam.of(get_tree())
+	if team == null:
+		return false
+	for ally in team.allies:
+		var dest: int = ally.evolution_ready()
+		if dest <= 0:
+			continue
+		var mon := _mon_of(dest)
+		var from_name := str(_mon_of(ally.dex).get("name", str(ally.dex)))
+		var to_name := str(mon.get("name", str(dest)))
+		var types: Array = mon.get("types", [])
+		var type_id := str(types[0]) if not types.is_empty() else "normal"
+		_evo_job = {"ally": ally, "dex": dest, "banner": "%s evoluiu para %s!" % [from_name, to_name]}
+		state = "evolve"
+		get_tree().paused = true
+		_offering = false
+		ally.set_sprite_visible(false)
+		if _cine and _cine.has_method("play"):
+			_cine.call("play", ally.dex, dest, from_name, to_name, _type_color(type_id))
+		return true
+	return false
+
+
+func _begin_species(force: bool) -> bool:
+	var player := get_tree().get_first_node_in_group("player")
+	if player == null or state == "evolve" or state == "mewtwo":
+		return false
+	var who := int(player.get("species"))
+	var row := _evo_of(who)
+	var at := Mastery.evo_at(int(row.get("at", 0))) # maestria: evolui até 3 níveis antes (mastery.js evoNeed)
+	var nxt: Array = row.get("next", [])
+	if nxt.is_empty() or (not force and (at <= 0 or level < at)):
+		return false
+	var done: Dictionary = player.get("evo_done")
+	if at > 0 and done.has(at):
+		return false
+	var dest := int(nxt[0])
+	var mon := _mon_of(dest)
+	var from_name := str(_mon_of(who).get("name", str(who)))
+	var to_name := str(mon.get("name", str(dest)))
+	var types: Array = mon.get("types", [])
+	var type_id := str(types[0]) if not types.is_empty() else "normal"
+	_evo_job = {
+		# Natureza (player.js evolveTo aplica a da linha na nova forma): só a velocidade passa por aqui.
+		"dex": dest, "life": float(mon.get("hp", 1)), "spd": float(mon.get("spd", 1)) * Natures.factor(Natures.of_dex(dest), "spd"),
+		"mono": types.size() == 1, "at": at, "from": who,
+		"banner": "%s evoluiu para %s!" % [from_name, to_name],
+	}
+	state = "evolve"
+	get_tree().paused = true
+	_offering = false
+	var cards := _level_ui()
+	if cards and cards.has_method("close_cards"):
+		cards.close_cards()
+	var sprite: CanvasItem = player.get_node_or_null("Sprite")
+	if sprite:
+		sprite.visible = false
+	if _cine and _cine.has_method("play"):
+		_cine.call("play", who, dest, from_name, to_name, _type_color(type_id))
+	return true
+
+
+func debug_evolve() -> bool:
+	return _begin_species(true)
+
+
+func _on_evo_cine() -> void:
+	_apply_evo_job()
+	_finish_species()
+
+
+func _evo_of(dex: int) -> Dictionary:
+	var parsed: Variant = _json_file("res://data/evo.json")
+	if parsed is Dictionary and (parsed as Dictionary).has(str(dex)):
+		return (parsed as Dictionary)[str(dex)]
+	return {}
+
+
+func _mon_of(dex: int) -> Dictionary:
+	var parsed: Variant = _json_file("res://data/pokedex.json")
+	if parsed is Array:
+		for item in parsed:
+			if item is Dictionary and int(item.get("dex", 0)) == dex:
+				return item
+	return {}
+
+
+func _json_file(path: String) -> Variant:
+	if not FileAccess.file_exists(path):
+		return null
+	return JSON.parse_string(FileAccess.get_file_as_string(path))
+
+
+func _apply_evo_job() -> void:
+	if _evo_job.is_empty():
+		return
+	var player := get_tree().get_first_node_in_group("player")
+	if _evo_job.has("ally"):
+		var ally: Node = _evo_job["ally"]
+		if is_instance_valid(ally):
+			ally.call("evolve_to", int(_evo_job["dex"]))
+			ally.call("set_sprite_visible", true)
+		_evo_job = {}
+		var banner_hud := get_parent().get_node_or_null("HUD") if get_parent() else null
+		if banner_hud and banner_hud.has_method("show_banner"):
+			banner_hud.call("show_banner", "")
+		return
+	var dex := int(_evo_job.get("dex", 0))
+	var life := float(_evo_job.get("life", 1.0))
+	var spd := float(_evo_job.get("spd", 1.0))
+	if player:
+		var frac := 1.0
+		var old_max := float(player.get("max_hp"))
+		if old_max > 0.0:
+			frac = float(player.get("hp")) / old_max
+		player.set("species", dex)
+		player.set("speed_base", spd * _cfg_num("spd_mul", 1.20))
+		# Vida da nova espécie + melhorias + cartas de vida (rebuild_stats), mantendo a fração.
+		player.set("base_hp", life + Mastery.hp_evo) # a vida da maestria segue na nova espécie (util.js playStats)
+		if player.has_method("rebuild_stats"):
+			player.call("rebuild_stats")
+		else:
+			player.set("max_hp", life)
+		player.set("hp", float(player.get("max_hp")) * frac)
+		player.set("mono_fire", bool(_evo_job.get("mono", false)))
+		var at := int(_evo_job.get("at", 0))
+		if at > 0:
+			var done: Dictionary = player.get("evo_done")
+			done[at] = true
+		if player.has_method("_pinch"):
+			player.set("pinch_type", str(player.call("_pinch", dex)))
+		var book := _sheet_book(dex)
+		var sprite: Node = player.get_node_or_null("Sprite")
+		if sprite and sprite.has_method("use_line"):
+			sprite.call("use_line", dex, book)
+		if sprite is CanvasItem:
+			(sprite as CanvasItem).visible = true
+	_evo_job = {}
+	var hud := get_parent().get_node_or_null("HUD") if get_parent() else null
+	if hud and hud.has_method("show_banner"):
+		hud.call("show_banner", "")
+
+
+func _sheet_book(dex: int) -> Dictionary:
+	var parsed: Variant = _json_file("res://data/sprites_meta.json")
+	if parsed is Dictionary and (parsed as Dictionary).has(str(dex)):
+		return (parsed as Dictionary)[str(dex)]
+	return {}
+
+
+func _type_color(typ: String) -> Color:
+	var parsed: Variant = _json_file("res://data/type_color.json")
+	if parsed is Dictionary and (parsed as Dictionary).has(typ):
+		return Color(str((parsed as Dictionary)[typ]))
+	return Color("ffd23f")
+
+
+func _finish_species() -> void:
+	var hud := get_parent().get_node_or_null("HUD") if get_parent() else null
+	if hud and hud.has_method("show_banner"):
+		hud.call("show_banner", "")
+	if _begin_species(false) or _begin_ally_evolution():
+		return
+	if pending_levels > 0 and not _player_down():
+		request_level_up()
+		return
+	state = "playing"
+	get_tree().paused = false
+
+
+func debug_add_time(seconds: float) -> void:
+	if state != "playing":
+		return
+	var prev := time
+	time += seconds
+	_cross_marks(prev, time)
+
+
+func debug_to_boss() -> void:
+	for slot in _MARKS:
+		_mark_done[int(slot["at"])] = true
+	time = 900.0
+	_begin_mewtwo()
+
+
+func debug_level() -> void:
+	level += 1
+	xp_next = xp_for(level)
+	var ui := _level_ui()
+	if _offering:
+		if ui and ui.has_method("set_rank"):
+			ui.call("set_rank", level)
+		return
+	if _begin_species(false):
+		return
+	pending_levels += 1
+	request_level_up()
+
+
+func _player_down() -> bool:
+	var player := get_tree().get_first_node_in_group("player")
+	return player != null and bool(player.get("down"))
+
+
+func _unhandled_input(event: InputEvent) -> void:
+	var key_event: InputEventKey = event as InputEventKey
+	if key_event == null or not key_event.pressed or key_event.echo:
+		return
+	var key: Key = key_event.keycode
+	if key == KEY_ESCAPE or key == KEY_P:
+		if state == "playing" or state == "paused":
+			set_paused(state != "paused")
+			get_viewport().set_input_as_handled()
+		return
+	if not OS.is_debug_build():
+		return
+	if key == KEY_F6 and state == "playing":
+		debug_add_time(60.0)
+		get_viewport().set_input_as_handled()
+	elif key == KEY_F8 and state == "playing":
+		debug_to_boss()
+		get_viewport().set_input_as_handled()
+	elif key == KEY_F9:
+		pending_levels += 1
+		request_level_up()
+		get_viewport().set_input_as_handled()

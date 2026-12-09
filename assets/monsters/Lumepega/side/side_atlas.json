@@ -1,0 +1,61 @@
+{
+ "cell": 72,
+ "anchor": [
+  36,
+  66
+ ],
+ "anims": {
+  "idle": {
+   "row": 0,
+   "frames": 4,
+   "ms": [
+    220,
+    160,
+    220,
+    160
+   ],
+   "loop": true
+  },
+  "walk": {
+   "row": 1,
+   "frames": 4,
+   "ms": [
+    120,
+    120,
+    120,
+    120
+   ],
+   "loop": true
+  },
+  "attack": {
+   "row": 2,
+   "frames": 4,
+   "ms": [
+    160,
+    90,
+    110,
+    160
+   ],
+   "loop": false
+  },
+  "hurt": {
+   "row": 3,
+   "frames": 2,
+   "ms": [
+    110,
+    150
+   ],
+   "loop": false
+  },
+  "faint": {
+   "row": 4,
+   "frames": 3,
+   "ms": [
+    220,
+    220,
+    500
+   ],
+   "loop": false
+  }
+ }
+}

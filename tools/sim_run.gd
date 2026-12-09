@@ -1,0 +1,147 @@
+extends SceneTree
+
+## Partida simulada da horda (plano horda-variada, T6): um bot foge do aglomerado mais próximo (ou gira, sem ninguém
+## perto), mira no inimigo mais perto e escolhe sempre a primeira carta de nível, até `--secs` de tempo de jogo, com o elenco da run e todas as personalidades. Mostra
+## uma linha por minuto (nível, abates, vivos, vida, tramo) para olhar o balanço. Sem janela e sem pressa:
+##   godot --headless --fixed-fps 60 --path . --script res://tools/sim_run.gd -- --mode=easy --secs=900 --seed=1 --dex=4
+## Não mexe em `save.json`: usa o save padrão na memória (como a stress_horde).
+
+var _secs := 900.0
+var _mode := "easy"
+var _seed := 1
+var _dex := 4
+var _no_buffs := false ## --nobuffs=1: sem potenciadores nas cartas (comparar o balanço, plano potenciadores T5)
+var _allies := 0 ## --allies=N (0 a 2): N companheiros desde o começo (plano companheiros-captura, T7)
+var _ally_mode := 0 ## --allymode=0|1|2: Agressivo, Defensor, Suporte
+var _legacy := false ## --legacy=1: o elenco fixo de 5 espécies de antes do plano (sem escala, sem personalidades)
+var _scene: Node
+var _director: Node
+var _player: Node2D
+var _horde: Node
+var _frame := 0
+var _next_row := 60.0
+var _row_every := 60.0
+var _wall0 := 0
+var _peak := 0
+var _tides := 0
+var _near := PackedInt32Array()
+const STEP := 2.1 # px por quadro (≈ 126 px/s)
+const SEE := 240.0 # raio em que o bot enxerga o aglomerado
+const LEASH := 380.0 # distância máxima do ponto de partida
+
+
+func _initialize() -> void:
+	for arg in OS.get_cmdline_user_args():
+		if arg.begins_with("--secs="):
+			_secs = float(arg.substr(7))
+		elif arg.begins_with("--mode="):
+			_mode = arg.substr(7)
+		elif arg.begins_with("--seed="):
+			_seed = int(arg.substr(7))
+		elif arg.begins_with("--dex="):
+			_dex = int(arg.substr(6))
+		elif arg.begins_with("--every="):
+			_row_every = float(arg.substr(8))
+			_next_row = _row_every
+		elif arg.begins_with("--allies="):
+			_allies = clampi(int(arg.substr(9)), 0, 2)
+		elif arg.begins_with("--allymode="):
+			_ally_mode = int(arg.substr(11))
+		elif arg == "--nobuffs=1":
+			_no_buffs = true
+		elif arg == "--legacy=1":
+			_legacy = true
+	var save := root.get_node_or_null("SaveGame")
+	if save:
+		save.call("use_memory_defaults")
+	var cfg := root.get_node("RunConfig")
+	cfg.mode = _mode
+	cfg.dex = _dex
+	cfg.owned = [_dex] as Array[int]
+	root.get_node("Rng").set("fixed_seed", _seed)
+	_scene = (load("res://scenes/slice_clearing.tscn") as PackedScene).instantiate()
+	root.add_child(_scene)
+	_wall0 = Time.get_ticks_msec()
+
+
+func _physics_process(_delta: float) -> bool:
+	_frame += 1
+	if _frame == 3:
+		_director = _scene.get_node("RunDirector")
+		_player = _scene.get_node("Charmander")
+		_horde = _scene.get_node("Horda")
+		_player.set("aim_mouse", false)
+		if _allies > 0:
+			var team: Node = (load("res://scripts/ally_team.gd") as GDScript).call("of", self)
+			var picks: Array[int] = [25, 7]
+			for k in _allies:
+				var ally: Node = team.call("adopt", picks[k], Ivs.neutral(), -1, [] as Array[AllyTrait], -1)
+				ally.call("set_mode", _ally_mode)
+		if _no_buffs:
+			var book: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://data/moves.json"))
+			var all: Array = []
+			for id: String in book:
+				if str((book[id] as Dictionary).get("kind", "")) == "buff":
+					all.append(id)
+			root.get_node("Balance").set("buff_universal", [])
+			root.get_node("Balance").set("buff_excluded", all)
+		if not _legacy:
+			_horde.call("set_cast", RunCast.roll(root.get_node("Rng").get("spawn"), -1, _mode))
+		return false
+	if _frame < 3:
+		return false
+	var state := str(_director.get("state"))
+	if state == "levelup":
+		var ui := _scene.get_node_or_null("LevelUI")
+		if ui != null:
+			ui.call("_choose", 0)
+		return false
+	var t := float(_director.get("time"))
+	var combat := root.get_node("Combat")
+	_move_bot(t)
+	var foe: int = int(combat.call("nearest_ref", _player.global_position, 500.0))
+	if foe != int(combat.get("NONE")):
+		_player.set("aim", (combat.call("pos", foe) - _player.global_position).angle())
+	_peak = maxi(_peak, int(_horde.call("alive_count")))
+	if bool(_player.get("down")) or state == "over":
+		return _end("MORREU", t)
+	if t >= _secs:
+		return _end("FIM", t)
+	if t >= _next_row:
+		_next_row += _row_every
+		_row(t)
+	return false
+
+
+## Foge do centro dos inimigos num raio de SEE; sem ninguém perto, gira; nunca passa de LEASH do ponto de partida.
+func _move_bot(t: float) -> void:
+	var at := _player.global_position
+	if _near.is_empty():
+		_near.resize(512)
+	var n: int = _horde.get("grid").call("query_circle", at, SEE, _near)
+	var dir := Vector2.from_angle(t * 0.8)
+	if n > 0:
+		var pos: PackedVector2Array = _horde.get("pos")
+		var sum := Vector2.ZERO
+		for k in n:
+			sum += pos[_near[k]]
+		var away := (at - sum / float(n)).normalized()
+		dir = (away + dir * 0.35).normalized()
+	if at.length() > LEASH:
+		dir = (dir - at.normalized() * 1.5).normalized()
+	_player.global_position += dir * STEP
+
+
+func _row(t: float) -> void:
+	var cast: RunCast = _horde.get("run_cast")
+	print("SIM %s%s t=%4ds nivel=%2d abates=%5d vivos=%3d (pico %3d) vida=%3d/%3d tramo=%d  [%.0f s de relógio]" % [
+		_mode, " (antigo)" if _legacy else "", int(t), int(_director.get("level")), int(_director.get("kills")), int(_horde.call("alive_count")), _peak,
+		int(float(_player.get("hp"))), int(float(_player.get("max_hp"))), cast.tier_at(t) if cast else -1,
+		float(Time.get_ticks_msec() - _wall0) / 1000.0])
+	_peak = 0
+
+
+func _end(why: String, t: float) -> bool:
+	print("SIM %s %s em t=%ds nivel=%d abates=%d" % [_mode, why, int(t), int(_director.get("level")), int(_director.get("kills"))])
+	quit()
+	return true

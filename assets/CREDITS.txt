@@ -1,0 +1,20 @@
+Sprites do Charmander (Idle, Walk, Shoot, Charge)
+Origem: SpriteCollab / PMDCollab
+https://github.com/PMDCollab/SpriteCollab
+Licença: CC BY-NC 4.0
+Copiados sem alteração de assets/pokemon/4/ do Apokelypse (jogo web).
+
+No repositório de origem, assets/pokemon/4/Charge.png é o mesmo arquivo que Shoot.png.
+O Giro de Fogo usa a folha Charge na hora do gesto; o desenho que gira é o arco de fogo.
+
+Chão, árvore, pedra, Ascuas e arco do Giro de Fogo foram gerados para esta fatia
+(tools/gen_slice_assets.py) a partir da paleta do Bosque Umbrío em js/world/tiles.js
+e das formas "fire" e "firearc" em js/entities/vfx.js. Não vêm do SpriteCollab.
+
+Som do jogo (assets/audio/music, ambient, weather, elite)
+Síntese própria, sem amostras baixadas: tools/audio/gen_all.py (numpy, seeds fixas; rodar de novo
+gera os mesmos arquivos byte a byte). Plano: docs/plans/2026-12-08-som.md.
+A música da run é composição original "no espírito" de aberturas de anime de aventura; não
+transcreve nem cita nenhuma melodia existente (nem a abertura de Pokémon).
+Os gritos dos elites são cries sintetizados no estilo do chip do Game Boy (tools/audio/gen_scream.py);
+nenhum cry original foi gravado, baixado ou copiado.

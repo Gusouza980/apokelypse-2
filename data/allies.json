@@ -1,0 +1,608 @@
+{
+	"_doc": "Companheiros da run (plano 2026-12-03-companheiros-captura): raridade do vínculo, raridade e valor das traits, captura e IA. Lido uma vez pelo autoload Balance (balance.gd) e pelo AllyRoll. `web` = valores de js/data/ally-traits.js; `vals` = os do port (rebalanceados, Q1 do plano). Valores em % já como número inteiro (8 = 8%), exceto `count` e `move`.",
+	"_src": {
+		"rarity": "js/data/ally-traits.js ALLY_RARITY_W",
+		"trait_rarity": "js/data/ally-traits.js TRAIT_RARITY_W",
+		"families": "js/data/ally-traits.js FAM (web); vals do port: orçamento em cartas de nível equivalentes (plano, Q1)",
+		"capture": "js/systems/run-allies.js CAPTURE_CHANCE/STUN_CHANCE/STUN_TIMEOUT/MAX",
+		"ai": "js/entities/run-ally.js RunAlly.AI",
+		"aura": "js/systems/buffs.js RADIUS"
+	},
+	"bond_rarity": {
+		"names": [
+			"Comum",
+			"Inusual",
+			"Raro",
+			"Lendário"
+		],
+		"weights": [
+			70,
+			22,
+			7,
+			1
+		]
+	},
+	"trait_rarity": {
+		"names": [
+			"Comum",
+			"Inusual",
+			"Rara",
+			"Épica",
+			"Lendária"
+		],
+		"weights": [
+			60,
+			25,
+			11,
+			3,
+			1
+		]
+	},
+	"shift": {
+		"per_level": 0.03,
+		"max_levels": 5,
+		"floor": 5
+	},
+	"capture": {
+		"stun_chance": 0.01,
+		"capture_chance": 0.4,
+		"capture_cap": 0.95,
+		"stun_timeout": 55.0,
+		"max_allies": 2,
+		"grab_reach": 52.0,
+		"fail_shake_weights": [
+			34,
+			33,
+			33
+		]
+	},
+	"efficiency": {
+		"base": 0.5,
+		"per_level": 0.1
+	},
+	"aura_radius": 200.0,
+	"ai": {
+		"leash": 260.0,
+		"teleport": 420.0,
+		"unseen": 0.4,
+		"acquire": 300.0,
+		"target_leash": 380.0,
+		"wander_min": 70.0,
+		"wander_max": 180.0
+	},
+	"families": [
+		{
+			"id": "hp",
+			"name": "Vínculo Vital",
+			"desc": "+{v} de vida.",
+			"min": 0,
+			"web": [
+				30,
+				45,
+				60,
+				80,
+				100
+			],
+			"vals": [
+				30,
+				45,
+				65,
+				100,
+				160
+			],
+			"kind": "flat",
+			"ready": true
+		},
+		{
+			"id": "atk",
+			"name": "Vínculo do Punho",
+			"desc": "+{v}% de dano.",
+			"min": 0,
+			"web": [
+				8,
+				14,
+				21,
+				28,
+				35
+			],
+			"vals": [
+				8,
+				14,
+				22,
+				36,
+				55
+			],
+			"kind": "pct",
+			"ready": true
+		},
+		{
+			"id": "spd",
+			"name": "Vínculo do Corredor",
+			"desc": "+{v}% de velocidade.",
+			"min": 0,
+			"web": [
+				3,
+				4,
+				6,
+				9,
+				14
+			],
+			"vals": [
+				3,
+				5,
+				8,
+				13,
+				20
+			],
+			"kind": "pct",
+			"ready": true
+		},
+		{
+			"id": "typeAtk",
+			"name": "Vínculo do {t}",
+			"desc": "+{v}% de dano de tipo {t}.",
+			"min": 0,
+			"web": [
+				9,
+				14,
+				20,
+				28,
+				38
+			],
+			"vals": [
+				9,
+				14,
+				22,
+				34,
+				50
+			],
+			"kind": "pct",
+			"ready": true,
+			"needs_type": true
+		},
+		{
+			"id": "typeDef",
+			"name": "Vínculo contra {t}",
+			"desc": "-{v}% de dano recebido de tipo {t}.",
+			"min": 0,
+			"web": [
+				9,
+				14,
+				20,
+				28,
+				38
+			],
+			"vals": [
+				10,
+				16,
+				24,
+				36,
+				50
+			],
+			"kind": "pct",
+			"ready": true,
+			"needs_type": true
+		},
+		{
+			"id": "cdr",
+			"name": "Vínculo dos Reflexos",
+			"desc": "-{v}% de recarga.",
+			"min": 1,
+			"web": [
+				null,
+				5,
+				9,
+				14,
+				20
+			],
+			"vals": [
+				null,
+				5,
+				9,
+				15,
+				25
+			],
+			"kind": "pct",
+			"ready": true
+		},
+		{
+			"id": "area",
+			"name": "Vínculo da Onda",
+			"desc": "+{v}% de área de ataque.",
+			"min": 1,
+			"web": [
+				null,
+				5,
+				8,
+				13,
+				20
+			],
+			"vals": [
+				null,
+				6,
+				10,
+				17,
+				28
+			],
+			"kind": "pct",
+			"ready": true
+		},
+		{
+			"id": "xp",
+			"name": "Vínculo do Aprendiz",
+			"desc": "+{v}% de experiência.",
+			"min": 2,
+			"web": [
+				null,
+				null,
+				8,
+				12,
+				18
+			],
+			"vals": [
+				null,
+				null,
+				10,
+				18,
+				30
+			],
+			"kind": "pct",
+			"ready": true
+		},
+		{
+			"id": "coins",
+			"name": "Vínculo da Fortuna",
+			"desc": "+{v}% de moedas.",
+			"min": 2,
+			"web": [
+				null,
+				null,
+				8,
+				12,
+				18
+			],
+			"vals": [
+				null,
+				null,
+				10,
+				16,
+				26
+			],
+			"kind": "pct",
+			"ready": true
+		},
+		{
+			"id": "dr",
+			"name": "Vínculo da Couraça",
+			"desc": "+{v}% de redução de dano.",
+			"min": 2,
+			"web": [
+				null,
+				null,
+				5,
+				9,
+				14
+			],
+			"vals": [
+				null,
+				null,
+				6,
+				11,
+				18
+			],
+			"kind": "pct",
+			"ready": true
+		},
+		{
+			"id": "learn",
+			"name": "Tutor: {m}",
+			"desc": "Você pode aprender {m} ao subir de nível.",
+			"min": 2,
+			"web": [
+				null,
+				null,
+				1,
+				1,
+				1
+			],
+			"vals": [
+				null,
+				null,
+				1,
+				1,
+				1
+			],
+			"kind": "move",
+			"ready": true,
+			"weight": 2
+		},
+		{
+			"id": "crit",
+			"name": "Vínculo Crítico",
+			"desc": "+{v}% de críticos.",
+			"min": 3,
+			"web": [
+				null,
+				null,
+				null,
+				4,
+				7
+			],
+			"vals": [
+				null,
+				null,
+				null,
+				5,
+				10
+			],
+			"kind": "pct",
+			"ready": true
+		},
+		{
+			"id": "double",
+			"name": "Vínculo Duplo",
+			"desc": "+{v}% de escolher duas cartas.",
+			"min": 3,
+			"web": [
+				null,
+				null,
+				null,
+				4,
+				8
+			],
+			"vals": [
+				null,
+				null,
+				null,
+				5,
+				10
+			],
+			"kind": "pct",
+			"ready": true
+		},
+		{
+			"id": "slotDmg",
+			"name": "Vínculo do Arsenal",
+			"desc": "+1 vaga de ataque.",
+			"min": 4,
+			"web": [
+				null,
+				null,
+				null,
+				null,
+				1
+			],
+			"vals": [
+				null,
+				null,
+				null,
+				null,
+				1
+			],
+			"kind": "count",
+			"ready": true
+		},
+		{
+			"id": "slotBuf",
+			"name": "Vínculo da Aura",
+			"desc": "+1 vaga de potenciador.",
+			"min": 4,
+			"web": [
+				null,
+				null,
+				null,
+				null,
+				1
+			],
+			"vals": [
+				null,
+				null,
+				null,
+				null,
+				1
+			],
+			"kind": "count",
+			"ready": true
+		},
+		{
+			"id": "slotStat",
+			"name": "Vínculo do Saco",
+			"desc": "+1 vaga de melhoria.",
+			"min": 4,
+			"web": [
+				null,
+				null,
+				null,
+				null,
+				1
+			],
+			"vals": [
+				null,
+				null,
+				null,
+				null,
+				1
+			],
+			"kind": "count",
+			"ready": true
+		},
+		{
+			"id": "shots",
+			"name": "Vínculo da Saraivada",
+			"desc": "+1 projétil.",
+			"min": 4,
+			"web": [
+				null,
+				null,
+				null,
+				null,
+				1
+			],
+			"vals": [
+				null,
+				null,
+				null,
+				null,
+				1
+			],
+			"kind": "count",
+			"ready": true
+		},
+		{
+			"id": "orbit",
+			"name": "Vínculo Orbital",
+			"desc": "+1 orbe nos golpes que giram.",
+			"min": 4,
+			"web": [
+				null,
+				null,
+				null,
+				null,
+				1
+			],
+			"vals": [
+				null,
+				null,
+				null,
+				null,
+				1
+			],
+			"kind": "count",
+			"ready": true
+		},
+		{
+			"id": "shiny",
+			"name": "Vínculo Brilhante",
+			"desc": "+0,2/4096 de brilhante selvagem.",
+			"min": 4,
+			"web": [
+				null,
+				null,
+				null,
+				null,
+				4.8828125e-05
+			],
+			"vals": [
+				null,
+				null,
+				null,
+				null,
+				4.8828125e-05
+			],
+			"kind": "count",
+			"ready": false
+		}
+	],
+	"_vagas_extras": "slotDmg/slotBuf/slotStat (raridade 5, +1 vaga) valem no jogador: plano 2026-12-08-vagas-e-repertorio (teto 5/5/7 em balance.json slots)",
+	"defender": {
+		"threat_window": 3.0,
+		"leash": 170.0
+	},
+	"support": {
+		"stay": 110.0
+	},
+	"_cine": "Tempos da cena da Pokébola (s), de js/systems/run-allies.js CT: arremesso, sucção, queda, 1º balanço, duração de cada balanço e folga até o resultado. A cena (capture_cine.gd) lê daqui. Do port (desvio intencional, suspense pedido pelo dono): final_pause = pausa do coração depois do 3º balanço (os últimos `silence` s sem nada se mexer), almost = o \"quase\" das falhas em 1 ou 2 balanços, heart_period = um ciclo tum-tum, panel_delay = do resultado até a tela de resultado (velocidade 1), crack = a bola racha antes de se partir na falha, flee_at = quando o Pokémon que escapou começa a fugir, art_px = px de tela por px de arte a 1280×720, dim = quanto a cena escurece o jogo; cores do brilho por raridade do vínculo (Comum, Inusual, Raro, Lendário), da falha, dos raios lendários e da luz da sucção.",
+	"cine": {
+		"throw": 0.7,
+		"suck": 1.55,
+		"drop": 2.45,
+		"shake_start": 2.75,
+		"shake": 1.05,
+		"result_pad": 0.15,
+		"confirm_after": 0.22,
+		"final_pause": 1.9,
+		"silence": 0.4,
+		"almost": 1.25,
+		"heart_period": 0.82,
+		"panel_delay": 1.25,
+		"crack": 0.24,
+		"flee_at": 1.05,
+		"art_px": 6,
+		"dim": 0.9,
+		"bond_colors": [
+			"#9fb1c9",
+			"#5fe08a",
+			"#4fb4ff",
+			"#ffcb3d"
+		],
+		"fail_color": "#ff6a7a",
+		"legend_color": "#ffcb3d",
+		"suck_color": "#ff5a5a"
+	},
+	"_compare": "Tela de comparação de uma captura (ally_compare.gd, T4). Do port: cores da moldura por raridade do vínculo (Comum, Inusual, Raro, Lendário) e das traits (Comum, Inusual, Rara, Épica, Lendária); in_time = duração da entrada de cada coluna (s), stagger = atraso entre as colunas (s), slide = quanto a coluna sobe ao entrar (px), halo_period = um ciclo do brilho da moldura do novo (s).",
+	"compare": {
+		"bond_colors": [
+			"#9fb1c9",
+			"#5fe08a",
+			"#4fb4ff",
+			"#ffcb3d"
+		],
+		"trait_colors": [
+			"#9fb1c9",
+			"#5fe08a",
+			"#4fb4ff",
+			"#c47bff",
+			"#ffcb3d"
+		],
+		"in_time": 0.24,
+		"stagger": 0.08,
+		"slide": 28,
+		"halo_period": 1.6
+	},
+	"level": {
+		"move_chance": 0.3,
+		"xp_catch_up": 3.0
+	},
+	"_level": "Nível do companheiro (js/entities/run-ally.js gainXp; js/systems/run-allies.js onPlayerXp): 30% de subir um golpe a cada nível; recebe o XP do jogador, ×3 se o nível dele for menor que o do jogador.",
+	"_hud": "Visual dos companheiros (T5, do port): cartão da HUD (hud_allies.gd), aba Companheiros da pausa (pause_page_partners.gd) e marcador em campo (run_ally_view.gd). mode_* na ordem de RunAlly.Mode (Agressivo, Defensor, Suporte): cor, ícone (UiIcons.stat_icon), tecla de troca por vaga, descrição; bond_colors por raridade do vínculo e trait_colors por raridade da trait (Comum #9fb1c9, Inusual #5fe08a, Rara #4fb4ff, Épica #c47bff, Lendária #ffcb3d); mode_flash = quanto tempo (s) o ícone do modo fica sobre o companheiro depois da troca (fade_in/fade_out dentro dele); marker = cor do anel e da seta do companheiro (a do web, #7dffb0); top = y do primeiro cartão (abaixo do cartão do parceiro e do chip do Mar das Chamas).",
+	"hud": {
+		"mode_colors": [
+			"#ff6a5a",
+			"#4fb4ff",
+			"#7dffb0"
+		],
+		"mode_icons": [
+			"fist",
+			"shield",
+			"heart"
+		],
+		"mode_desc": [
+			"Ataca os inimigos indiscriminadamente, o mais perto dele.",
+			"Foca quem está ferindo você ou quem está mais perto de você.",
+			"Fica ao seu lado entregando os potenciadores; só ataca o que chega perto."
+		],
+		"mode_keys": [
+			"R",
+			"T"
+		],
+		"bond_colors": [
+			"#9fb1c9",
+			"#5fe08a",
+			"#4fb4ff",
+			"#ffcb3d"
+		],
+		"trait_colors": [
+			"#9fb1c9",
+			"#5fe08a",
+			"#4fb4ff",
+			"#c47bff",
+			"#ffcb3d"
+		],
+		"mode_flash": 1.5,
+		"fade_in": 0.12,
+		"fade_out": 0.35,
+		"marker": "#7dffb0",
+		"top": 126
+	},
+	"_end": "Resumo do fim da run, seção Companheiros capturados (run_end_ui.gd, T6). Do port: cores dos selos de estado (new = NOVO NA COLEÇÃO, dup = REPETIDO, team = NO TIME, free = SOLTO, evo = a linha 'evoluiu até', kept_new = IV novo mantido, kept_old = IV antigo mantido); o vínculo e as traits usam as cores de 'hud'. panel_delay = quando o painel começa a entrar depois de abrir (s), card_in = entrada de cada cartão (s), card_stagger = atraso entre os cartões (s), iv_fill = tempo das barras do cartão de IV de cada repetido (s, ao abrir e ao focar o cartão). Rolagem do resumo (o resumo inteiro rola quando passa da tela): scroll_step = px por clique da roda ou por ↑↓ sem botão para onde ir, scroll_edge = margem em cima e embaixo da coluna (px a 1280×720), hint_bob = período do balanço do aviso 'role para baixo' (s).",
+	"end": {
+		"status_colors": {"new": "#ffcb3d", "dup": "#9fb1c9", "team": "#5fe08a", "free": "#8a8fa0", "evo": "#c47bff", "kept_new": "#5fe08a", "kept_old": "#9fb1c9"},
+		"panel_delay": 0.35,
+		"card_in": 0.2,
+		"card_stagger": 0.07,
+		"iv_fill": 0.35,
+		"scroll_step": 64,
+		"scroll_edge": 20,
+		"hint_bob": 1.1
+	}
+}

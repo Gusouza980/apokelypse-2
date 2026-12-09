@@ -1,0 +1,194 @@
+{
+	"_doc": "Itens ativos da run (consumíveis da bolsa). Mesmos números de js/data/actives.js e js/systems/actives.js. A Master Ball entrou com a captura de lendários (plano 2026-12-09-captura-de-lendarios). Lido uma vez por ActiveItems.",
+	"bag": {
+		"base_slots": 3,
+		"max_slots": 6
+	},
+	"rarity": {
+		"common": {
+			"name": "Comum",
+			"color": "#9fb1c9",
+			"order": 0
+		},
+		"rare": {
+			"name": "Raro",
+			"color": "#4fb4ff",
+			"order": 1
+		},
+		"epic": {
+			"name": "Épico",
+			"color": "#c47bff",
+			"order": 2
+		},
+		"legend": {
+			"name": "Lendário",
+			"color": "#ffcb3d",
+			"order": 3
+		}
+	},
+	"list": [
+		{
+			"id": "rarecandy",
+			"icon": "act_candy",
+			"rarity": "epic",
+			"kind": "target",
+			"name": "Doce Raro",
+			"desc": "Sobe um nível de raridade de um ataque ou potenciador à sua escolha."
+		},
+		{
+			"id": "lure",
+			"icon": "act_lure",
+			"rarity": "common",
+			"kind": "timed",
+			"dur": 60.0,
+			"name": "Isca Dourada",
+			"desc": "Por 60 s, caem atordoados 4 vezes mais Pokémon, a captura de ajudantes sobe 20% e a de lendários 10%."
+		},
+		{
+			"id": "shield",
+			"icon": "act_shield",
+			"rarity": "rare",
+			"kind": "timed",
+			"dur": 5.0,
+			"name": "Escudo Brilhante",
+			"desc": "Você fica invulnerável por 5 s."
+		},
+		{
+			"id": "xspeed",
+			"icon": "act_bolt",
+			"rarity": "common",
+			"kind": "timed",
+			"dur": 10.0,
+			"name": "X Velocidade",
+			"desc": "Por 10 s, suas recargas caem 40%."
+		},
+		{
+			"id": "flash",
+			"icon": "act_flash",
+			"rarity": "rare",
+			"kind": "instant",
+			"name": "Bomba de Clarão",
+			"desc": "Um clarão atordoa por 4 s todos os selvagens que aparecem na tela. Não afeta chefes."
+		},
+		{
+			"id": "potion",
+			"icon": "act_potion",
+			"rarity": "common",
+			"kind": "instant",
+			"name": "Superpoção",
+			"desc": "Recupera 50% da sua vida máxima."
+		},
+		{
+			"id": "vacuum",
+			"icon": "act_magnet",
+			"rarity": "common",
+			"kind": "instant",
+			"name": "Superímã",
+			"desc": "Atrai todos os orbes e objetos do mapa."
+		},
+		{
+			"id": "masterball",
+			"icon": "act_master",
+			"rarity": "legend",
+			"kind": "special",
+			"name": "Master Ball",
+			"desc": "Ao vencer um lendário da fenda você pode usá-la: captura garantida (100%)."
+		},
+		{
+			"id": "rock_sun",
+			"icon": "act_rock_sun",
+			"rarity": "common",
+			"kind": "instant",
+			"weather": "sun",
+			"dur": 45.0,
+			"name": "Roca Calor",
+			"desc": "Força o Sol abrasador por 45 s."
+		},
+		{
+			"id": "rock_rain",
+			"icon": "act_rock_rain",
+			"rarity": "common",
+			"kind": "instant",
+			"weather": "rain",
+			"dur": 45.0,
+			"name": "Roca Úmida",
+			"desc": "Força a Chuva por 45 s."
+		},
+		{
+			"id": "rock_sand",
+			"icon": "act_rock_sand",
+			"rarity": "common",
+			"kind": "instant",
+			"weather": "sand",
+			"dur": 45.0,
+			"name": "Roca Suave",
+			"desc": "Força a Tempestade de areia por 45 s."
+		},
+		{
+			"id": "rock_snow",
+			"icon": "act_rock_snow",
+			"rarity": "common",
+			"kind": "instant",
+			"weather": "snow",
+			"dur": 45.0,
+			"name": "Roca Gélida",
+			"desc": "Força a Nevada por 45 s."
+		}
+	],
+	"port": [
+		"rarecandy",
+		"lure",
+		"shield",
+		"xspeed",
+		"flash",
+		"potion",
+		"vacuum",
+		"masterball",
+		"rock_sun",
+		"rock_rain",
+		"rock_sand",
+		"rock_snow"
+	],
+	"effects": {
+		"flash_stun": 4.0,
+		"xspeed_mul": 0.6,
+		"lure_stun_mul": 4.0,
+		"lure_capture": 0.2,
+		"lure_legend": 0.1,
+		"potion_heal": 0.5
+	},
+	"_drop_doc": "chance e extra multiplicam o Faro de tesouro (teto 0,95). legend = legendário de fenda (web 'legend'); boss = chefe de marco, que no web não solta ativo: usa a tabela 'invasion' (desvio do plano, decisão 1). master = chance da Master Ball antes do sorteio, se o jogador ainda não leva uma (actives.js roll: legend 0,04, invasion 0,015, elite 0; sem o Faro).",
+	"drop": {
+		"elite": {
+			"chance": 0.006,
+			"extra": 0,
+			"master": 0,
+			"w": {
+				"common": 70,
+				"rare": 25,
+				"epic": 5
+			}
+		},
+		"legend": {
+			"chance": 0.7,
+			"extra": 0.25,
+			"master": 0.04,
+			"w": {
+				"common": 35,
+				"rare": 40,
+				"epic": 25
+			}
+		},
+		"boss": {
+			"chance": 0.55,
+			"extra": 0.15,
+			"master": 0.015,
+			"w": {
+				"common": 40,
+				"rare": 40,
+				"epic": 20
+			}
+		}
+	},
+	"drop_cap": 0.95
+}

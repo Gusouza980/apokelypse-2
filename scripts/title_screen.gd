@@ -1,0 +1,362 @@
+extends Node
+
+## Tela inicial "Acampamento" (plano docs/plans/2026-11-29-acampamento-inicio.md).
+## Orquestra o cenário (camp_scene.gd), o menu de abas (camp_menu.gd) e as telas de
+## Coleção (Pokédex, Gacha). A run começa em `confirm_mode`.
+
+const CampScene := preload("res://scripts/camp_scene.gd")
+const CampMenu := preload("res://scripts/camp_menu.gd")
+
+## Largura em que a Pokédex e o Gacha foram desenhados (antes ao lado da barra lateral).
+const SCREEN_W := 1056.0
+## Escurecer antes de entrar na run ("Partir").
+const DEPART_FADE := 0.35
+const SCREEN_FADE := 0.15
+
+var _camp: CampScene
+var _menu: CampMenu
+var _screens: Control
+var _dex: Control
+var _gacha: Control
+var _upgrades: Control
+var _mastery: Control
+var _shop: Control
+var _picker: Control
+var _picked: String = "easy"
+var _meta: Dictionary = {}
+var _dex_rows: Dictionary = {}
+var _curtain: ColorRect
+var _open_screen := ""
+var _leaving := false
+
+
+func _ready() -> void:
+	_load_data()
+	_camp = CampScene.new()
+	_camp.name = "Acampamento"
+	add_child(_camp)
+	var ui := CanvasLayer.new()
+	ui.name = "UI"
+	ui.layer = 1
+	add_child(ui)
+	_menu = CampMenu.new()
+	_menu.name = "Menu"
+	ui.add_child(_menu)
+	_menu.tab_changed.connect(_on_tab)
+	_menu.mode_picked.connect(_pick)
+	_menu.depart_requested.connect(depart)
+	_menu.dex_requested.connect(open_dex)
+	_menu.gacha_requested.connect(open_gacha)
+	_menu.upgrades_requested.connect(open_upgrades)
+	_menu.mastery_requested.connect(open_mastery)
+	_menu.shop_requested.connect(open_shop)
+	_menu.quit_requested.connect(_quit)
+	_menu.claim_requested.connect(claim_mission)
+	_menu.reroll_requested.connect(reroll_mission)
+	_camp.prop_clicked.connect(_on_prop)
+	var top := CanvasLayer.new()
+	top.name = "Telas"
+	top.layer = 2
+	add_child(top)
+	_screens = Control.new()
+	_screens.name = "Fundo"
+	_screens.set_anchors_preset(Control.PRESET_FULL_RECT)
+	_screens.mouse_filter = Control.MOUSE_FILTER_STOP
+	top.add_child(_screens)
+	var dim := ColorRect.new()
+	dim.color = Color(0.02, 0.03, 0.05, 0.94)
+	dim.set_anchors_preset(Control.PRESET_FULL_RECT)
+	dim.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_screens.add_child(dim)
+	var host := UiStyle.stage()
+	host.name = "Moldura"
+	host.offset_left = -SCREEN_W * 0.5
+	host.offset_right = SCREEN_W * 0.5
+	host.mouse_filter = Control.MOUSE_FILTER_STOP
+	_screens.add_child(host)
+	_picker = (load("res://scripts/pokemon_picker.gd") as Script).new()
+	_picker.back_requested.connect(back_to_title)
+	_picker.visible = false
+	host.add_child(_picker)
+	_dex = (load("res://scripts/pokedex_ui.gd") as Script).new()
+	# A troca de parceiro aparece ao fechar a Pokédex (back_to_title), para o pulinho ser visto.
+	_dex.closed.connect(back_to_title)
+	host.add_child(_dex)
+	_gacha = (load("res://scripts/gacha_ui.gd") as Script).new()
+	_gacha.closed.connect(back_to_title)
+	host.add_child(_gacha)
+	_upgrades = (load("res://scripts/upgrades_ui.gd") as Script).new()
+	_upgrades.closed.connect(back_to_title)
+	host.add_child(_upgrades)
+	_mastery = (load("res://scripts/mastery_ui.gd") as Script).new()
+	_mastery.closed.connect(back_to_title)
+	host.add_child(_mastery)
+	# Loja Kecleon e Mochila (plano 2026-12-09-loja-kecleon): moram no Mercado.
+	_shop = (load("res://scripts/kecleon_shop_ui.gd") as Script).new()
+	_shop.closed.connect(back_to_title)
+	host.add_child(_shop)
+	_curtain = ColorRect.new()
+	_curtain.name = "Cortina"
+	_curtain.color = Color(0, 0, 0, 0)
+	_curtain.set_anchors_preset(Control.PRESET_FULL_RECT)
+	_curtain.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	top.add_child(_curtain)
+	_show_screen("")
+	_menu.pick_mode(_picked)
+	_refresh_partner()
+
+
+func _unhandled_input(event: InputEvent) -> void:
+	if _screens.visible and event.is_action_pressed("ui_cancel"):
+		back_to_title()
+		get_viewport().set_input_as_handled()
+
+
+## Abre a aba `tab` (play, collection, progress, market, journal, settings).
+func select_tab(tab: String) -> void:
+	_show_screen("")
+	_menu.select(tab)
+
+
+func current_tab() -> String:
+	return _menu.tab
+
+
+func open_modes() -> void:
+	select_tab("play")
+
+
+## Pokédex e Gacha moram na Coleção: abrir marca a aba, e fechar volta para ela.
+func open_dex() -> void:
+	_menu.select("collection")
+	_show_screen("dex")
+
+
+## A Tenda de Pesquisa mora no Progresso: abrir marca a aba, e fechar volta para ela.
+func open_upgrades() -> void:
+	_menu.select("progress")
+	_show_screen("upgrades")
+
+
+## A Maestria também mora no Progresso.
+func open_mastery() -> void:
+	_menu.select("progress")
+	_show_screen("mastery")
+
+
+## A Loja Kecleon (e a Mochila, `tab` "bag") mora no Mercado.
+func open_shop(tab := "shop") -> void:
+	_menu.select("market")
+	_show_screen("shop")
+	_shop.call("open", tab)
+	_shop.call("focus_default")
+
+
+func open_gacha() -> void:
+	_menu.select("collection")
+	_show_screen("gacha")
+
+
+## Fecha Pokédex/Gacha e volta para o acampamento, com o foco no que abriu a tela.
+func back_to_title() -> void:
+	var was := _open_screen
+	_show_screen("")
+	_refresh_partner()
+	_menu.refocus({"dex": "Pokedex", "gacha": "Gacha", "upgrades": "Tenda", "mastery": "Maestria", "shop": "Loja"}.get(was, ""))
+
+
+## "Partir": escurece a tela e entra na run. A entrada fica travada durante o fade.
+func depart() -> void:
+	if _leaving:
+		return
+	_leaving = true
+	_curtain.mouse_filter = Control.MOUSE_FILTER_STOP
+	var fade := create_tween()
+	fade.tween_property(_curtain, "color:a", 1.0, DEPART_FADE)
+	fade.tween_callback(confirm_mode)
+
+
+func confirm_mode() -> void:
+	var cfg := get_node_or_null("/root/RunConfig")
+	if cfg:
+		cfg.mode = _picked
+	RunLoader.start(get_tree())
+
+
+func _pick(id: String) -> void:
+	_picked = id
+	if _menu and _menu.picked != id:
+		_menu.pick_mode(id)
+
+
+func _quit() -> void:
+	get_tree().quit()
+
+
+func _on_tab(tab: String) -> void:
+	if tab != "settings":
+		_camp.focus(tab)
+
+
+func _on_prop(tab: String, action: String) -> void:
+	if action == "dex":
+		open_dex()
+	elif action == "gacha":
+		open_gacha()
+	elif action == "upgrades":
+		open_upgrades()
+	elif action == "shop":
+		open_shop()
+	elif tab != _menu.tab:
+		_menu.select(tab)
+
+
+func _show_screen(which: String) -> void:
+	var opening := which != "" and not _screens.visible
+	_open_screen = which
+	_screens.visible = which != ""
+	if opening:
+		_screens.modulate.a = 0.0
+		create_tween().tween_property(_screens, "modulate:a", 1.0, SCREEN_FADE)
+	_menu.visible = which == ""
+	_dex.visible = which == "dex"
+	_gacha.visible = which == "gacha"
+	_upgrades.visible = which == "upgrades"
+	_mastery.visible = which == "mastery"
+	_shop.visible = which == "shop"
+	_picker.visible = false
+	if which == "gacha" and _gacha.has_method("refresh"):
+		_gacha.call("refresh")
+	# Teclado/controle: a tela aberta já chega com foco.
+	if which == "upgrades":
+		_upgrades.call("open")
+		_upgrades.call("focus_default")
+	if which == "mastery":
+		_mastery.call("open")
+		_mastery.call("focus_default")
+	if which == "dex":
+		_dex.call("focus_default")
+	elif which == "gacha":
+		_gacha.call("focus_default")
+
+
+func _refresh_partner() -> void:
+	var dex := 4
+	var cfg := get_node_or_null("/root/RunConfig")
+	if cfg:
+		dex = int(cfg.dex)
+		_menu.set_tickets(int(cfg.tickets), int(cfg.tickets_ten))
+		_menu.set_collection((cfg.owned as Array).size(), _dex_rows.size(), int(cfg.tickets), int(cfg.tickets_ten))
+	var save := get_node_or_null("/root/SaveGame")
+	if save:
+		_menu.set_coins(int(save.call("coins")))
+		_menu.set_records(int(save.call("stat", "runs")), int(save.call("stat", "bestTime")), int(save.call("stat", "bestLevel")), int(save.call("stat", "totalKills")))
+	var mon: Dictionary = _dex_rows.get(dex, {"name": "Charmander", "types": ["fire"]})
+	_menu.show_partner(mon)
+	_refresh_upgrades(dex, mon)
+	_menu.set_mastery_summary(Mastery.total_levels(), Mastery.TYPES.size() * Mastery.max_level, Mastery.medal_count())
+	_refresh_market()
+	_refresh_journal()
+	var book: Variant = _meta.get(str(dex), {})
+	if book is Dictionary and (book as Dictionary).has("Idle"):
+		_camp.set_partner(dex, book)
+
+
+## Pega o prêmio de uma missão (plano diario-missoes, T3). Sem prêmio pronto, avisa.
+func claim_mission(is_weekly: bool, index: int) -> bool:
+	var j := get_node_or_null("/root/Journal")
+	if j == null:
+		return false
+	var list: Array = j.call("weekly") if is_weekly else j.call("daily")
+	if index < 0 or index >= list.size():
+		return false
+	var m: Dictionary = list[index]
+	var ok := bool(j.call("claim", m, is_weekly))
+	# Repinta antes de escrever o aviso: set_missions escreve o aviso padrão da troca.
+	_refresh_partner()
+	if ok:
+		_menu.journal_note("Prêmio pego: " + str(j.call("reward_text", j.call("reward_of", m))) + ".")
+	elif bool(m["claimed"]):
+		_menu.journal_note("Este prêmio já foi pego.")
+	else:
+		_menu.journal_note("Ainda falta: " + str(j.call("text_of", m)) + ".")
+	return ok
+
+
+## Troca uma diária (uma vez por dia).
+func reroll_mission(index: int) -> bool:
+	var j := get_node_or_null("/root/Journal")
+	if j == null:
+		return false
+	var ok := bool(j.call("reroll", index))
+	_refresh_partner()
+	if not ok:
+		_menu.journal_note("A troca de hoje já foi usada.")
+	return ok
+
+
+func _refresh_journal() -> void:
+	var j := get_node_or_null("/root/Journal")
+	if j == null:
+		return
+	# Como o menu do web (menu.js open → checkAch): coleção e tiradas mudam fora da run.
+	j.call("check_achievements")
+	var rows: Array = []
+	for pair: Array in [["daily", false], ["weekly", true]]:
+		var list: Array = j.call(str(pair[0]))
+		for i in list.size():
+			var m: Dictionary = list[i]
+			rows.append({"slot": "%s/%d" % [pair[0], i], "title": j.call("text_of", m), "prog": int(m["prog"]),
+				"goal": int(m["goal"]), "reward": j.call("reward_text", j.call("reward_of", m)), "done": bool(j.call("is_done", m)),
+				"claimed": bool(m["claimed"]), "can_reroll": not bool(pair[1]) and not bool(m["claimed"])})
+	var mm: Dictionary = j.call("ensure")
+	_menu.set_missions(rows, bool(mm.get("rerolled", false)))
+	var names := {}
+	for c in j.get("cats"):
+		names[str(c[0])] = str(c[1])
+	var achs: Array = []
+	for a: Dictionary in j.call("achievements"):
+		achs.append({"id": a["id"], "cat": a["cat"], "cat_name": names.get(str(a["cat"]), ""), "tier": int(a["tier"]),
+			"name": a["name"], "desc": a["desc"], "value": int(j.call("ach_value", a)), "goal": int(j.call("ach_goal", a)),
+			"reward": j.call("reward_text", a["reward"]), "done": bool(j.call("has_ach", str(a["id"])))})
+	_menu.set_achievements(achs)
+	var pending := int(j.call("pending"))
+	_menu.set_journal_pending(pending)
+	_camp.set_journal_pending(pending)
+
+
+## O resumo do Progresso (parceiro, pontos e moedas); a compra mora na Tenda de Pesquisa.
+func _refresh_upgrades(dex: int, mon: Dictionary) -> void:
+	var up := get_node_or_null("/root/Upgrades")
+	if up == null:
+		return
+	_menu.set_upgrades_summary(str(mon.get("name", "")), Vector2i(int(up.call("spent", dex)), int(up.call("cap_of", dex))))
+
+
+## Subtítulos do Mercado: as MTs de hoje que o parceiro aprende e o que há na Mochila.
+func _refresh_market() -> void:
+	var save := get_node_or_null("/root/SaveGame")
+	if save == null:
+		return
+	var data: Dictionary = save.call("data")
+	var partner := int(save.call("partner_dex"))
+	var fits := 0
+	for id in KecleonShop.daily_tms(data):
+		if KecleonShop.can_learn(data, partner, id):
+			fits += 1
+	var tms := 0
+	for id in KecleonShop.bag_tms(data):
+		tms += KecleonShop.tm_count(data, id)
+	_menu.set_market_summary("%d MTs hoje · %d para o parceiro" % [KecleonShop.daily, fits],
+		"%d MT%s · %d Menta%s" % [tms, "" if tms == 1 else "s", KecleonShop.count(data, "mint"), "" if KecleonShop.count(data, "mint") == 1 else "s"])
+
+
+func _load_data() -> void:
+	var meta: Variant = JSON.parse_string(FileAccess.get_file_as_string("res://data/sprites_meta.json"))
+	if meta is Dictionary:
+		_meta = meta
+	var rows: Variant = JSON.parse_string(FileAccess.get_file_as_string("res://data/pokedex.json"))
+	if rows is Array:
+		for entry in rows:
+			if entry is Dictionary:
+				_dex_rows[int((entry as Dictionary).get("dex", 0))] = entry

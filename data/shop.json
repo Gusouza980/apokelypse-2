@@ -1,0 +1,30 @@
+{
+	"_doc": "Loja Kecleon (plano docs/plans/2026-12-09-loja-kecleon.md). Lido uma vez por scripts/kecleon_shop.gd. Compra-se com moedas; o comprado vai para a Mochila (save.bag[id] para objetos, save.tms[golpe] para MTs não usadas). Uma MT se gasta ao ensinar (save.ptm[raiz] = golpes aprendidos, para sempre); a Menta se gasta ao trocar a natureza (save.pnat[raiz] = [natureza, data]).",
+	"_src": {
+		"items": "js/data/shop.js:14-22 (ITEMS e ORDER: mint 1500, cap 1500, caph 5000)",
+		"daily": "js/data/shop.js:23 (DAILY = 8)",
+		"seed": "js/data/shop.js:46-68 (semente 'kecleon:' + AAAAMMDD do dia em America/Sao_Paulo; FNV-1a + embaralhamento; se nenhuma serve ao parceiro, a última vira uma que ele aprende, semente 'kecleon:' + dia + ':' + dex)",
+		"stack_cap": "js/data/shop.js:84-85 (Math.min(999, ...))",
+		"tm_daily_limit": "desvio pedido pelo dono (plano loja-kecleon, Ajustes pós-aprovação): cada MT pode ser comprada no máximo N vezes por dia de Brasília; o web não limita",
+		"not_ported": "cap/caph: o port não tem habilidades com vagas nem oculta (abilities.json só tem a de cada dex); fx: efeitos de Pokémon perfeito (js/data/iv-fx.js, 30000) não existem no port"
+	},
+	"daily": 8,
+	"seed_prefix": "kecleon:",
+	"utc_offset_hours": -3,
+	"stack_cap": 999,
+	"tm_daily_limit": 1,
+	"order": ["mint"],
+	"items": {
+		"mint": {
+			"name": "Menta",
+			"price": 1500,
+			"desc": "Troca a natureza de um Pokémon pela que você escolher."
+		}
+	},
+	"not_ported": {
+		"cap": {"name": "Cápsula de Habilidade", "price": 1500, "why": "o port não tem habilidades trocáveis"},
+		"caph": {"name": "Cápsula de Habilidade Oculta", "price": 5000, "why": "o port não tem habilidade oculta"},
+		"fx:holo": {"name": "Holo", "price": 30000, "why": "efeitos de Pokémon perfeito não existem no port"},
+		"fx:cromo": {"name": "Rastro cromático", "price": 30000, "why": "efeitos de Pokémon perfeito não existem no port"}
+	}
+}

@@ -1,0 +1,222 @@
+class_name PmdSprite
+extends Sprite2D
+
+## Folha SpriteCollab do Charmander (dex 4).
+## Colunas = quadros, linhas = 8 direções, pés no (ax, ay).
+## Escala 2: 1 px de arte = 2 px de mundo, igual a G.Sprites.PX.
+
+const ART := 2.0
+const SHEETS := {
+	"Idle": {"w": 32, "h": 40, "n": 4, "r": 8, "d": [12, 8, 8, 8], "ax": 15.5, "ay": 23.5},
+	"Walk": {"w": 32, "h": 32, "n": 4, "r": 8, "d": [6, 8, 6, 8], "ax": 15.5, "ay": 19.5},
+	"Shoot": {"w": 32, "h": 40, "n": 10, "r": 8, "d": [2, 2, 2, 2, 2, 2, 2, 2, 2, 2], "ax": 16.5, "ay": 23.5},
+	"Charge": {"w": 32, "h": 40, "n": 10, "r": 8, "d": [2, 2, 2, 2, 2, 2, 2, 2, 2, 2], "ax": 16.5, "ay": 23.5},
+}
+
+var facing := 0
+var dex := 4
+## Folha brilhante (plano 2026-12-08-shinies): trocar de versão descarta as texturas já carregadas. Espécie sem folha brilhante usa a normal.
+var shiny := false:
+	set(value):
+		if value == shiny:
+			return
+		shiny = value
+		_textures.clear()
+		if _cur != "":
+			texture = _texture_for(_cur)
+var _extra: Dictionary = {}
+## Forma mega (mega_sprites.gd): `dex` passa a ser o da pedra e as folhas vêm de mega/. `art_mul` é a escala visual extra da forma.
+var mega := false
+var art_mul := 1.0
+
+var _base := "Idle"
+var _cur := ""
+var _frame := 0
+var _time := 0.0
+var _speed := 1.0
+var _once := false
+var _done := false
+var _textures := {}
+## Pose do corpo (plano golpes-eletrico-normal, T3b): deslocamento em px e achatamento em volta
+## dos pés, somados ao quadro da folha.
+var _pose_offset := Vector2.ZERO
+var _pose_scale := Vector2.ONE
+var _anchor := Vector2.ZERO
+## Inclinação de cinemática (set_tilt): ângulo e pivô em px a partir dos pés.
+var _tilt := 0.0
+var _tilt_pivot := Vector2.ZERO
+
+
+func _ready() -> void:
+	texture_filter = TEXTURE_FILTER_NEAREST
+	centered = false
+	loop("Idle", 1.0)
+
+
+func use_mon(species: int, idle: Dictionary, walk: Dictionary) -> void:
+	use_line(species, {"Idle": idle, "Walk": walk})
+
+
+func use_line(species: int, book: Dictionary) -> void:
+	dex = species
+	_extra = book
+	_textures.clear()
+	_cur = ""
+	_once = false
+	loop("Idle", 1.0)
+
+
+## Troca para a forma mega de `stone_dex`: folhas, quadros e escala; começa em Idle.
+func use_mega(stone_dex: int) -> void:
+	mega = true
+	art_mul = MegaSprites.visual_scale(stone_dex)
+	use_line(stone_dex, MegaSprites.book(stone_dex))
+	_place()
+
+
+func _book() -> Dictionary:
+	return SHEETS if dex == 4 and not mega else _extra
+
+
+func loop(anim: String, spd: float = 1.0) -> void:
+	_base = anim
+	if not _once and _cur != anim:
+		_start(anim, false)
+	if not _once:
+		_speed = spd
+
+
+func play(anim: String, spd: float) -> void:
+	_start(anim, true)
+	_speed = spd
+
+
+func is_busy() -> bool:
+	return _once and not _done
+
+
+func progress() -> float:
+	if not _book().has(_cur):
+		return 1.0
+	var durs: Array = _book()[_cur].d
+	var total := 0.0
+	var before := 0.0
+	for i in durs.size():
+		var dur := float(durs[i])
+		total += dur
+		if i < _frame:
+			before += dur
+	if total <= 0.0:
+		return 1.0
+	return (before + _time) / total
+
+
+func anim_length(anim: String) -> float:
+	var meta: Dictionary = _book()[anim] if _book().has(anim) else _book()["Idle"]
+	var total := 0.0
+	for dur in meta.d:
+		total += float(dur)
+	return total / 60.0
+
+
+func advance(delta: float) -> void:
+	if _cur == "" or not _book().has(_cur) or _done:
+		return
+	var meta: Dictionary = _book()[_cur]
+	var durs: Array = meta.d
+	if durs.is_empty() or float(durs[_frame]) <= 0.0:
+		return
+	_time += delta * 60.0 * _speed
+	var guard := 0
+	while _time >= float(durs[_frame]) and guard < 64:
+		guard += 1
+		_time -= float(durs[_frame])
+		_frame += 1
+		if _frame >= int(meta.n):
+			if _once:
+				_start(_base, false)
+				_speed = 1.0
+				return
+			_frame = 0
+		if _frame >= durs.size() or float(durs[_frame]) <= 0.0:
+			_time = 0.0
+			return
+	_apply_frame()
+
+
+static func dir_from_angle(angle: float) -> int:
+	# js/core/sprites.js dirFromAngle: 0 baixo … 2 direita … 4 cima … 6 esquerda.
+	var n := int(round((PI * 0.5 - angle) / (PI * 0.25)))
+	return posmod(n, 8)
+
+
+func _start(anim: String, once: bool) -> void:
+	_cur = anim if _book().has(anim) else "Idle"
+	_frame = 0
+	_time = 0.0
+	_once = once
+	_done = false
+	texture = _texture_for(_cur)
+	_apply_frame()
+
+
+func _texture_for(anim: String) -> Texture2D:
+	if _textures.has(anim):
+		return _textures[anim]
+	var path := MegaSprites.sheet_path(dex, anim, shiny) if mega else PokemonSprites.sheet_path(dex, anim, shiny)
+	var tex := load(path) as Texture2D
+	if tex == null:
+		push_error("Folha ausente: %s" % path)
+	_textures[anim] = tex
+	return tex
+
+
+func _apply_frame() -> void:
+	if texture == null or not _book().has(_cur):
+		return
+	var meta: Dictionary = _book()[_cur]
+	var w := int(meta.w)
+	var h := int(meta.h)
+	var row := mini(facing, int(meta.r) - 1)
+	var col := mini(_frame, int(meta.n) - 1)
+	region_enabled = true
+	region_rect = Rect2(col * w, row * h, w, h)
+	centered = false
+	_anchor = Vector2(float(meta.ax), float(meta.ay))
+	_place()
+
+
+## Avanço, pulo e achatamento do golpe; (0, 0) e (1, 1) voltam ao normal.
+func set_pose(offset_px: Vector2, squash: Vector2) -> void:
+	if offset_px == _pose_offset and squash == _pose_scale:
+		return
+	_pose_offset = offset_px
+	_pose_scale = squash
+	_place()
+
+
+## Folha da espécie atual (quadros, durações, âncora), para quem precisa desenhar o mesmo Pokémon
+## (a cópia do parceiro na entrada do Mew, docs/plans/2026-12-04-mew-jogo-da-imitacao.md).
+func sheet_book() -> Dictionary:
+	return _book()
+
+
+## Inclina o corpo `angle` rad em volta de `pivot` (px a partir dos pés): a cabeça tomba para o
+## lado. 0 volta ao normal. Usado só nas cinemáticas.
+func set_tilt(angle: float, pivot: Vector2) -> void:
+	if angle == _tilt and pivot == _tilt_pivot:
+		return
+	_tilt = angle
+	_tilt_pivot = pivot
+	_place()
+
+
+func _place() -> void:
+	var art := ART * art_mul
+	scale = Vector2(art, art) * _pose_scale
+	# O canto do quadro, escalado, deixa o pixel (ax, ay) na origem (os pés).
+	var at := -_anchor * art * _pose_scale + _pose_offset
+	if _tilt != 0.0:
+		at = _tilt_pivot + (at - _tilt_pivot).rotated(_tilt)
+	rotation = _tilt
+	position = at

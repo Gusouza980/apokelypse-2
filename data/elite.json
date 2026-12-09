@@ -1,0 +1,171 @@
+{
+	"_fonte": "js/systems/elite.js (plano 2026-12-08-elites). Tempos em segundos de run.",
+	"first": 180,
+	"first_jitter": 20,
+	"every_lo": 80,
+	"every_hi": 100,
+	"two_affix_from": 600,
+	"second_from": 720,
+	"retry_full": 10,
+	"retry_fail": 4,
+	"hp_mul": 5,
+	"dmg_mul": 1.4,
+	"xp_mul": 6,
+	"entry_dist": 320,
+	"entry_tries": 8,
+	"entrance": {
+		"_fonte": "Só do port (plano 2026-12-08-elites, E3): entrada épica sem pausa. Tempos em s, distâncias em px de mundo, tremor em px.",
+		"omen_secs": 1.2,
+		"scream_secs": 1.6,
+		"waves": 3,
+		"wave_first": 0.12,
+		"wave_every": 0.42,
+		"wave_travel": 0.62,
+		"push_radius": 260,
+		"push": 46,
+		"push_time": 0.26,
+		"omen_shake": 1.6,
+		"scream_shake": 6.5,
+		"wave_kick": 2.5,
+		"reduced_shake_k": 0.25,
+		"flash_peak": 0.3,
+		"reduced_flash_k": 0.35,
+		"flash_attack": 0.06,
+		"flash_decay": 0.55,
+		"vignette_omen": 0.42,
+		"vignette_scream": 0.55,
+		"swell": 1.3,
+		"title_secs": 3.6,
+		"aura_r": 34
+	},
+	"loot": {
+		"coin_piles": 12,
+		"coin_value": 5,
+		"spread_x": 44,
+		"spread_y": 30,
+		"item_chance": 0.3
+	},
+	"affixes": [
+		"mirror",
+		"rayshield",
+		"reflect",
+		"blink",
+		"summoner",
+		"trapper",
+		"siphon",
+		"furious"
+	],
+	"clash": {
+		"reflect": "rayshield",
+		"rayshield": "reflect"
+	},
+	"affix_info": {
+		"mirror": {
+			"title": "Espelho",
+			"color": "#c9d6ff",
+			"desc": "Resiste ao seu tipo mais usado"
+		},
+		"rayshield": {
+			"title": "Escudo de Raios",
+			"color": "#ffe14d",
+			"desc": "Só críticos e golpes de área o quebram"
+		},
+		"reflect": {
+			"title": "Reflexo",
+			"color": "#ff8da8",
+			"desc": "Devolve o dano dos projéteis"
+		},
+		"blink": {
+			"title": "Salto",
+			"color": "#b98bff",
+			"desc": "Teletransporta-se para perto de você"
+		},
+		"summoner": {
+			"title": "Invocador",
+			"color": "#c47bff",
+			"desc": "Chama capangas"
+		},
+		"trapper": {
+			"title": "Trampeiro",
+			"color": "#8fdc5a",
+			"desc": "Deixa poças que te atrasam"
+		},
+		"siphon": {
+			"title": "Sifão",
+			"color": "#ff5f9a",
+			"desc": "Rouba sua experiência e moedas"
+		},
+		"furious": {
+			"title": "Furioso",
+			"color": "#ff7b3d",
+			"desc": "Mais forte quanto mais ferido"
+		}
+	},
+	"params": {
+		"mirror_window": 15,
+		"mirror_every": 8,
+		"mirror_cut": 0.5,
+		"shield_frac": 0.3,
+		"shield_bleed": 0.2,
+		"reflect_frac": 0.3,
+		"reflect_cap": 0.04,
+		"reflect_cd": 0.5,
+		"blink_every": 7,
+		"blink_first_k": 0.6,
+		"blink_warn": 0.8,
+		"blink_r": 62,
+		"blink_dmg": 1.2,
+		"blink_d_lo": 70,
+		"blink_d_hi": 130,
+		"summon_first": 3,
+		"summon_every": 6,
+		"summon_n": 3,
+		"summon_max": 6,
+		"summon_hp": 0.3,
+		"summon_spd": 1.1,
+		"summon_dmg": 0.5,
+		"summon_cap_extra": 15,
+		"act_range": 900,
+		"trap_first": 2,
+		"trap_every": 4,
+		"trap_max": 4,
+		"trap_r": 54,
+		"trap_warn": 0.6,
+		"trap_life": 9,
+		"trap_slow_s": 0.3,
+		"trap_spread": 60,
+		"siphon_first": 12,
+		"siphon_every": 3,
+		"siphon_xp": 0.04,
+		"siphon_coins": 4,
+		"siphon_range": 520,
+		"siphon_pile_max": 8,
+		"rage_step": 0.07,
+		"rage_max": 9
+	},
+	"area_kinds": [
+		"nova",
+		"meteor",
+		"vortex",
+		"aura",
+		"pulse",
+		"quake",
+		"cone",
+		"sweep",
+		"spin",
+		"mine",
+		"trail",
+		"gust",
+		"beam",
+		"shove",
+		"jet"
+	],
+	"proj_kinds": [
+		"projectile",
+		"homing",
+		"bounce",
+		"boomerang",
+		"chain",
+		"turret"
+	]
+}

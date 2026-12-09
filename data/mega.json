@@ -1,0 +1,248 @@
+{
+ "_doc": "Megaevolução (plano 2026-12-08-megaevolucao); números de js/data/mega.js. Pedras por raridade: c u r e l.",
+ "species": [
+  {
+   "dex": 6,
+   "suf": "X",
+   "stone": "charizardite-x"
+  },
+  {
+   "dex": 65,
+   "suf": "",
+   "stone": "alakazite"
+  },
+  {
+   "dex": 80,
+   "suf": "",
+   "stone": "slowbronite"
+  },
+  {
+   "dex": 94,
+   "suf": "",
+   "stone": "gengarite"
+  },
+  {
+   "dex": 115,
+   "suf": "",
+   "stone": "kangaskhanite"
+  },
+  {
+   "dex": 142,
+   "suf": "",
+   "stone": "aerodactylite"
+  },
+  {
+   "dex": 150,
+   "suf": "Y",
+   "stone": "mewtwonite-y"
+  },
+  {
+   "dex": 160,
+   "suf": "",
+   "stone": "feraligite"
+  },
+  {
+   "dex": 208,
+   "suf": "",
+   "stone": "steelixite"
+  },
+  {
+   "dex": 229,
+   "suf": "",
+   "stone": "houndoominite"
+  },
+  {
+   "dex": 248,
+   "suf": "",
+   "stone": "tyranitarite"
+  },
+  {
+   "dex": 249,
+   "suf": "",
+   "stone": "lugianite"
+  },
+  {
+   "dex": 282,
+   "suf": "",
+   "stone": "gardevoirite"
+  },
+  {
+   "dex": 302,
+   "suf": "",
+   "stone": "sablenite"
+  },
+  {
+   "dex": 303,
+   "suf": "",
+   "stone": "mawilite"
+  },
+  {
+   "dex": 308,
+   "suf": "",
+   "stone": "medichamite"
+  },
+  {
+   "dex": 310,
+   "suf": "",
+   "stone": "manectite"
+  },
+  {
+   "dex": 319,
+   "suf": "",
+   "stone": "sharpedonite"
+  },
+  {
+   "dex": 323,
+   "suf": "",
+   "stone": "cameruptite"
+  },
+  {
+   "dex": 334,
+   "suf": "",
+   "stone": "altarianite"
+  },
+  {
+   "dex": 354,
+   "suf": "",
+   "stone": "banettite"
+  },
+  {
+   "dex": 359,
+   "suf": "",
+   "stone": "absolite"
+  },
+  {
+   "dex": 362,
+   "suf": "",
+   "stone": "glalitite"
+  },
+  {
+   "dex": 380,
+   "suf": "",
+   "stone": "latiasite"
+  },
+  {
+   "dex": 381,
+   "suf": "",
+   "stone": "latiosite"
+  },
+  {
+   "dex": 384,
+   "suf": "",
+   "stone": "meteorite"
+  },
+  {
+   "dex": 389,
+   "suf": "",
+   "stone": "torterrite"
+  },
+  {
+   "dex": 429,
+   "suf": "",
+   "stone": "mismagiusite"
+  },
+  {
+   "dex": 428,
+   "suf": "",
+   "stone": "lopunnite"
+  },
+  {
+   "dex": 448,
+   "suf": "",
+   "stone": "lucarionite"
+  },
+  {
+   "dex": 475,
+   "suf": "",
+   "stone": "galladite"
+  },
+  {
+   "dex": 477,
+   "suf": "",
+   "stone": "dusknoirite"
+  },
+  {
+   "dex": 487,
+   "suf": "",
+   "stone": "giratinaite"
+  },
+  {
+   "dex": 719,
+   "suf": "",
+   "stone": "diancite"
+  },
+  {
+   "dex": 887,
+   "suf": "",
+   "stone": "dragapultite"
+  }
+ ],
+ "tiers": [
+  "c",
+  "u",
+  "r",
+  "e",
+  "l"
+ ],
+ "tier_name": {
+  "c": "Comum",
+  "u": "Incomum",
+  "r": "Raro",
+  "e": "Épico",
+  "l": "Lendário"
+ },
+ "tier_max": {
+  "c": 0.15,
+  "u": 0.2,
+  "r": 0.25,
+  "e": 0.3,
+  "l": 0.35
+ },
+ "tier_w": {
+  "c": 50,
+  "u": 25,
+  "r": 12,
+  "e": 8,
+  "l": 5
+ },
+ "tier_next": {
+  "c": "u",
+  "u": "r",
+  "r": "e",
+  "e": "l"
+ },
+ "bond_full": 15000.0,
+ "bond_min": 0.5,
+ "kills_need": 100,
+ "drop": 0.002,
+ "drop_max": 0.01,
+ "drop_boss": 0.3,
+ "drop_per_luck": 0.0016,
+ "fuse_cost": 10,
+ "stack_max": 999,
+ "types": {
+  "334": [
+   "dragon",
+   "fairy"
+  ],
+  "428": [
+   "normal",
+   "fighting"
+  ],
+  "429": [
+   "ghost",
+   "dark"
+  ]
+ },
+ "charizard_types": {
+  "charizardite-x": [
+   "fire",
+   "dragon"
+  ],
+  "charizardite-y": [
+   "fire",
+   "flying"
+  ]
+ },
+ "dmg_mul_gold": 1.25
+}

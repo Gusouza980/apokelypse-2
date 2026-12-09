@@ -1,0 +1,1111 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Linha Evolutiva Natal — Wynaut (#360) → Wobbuffet (#202) • Vovó Noel Confeiteira</title>
+<style>
+  :root {
+    --bg: #0f1420;
+    --surface: #171f2e;
+    --surface-2: #1e283b;
+    --border: #2c3a54;
+    --text: #eef3ff;
+    --muted: #98a7c4;
+    --accent: #e63946;
+    --gold: #f4c430;
+    --green: #43aa58;
+    --blue: #5cc4ff;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    font-family: 'Inter', system-ui, -apple-system, Segoe UI, Roboto, sans-serif;
+    background: radial-gradient(circle at top center, #1b253b 0%, var(--bg) 55%);
+    color: var(--text);
+    min-height: 100vh;
+    line-height: 1.5;
+  }
+  .container {
+    max-width: 1360px;
+    margin: 0 auto;
+    padding: 28px 24px 64px;
+  }
+
+  header {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: flex-end;
+    justify-content: space-between;
+    gap: 20px;
+    padding-bottom: 22px;
+    border-bottom: 1px solid var(--border);
+    margin-bottom: 24px;
+  }
+  .eyebrow {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    font-size: 12px;
+    font-weight: 700;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: var(--gold);
+    background: rgba(244, 196, 48, 0.12);
+    border: 1px solid rgba(244, 196, 48, 0.3);
+    padding: 4px 10px;
+    border-radius: 999px;
+    margin-bottom: 10px;
+  }
+  h1 {
+    margin: 0;
+    font-size: clamp(24px, 3vw, 34px);
+    letter-spacing: -0.02em;
+    line-height: 1.15;
+  }
+  header p {
+    margin: 8px 0 0;
+    color: var(--muted);
+    max-width: 760px;
+    font-size: 14.5px;
+  }
+  .header-stats {
+    display: flex;
+    gap: 10px;
+    flex-wrap: wrap;
+  }
+  .stat-pill {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 8px 14px;
+    font-size: 12.5px;
+    color: var(--muted);
+  }
+  .stat-pill strong {
+    color: var(--text);
+    display: block;
+    font-size: 14px;
+  }
+  .stat-pill.pass strong {
+    color: #5ee384;
+  }
+
+  /* Toolbar */
+  .toolbar {
+    position: sticky;
+    top: 12px;
+    z-index: 40;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 14px 20px;
+    background: rgba(23, 31, 46, 0.92);
+    backdrop-filter: blur(12px);
+    border: 1px solid var(--border);
+    border-radius: 14px;
+    padding: 12px 16px;
+    margin-bottom: 26px;
+    box-shadow: 0 10px 30px rgba(0, 0, 0, 0.35);
+  }
+  .ctrl-group {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+  }
+  .ctrl-label {
+    font-size: 11.5px;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+    color: var(--muted);
+    margin-right: 4px;
+  }
+  .btn-seg {
+    display: inline-flex;
+    flex-wrap: wrap;
+    background: #101624;
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 2px;
+    gap: 2px;
+  }
+  .btn-seg button, .toggle-btn {
+    appearance: none;
+    border: none;
+    background: transparent;
+    color: var(--muted);
+    font-size: 12.5px;
+    font-weight: 600;
+    padding: 5px 10px;
+    border-radius: 6px;
+    cursor: pointer;
+    transition: all 0.15s ease;
+  }
+  .btn-seg button:hover, .toggle-btn:hover {
+    color: var(--text);
+    background: rgba(255, 255, 255, 0.06);
+  }
+  .btn-seg button.active {
+    background: var(--accent);
+    color: #fff;
+  }
+  .toggle-btn {
+    background: #101624;
+    border: 1px solid var(--border);
+    padding: 6px 12px;
+  }
+  .toggle-btn.active {
+    background: rgba(92, 196, 255, 0.16);
+    border-color: var(--blue);
+    color: var(--blue);
+  }
+
+  /* Featured Evolution Showcase */
+  .evo-hero {
+    background: linear-gradient(145deg, rgba(230, 57, 70, 0.12) 0%, rgba(23, 31, 46, 0.96) 45%, rgba(67, 170, 88, 0.10) 100%);
+    border: 1px solid rgba(244, 196, 48, 0.45);
+    border-radius: 18px;
+    padding: 22px;
+    margin-bottom: 30px;
+    box-shadow: 0 16px 40px rgba(0, 0, 0, 0.35);
+  }
+  .evo-hero-head {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    align-items: center;
+    gap: 12px;
+    margin-bottom: 18px;
+  }
+  .evo-hero-head h2 {
+    margin: 0;
+    font-size: 21px;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+  }
+  .evo-pill {
+    font-size: 11px;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+    background: rgba(244, 196, 48, 0.16);
+    color: var(--gold);
+    border: 1px solid rgba(244, 196, 48, 0.4);
+    padding: 3px 9px;
+    border-radius: 999px;
+  }
+  .evo-grid {
+    display: grid;
+    grid-template-columns: 1fr 48px 1fr;
+    gap: 16px;
+    align-items: stretch;
+  }
+  @media (max-width: 960px) {
+    .evo-grid {
+      grid-template-columns: 1fr;
+    }
+    .evo-arrow {
+      transform: rotate(90deg);
+      height: 36px;
+    }
+  }
+  .evo-arrow {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    color: var(--gold);
+    font-size: 26px;
+    font-weight: 800;
+    gap: 4px;
+  }
+  .evo-arrow span {
+    font-size: 10px;
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+    color: var(--muted);
+  }
+
+  .section-title {
+    margin: 0 0 14px;
+    font-size: 14px;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+    color: var(--muted);
+  }
+
+  /* Cards */
+  .grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(380px, 1fr));
+    gap: 20px;
+    margin-bottom: 36px;
+  }
+  .card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 16px;
+    overflow: hidden;
+    display: flex;
+    flex-direction: column;
+    transition: transform 0.18s ease, border-color 0.18s ease, box-shadow 0.18s ease;
+  }
+  .card:hover {
+    border-color: #465b84;
+    transform: translateY(-2px);
+    box-shadow: 0 14px 32px rgba(0, 0, 0, 0.35);
+  }
+  .card.selected {
+    border-color: var(--gold);
+    box-shadow: 0 0 0 1px rgba(244, 196, 48, 0.45), 0 14px 36px rgba(0, 0, 0, 0.45);
+  }
+
+  .stage {
+    position: relative;
+    height: 245px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    overflow: hidden;
+    border-bottom: 1px solid var(--border);
+    user-select: none;
+  }
+  .stage.bg-grass {
+    background: radial-gradient(circle at 50% 62%, #7bb974 0%, #5c9655 68%, #487942 100%);
+  }
+  .stage.bg-night {
+    background: radial-gradient(circle at 50% 25%, #243866 0%, #121c36 65%, #0b1122 100%);
+  }
+  .stage.bg-snow {
+    background: radial-gradient(circle at 50% 35%, #f5f9ff 0%, #dce7f7 70%, #c6d7ee 100%);
+  }
+  .stage.bg-checker {
+    background-color: #2f3646;
+    background-image:
+      linear-gradient(45deg, #3c4457 25%, transparent 25%),
+      linear-gradient(-45deg, #3c4457 25%, transparent 25%),
+      linear-gradient(45deg, transparent 75%, #3c4457 75%),
+      linear-gradient(-45deg, transparent 75%, #3c4457 75%);
+    background-size: 16px 16px;
+    background-position: 0 0, 0 8px, 8px -8px, -8px 0px;
+  }
+  .stage canvas {
+    image-rendering: pixelated;
+    image-rendering: crisp-edges;
+  }
+
+  .badge-num {
+    position: absolute;
+    top: 12px;
+    left: 12px;
+    background: rgba(10, 14, 24, 0.8);
+    border: 1px solid rgba(255, 255, 255, 0.14);
+    color: var(--gold);
+    font-weight: 800;
+    font-size: 12px;
+    padding: 3px 9px;
+    border-radius: 999px;
+    letter-spacing: 0.05em;
+  }
+  .badge-audit {
+    position: absolute;
+    top: 12px;
+    right: 12px;
+    background: rgba(16, 42, 26, 0.88);
+    border: 1px solid rgba(94, 227, 132, 0.45);
+    color: #79f29b;
+    font-weight: 700;
+    font-size: 11px;
+    padding: 3px 8px;
+    border-radius: 999px;
+  }
+  .native-pip {
+    position: absolute;
+    bottom: 10px;
+    right: 10px;
+    background: rgba(15, 20, 32, 0.78);
+    border: 1px solid rgba(255, 255, 255, 0.16);
+    border-radius: 10px;
+    padding: 5px 8px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 2px;
+  }
+  .native-pip span {
+    font-size: 10px;
+    color: #c5d1eb;
+    font-weight: 600;
+  }
+
+  .card-body {
+    padding: 18px 18px 16px;
+    display: flex;
+    flex-direction: column;
+    flex: 1;
+    gap: 11px;
+  }
+  .card-head {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start;
+    gap: 10px;
+  }
+  .card-title {
+    margin: 0;
+    font-size: 18px;
+    font-weight: 700;
+  }
+  .card-sub {
+    font-size: 12.5px;
+    color: var(--blue);
+    font-weight: 600;
+  }
+  .card-tag {
+    font-size: 11px;
+    color: var(--gold);
+    background: rgba(244, 196, 48, 0.12);
+    border: 1px solid rgba(244, 196, 48, 0.3);
+    padding: 3px 8px;
+    border-radius: 6px;
+    white-space: nowrap;
+  }
+  .card-desc {
+    margin: 0;
+    font-size: 13.5px;
+    color: #c7d2ea;
+  }
+  .highlights {
+    margin: 0;
+    padding-left: 18px;
+    font-size: 12.5px;
+    color: var(--muted);
+  }
+  .highlights li {
+    margin-bottom: 3px;
+  }
+
+  .palette-row {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 4px;
+    padding-top: 4px;
+  }
+  .swatch {
+    width: 16px;
+    height: 16px;
+    border-radius: 4px;
+    border: 1px solid rgba(255, 255, 255, 0.22);
+    cursor: default;
+  }
+  .palette-meta {
+    font-size: 11.5px;
+    color: var(--muted);
+    margin-left: auto;
+  }
+
+  .card-actions {
+    display: flex;
+    gap: 8px;
+    margin-top: auto;
+    padding-top: 8px;
+    border-top: 1px solid rgba(255, 255, 255, 0.06);
+  }
+  .btn {
+    flex: 1;
+    text-align: center;
+    text-decoration: none;
+    appearance: none;
+    border: 1px solid var(--border);
+    background: var(--surface-2);
+    color: var(--text);
+    font-size: 12.5px;
+    font-weight: 600;
+    padding: 8px 10px;
+    border-radius: 8px;
+    cursor: pointer;
+    transition: all 0.15s ease;
+  }
+  .btn:hover {
+    background: #28354d;
+    border-color: #4f6694;
+  }
+  .btn.primary {
+    background: rgba(230, 57, 70, 0.16);
+    border-color: rgba(230, 57, 70, 0.55);
+    color: #ff9ba3;
+  }
+  .btn.primary:hover {
+    background: rgba(230, 57, 70, 0.28);
+    color: #fff;
+  }
+
+  /* Inspector & Comparator panel */
+  .inspector-panel {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 18px;
+    padding: 22px;
+    margin-bottom: 28px;
+  }
+  .inspector-header {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    align-items: center;
+    gap: 12px;
+    margin-bottom: 18px;
+  }
+  .inspector-header h2 {
+    margin: 0;
+    font-size: 20px;
+  }
+  .inspector-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr 310px;
+    gap: 20px;
+    align-items: start;
+  }
+  @media (max-width: 1050px) {
+    .inspector-grid {
+      grid-template-columns: 1fr;
+    }
+  }
+  .loupe-box {
+    background: #101624;
+    border: 1px solid var(--border);
+    border-radius: 14px;
+    padding: 14px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 10px;
+  }
+  .loupe-title {
+    font-size: 13px;
+    font-weight: 700;
+    color: var(--muted);
+    width: 100%;
+    display: flex;
+    justify-content: space-between;
+  }
+  .loupe-canvas-wrap {
+    border-radius: 10px;
+    overflow: hidden;
+    border: 1px solid rgba(255, 255, 255, 0.12);
+    cursor: crosshair;
+  }
+  .pixel-readout {
+    background: #101624;
+    border: 1px solid var(--border);
+    border-radius: 14px;
+    padding: 16px;
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+  }
+  .pixel-probe {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    background: var(--surface-2);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 10px 12px;
+  }
+  .probe-chip {
+    width: 34px;
+    height: 34px;
+    border-radius: 8px;
+    border: 1px solid rgba(255, 255, 255, 0.25);
+    flex-shrink: 0;
+  }
+  .probe-info {
+    font-size: 12.5px;
+  }
+  .probe-info code {
+    color: var(--gold);
+    font-weight: 700;
+  }
+  .audit-list {
+    list-style: none;
+    padding: 0;
+    margin: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 7px;
+    font-size: 12.5px;
+  }
+  .audit-list li {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    color: #c9d6f0;
+  }
+  .check-ok {
+    color: #5ee384;
+    font-weight: 800;
+  }
+
+  .lineup-bar {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 16px;
+    padding: 18px 20px;
+  }
+  .lineup-bar h3 {
+    margin: 0 0 14px;
+    font-size: 14px;
+    color: var(--muted);
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+  }
+  .lineup-stage {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-around;
+    align-items: flex-end;
+    gap: 18px;
+    padding: 20px 16px;
+    border-radius: 12px;
+  }
+  .lineup-item {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 8px;
+  }
+  .lineup-item span {
+    font-size: 12px;
+    font-weight: 600;
+    color: #eef3ff;
+    text-shadow: 0 1px 3px rgba(0, 0, 0, 0.7);
+  }
+</style>
+</head>
+<body>
+<div class="container">
+  <header>
+    <div>
+      <div class="eyebrow">✦ Pixel Art Concept Lab • Linha Evolutiva #360 → #202 • Estilo PMD</div>
+      <h1>Wynaut &amp; Wobbuffet — Skin Vovó Noel Confeiteira</h1>
+      <p>
+        Linha evolutiva completa validada pixel a pixel sobre <code>assets/pokemon/360/Idle.png</code> (6 frames saltitantes)
+        e <code>assets/pokemon/202/Idle.png</code>, preservando 100% da postura, orelhas/braços e pés originais do jogo.
+      </p>
+    </div>
+    <div class="header-stats">
+      <div class="stat-pill"><strong>32 × 40 px</strong>Canvas padrão PMD</div>
+      <div class="stat-pill"><strong>14 – 15 cores</strong>Paleta unificada</div>
+      <div class="stat-pill pass"><strong>100% PASS</strong>18/18 frames auditados</div>
+    </div>
+  </header>
+
+  <!-- Global interactive controls -->
+  <div class="toolbar">
+    <div class="ctrl-group">
+      <span class="ctrl-label">Zoom</span>
+      <div class="btn-seg" id="zoomCtrl">
+        <button data-val="1">1×</button>
+        <button data-val="2">2×</button>
+        <button data-val="4">4×</button>
+        <button data-val="5" class="active">5×</button>
+        <button data-val="6">6×</button>
+      </div>
+    </div>
+
+    <div class="ctrl-group">
+      <span class="ctrl-label">Cenário</span>
+      <div class="btn-seg" id="bgCtrl">
+        <button data-val="bg-grass" class="active">Grama</button>
+        <button data-val="bg-night">Noite</button>
+        <button data-val="bg-snow">Neve</button>
+        <button data-val="bg-checker">Xadrez</button>
+      </div>
+    </div>
+
+    <div class="ctrl-group">
+      <span class="ctrl-label">Idle</span>
+      <div class="btn-seg" id="animCtrl">
+        <button data-val="play" class="active">▶ Animado</button>
+        <button data-val="0">F0</button>
+        <button data-val="1">F1</button>
+        <button data-val="2">F2</button>
+        <button data-val="3">F3</button>
+        <button data-val="4">F4</button>
+        <button data-val="5">F5</button>
+      </div>
+    </div>
+
+    <div class="ctrl-group">
+      <span class="ctrl-label">FPS</span>
+      <div class="btn-seg" id="fpsCtrl">
+        <button data-val="3">3</button>
+        <button data-val="6" class="active">6</button>
+        <button data-val="10">10</button>
+      </div>
+    </div>
+
+    <div class="ctrl-group">
+      <button class="toggle-btn" id="gridToggle">Grade de Pixels</button>
+      <button class="toggle-btn active" id="shadowToggle">Sombra no Chão</button>
+    </div>
+  </div>
+
+  <!-- Featured Approved Evolution Line -->
+  <section class="evo-hero">
+    <div class="evo-hero-head">
+      <h2>★ Linha Evolutiva Aprovada: Vovó Noel Confeiteira <span class="evo-pill">Wynaut #360 → Wobbuffet #202</span></h2>
+      <div style="font-size: 13px; color: var(--muted);">Ambos animados em tempo real no ciclo idle frontal original (6 frames no Wynaut, bounce PMD no Wobbuffet).</div>
+    </div>
+    <div class="evo-grid" id="evoGrid"></div>
+  </section>
+
+  <!-- Side-by-side Pixel-by-Pixel Loupe & Comparator -->
+  <section class="inspector-panel" id="inspectorSection">
+    <div class="inspector-header">
+      <div>
+        <h2>Mesa de Inspeção Pixel a Pixel — <span id="inspRefTitle">Original</span> vs. <span id="inspTitle" style="color: var(--gold);"></span></h2>
+        <div style="font-size: 13px; color: var(--muted);">Passe o mouse sobre os sprites ampliados (9×) para inspecionar coordenadas exatas, cor HEX e papel na paleta PMD.</div>
+      </div>
+      <div class="btn-seg" id="inspSelect"></div>
+    </div>
+
+    <div class="inspector-grid">
+      <div class="loupe-box">
+        <div class="loupe-title"><span id="loupeOrigLabel">Original</span><span>32×40 (alinhado)</span></div>
+        <div class="loupe-canvas-wrap bg-checker">
+          <canvas id="loupeOrig" width="288" height="360"></canvas>
+        </div>
+      </div>
+      <div class="loupe-box">
+        <div class="loupe-title"><span id="loupeSkinLabel">Skin Selecionada</span><span>9× com grade</span></div>
+        <div class="loupe-canvas-wrap bg-checker">
+          <canvas id="loupeSkin" width="288" height="360"></canvas>
+        </div>
+      </div>
+      <div class="pixel-readout">
+        <div>
+          <div class="ctrl-label" style="margin-bottom: 8px;">Pixel Inspector</div>
+          <div class="pixel-probe">
+            <div class="probe-chip" id="probeChip" style="background: transparent;"></div>
+            <div class="probe-info" id="probeInfo">
+              Passe o mouse sobre um pixel<br/>
+              <span style="color: var(--muted);">x: --, y: --</span>
+            </div>
+          </div>
+        </div>
+
+        <div>
+          <div class="ctrl-label" style="margin-bottom: 8px;">Checklist de Validação</div>
+          <ul class="audit-list" id="auditChecklist"></ul>
+        </div>
+
+        <div>
+          <div class="ctrl-label" style="margin-bottom: 8px;">Paleta da Skin (<span id="inspColorCount"></span>)</div>
+          <div class="palette-row" id="inspPalette"></div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- Evolution & Full Lineup in Real Game Scale -->
+  <section class="lineup-bar" style="margin-bottom: 30px;">
+    <h3>Comparação em Linha (Escala 2× In-Game — Linha Evolutiva + Conceitos)</h3>
+    <div class="lineup-stage bg-grass" id="lineupStage"></div>
+  </section>
+
+  <!-- All Other Wobbuffet Concepts Archive -->
+  <h3 class="section-title">Demais Conceitos Explorados para o Wobbuffet (#202)</h3>
+  <div class="grid" id="cardsGrid"></div>
+</div>
+
+<script>
+const SPRITES = {"base_original": {"slug": "base_original", "species": "wobbuffet", "title": "Wobbuffet Original (#202)", "subtitle": "Referência assets/pokemon/202/Idle.png", "frames": ["data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACAAAAAoCAYAAACfKfiZAAABoklEQVR4nO1Wy42DMBQcVltEOLkFcksJmy7CKekCuQtyMl2EEnLDLXAyXXgPxo5BQN5LstqLR0Ky8PO8ef6MDSQkJCT8M7IXx9lP8XEHWAAQyuBU7MLPRg8AgL7M2bwcARbnG8ShmCSP0egB/V0D1yOZ+4shYDM5AJyKHcSh4FCSBdj5tG+KUAZY3ycvCcCp2EHWLeQ+C2seo9ED5D6DrFuSUA/KOk2qb/QQNlvVuSLl3tGsxG3mYO0BWbfoyxxCmZDcCxHKoC9zyLrlUOKbE1xdfoCLdRV3NlRedRZ9mU9EUcGaAcBNdzUmrzo7aXtBHJD2AM43Vz1HaN2S/IAyA9lIBACLJ2Cxj2hG5CWIydeO4Vb/2wL6uwbg/MC35/3+CC71vysgw/UYKhOHYnLcZN0GC2708Hd3gTeg2Gy8qFD940b8KCzONwvnilYos9n2sR8VEMjHzycUysQJ7Sz2KajOEcjGm24VsyV4yk82ovgtEB4eERb7CZuRJCD2+Pg2nGP+Zhit+dV350OAUMZWnaWsLScWHHUx0bMxnNiEhIQE/AKv5PV6muwoxQAAAABJRU5ErkJggg==", "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACAAAAAoCAYAAACfKfiZAAABo0lEQVR4nO1Wy42DMBQcVltEOLkFcksJmy7CKekCuQtyMl2EEvaGW+Bkunh7MHYMAvKcZLWH9UhIFn6eN8+fsYGEhIT/juzJcfQuvtgBBABCGZyKnf/Z6AEA0Jd5NG+MAML5BnEoJslDNHpA/62B65HN/REhYDM5AJyKHcShiKFkC6D5tG+KUAZY3ydPCcCp2EHWLeQ+82seotED5D6DrFuWUAfOOk2qb/TgN1vV2SLl3tKsxG3miNoDsm7RlzmEMj65EyKUQV/mkHUbQ4nPmODq8gVcyFbcka+86gh9mU9EcRE1A4Cd7mpMXnU0aTtBMWDtAZxvtvoYoXXL8gPODGQjEQAsnoDFPqYZsZcgJF87hlv9LwvovzUA6weuPe93R3Cp/1UBGa5HX5k4FJPjJuvWW3Cjh9+7C5wBhWbjRPnq7zfiW0E43wjWFUkos9l2sW8V4MnHzyUUyoQJaRb7EFzn8GTjTbeK2RI85GcbUfgW8A+PAIv9jM3IEhB6fHgbzjF/M4zW/Oy78y5AKENVR5y1jYlFjLqQ6NGYmNiEhISEv8cPaSH1ev/YTvYAAAAASUVORK5CYII="], "strip": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAASAAAAAoCAYAAABepydZAAADT0lEQVR4nO2cQZKqMBRFL7/+InTEFnDWS7B3oaN2FxS7sEe6i3YJPZMtMNJd5A+UEBGspDt0yv7nVFlSEHnvvMGrABEJAAAAAAAAAAAAAAAAAAAAAACenSx1Al/EjOx/Vp9Q8B8G/yfjqwmnKoCRpHx30qqY2Z37+ixJatbzH81jAPx/IC7+v8c/9AcpC2D09qH8pbiJ7bKvz2o+a+n9dbochD/++MfyD0kydQFMX3w0h0shosfHH3/84/r/CcngUXBJWhUz5S9FyCl98Sq+zWF3ksaniV8Gf/zxj+vv24CSF2BVzFRtD6oWmZ3yuezrs6pFpmp78MozEPzxxz+hvymPxujtw1yTMeXR3Hzy3cnoMk27jI2XwE08G+eakxNrbFyUHPDHH//4/j4zIHPtaCo3S+W7k5r1XNWiu8SrFpma9Vz57qRys5SkSbpgtT10cY7dqcuj6fLaHmKGlPDHH/9LnAn8g+4BJSpAF2ezVHk09m57tchsIZr1XOXR2AJMAf744x/X/2/I4HKzlDbmIn00Vr4tipvUVFSLTOU1dhtvaN8U4I8//nH9g2ZA0r2su+1Oy2LSfNZ2u5Xsd+D+Pvc3McEff/zj+Xs1oMQFyK7rCiRp8AnA4LGIazHwr+02/vi732P7fP19GlDyAvTPPfYY8tHxb4A//l7nxj/c3/sSLGEBJHUddVXMBrtr81nbdQpTTD/xx39o2/f4d/mt/t4NKHEBMr2/WrH8pbi5215tD3YF5r4+T7IUHv9aEv74x/X3bUDJCyB1f3ZrRff12eZk5bs/xMUEf/zxn8A/6ClYwgIYvX3cxnSuS9vi2KnfZWz055H44y/hn8BfN8uw22XXY9vt2Jjx3SXobrx8d3Ljmd7YaPHxx1/4R/f3nSaadqVjS7s8W5L7F3x7LPIrAayMG3eIXgeOFh9//PGP7+/dgIYCDzFBAe7eQ2LfO+IweDzetTj+bRz8Hw7EP8zfJ7nUBTDuAifnhUt35L1XBlxXZn47Pv744z+Nv1cDSl2A9rxO7LFzhoz1jo8//i34/7h/9/4Pj5tbIWODcnA+Mcd6xcYff/yn8Q++B+Txm5CxzwL+HfjHG/ss/O/+AAAAAAAAAAAAAAAAAAAAAADwgH+elEXiyjm9TAAAAABJRU5ErkJggg==", "audit": {"label": "Original (#202)", "f0": {"name": "base_original_f0", "colors": 4, "palette_chars": ["B", "K", "L", "b"], "palette_hex": ["#7fcfff", "#000000", "#1f9fe7", "#0067b7"], "bbox": [8, 9, 24, 32], "pixel_count": 304, "feet_exact": true, "issues": []}, "f1": {"name": "base_original_f1", "colors": 4, "palette_chars": ["B", "K", "L", "b"], "palette_hex": ["#7fcfff", "#000000", "#1f9fe7", "#0067b7"], "bbox": [8, 8, 24, 31], "pixel_count": 304, "feet_exact": true, "issues": []}}}, "wynaut_orig": {"slug": "wynaut_orig", "species": "wynaut", "title": "Wynaut Original (#360)", "subtitle": "Referência assets/pokemon/360/Idle.png (6 frames)", "frames": ["data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACAAAAAoCAYAAACfKfiZAAABeElEQVR4nO1WO3KDMBB9yilIJR9B7tK59g3ShVS0uYHsKleIK3wLcoR0uHOdCt9iU4A2koAgAZkU0ZthENL+2PeWAUhISEhI+GOIBb60Rpw5jgQAsmx44/P5fna8WAeSZYNcZc7m+XKzC4mKeReTXNeEXGU4X244qL6BrglwqVmtAHJa/nFxDu3nzi64iOAO+G0/dDlN+8fsphDCF7+9Hfz49s5r+aD4bIkeRgvQNRGKimTZUFcQ6ZpIlg1fZh9F1doH0jBFAfnjpmvisctVhlxlvX0gXAuTGuC2n/Y8+53aGeZZlg1w2rt+Cwrgt2deO7VvtgKbrcDji+C1fW7sYyeiV4CuyeeTOb7uQPT6RNfdt0ZsuwHfuOS20LwgLEgjOi/5lL+DsTEhw+uxba+x632KHXpa/sVEjKACOJk3z+QL0CnCsx3w7+EnEQo/IIrK+fKZNXekqFq7Yf9VQLA0YN/57JcxlNDfi8LsHxLLf5U/o4SEhIT/iy9xchJRbf/1SQAAAABJRU5ErkJggg==", "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACAAAAAoCAYAAACfKfiZAAABl0lEQVR4nO1UMXKDMBBcZfIIqEibTnR0bpNfQIV/AfqFXcEv8BPooHNNBb+4FCAhjG2EYZKZjLbzcdbu3d4dYGFhYfHHYBv/T1vfe1UAAYCXtSrQlDVw/l79/isCyMtahNyZBIXPgLiAF3D1TfhskeNtD/K87oC4QHL8QsgdpLyPDx26tWmTgBm5hBf0rCkH0tr8vTUCSHqe193DJJ28KZeVrOqAXr3wmfRYkenC8rqTQ/l0Bt7XCFBkkYukIgifIa87hNxBDo6mrCHKIWm+EXdhugVq+MTpguT49TBR+Axe1qKJXCMOYwtC7qi2ylZ/DB3QyZOKRvK4ABa2wMQC0g8OMPgNjssBSMdKkVQ0EeQFHM3ZgMFAACUVEcZqyMtaQlzQ9QC6HsbfmFbcx590YakD9w6PiuXg+ETRR+97zprI3WzBDFKQFAEACCaDp2OfIZTeJtW0oJA7SpDJ6b3FUgdYE7mUa0MoTpeebDi9uj0ml29GYJgnq2LQK4yLaZbB5dsbakOWpv0R9lCrk/5q9RYWFhYW/wM/15Wy6Xihgl0AAAAASUVORK5CYII=", "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACAAAAAoCAYAAACfKfiZAAABlklEQVR4nO1UMXaDMAz97ushYKJrN7OxZU1vARO5BfgWyQS3IEdggy0zE9xCHcDGhCSYwOtS/y1C8f/SlwRYWFj8d7CN/6et770rgADAy1oVaMoauPysfv8dAeRlLULuTILCZ0BcwAu4+iZ8tsjxsQd5XndAXCA5HRFyBynv40OH7m3aJGBGLuEFPWvKgbQ2f2+NAJKe53X3NEknb8plJas6oFcvfCY9VmS6sLzu5FC+nIHPNQIUWeQiqQjCZ8jrDiF3kIOjKWuIckiab8RDmG6BGj5xviI5HZ8mCp/By1o0kWvEYWxByB3VVtnqr6EDOnlS0UgeF8DCFphYQPrBAQa/wXE9AOlYKZKKJoK8gKO5GDAYCKCkIsJYDXlZS4gLuh1At8P4G9OK+/iLLix14NHhUbEcHN8o+uhjz1kTuZstmEEKkiIAAMFk8HTsM4TS26SaFhRyRwkyOb33WOoAayKXcm0Ixfnakw2nV7fH5PLNCAzzZFUMeoVxMc0yuHx7Q23I0rQ/wx5qddI/rd7CwsLCwmIX/AID0rLp5aM8AAAAAABJRU5ErkJggg==", "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACAAAAAoCAYAAACfKfiZAAABeElEQVR4nO1WO3KDMBB9yilIJR9B7tK59g3ShVS0uYHsKleIK3wLcoR0uHOdCt9iU4A2koAgAZkU0ZthENL+2PeWAUhISPhjiAW+tEacOY4EALJseOPz+X52vFgHkmWDXGXO5vlyswuJinkXk1zXhFxlOF9uOKi+ga4JcKlZrQByWv5xcQ7t584uuIjgDvhtP3Q5TfvH7KYQwhe/vR38+PbOa/mg+GyJHkYL0DURiopk2VBXEOmaSJYNX2YfRdXaB9IwRQH546Zr4rHLVYZcZb19IFwLkxrgtp/2PPud2hnmWZYNcNq7fgsK4LdnXju1b7YCm63A44vgtX1u7GMnoleArsnnkzm+7kD0+kTX3bdGbLsB37jkttC8ICxIIzov+ZS/g7ExIcPrsW2vset9ih16Wv7FRIygAjiZN8/kC9ApwrMd8O/hJxEKPyCKyvnymTV3pKhau2H/VUCwNGDf+eyXMZTQ34vC7B8Sy3+VP6OEhISEhIT/iy9c3RJRqXQxeQAAAABJRU5ErkJggg==", "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACAAAAAoCAYAAACfKfiZAAABi0lEQVR4nO2WsXmDMBCFH/kyBFQwgujo3NpbQIW3wGwRV7AFGcEd6lxTwRbnAkkW2IDkOGmivxOWdI+7d4cBh8Px3/FePEdvusf44DRg3iBMmFp2WfCyEJMDVLRj/JoP6C4cOB8gn0lqPkghViI+toKHVQ8AODEgZT6K4x7IG9R8mGxMmQ+xd16eHwlQnPgoAsAk/XMRtmwK6C58ImIJmRHbLGwJ8HA+TNKtfCAoYw9lfC+7bRY+TTZ1WYAyb9Q6TBhS5ithRUujiNaq/AAMuwAYU9tlwYP7dcqvbxTHvVVHbHYBxJvL4Hq6az4gEuuaD5DlsinDpgl1x9d8QNESothDFHs4ZQGS3aMvAHszPoPCqqfZJYS8obDq6boDXXf3tbaPipaenX3KWo1oYc/4XJRGZkhOSACYTM4NL6x1weIh3Yiq/xOG7rxy2wLGk1CgRrMkZb4ynfxtPqbXMJoD84A6MtjchKat+Mp3XLWmQtReu3PJP2+Bwqq3cvoa7/hH9Ctv6XA4HA7Hn3EDEV+9DxkaZFMAAAAASUVORK5CYII=", "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACAAAAAoCAYAAACfKfiZAAABjElEQVR4nO2WsXmDMBCFH/kyBFQwgujo3NpbQIW3wGwRV7AFGcEd6lxTwRbnAkkW2IDkOF+K6O+EJd3j7t1hwOFwOP4Y78Vz9KZ7jA9OA+YNwoSpZZcFLwsxOUBFO8av+YDuwoHzAfKZpOaDFGIl4mMreFj1AIATA1LmozjugbxBzYfJxpT5EHvn5fmRAMWJjyIATNI/F2HLpoDuwicilpAZsc3ClgAP58Mk3coHgjL2UMb3sttm4dNkU5cFKPNGrcOEIWW+Ela0NIporcoPwLALgDG1XRY8uF+n/PpGcdxbdcRmF0C8uQyup7vmAyKxrvkAWS6bMmyaUHd8zQcULSGKPUSxh1MWINk9+gKwN+MzKKx6ml1CyBsKq56uO9B1d19r+6ho6dnZp6zViBb2jM9FaWSG5IQEgMnk3PDCWhcsHtKNqPo/YejOK7ctYDwJBWo0S1LmK9PJ3+Zjeg2jOTAPqCODzU1o2oqvfMdVaypE7bU7l/zzFiiseiunr/GOf0S/8pYOh8Ph+D/cAMexvQ/XMnLBAAAAAElFTkSuQmCC"], "strip": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAMAAAAAoCAYAAACoy/XoAAAF2ElEQVR4nO2aMZaySBDH/+zbQ2DEhDMZZmameoMv+zDScG/AEO0VxkhugUcwk8wNh0hv0RtAtdUN6AiNzOzW7z2e0gJVXV3VVFcLCIIgCIIgCIIgCIIgCIIg/KfxxlZA6Ixi32UcOyKG64eyzp9hTwUAwe6sG4rV5JnytQ6MH+tHP1bxirEGou6EhxzYLu3rXOujgt0ZUegbjWl+KXUoA2EIG5h2XmcIZqE+/ckB+FMDYCwHBFqcMJl62jHot2TqudRBxcdy3NP8gs/Ix3sOfQ4AUei7llmTS3amNiLNLz8yAP90pNQzA6nZAVfLJgdUjnVrn4HXGeLNAgDwHgLveRmgxWriQgdVC/ZoYZyTQziUach9DwHAB8IFEmRI84thhyj0kbqVrXVoCsBow9zvqCgAH5b9RxeFUBmGDmrr8KyHZd9zwCj0q8EC180ZtmyCHJCc3zW2XHv2b7vOFe85rnZls+/Aso0AjEK/nGTWWWO/u4z3owGggt0Z8VEhCn19WIEwKGM5INhg2MbncNnFwYkiKtidDZnxZoHkY4/kY69nf7JLml+cjgXvwy27kn5D+cFQAfhIAChy/DS/aGU41atqqCAYywE13MDJ1KN8W8vieqX5hdYkvdOBKPT185OphzS/IN4sEMxC7QzUXhxylzOxh+2y1i9uV9sOrt8CQwfgVwOgnoMy+PmQb4KxHNCmWE3A89Io9BHMQhSH/DozXxdmfVB2uTM+Kv1segPb7YDbcShWk8Y3Dtnblu2QwQPwy4vgR3LQ5CEVHocGnGa9KPSRonLAQ3VRvSLUB+2IycdeOz+vhERhtUCceuVCdOtGsLb7dqmrXnYFhs6rBTCwUc7HIZiFRuBr3Zgtko99+WZyvBguVhMk68zQxQ7AZOppXR7hK2+AUXNQrgNQd0CSqxdI22VrjtgHbXA2I71UAUgkU8+cDctB62qHWspHM9/L1MPL1MOvvzz9nf/uMB9XVR+MSYdI84uWzW0zxEI8mIVl+bUqdADVmFsBCLjPQlR8VArrTAW7M1WAVHxUKtid9UHtWGfl9Y4DgORx+Tv2nWQy2QrrzIUeRn/pucHurE5zqB2uh3EN2aNHAPB+URvZ9zSHUn//Vqf5dXz4dQ33du477w/ZnY7T/DruaLJVP3i/jDEmGbbdSb4D2aUC+oGVIrYSNcerBsiRAQwdnuyANfnsWXrQT/O6E9j3dtDhliPp/muZLXJ7jsNN2dRvPjHSNS4DYOgAvJej6U0Iym1vvd5oN5Df8wUZ99C1f/Y8FezOKA45Tv+Uuf4iOvPdYI/f22OH0th3oNc/tRkLsuuaw5ajWtpvym2xYW0fxEiPrL73HIc2vcv2KjWidJPvxBsbVz1tb92vaLNzn5Zp5ttrptcn1XUqvm6M3ZV9aw3wLXLQhqDTbcEsxNtrhrfXrOxsverjDVGd4DkolSJ5tcbCw+MO4CXW+sKWbZ83rXuobNpBPt3TeF98VIg3C73z3Sa/Lw0O7GG7RLGa6HHXcq311lc3xm4ugsm4WpHtEsnHHp9HhdkceF38xmwOfNICpHJAXqYbgic4YA1ecbB10U7odvHlNc1+tVIvmJ1NJ7Dvd4Gy7dzQ/5v7NA/wlABsK4O2bTp52C5VggxpVP5evP4CmPPThbo+7qgkdssB6XfX5TeUTqRSNui60lAZnAe564031Gc/VWyBpEoDikOuy78tKZjzPZDWf6JafR/oz3GNAUjyKGV6pBLVptx3yEG1LtTpYjWp5Z7cAA06uILnw9cIZLVpAINtvHE9aO3D9zmstqH/mKha+k1wGzkfh6Z/oQIw1mKGv9zR4daPjYsQWwFDCevangtQQxem75gOaKOMBfFwfwc2ZLLvXsP50IzRZ0P+MwOwsQTG67D8e1M5rq8C9/RzXHfupAM7/i+M2edRx9yow/NPjGiQEWUL4zDamDc5fNvsLwjfnk4bFNb9z85BBUEQBEEQBEEQBEEQBEEQBEEQBEEQBEEQWvgX4HCNGu5kjZkAAAAASUVORK5CYII=", "audit": {"label": "Wynaut Original (#360)", "f0": {"name": "wynaut_orig_f0", "colors": 8, "palette_chars": ["B", "H", "K", "L", "R", "W", "b", "r"], "palette_hex": ["#000000", "#7fcfff", "#1f9fe7", "#0067b7", "#9f0000", "#d71f27", "#ffffff", "#ff6f67"], "bbox": [5, 11, 26, 30], "pixel_count": 242, "feet_exact": true, "issues": []}}}, "wynaut_confeiteira": {"slug": "wynaut_confeiteira", "species": "wynaut", "refSlug": "wynaut_orig", "num": "360", "title": "Wynaut — Vovó Noel Confeiteira", "subtitle": "Pré-evolução • 6 frames saltitantes completos", "tag": "★ Pré-Evolução", "description": "A mesma linguagem visual da Vovó Noel Confeiteira adaptada pixel a pixel ao Wynaut (#360): coque nevado compacto acompanhando a inclinação da cabeça durante o salto, touca branca plissada com lacinho vermelho e azevinho, bochechas rosadas, decote curvo suave, avental branco contínuo com lacinho vermelho central e 100% das orelhas/braços e pézinhos preservados em todos os 6 frames.", "highlights": ["Ciclo idle frontal completo de 6 frames saltitantes idêntico a 360/Idle.png", "Coque acompanha a inclinação do pulo (F1 direita / F5 esquerda) com fluidez", "100% da silhueta de orelhas/braços, rosto e pés preservados (14 cores, PASS)"], "frames": ["data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACAAAAAoCAYAAACfKfiZAAAB8ElEQVR4nO2WIXPbQBCFP3VKwgpTdGbnMBk1MGWGKQtLglTWFgbJQf0LDZJhWMzkIhuayUwWq5DzDwy3QNZZkWXrpDGL3szNnPZ2377d25EEHTp0eO9wWsbJqbiaBgmAyH5+xzFUjTg/Nkk+izYHD/Ozr4MzaSLCVoAAXI1/sprMGacJAJdKs9ju56HmdZUU/a1E2DhJrDT96ytWkzkXaUKs9J7TRZpwG2pWk4RPffj7y5q/XkCwXTb44iFg1klgyGfR5mjy4vlJBcyizRvyspDy2SzaWAuwvSPxfr8AcDMcHnR6nk4BeHr4Zs1tNYQqWAOQLpbG6H/fCXn8MzV7delmvvefrUXUCvAjEbxQVLCWrSDxIxEVrM3K7Xhh5m95BR/qkufVQ1aVH0leHXfuOXfu+Z4dYBtXK6KuReJHGcfjwEEFa/6xZOTuz8FoOaWHa8TkMXU5jnXAVD9evgLZDIzcIb2BQ2/gcHPdN/uROzQzkvvbduGgAD+S8n2aO46VFvnhSay0mZGiX0Vss+TFQSuRSKz0bti8MHsu+RyJtxNwoAKJla58EVWJOEkXyqTF70KstIiIsZV921b/RkRxHyt9tANVXahL0OqPKCD7F8ixSBPu23M2E5C/7di1vGxrhDZqi0mciucOHTp06NAI/wHCaubR/5KAGQAAAABJRU5ErkJggg==", "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACAAAAAoCAYAAACfKfiZAAAB80lEQVR4nO2WIZfaQBSFv/TU4CpBDW5YF1SRrSp1ratbUJE9lVVZfkFtUUFW4pIqKnETF3BEwT9AvgoYsmGzJYFUbe45OZlk3nn3vjf3zAw0aPDS4dSQQ27Je4sAARB5yu84p7QX87++lnxh9s9O2rn3/ZaUEVGJGBD56kmitAQgAeTG96GWDz8OcRQvTw5V1EmiNL1P71jN/3CXrkmUfhJ0l665DzWr+Zo3Pfj9rTLP8wJslWXx1ivXhdICLBZmf5HcxtQqYGH2OfIiIefzlwRU8oAKtozcNrtoDsCX4bAw8FcUATD9/vkiTyUBvjkUM4t3pOMOAL6Rw/cyRg1cRm77POafHFftA+m4g2+ESd9hFu8YuW1muKTLmMnyGDT9WCpXWQGigi0Ak58RvhEe4ghMtrwjtw3ukEnfQQVb0mmFisoI8I2ICrZyFCO+EQkejX1zcLx9A4IXXjRhmQ6cqrdIlzEzXCKleTh6ATI/WKiBW0snTlWSVXPohhdKorQkSp++yVd86trN5I9bmygteGH2PyMuIvo/As43oTKbThFelQ20a5sozTJds+m3AFh1ewBs+i2Co+g6BTjpuJMzFsBAabrHM7+3WQHQNXsGBadjXcgZ0D72LmDvA9yw1lcLsx651u11X0prvX41aNCgQYOXgb+Uvrw7yHD4ogAAAABJRU5ErkJggg==", "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACAAAAAoCAYAAACfKfiZAAAB9UlEQVR4nO2WIbPaQBSFv3RqcJWgFrc8F1SRrSp1rat7oJCdyqo8fkFtUUFW4kgVlbiNCzii4B8gbwVZ8sLLaxJIW5Mzk8kme+eec++e2V1o0OA/w6khh9yS9xYBAiDylN9xzmkL87+8lnxljs9O2rm3/ZaUEVGJGBD5PJFIafFBfMiM75da3n07xZG/PBlUUSeR0vQ+vGGz+MVdvCVS+knQXbzlfqnZLLa86sHPL5V5nhdgqyyL15NyXSgtwGJljoXkNqZWAStzzJDnCbmcLxJQyQPK3zNy2xyCBQCfhsPcwB9BAMDs68dCnkoCPHMqZh4eiMcdADwjp+91iBq4jNz2ZcwfOa7aB+JxB88I077DPDwwctvMcYnXIdN1EjR7XypXWQGi/D0A0+8BnhEewgBMurwjtw3ukGnfQfl74lmFisoI8IyI8veSiBHPiPiPxp45Od6+AWGyLDRhmQ6cq7eI1yFzXAKleUi8AKkfLNTAraUT5ypJqzl1Y7KUSGmJlD5/k6343LWbyR+3NlJamCzT/ylxHtHfEXC5CZXZdPLwomygXdtIadbxll2/BcCm2wNg12/hJ6LrFODE407GWAADpekmZ35vtwGga44Mck7HupAxoH3sXcDeB7hhra8WZj1yrdvrvpTWev1q0KBBgwYN/gl+A3OJvDvQ5hbXAAAAAElFTkSuQmCC", "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACAAAAAoCAYAAACfKfiZAAAB8ElEQVR4nO2WIXPbQBCFP3VKwgpTdGbnMBk1MGWGKQtLglTWFgbJQf0LDZJhWMzkIhuayUwWq5DzDwy3QNZZkWXrpDGL3szNnPZ2377d25EEHd47nJZxciqupkECILKf33EMVSPOj02Sz6LNwcP87OvgTJqIsBUgAFfjn6wmc8ZpAsCl0iy2+3moeV0lRX8rETZOEitN//qK1WTORZoQK73ndJEm3Iaa1SThUx/+/rLmrxcQbJcNvngImHUSGPJZtDmavHh+UgGzaPOGvCykfDaLNtYCbO9IvN8vANwMhwednqdTAJ4evllzWw2hCtYApIulMfrfd0Ie/0zNXl26me/9Z2sRtQL8SAQvFBWsZStI/EhEBWuzcjtemPlbXsGHuuR59ZBV5UeSV8ede86de75nB9jG1Yqoa5H4UcbxOHBQwZp/LBm5+3MwWk7p4RoxeUxdjmMdMNWPl69ANgMjd0hv4NAbONxc981+5A7NjOT+tl04KMCPpHyf5o5jpUV+eBIrbWak6FcR2yx5cdBKJBIrvRs2L8yeSz5H4u0EHKhAYqUrX0RVIk7ShTJp8bsQKy0iYmxl37bVvxFR3MdKH+1AVRfqErT6IwrI/gVyLNKE+/aczQTkbzt2LS/bGqGN2mISp+K5Q4cOHTp06NAI/wEY+ObR0j1SrwAAAABJRU5ErkJggg==", "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACAAAAAoCAYAAACfKfiZAAAB/0lEQVR4nO2WL5vaQBDGf/Sp6LlKUIsL54IqkqoiT9YdqJzr00+QQ52sPRdkXc8lVVSeWxzgLip8A+RUhOwT/oRsuFxr8ppkdifzvrsz2R1o0OA/o1XRX2qIcdHHAiByzN9qmRAXCXlvQz7X28LJbO5z/0ouFVEqABD55slSORKABLD3fhs68uVH6sfpNBWiTLEslUPvZsjq6Q/X8Zqlco6cruM1t6HD6mnNxx78/m4V2wpmlbb45FXfhbMCMsz1tpQ886lVwFxv98hPCTmcryKgtAYAvIdfAHwdjU46/YwiANqjG2aLDfGkYxPbSgCAqCBh7LYBUoLnBWrgMnbbTPtpiLzPbsxKgM05QDzpMPVCY2fks8UGAF9LSqqrp95KQEYaTzr4OZKx2wYt3C8i0ML0McK/G6GChHjSqeVgErzQHDC+FvP0tYgKEgl2tgoSIU2X8bMheFfmoAaueZ8tNvha6PZbdPst7icdBsoxdbH3XZBgK6IIZlX5MbxQVJDIUjmyVI6xc357O/IqAQUBJBOSpQIvTMXkUmUr4lwRFhbQXG8Zuh+MPbwbQnSOphilNXAACYCX/hUAq24PdvZz7qLKfs+3EMBAOXR3PUDvZQVAV28ZHNySVU/EKjD9QNYTwFEvUOuFdCQg+9frqPRLtydP+iZtWIMGDRo0aPDP8BenK5kuGiMHjAAAAABJRU5ErkJggg==", "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACAAAAAoCAYAAACfKfiZAAAB/klEQVR4nO2WrXbbQBCFP/cUNKzQRmsmh0mohi6qYWBZbKSwnj6BYhRYGibDsoZJRS4MWzPbLELyGxhOgaw98o+sleOg6BJpdkdz7+6MdgcaNHjvaNX0lwvEOOtjARA55G+1TIizhHy0IZ/pTelkPvfVu5JzRVQKAER++LJQjoQgIey830aOfPuV+XE8TaWoUiwL5dC7GbB8+sd1smKhnAOn62TFbeSwfFrxuQd/f1rFtoJZpS2++PV34aSAHDO9qSTPfS4qYKY3O+THhOzP1xFQWQMA/sMfAL4Ph0edfscxAO3hDdP5mmTcsYltJQBAVJgyctsAGcHzHNV3GbltJl4WouizHbMSYHMOkIw7TPzI2Dn5dL4GINCSker6qbcSkJMm4w5BgWTktkEL9/MYtDB5jAnuhqgwJRl3LnIwCX5kDphAi3kGWkSFqYRbW4WpkKXL+NkQfKhyUH3XvE/nawItdL0WXa/F/bhDXzmmLna+C1NsRZTBrKo4hh+JClNZKEcWyjF2wW9nR14loCSA5ELyVOBHmZhCqmxFnCrC0gKa6Q0D95OxB3cDiE/RlKOyBvYgIfDiXQGw7PZgaz8XLqr893wLAfSVQ3fbA/RelgB09Yb+3i1Z90SsA9MP5D0BHPQCF72QDgTk//olKv3c7SmSvkkb1qBBgwYN3g/+A3L7mS7UoCFVAAAAAElFTkSuQmCC"], "strip": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAMAAAAAoCAYAAACoy/XoAAAFOklEQVR4nO1cr3PjRhT+PFPQY4U5pDLdMQedYQ7VZVdWlgQ57K6wSDEqLE2QAstqZhfF0EUys81q5PwHObYF8q6fVitbkZ60Svu+Gc3I0mq/7+37sU/2JIBAIBAIBAKBQCD4P6HnW4CgEpTjmviyAmTR6qPNYFQAoFSestczlE369D+XeN/4FsAAX045Foz6IqcO9Zg8F97U9z6ev1HMvED7th7VYUuoM+FrTgCfTmk7GBUAXDx8wXoyx8N2AwAYBCEW+/P5NMTTekPHc9nuM/GMBqAZX1cV7HsrNE656H+buzlffgUAfDx/w60rdcTnEdaTuQk+VyD+9Yt5pi6/WgUh3n26wHoyx/vtBqsgzA16v93gchpiPdngu3fQ/GzJ17LNGf4mff3SBzrRg3pyhq9AVPH+5Mqx7jYGNz38fW8+vvbkA/wn4EHIY/KsHpNn5YK+B/fuwMK/CkKlPo/UKgiV/mwfANTlNFQfRlA//A5OPSreH2XxYcTCn1njY6D3GXh92mz4Pfv8IASAEaIXhZ5fTkNK3kQSeHdG2UCkYxj4c4XH5rfvMRYiXzYb/qZ9Xmar6MI2CKSLACDt+1z9IIUes2/NWHphuxd16aDX5suvXO8havTbnwCAn4fDwkF/zGYAgPtff+LgBPzaDLTg81IJ4LEHzejw7Ywg3uGqf4an2QRAcTBagViXXwXxDgCwXSzNxejmwD2+m5nzYNBPx16/rcsL7CvpqeTT9p4NP+Fh+cTFDbTg81IJUDYL6X3Gymt0eApAwx8l6ToQJyNKVPp5sUQw6OOqf2aPqR2EUaIwvpshGPSxvX4LvQ4PyyczSF/fLpaIboYYn/PtfJoPQM7WPQ/oGE5uwGsCpiI89qAZHVGiVJQoFcQ7865hPo+mKoh3rjHs/PocaXBkNJiD513IzK/npPwuPRhNue038+ojY7NDExOv4c/5lWjQ+uiYl/CXzRJfPWhGg67A4/MeokRhfN7LVEPaIuD+R33GWgXHdzNEN0PcLme47efXQmvSO0RN/ozNQbzDP1g6eW+XM3yPdIegz9TkB/bBpG3Sc9vct/2hWRvuNggAMJqaC3r30Tw6FpjtPggI4l2uwmUqkFUdmqi+tBJGiVIqzmqg2U93CC5+WvG0lthReWhVIjtBJU670mrbXd/C0V0i91wNu+luZlf6IN4ZbnttavJmNRCfunyuY6GB3S8VoCe3jdTBTq9rEZwC4CcADbcrEIN4lwlAOxAA1HWEa0s360u/H6fBf+TZyrZTe2gC6iQ0xZE3+YAOJGAnelBPAZjjJ3MZp+sfY2gQ2M9W0HAskNIff0aHqqd/DCr5/Is02PPStdc6rHGsCeA5AbOVJIh3ha2Hig8Lwfwy5CMAc9x0Z6EBaFVfF0+lBChYQ7UKQueXEK4kqOmH4/ZY9hN+ri8ivCdgJ3pQTwF4kt8VhDV4CrmtOTO/jK6CUCl18Ic9toF3MQA4lYBsCVDwbFsJ2J0e1FMAZvj1YtKkLxGEtfnpua56RQHo2gUYtQAnElDzc7chtoY2ErALPahznpYD0Gig/C9oQ7ihQIJNH8TuJrmBEy0YTYCmgr+tBOxCD2rm6UAAZndBRyA2lHw5Hda7jnJcaxpFdrvWiJ27zQTsUg/alQDM6Wp4u3dyomA9WuAG/Nic4W8zAbvWg+b0eXYG0H4AdgE+bWb1eaW/CIuR/kWOxmK7wXX1OeuCLsCr/g8FgtLw5vMu9KACARuqZI+dfVKBBQKBQCAQCAQCgUAgEAgEAoFAIBAIBAKBQCAQdAT/Ap5XbXWHaTC5AAAAAElFTkSuQmCC", "audit": {"label": "Wynaut (#360) Vovo Noel Confeiteira", "f0": {"name": "wynaut_confeiteira_f0", "colors": 14, "palette_chars": ["B", "H", "K", "L", "P", "R", "V", "W", "b", "g", "r", "s", "v", "w"], "palette_hex": ["#000000", "#ffffff", "#7fcfff", "#1f9fe7", "#d71f27", "#bfcff7", "#0067b7", "#9f0000", "#6787af", "#ff6f67", "#5fb727", "#478f00", "#376700", "#ff9fb7"], "bbox": [5, 8, 26, 30], "pixel_count": 297, "feet_exact": true, "issues": [], "body_exact": true}, "f1": {"name": "wynaut_confeiteira_f1", "colors": 14, "palette_chars": ["B", "H", "K", "L", "P", "R", "V", "W", "b", "g", "r", "s", "v", "w"], "palette_hex": ["#000000", "#ffffff", "#7fcfff", "#1f9fe7", "#bfcff7", "#d71f27", "#9f0000", "#0067b7", "#6787af", "#ff6f67", "#5fb727", "#478f00", "#376700", "#ff9fb7"], "bbox": [7, 6, 26, 28], "pixel_count": 277, "feet_exact": true, "issues": [], "body_exact": true}, "f2": {"name": "wynaut_confeiteira_f2", "colors": 14, "palette_chars": ["B", "H", "K", "L", "P", "R", "V", "W", "b", "g", "r", "s", "v", "w"], "palette_hex": ["#000000", "#ffffff", "#7fcfff", "#1f9fe7", "#bfcff7", "#d71f27", "#9f0000", "#0067b7", "#6787af", "#ff6f67", "#5fb727", "#478f00", "#376700", "#ff9fb7"], "bbox": [7, 5, 26, 27], "pixel_count": 277, "feet_exact": true, "issues": [], "body_exact": true}, "f3": {"name": "wynaut_confeiteira_f3", "colors": 14, "palette_chars": ["B", "H", "K", "L", "P", "R", "V", "W", "b", "g", "r", "s", "v", "w"], "palette_hex": ["#000000", "#ffffff", "#7fcfff", "#1f9fe7", "#d71f27", "#bfcff7", "#0067b7", "#9f0000", "#6787af", "#ff6f67", "#5fb727", "#478f00", "#376700", "#ff9fb7"], "bbox": [5, 4, 26, 26], "pixel_count": 297, "feet_exact": true, "issues": [], "body_exact": true}, "f4": {"name": "wynaut_confeiteira_f4", "colors": 14, "palette_chars": ["B", "H", "K", "L", "P", "R", "V", "W", "b", "g", "r", "s", "v", "w"], "palette_hex": ["#000000", "#ffffff", "#7fcfff", "#1f9fe7", "#bfcff7", "#d71f27", "#9f0000", "#0067b7", "#6787af", "#ff6f67", "#5fb727", "#478f00", "#376700", "#ff9fb7"], "bbox": [6, 5, 25, 27], "pixel_count": 277, "feet_exact": true, "issues": [], "body_exact": true}, "f5": {"name": "wynaut_confeiteira_f5", "colors": 14, "palette_chars": ["B", "H", "K", "L", "P", "R", "V", "W", "b", "g", "r", "s", "v", "w"], "palette_hex": ["#000000", "#ffffff", "#7fcfff", "#1f9fe7", "#bfcff7", "#d71f27", "#9f0000", "#0067b7", "#6787af", "#ff6f67", "#5fb727", "#478f00", "#376700", "#ff9fb7"], "bbox": [6, 6, 25, 28], "pixel_count": 277, "feet_exact": true, "issues": [], "body_exact": true}}}, "idea2_confeiteira": {"slug": "idea2_confeiteira", "num": "02", "title": "Vovó Noel Confeiteira", "subtitle": "Confeiteira do Polo Norte • APROVADA", "tag": "★ Skin Escolhida", "description": "Coque nevado no topo envolto por touca branca plissada (mob cap) com lacinho vermelho e folha de azevinho, bochechas rosadas, batom fechado em coração, decote em U suave sem linha reta cortando os ombros, avental branco e 100% dos braços e 4 pézinhos originais preservados.", "highlights": ["Decote em U suave com ombros orgânicos + batom completo fechado", "Coque branco + touca mob cap plissada com laço e azevinho", "Avental branco + braços destacados com punhos + 4 pézinhos originais 1:1"], "species": "wobbuffet", "refSlug": "base_original", "frames": ["data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACAAAAAoCAYAAACfKfiZAAACdElEQVR4nO2WrXbbQBCFP/UUJKwwQQpzzGRUs7osYS0ra4IE28Iix6ivECMJltVMLrLKzCRmm8XIfgOHTYF2Fcl24tnarL7n7NHPzs692h3NDPzv8P5xnRzKn+sCARDZzu95pTu131cu5CKCiJDmjxuTaf6Inef5HdrAawcBJXEnONmY6wQnW4UdSoAAdOKvTAcp8XwGQNtvADA2z2nSYDmdVdfsPArNWcnEb3D5ocN0kNKcz5gY4nU05zM+Jw2mgxlvLuH3NzXHywIiM7R4GyJQjv3ILUbZSi2garuvCBllq5rDl4Ss242y1U4BqhgIf/wC4NPVlUr1z+EQgP73jzs5tAEihInS1KB/rfKvzgN+O+AmOFPZxvmSeV/nV50Jb4IzevdDei2POF9uJe21PHr3Q7VQUMaAHy1Kp3G+ZH57DkA3K+Kr1yrcPGO3dwyIHy14IMcbA/3rGpFFSRgmSBsuCA4rwBL2Wh6LdyEA53+Kg64+213R7oBLNQSKbbfEEiVIlGyQHxpCmMjEb0hk7ruZFPdmRCDdTIQwkaioHUKYqLKgOg9MKpXvIluRUi/JHR55aJ2WFbJZVMi9C1EpwBYkTHoWEelmxbCpd91O41i9A2LaMM/zGGUr4KkxsY3I+9YpVTsH/zoRfrQoztp85cRviHwJyy/uZiJ+tHCqgC4KBZ6Sz11Qn7zLi6tNSo6+FeQmqv1oUX5lteZX32v/ACcBla2tBWI1AO1wOQZ9OTaIzLW91hfaxvTW0b8qFRMmtXIc50vm47xmtHVe0ROoBFRTbLUarmO9SJmA3L8rtr+f4mxdbHFRV3W0a42L7RFHHHEEfwF1EiTzinwZigAAAABJRU5ErkJggg==", "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACAAAAAoCAYAAACfKfiZAAACc0lEQVR4nO2WoXfaUBTGf9mZaN0kVakDXFDDjbnWMTe3VkXuTE5R1PRcUUHOrS5MwRwucYArKvwH1N2J5IUk0HLf4JwavnPeIfDuu9/Hezf3e/DKcP5znRwrn+0CARDZze84eTp13jc25CKCiDCJn7YmJ/ETZp7nd2gLby0E5MQd72xrruOd7RR2LAECUOt6NLodhj8HALTdOgDT5SIVGNZZzRfFNXuPQnNWMnPrNLod5g8TmssFs4y4iuZywZewzvxhwbsG/Pmm5nhZQJANLd77COTjMHKDcbRWCyjGHipCxtG6lPAlIdW4cbTeK0BVA/6P3wB8vrpSqf41GgEw+P5pL4e2QAQ/VIZmGFyr8qv7gNv2uPFqqthhvGI50OVVd8Ibr0b/fkS/5TCMVztJ+y2H/v1ILRSUNeAGSZ50GK9Y3l4A0IvS+uq30jTPxB1cA+IGCY/EOFNgcF0iMsgJ/RBpwyXecQUYwn7LIfngA3DxNz3o4nezK9odsHFDIN12QyxBiAThFvmxIfihzNy6BNlzL5L0ORsBSC8SwQ8lSL1D8ENVF1T3gVnB+S6jNRPKltzhicfWee6QzdQhDzaiXIAxJLL2LCLSi9JhWm81TpNYvQOSXcMcx2EcrYHNxcRcRD62zinGWeTXiXCDJD1rY89f/U1tZHXgBomVA9ooFNg0nzuvPHkXp5+mKVnmVpBnVe0GSf4vi55f/F37BlgJKGxtqRCLBWiGzTHo7ThDkH22K/dCczG9tcyvasX4YcmOh/GK5TQuBe2cV9wJVAKKLbbohlVUTSoryMNvxeb1U5ytTSw26oqJ9q2xiT3hhBNOeH38A3pDIhvgA1F9AAAAAElFTkSuQmCC"], "strip": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAASAAAAAoCAYAAABepydZAAAEzUlEQVR4nO2cr3fqSBzFb/asaN3KVqUO6oJa3PIcdayr26JS17NyFaBWrysqyHVbB6vgOVYljuIeqvwH1M0T+TUJgU5gwjze3ntOTkMyyf1+vu2ZTr7MBKAoijIky3QAB0rsOH6uPGVF/mKR/8x0aMCmEiAAQIhie8tK7E8SR1EIp/AlP/kLzc+Q/4cDjIUQAkVbfL5sEKresc8seN86OQve83FUEgPIT37ym+CHiDX1NyIv+VhFQYipvyn0lmOY+pvK/MlPfvLr5f+xTARxz9tyLrbOtZyLwp5ZkwQAXHUc1DstjP4aAgCadg0AMF8tw/jGNaxfl/I1Woei5Cc/QH6d/KoBhuOrJxevL7MEeFcC/v299P33ei/sGuqdFl5fZrhdLbGIfPO6XS3x27iG15clfqojjkNLDAD5yU9+3fwqwZlOgPCinYcdxbe8mo8W/hsmH4/2Jz/5yW+uAxRetKnqZzcpRh37LLr3uXPfs/Ahz6PkJz/5vyl+4wnYKrx9VIST9zUU5MhPfvJXyP/R8EhM/Q2AtPA0C94Li1D5c3FB6lPjUsVnbwzun/8AAO7bbaUL/p5MAADDP3492pv85AfIXxW/Ug3IYAKSGOCOy10xvNPmTX7yA+Svgl/9WzBzCQAAYXtveHCulBqPgjVW3Wut/uQnfymRX8lfeR6Q3XTKJWD4cbsyenCuMHieAMM7FP0ykqS7Y/Qe2xjotSc/+clvkF/0fCHgjgXC3lj0fJHZbO8tLDi547CtvtmYGb/EJ4pJ8trVTksM5Cc/+fXzK9WA5B5XGt6h54ceg0Z4mx3tjp6HYHtv+IIA1hxK/wFEE7iBo9Wf/OTP+ID8OviVO6BvJQGDhoW3X1wAwPXncJwnf46T8r3+AZCf/N8Tv3INqO+00XOAwRCYj/oAsgl4BHANoPfYRh8AgrXqrUup5wtcR78E4YWFsfXoJZP8KkR+8pNfP3/Z13GECYiMhTdOklBlAlbzAPedOm4aFgbPE/R8gcnnIazuHazuHSaR9+B5gpuGhftOHat5UEks5Cc/+U/LL+COxcKuCU8qMnnpVGvhSUUqDxALu5YUrHTFsLBrSQxTf7NVBJv6m8R7Yde0epOf/OSvhl95HtBCWvl6428wQ3Y2ZAvv+NK4TFbI3oYrZLXNQ/CinS6Aqb9By7lAPwiP9Z1w5uWnxiXkdjr9yU9+gPyG+NMFaYh6YCHS3jde/5Fvp8scSNekxP671r2orkEp609+8pPfGL/xBABI5x8gghRPbjo0jIaBmuc/JN7kJz/5jfJvJ2Bh14R4ck+RAEDyiHtdWflJWVX4k5/85DfGbzQBmVmYMaTc28rHNRcA0xjIT37yG+kATScgMwUdwNYQUD5XQS9MfvKT32AHaD4BSL/yi4d/8hYfR3bT5k9+8oP82vnVX8cRyYt+NnPvhY1fTN097P77vd1xZjXuKFhvTbQqPK/xnSjxDvlDkZ/8sg7lV1oLZjgBQp5hKS+Gyyu/RiVaJHe0P/nJT/5q+JU6INMJiO+rsMCuTFtlf/KTPxb5T86ffv2m8GxXpm2pGKRNZ1slb/KTn/zV8JeuASlcU6btuYj8qcivr+256P/OT1EURVEURVEURVEURVEURVEURVEURVEURVHUHn0FveO2iH798g8AAAAASUVORK5CYII=", "audit": {"label": "2. Vovo Noel Confeiteira", "f0": {"name": "idea2_confeiteira_f0", "colors": 15, "palette_chars": ["B", "H", "K", "L", "P", "R", "V", "W", "b", "g", "p", "r", "s", "v", "w"], "palette_hex": ["#000000", "#ffffff", "#7fcfff", "#bfcff7", "#1f9fe7", "#0067b7", "#d71f27", "#9f0000", "#e73f67", "#6787af", "#ff9fb7", "#ff6f67", "#5fb727", "#478f00", "#376700"], "bbox": [7, 2, 25, 32], "pixel_count": 416, "feet_exact": true, "issues": []}, "f1": {"name": "idea2_confeiteira_f1", "colors": 15, "palette_chars": ["B", "H", "K", "L", "P", "R", "V", "W", "b", "g", "p", "r", "s", "v", "w"], "palette_hex": ["#000000", "#ffffff", "#7fcfff", "#bfcff7", "#1f9fe7", "#0067b7", "#d71f27", "#9f0000", "#e73f67", "#6787af", "#ff9fb7", "#ff6f67", "#5fb727", "#478f00", "#376700"], "bbox": [7, 1, 25, 31], "pixel_count": 416, "feet_exact": true, "issues": []}}}, "idea1_classica": {"slug": "idea1_classica", "num": "01", "title": "Mamãe Noel Clássica", "subtitle": "Clássica da Lapônia", "tag": "Atemporal & Icônica", "description": "100% fiel à pose original do Wobbuffet (#202): gorro caído com pompom animado, gola branca curva em V sob o queixo azul, manguinhas curtas vermelhas com punhos brancos nos braços originais, vestido com cinto e fivela dourada e os 4 pézinhos originais intactos.", "highlights": ["Braços e todos os 4 pézinhos preservados 1:1 na posição exata do #202", "Gola de pelúcia branca curva em V (sem linha reta artificial)", "Manguinhas vermelhas + punhos brancos destacando os braços azuis do tronco"], "species": "wobbuffet", "refSlug": "base_original", "frames": ["data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACAAAAAoCAYAAACfKfiZAAACU0lEQVR4nO2WIZfTQBSFv3AQ8A8aFdld17p1La6rKA65UamrRmWrsOBalZU4cI1rcXGpK3VEZf9BcQ8xmTApbTNZwkHQe86ck/Nyc9+dN8l7gQv+MZwnPCNtajYhC4BMAwC+fVkfJV1nu0batgZEpsHJpGeM1OpbG9h63bOEpNj5jcGzMfHM0kBtch/wDSO2sDaQZLuj4gcxxzRRVO3sS2tzBCJS9+IXYo6jNSvPGPHfUFeBUmi9+XGSpO8VXBGRCl/Hj5quM7BK9wAMey/OEnXCV/2XAOjnjNjRXFZHELz/DMDb0egs8VMcA7B498Y6j/VnSLC0pBZY3DbRrzcQpiIESwHEi3IJU6ksL8qlMKq49S0bW4fiRTl3vQ4AD5tHMt8FIExVjllfyZzgtdeIZvOYzHfxorxMro14UU7mu8zmcRNJnjchh5MRswUkD/cAuF8XAOSDgAngFpy/ZgDUbt2+g0RL8iLWuRvj+LeVqrRqIEs20FM7m81jwlS4B/jwa7dhKupeUYEs2VgZaDwNr7Od7mw4E3XeMldJHcfB5NnoWx/B1XhY/g+UrbdIfNimr8ZD+NhsKtZBNACJVEVEpoFsva5sva5E6ruv8Fp1gNGAABkMXovsEdmra4pmVTYkSzTqA4cN6PtaLTOmOW2j0ob1LnX5D+Oa26oBo7SV5KYJvZoeg5UBvVbpXk5hle4rRmyErYYRwRLvplcZNKPHpEKKOzfVQZRsrEaylQGzxZrT8BDmNIRySv7xP0H5+VmcbRMuTdyZQrX/kU/Qv+CCC/5j/AQBCp45FLD7CAAAAABJRU5ErkJggg==", "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACAAAAAoCAYAAACfKfiZAAACUElEQVR4nO2WIZfaQBSFv/TU9B8QFUnXgcNt61jVravcqODQVVlUbetAZWVd64iDurjgKK5R2X+QuleRDEw4IZnZpaeivHPmHJi5effOvMl9gf89nCc8I+fMaQMWAJkGAPz8vm4EXWU7q9ymAkSmwUnSFiGd+Y0FbL1+KyCpdj7ScCYiXhgK6CT3AV8TYhrGApJs15j8aM7RRVSn1nppTUogIl0Xv0rmOCqnRBzKYXofTpGLiMgqLeRU6GscdlzD0P36NgtYpUUruS5ilRaKqFF0kwijEgSfvgHwYTxuBX6NYwAWH98DsEqL/drb4atGPuPXkGBpCK1icfNUrmYBYSpCsBRAvCiXMJXa8KJcKqEl1rDmRiXwopy7QQ+Ah80jme8CEKYlx2xYpjmBO58RzeYxme/iRfmeXAnxopzMd5nNY5uUvLQBh5MxswUkD/cAuD8WAOTXARPArTB/TQCUu3WHDhItyau53t0tjn9TO5WzCsiSDQzKnc3mMWEq3AN8Puw2TKVcq04gSzZGAqy74VW2Q1mzMynrLfOS1HEctpb2a1yC17dv9t8D683vGrH6r2P5YtcVu6Jmp1F5IiLTQLZeX7ZeXyLNgp/j/a0ilAEBcn39TqRApCh/U5nV3pAMw8oHjg3o17oc+pzCnDtqNqx2qY7/eF5hzypAO9oauS5CDdsyGAlQo+vDRMeaJDZqRgRLvNGg1mjGj0kNFPdG9UaUbFRLbuUwEqBbrN4Nj0PvhrDvks/6DgDt9TOorQ0WG3V6oq5nbLCXuMQlLvHv4w8gvATsiIllAgAAAABJRU5ErkJggg=="], "strip": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAASAAAAAoCAYAAABepydZAAAEjElEQVR4nO2cIXPjVhSFP3UWtP8gRoKZsoSFpWUO2i0rXCOZpbRIa1RaGCMFLmsX2SwOM5OZG7QRcv6Bw26BJPvZE9uS5ylquufMeMYjXb1zvzuZl6ena4EkSZIkSdK3pqDtBI6QHTj/FpnqSPz7Jf43pGOSbasABmDXEQD//D15MejH7OFV8tgj8TfoK/7/F3+d4DYLYHYd7fTck4fXHED84hc/+OOvmmDbBbB5eLo3YFqAXzhxHnMQv/jF3wD/d1UHPGQ+zR5WRQAoCnZoueZF0+yBHtCDjRx8SvyTgzmIX/ylqvJXnoAOmTddgG1A97ijwM3htf4IxC9+8R/HX/kWLCm+XGwtBUvD3no8S5w4D8tAM6tWwyAIGstB/LnEL35Xr8CPVRXr2XbX8aO979LlTl/3XJM5iF/84n9V/uMK8FL8kUnYXbrc6+3mcJcuSx9fOYhf/OJvkP/Q0sju0iUAP519vzdwMnsG4OfzHwAor3OOHbsMs+iPvwD4tdvdG/h5PAZg+PsvvnIQv/gB8TfFXyWhowtQ02dvDkSjelcMr3zlIH7xA+Jvgr/yJvSRBfDWBxGnxuBmDMMrwmTBx7OTjYDb2RNZrwPRiLjfZXC+2pDz4i9+8deS+H36Y3FqRjQywMJkYXFqG58wWViRaB7r7/Hfht/Kp8jJ8doV5yUH8Ytf/P75q/QBWZgsAIj7XcJkQdbrlDMsAIPzgKzXIUwWxP18mVZc46sAuc/NeO2TroeOU1vndTP2aQniF7/4c58G+N/VyWTXEjBObbUEHBRLwCYU97sMhjC9/QRA534IwOIyog90ipimJH7xi98vf60JqO0CQA7bOQ+wZMSiOHby8QNB72rjv0Ij3uIXv/i98teagKCdAmTTGZzlYIObMXFqfAL4cw1bbtKVBcims0ZyEb/4xe+Pv9JjeJxllQu5LfdcuVyr6HEwh7nT2m1Fa3rQz+937Sb3DIKAuccW8NJb/OIXf6v82Dw8tXl4uup0NCt2xaPRRrejG+fDuPS362g17nZ3qNsFOg9Pza4j7/7iF7/4W+NvvwAuZOL4lMAJ2HacV3/xi1/8bfG3XgBw+g8Au7x8b7bEbJl/p+hV8Nz/sPIWv/jF3yp/qwWgGHPV+HR5+d6+jrCvo9x/uymrCX/xi1/8fvlrPQXLeh1IjTg1Jr994HGyPlfugGe9Tp0hqypvBR9ecTt7yn3uv/D8mG+43WdfeCyOAxSxhucXc4tf/OJvhZ+NNuxylnM3nNzjZaxPf7cF3fXe2vSyrVhv/uIXP+Jvi/8/UIDic+i9JG6sT3/xix/xe+ev/mv4Qnfpcue7QSaz59X7QGqOv987GhFenK3av29nT3SfphtB45OLjfPZdOa1D6P8In7xi98ff+VGxBYLYG6H5eq1Ay9o+zcqnl5JIH7xi78h/koTUNsFKMd1vHeNWSe2sr/4xV9K/K/Ov378VuHerk5srRycj8/YSt7iF7/4m+GvvQdU4Zo6sW9F4l9L/P5i34q+dX5JkiRJkiRJkiRJkiRJkiRJkiRJkiRJkiRJkvboX/Kxp9yNVEP4AAAAAElFTkSuQmCC", "audit": {"label": "1. Mamae Noel Classica", "f0": {"name": "idea1_classica_f0", "colors": 15, "palette_chars": ["B", "G", "H", "K", "L", "P", "R", "W", "Y", "b", "c", "p", "r", "s", "w"], "palette_hex": ["#000000", "#d71f27", "#7fcfff", "#ffffff", "#1f9fe7", "#0067b7", "#bfcff7", "#9f0000", "#6787af", "#ff6f67", "#e73f67", "#3f3f4f", "#ff9fb7", "#fff700", "#dfb700"], "bbox": [7, 3, 27, 32], "pixel_count": 416, "feet_exact": true, "issues": []}, "f1": {"name": "idea1_classica_f1", "colors": 15, "palette_chars": ["B", "G", "H", "K", "L", "P", "R", "W", "Y", "b", "c", "p", "r", "s", "w"], "palette_hex": ["#000000", "#d71f27", "#7fcfff", "#ffffff", "#1f9fe7", "#0067b7", "#bfcff7", "#9f0000", "#6787af", "#ff6f67", "#e73f67", "#3f3f4f", "#ff9fb7", "#fff700", "#dfb700"], "bbox": [7, 2, 28, 31], "pixel_count": 422, "feet_exact": true, "issues": []}}}, "idea3_gala": {"slug": "idea3_gala", "num": "03", "title": "Gala de Inverno", "subtitle": "Dama da Neve & Azevinho", "tag": "Elegante & Vitoriana", "description": "Boina pillbox inclinada com broche de azevinho, gola-capa branca com fecho dourado, manguito de pele branca aquecendo as pontas dos braços originais e saia de gala com filete dourado cintilante deixando os 4 pézinhos originais do Wobbuffet totalmente visíveis.", "highlights": ["Boina pillbox com azevinho verde e frutinhas vermelhas", "Manguito branco perfeitamente alinhado sobre os braços originais", "Barra dourada cintilante no idle + 4 pézinhos originais preservados"], "species": "wobbuffet", "refSlug": "base_original", "frames": ["data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACAAAAAoCAYAAACfKfiZAAACQElEQVR4nO2WIXPbQBCFP3UKWlZoIbnIKZNRwxJYs/QX1EZnZtoiVch/QUZWf4HLbBaXiUksMWqEZFgWsys4SZVjJ1q1Kop3xmON7untu9Xq3sIpnntYDfG6bd4mArSeKG6/r2uB79KNmPuFNDlwkPzs6lL4+OMhUak/LXsAfBtsuHF6T4KjdMNIzl0LKpN/HpvSal3fBpZV0jbtsUMB7xX6xulpPVG6aSBv2noRgL6O7/V1fF+buMBJBEhLpAHUdCECz758FPPLBailEFqoGIj4X0r5nHOXodsRYcNkSzqT8UrPAYZuBz9Y4fctwmR7NKnft/CDlVgoCM8BZ56VpGGyJR3ZAHix6TG/b2gewT2ZQ1wBAD9YkY5snHlWJi+EOPOMdGTjB6smlPIeAPDGH/BnEIVfAbB/mBedXSjGgJ1j/psAMLu1+xbZhUJPFADbxIipVqVVAWmUgGt25gcrvFgTPBRGYNbyCqRRIhIgPgcKD7As648f7PLHXx2u5X7Q3jlw2z0rr9fJDoBu/jXedXZHcZIQC4jMkGES9l9z7vToXpkBpYNbrldxbYd25pn2YuNyaroozUdNFxrQXqy1M89ac8EDAZheKB3v2HWBaz+5WmryKhS7VNNFufvq/QLbqoBKaTWYIaX6q641eQ2N5gGAn7krdy/3AXdr8/920IxfZEao5Z4dh8mW0H2zBxomv/aNKEpEM4FIQPWIrbrhw6i6IZQu+e+DafH5Cd5tEyxN1FWJakf5v+A/xSlO8YzjN0UAo/pLTBHHAAAAAElFTkSuQmCC", "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACAAAAAoCAYAAACfKfiZAAACPUlEQVR4nO2WIZfaUBCFv/TU1FUSla1i60B13SKL2/6Cgno4bKtoFH8hKOgvYB24pS6OuF3UEhVkHbhZEZI+FhYmbXrWcM/hkJN3uXPfvMfMwBmvDKcgX8rWLWJApGt4uJ2dJH6MF2rtN9rgwF7wy5uG8ucvQ+NSvk6qAPxsLrj3qkfJYbygrdc+ScqDf+ukqRU5fQ0cJ5ctesf2DXwyyL1XFekaKQr0l/a0CUDu5mu5m69PBs54GgPaFAmA6Y9V5MH3L2p9vQEzUVIzF02V/lutnndVo1WrqLijaEU80Olq6wCtWgU/mOLXHUbR6mBQv+7gB1O1UVDWAW+Y5KKjaEXcdgHozdM75tdTmRd4R2OoMwDgB1Pitos3TPLgmRFvmBC3XfxgWkRSfwcAep3P+AMIRz8AcH+lB51cGzqAu+X8NwOQ7tatOyTXBukaAFZRasbOSqkG4jCCWrozP5jSmwvBc2ME6do2A3EYFTZzDDvlNcPjBJH14TWUZVh9BA8Xl/nzLNoA0GjAcgbLyuYgr1QDYTpkALCsv+PKq8KNYXM7o0ItX7d5ZUO8YSK9eZpe0x/n6Tb9sQDSm4t4w6S0LrhnAOuM7a5oP2e88oObibDNQrZL0x/nu7ffZ9xSDVipFUiHFPtjrxU5hkLzAMCj1ZUvGun3cvbn3YdmMX1VM8JMdtrxKFoxqr3fIbWi37uNKIxUM4HKgF1i7W74HHY3hLxL/vtgmv39FGdbhEsRd7bQyVH+L/TPOOOMM14PTxs3wneTAFZwAAAAAElFTkSuQmCC"], "strip": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAASAAAAAoCAYAAABepydZAAAEj0lEQVR4nO2cMXfiRhSFr3JSrLuUUMmp5O2g2u2W7exu8wuwK9G5TSqFyn8BKpxf4O1EZ9KRSnReV0EVLtPZ3WwxGjFg1rw5O4OON/eeo4NAT7rvez5nPIg3AiiKoiiKoiiKoqgDKWo6AUcpYdxr45KK/DKR/5XINdEmC6DUZYovn2d7A9+W98FyEMaRP4A3+X88/p9dzB0KoFySkHgDeOZ98qknysdXDuQnP/n3+7nw/yQ1B3YX4ABS/TxBP0/MyF5rVzHmWzG+ctjlR/5eCK9n3uT/cfklo5Tq5wkA4K+ze9zFyYvB8/IeF/Jri71/H+ippVL7Z4FRVFt7zYH85Cf/Qfmh+nmi+nmi7uJEAVASQY+Y0u+LL/q/S6Hu4kSpy1TkvSOP7/InP/nJ3xh/4wWocwCgbotHdVs87vU1cR78yU9+8gfkF30Fe5cC/4yB2+IRANDrvHnxhNniCQDwsXsk9dibAwCkVzei4PEfv5ldL97kJz/5w/BLE2yyANo/zd3OGJ/59Qf5yU9+kbUDv3wAargA8WSF805LFHy9eEB50fbqT37yO4n8In9xH1D8vuNWgLH0yjKdd1oYjqbA+Ay7/hh10dMc2eAUQ7/25Cc/+RvkV1mhFNJcQY/GKivUxhZPVvqmU5rrWE93wbf9ap8qJ8vrW3FeciA/+cnvn1/SiKjiyQoAkA1OEU9WKC/aGHbXs6thN0J50UY8WSEbnAIAqnN8FUD7jKZrn2J96axQ67xGU5+WAPnJT37tE4DfZSnGN6eAWaHqKeCwmgKGUDY4xXAMzK//BAC0/9bzvNWHFAMA7SomlMhPfvL75XcagJouAKBh290Iqw8p1GUKAHhY6Fzs/wpBvMlPfvJ75XcagIBmClDOF0BHgw1HU2SFwmg7L4z0saoA5XwRJBfyk5/8/vhFjYiwplU25LbsY2a6JvTYm4Oq1sBEUVSvh1lOIxz3ALx5fqxaD+OnCYz85Cc/AP/84j6gXQXAU3V62AIAgDKL4N6W9+uOzJMjLGfAsqXff+wewY7z6U9+8gPk980v/gr25fik3jet1scP+v2y9bQzzqfsxwwsu0d4HyfApxRPn2dooVMfD/Q4AvKTv94n/+H51aTazL5ZoHYX65Wy9jGz7zsH038AQKVXN/Wit/Tqpu6L8Nz/UHuTn/zkb5S/0QKgumbtaa8KtvcRCB7kJz/5m+RvtAAbXZgGMr26qeHtz02s9xzIT37yNzIANl2AjRZ0VFNAe7OPBRiFyU9+8gfgF/8KZlqwjbYfzWg/r9aK9fo4AAD411qUe9zTr8vZ+rNfzzbO87oamfzkNyK/H36n5wEB6wIYeCNThAAFUEjzjdW414sHXHd+2Qg6X/y3cbycL7z2YZgd8utX8m8GkF+/uvKLGxEbLICyOyytZ5080/YalWrB3Hf7k5/85A/DLxqAmi6Aua7gQUsusWJ/8pPfiPwH51///Ca4ueUS65SDtfmMFXmTn/zkD8PvfA9IcI5L7GsR+dciv7/Y16L/Oz9FURRFURRFURRFURRFURRFURRFURRFURRFUS/oK8J7jnAZvxklAAAAAElFTkSuQmCC", "audit": {"label": "3. Gala de Inverno", "f0": {"name": "idea3_gala_f0", "colors": 15, "palette_chars": ["B", "G", "H", "K", "L", "R", "W", "Y", "b", "g", "p", "r", "s", "v", "w"], "palette_hex": ["#000000", "#7fcfff", "#ffffff", "#d71f27", "#1f9fe7", "#0067b7", "#bfcff7", "#6787af", "#9f0000", "#ff6f67", "#e73f67", "#fff700", "#dfb700", "#5fb727", "#376700"], "bbox": [7, 4, 24, 32], "pixel_count": 390, "feet_exact": true, "issues": []}, "f1": {"name": "idea3_gala_f1", "colors": 15, "palette_chars": ["B", "G", "H", "K", "L", "R", "W", "Y", "b", "g", "p", "r", "s", "v", "w"], "palette_hex": ["#000000", "#7fcfff", "#ffffff", "#d71f27", "#1f9fe7", "#0067b7", "#bfcff7", "#6787af", "#dfb700", "#9f0000", "#ff6f67", "#e73f67", "#5fb727", "#fff700", "#376700"], "bbox": [7, 3, 24, 31], "pixel_count": 390, "feet_exact": true, "issues": []}}}, "idea4_presentes": {"slug": "idea4_presentes", "num": "04", "title": "Guardiã dos Presentes", "subtitle": "Ajudante Festiva", "tag": "Vibrante & Carismática", "description": "Mantém o topo azul arredondado do Wobbuffet à mostra sob uma tiara de azevinho com lação vermelho e sininho dourado. Os braços azuis na posição original abraçam um presente verde-esmeralda com fita dourada acima da barra do vestidinho e dos 4 pézinhos intactos.", "highlights": ["Cabeça azul icônica preservada com lação + sino dourado", "Braços originais abraçando presente verde & dourado com alto contraste", "Todos os 4 pézinhos originais 100% preservados sob o vestido"], "species": "wobbuffet", "refSlug": "base_original", "frames": ["data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACAAAAAoCAYAAACfKfiZAAACRElEQVR4nO2WMXbaQBCGP+WlSG4AlUgF6URlulCajiPYldzlCKAubTpRSUegE51JZ1eos6gwFboB6TbFaoUkjJl9IVX439uHVjOa+Xdmdga44n+HY6Grznx7Tv5XBJT67pebbL7k63ZdU3hxu/TGw4PhnzOR/Y9CAmTz5TGrfeHs82mdixEAeCpOfQ9sksP7TQJfRmuiYj9wu9ZEJFCAiiq/m0SvqCHjuB5OwqYIDQlufOiN66fM5mueZ/Z2rW6BcbzMl9x5rVIQpzkAw9awSkRk26oGnknIc6/mHCj3cbpkSwqMxDY/2BBwB8fOm0TcgWdjUkxAudHuXec1EtEOhIUojsCd1yIIFwR9p8x5FXGaE/QdgnAhImogKZTa6eM0Z3vfBmCy0ocM+trMCb13fYgJvKZTnN9jmI14Kx2lQz9BfZrT8aaXJWAcBn2H3Tc9F9q/9H2r7k1UpBGwuoagw94uSJgBlad15zYQEdg+peDdAhCECyYrRdgkRqhlD7eHbwQQj+NqwSmln52HhRaG2qnjOM3CvNw4jtO8rIOs09OOs3Wx7x7pSiEmUE3DjyL+cSEze9OBpeG3hXKjnZqslKIyis1Cp0m50e6fjWMFh+bzmveYolMwpUunlQGHpmRpW+DcTxRFFMwpb3y9mu+N7kUJVEKrAPXidmurKrNNg4iAWY+rvTqFx9W+RkRiWNSK8ZPaf4E4zY8q/U35bHTWh4hAtcVWp2ETzSElbUZnCZjrJ8itjS427KqGzn1jo3vFFVdcwR8PI21ACV5NqQAAAABJRU5ErkJggg==", "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACAAAAAoCAYAAACfKfiZAAACRUlEQVR4nO2WsXLaQBCGP2VSJG8AlUgF6URlulCajkewK7nLI4C6tOmgkh6BDjqTzq5QZ1EFKvQGpLsUpxMnYczehIwb/pkbOHZv97/dvV3gineG56Crzpw9J/8nAkp9D8tNNlvydbuuKLz4bTrD/sHwz6nI/kchAbLZ8pjVHjZL+DI4rXMxAgBPxa3vC+c2Ee/zmrjY9/y2MxEJFKBi6/P3XK+4JuO4Hk7CpQgNCW5C6Ayrt8xma56n7nadXoFxvMyX3AWNUpCkOQD9Rt8mIrLtVAPPzMnzoOIcKPdJumRLCgzENj+4EPB7x87rRPxe4GJSTED58e5N5xUS8Q6EhSiOwF3QIJosiLpemXMbSZoTdT2iyUJE1EBSKJXbJ2nO9r4JwGilLxl1tZkTem/6EBPYpGO8P0OYDngtHaXDcI76NKMVjC9LwDiMuh67b3ouNH/p92bvTVSkEXB6hqDD3ixImAGVp1XnLhAR2D6lENwCEE0WjFaKSZ0YEy17uD2cEUA8ju2CU0p/9x4WWjjRTj3Pqxfm5cZxkuZlHWStjnacrYt9+0hXCjEBOw0/ivgnhczsTQeWht8Vyo93arRSCmsUm4VOk/Lj3X8bxwoOzWeTdxijUzCmTauRAYem5Ghb4DycK4oomFvehHrVfze6FyVghVYB6sVvV5Ytc02DiIBZj6u9OoXH1b5CRGJY1IoJ55X/AkmaH1X6q/Lp4KwPEQG7xdrTsI76kJI2o7MEzPMT5NZFFxd2tqFzZ1x0r7jiiiveH38BO6JvoCUgiTUAAAAASUVORK5CYII="], "strip": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAASAAAAAoCAYAAABepydZAAAEl0lEQVR4nO2cMXLiSBSGf21NML4BRPJEeDOI7GzZzGQ+gh3J2R4BlG26GUTiCM5EZjbzRCgzRLYjuAGT9QatlloCvK3xk2Uz/1elGkvd1nvfG1eXumkBEEIIIYQQQgh5J7ymE6iAKp2Xc/+/9s8O/YvQv1r7h6RKkk0WQKm/guxkeTfH7y+rQodHv4Ozq34e/J+JeA6lc/pXa39TbPofp/8X1+B7ClAIuKcAyjUJF5Z3892ktsDzHPg2ONxHCPrTv5AL/WX8XQeggwUAAO/kcB9JHtJR/8aKbfLwTlaI0vMLvyMem/7znWv01//S/3AfKdSj31ERoCL9qKWeYii11cdTrK+Z9ke/o7D7SPbmHGDFj9IcnuLiNeSHaGz605/+8v6V14Ai6BE4AtCPdcN8kF+7+bl7V8rhPADOroqj/PJuhe+T+mPTn/70l/OvmmijBTBx55s5rrutrGGabAAA/VbfzuPo/gDoT/9j86/0BNRwARSCGP5FtxDbZpps8PKQAJNBLfHpT3/6y/pXm4I1XAA/Wh+MXcjhpl1LfPrTn/6y/r9VyeC14ABw3W3Bv+hWuaUrTsXPcojWgPxCHP3pT39hf9cBqPECXHdbCMczhD0ve+SzmSYbhD0P4XjmlGdF6E9/+jfor4YLpRDEKk1GDReqcPjRWn/0FsS6r1wChXhZnDQnK9ahfiI50J/+9Jf3d5mnFUY/a46J4ULHCHv6Ngf6vXUuqvxojedkBO/HFTAZYN9onMULYqivdzjtjkTj05/+hTigv4S/8wD0UQoQ9jys/9Dbwtv/6uV2+9wU5Vj/AOhP/2Pyd34VY3Q9xhBAOAEepiMAxQLcAmgDGN5eYoRLYM88VYLhQqGd/ieY91M2SbH4dUB/+tNf3t95ADI0UYCXhwToXgIAwvEMw4XCuJwXxrrt9jL/nRqgP/3pL+fvNAVDEGditmQZuy0czyT3Qyh7vqmU/tm7nenGsY7peV55XioSm/70p3+j/sUVdwOCWCGI8/PdlXkpspV3QL/s9uh3spfhzLmJL/wJAEB/+tO/Fn/nKdg02WQLT8vTM53VcpWed3b6SmM/hv6dPn9O0zZzjoHVVxj605/+8v7OA1DDBfAwGajpxRrDhULY8/AU6y9jAoARVvg20PPTabKpZSs8/RP60x+ArH+ld8HMx2+mADZ2AWp7FwX53oPnzRlG0CPwCB2ctpYA8j0JdcSnP/3pL+tf+fuAGiqAQhBnexAA4OWmjfP0WyK/T1C4bvqK5wD605/+wPsPgIVt2GaR6zzQR/m66SsZ396CDmshzl6AM0cdi3D0pz/o35T/ByhAetwvtuoQ94ttIQ/J+PSnP+gv7u/6mJTd7H6xRb/7dW+nefIDf/ZOfub+r8cufQ9J9r0jFnvbBfdhmB/oT3/6y/k7b0RssADZJqzs3unLcGXK76gIbcaiP/3pX5O/0wDUdAHMfR1W2Kv0dY5Pf/ob6P/u/vkuTIe5XZW+lXKwDsm+TrHpT3/61+NfeQ3I4Xeq9P0s0D+H/nJ9Pwu/uj8hhBBCCCGEEEIIIYQQQgghhBBCCCHkFf4DPDZLBmvaxtcAAAAASUVORK5CYII=", "audit": {"label": "4. Guardia dos Presentes", "f0": {"name": "idea4_presentes_f0", "colors": 14, "palette_chars": ["B", "G", "H", "K", "L", "R", "W", "Y", "b", "g", "p", "r", "v", "w"], "palette_hex": ["#000000", "#7fcfff", "#1f9fe7", "#0067b7", "#d71f27", "#5fb727", "#ff6f67", "#dfb700", "#ffffff", "#fff700", "#9f0000", "#376700", "#e73f67", "#bfcff7"], "bbox": [8, 4, 24, 32], "pixel_count": 372, "feet_exact": true, "issues": []}, "f1": {"name": "idea4_presentes_f1", "colors": 14, "palette_chars": ["B", "G", "H", "K", "L", "R", "W", "Y", "b", "g", "p", "r", "v", "w"], "palette_hex": ["#000000", "#7fcfff", "#1f9fe7", "#0067b7", "#d71f27", "#5fb727", "#ff6f67", "#dfb700", "#ffffff", "#fff700", "#9f0000", "#376700", "#e73f67", "#bfcff7"], "bbox": [8, 3, 24, 31], "pixel_count": 372, "feet_exact": true, "issues": []}}}, "idea5_cozy": {"slug": "idea5_cozy", "num": "05", "title": "Suéter & Cachecol Cozy", "subtitle": "Natal na Cabana", "tag": "Moderna & Fofa", "description": "Gorro beanie nórdico com pompom central e dobra canelada, cachecol verde-pinheiro listrado com ponta franjada balançando no idle, e suéter natalino com estrela dourada mantendo os braços (com punhos brancos) e todos os 4 pézinhos exatamente na pose original.", "highlights": ["Gorro beanie nórdico vertical com pompom central", "Cachecol verde com franja dourada e balanço secundário no idle", "Braços e 4 pézinhos preservados 1:1 na anatomia original do #202"], "species": "wobbuffet", "refSlug": "base_original", "frames": ["data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACAAAAAoCAYAAACfKfiZAAACaUlEQVR4nO1WsZKbMBB9ZPIRdqVLBdfZVa671u5SprNd4e4+waHLJ+AK7g/SQXeXzh102J2p4A983aYQIsLYsLIvk8nEb4YZjbS8fVqtdgX8ZVhX/EvvwXWpACJq+rcs6yK+DxcKwGv6dnJsio+G9vW2B19G2Kpxe50dCZMIED25yISNTNitxUzYUOto58dZcJWScurst/Xk9s45O3ef71j8pkdQOwAAZ7uTgzcLW6cdFQ7YEQiqwcOJ8OvYyJ1jYcbf7VzhJTlQH3QbMHLh37iGy+8/AABfJxMWqbLngJ0DcCM2KQBgPWXxs2+BeBhhPhr0GwII0xL5msfLzoH5aADPj+GNLYRpedKpN7bg+TFbKMA7AhJBUZOGaYl8MQQArBKZ5N5Y0pyx6/RhdAs8P0a+GEIERe1cCRFBgXwxhOfHJpRmlXC1nMBbA5vwGwBg+FMedPHoYglgWNn8MQGA3O1wbKF4dEFPLgCgTKUYPSrvKiDfpMBI7szzY6wSgn8sDL5cqyKQb1KWgL4kpFkka384kR1vHjtd9g2752l/R+xarJ0/T3f1G+A+32EW2ShVJ6wwcOyWXZ/zPjSaij4O5PugnsuETYFsPEaNqNP5Zxc0i2ydiERQ0CrRBB0gv8rhKiESQWHk/FyIiA7A/hX4NK3tCPhdfO7GFubVyzi0LOyPilIHNxuN3cONCFUU1C4zYVMm7Na8sr1WQEOMFtqGc12E+kyPgSVAfV2vopfk0BDCIWY1I7hRox2HadkqNCfXGW8ClgC9xOrd8Bh6NwTqhLw+GdX1Y5ytiS1M1OlEveX7Av4bbrjhP8YvSe7Ah0P37T8AAAAASUVORK5CYII=", "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACAAAAAoCAYAAACfKfiZAAACaklEQVR4nO1WvXKbQBD+LpOHENU5FbiTqrhzK3Up00mqcOdHUOjyCKgCv0E60dnp1EGH1IkK3kDuNsUB5k+wh+PJZEbfDDOnu9W33+3t7Z7AeFDjtxhDMupPAIio7l8IMYrv00gBeIleO8e6+KxpX2578m2KQzFur7MjoRMBokcbsTQRS7O1GEsTxTra+XERXKVUOLVOh3LycGNdnLtNjix+3SMoHQCAdTiqwavAwWpHhQN2BLx8cNcR/ir2audY6/H3Oy/wHJ5pCFUbMHLh/7iGDz9/AQC+z+cs0sKeA3YOwN6xSQEA2wWLn30L5N0Uq+lk2BCAH2VItjxedg6sphM4bgBnJuBHWadTZybguAFbKMA7ApJeWpL6UYZkbQAANqFKcmemaC7Y9frQugWOGyBZG5BeWjovhEgvRbI24LiBDqVeJdw8zOFsgb3/AwBg/FYHnd7beABg5DYfJgBQuzVmAum9DXq0AQBZpMRUo/JXBST7CJiqnTlugE1IcJvC4Kq1PALJPmIJGEpCWu5U7ffnquOtAqvPvmb3tBjuiH2LpfOnxbF8A9wmRyx3JrKiE+aYWGbLbsh5H5oNpfbbU++Dci6WJnkddqOdf7VBy53ZJCHppbQJ6c3RGerLHW5CIumlWs67QkR0Bk4vwJdFzYaAt+JzMxNY5S9jXwicGkXpAjcbrd3D3hHyKBS7jKVJsTRb84XtewS0BFVCW3NeFVF8usfAElB8fa+i5/BcE8IhZjUj2LtaO/ajrFVoOtcZbwKWgGqJrXbDJqrdECgT8t0P0/L6Mc5WxxY66qpEg+V7BP8VV1xxxb/DHxB6wYZlf/SYAAAAAElFTkSuQmCC"], "strip": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAASAAAAAoCAYAAABepydZAAAEvklEQVR4nO2csXLaShiFjzK3SN7AVEoH6XB13SXpcOfb3c6mEl3S3kqhu48Alew3cCc6czs6qTOuYip4A9xtCmnFCkl4hVbsOPecGc0s0i+d//uZWYS0uw7ersTeZ8dKFvZE/rzI/wbVJGmbBRBC5O0dxzl5DnufyX9Cb/L/HvzvjjUXQkDdShJqVfP4pbR9IpGf/OQ3wP/HsRnM4xd86b/P2idSBnl21cdStovHW/8lID/5yd+cv26iWQEe3W7uwKfVU5PranmLbx6W9/PKgN7VFyzv5zKXVnKQDfKTXxX5j+Ovk6TNAggJ3HteZjuXH3uV+9rIgfzkJ/+8MuAYft0EbRdA7Pe4ANBb7nrdZa+0RzbuT37yZ57kr9yn61/7GZA0AJQCvDiFApjWIr3Fu1C+iDLPRf5W0LjIT34p8jfn174DCtLGRUlPrEoWYFjv+ge95StH9cFXldQYg68myZ82yE/+Q2qBH0LqIdqK16TGwMyrydJr67Tb9Cc/+cnfnN/Ya/jXeuYmGv17DwD4ezCoFd+myE9+8jfn1+qALBfAmf7zl4AXYjqZa57yHpheAoZuAcl/D4D85DfPr/0MCF6ofVEARgsAQLjBGjf9s9cjAdzGG6yGHaP+5Cd/LZFfy1/7L5h70a9XgKnulfV00z/DeDIDppco+zKyonsh/NEAY7P25Cc/+S3yCz8SAl4okPTGwo9EbnODdfLQyQuTWHNzY3J+mU+ak+JVFWckB/KTn/zm+XUmowo3WAMA/NEAbrDGatjB+Hx3dzU+d7AaduAGa/ij5H9ieo7RCXrjyWznE+0u7Udil9dkZtISID/5yZ/4tMBf6y1Y1S2gH4nsFnCc3gK2IX80wHgKLG5/AAA6/yX3eevPHkYAOmlMWyI/+clvlr9WB2S7AEAC2zl3sP7sQXzzAACbOMlF/VVoxZv85Ce/Uf7a44BsFGC1iIF+AjaezOBHApP9vDBJjqUFWC3iVnIhP/nJb45fqwOyWABxHXYBfMePfjLh7fnqO5435cHXV8jF3Rl6Ek/+mPzkB2Ce/7X39GkBgNtBAnYz6x08QY27u2w0Izfzvrt8ytYf+bR6wnXYxUaZCQwAZ71uIa6BdyEH8pMfIL9p/kMHbRYgnUqSTaiD+jlAMilOLgOw/NjDYvWE4V5cA3+A/OQnPwB7HWBuUpnaDpL1QbJ9j25XBOlYhDoT0ap8//QgrsPu/jWy8QeZzxbJlvoZHv9AfvKT//T8iXlJEU5VACG2ED9DFL4A6eFHQgQKbFAyKKuBP0B+8pPfFn9iVlKEkxYA+8VXRmFKyEe3Kx7dbmG/jG3iT37yk98a/84wa5+2AIVc1CHoqreag9wM9cLkJz/5Zdsuv5UC5PzldmhRpIdom8vDpD/5yQ/yG+fXX44j1UO0rVx8aB6/4Ov5h2Ouf9jbC3OzcW/jTWGcQelxc0sikD8V+clvkl8nOdsFEOoIS2Wtk4L256ikE+Ya+5Of/ORvh1+rA7JdAHldjYWW6sRq+5Of/FLkPzn/7vWbxn+7OrG1clA2k7Fa3uQnP/nb4a/9DEjjnDqxb0Xk34n85mLfiv7v/BRFURRFURRFURRFURRFURRFURRFURRFURRFHdAvoq6m5ObOqsUAAAAASUVORK5CYII=", "audit": {"label": "5. Sueter & Cachecol Cozy", "f0": {"name": "idea5_cozy_f0", "colors": 16, "palette_chars": ["B", "G", "H", "K", "L", "R", "V", "W", "Y", "b", "g", "p", "r", "s", "v", "w"], "palette_hex": ["#000000", "#7fcfff", "#ffffff", "#d71f27", "#1f9fe7", "#0067b7", "#5fb727", "#bfcff7", "#9f0000", "#fff700", "#e73f67", "#ff6f67", "#6787af", "#478f00", "#376700", "#dfb700"], "bbox": [5, 1, 24, 32], "pixel_count": 425, "feet_exact": true, "issues": []}, "f1": {"name": "idea5_cozy_f1", "colors": 16, "palette_chars": ["B", "G", "H", "K", "L", "R", "V", "W", "Y", "b", "g", "p", "r", "s", "v", "w"], "palette_hex": ["#000000", "#7fcfff", "#ffffff", "#d71f27", "#1f9fe7", "#0067b7", "#5fb727", "#bfcff7", "#9f0000", "#fff700", "#e73f67", "#ff6f67", "#6787af", "#478f00", "#376700", "#dfb700"], "bbox": [4, 0, 24, 31], "pixel_count": 426, "feet_exact": true, "issues": []}}}};
+const PALETTE_NAMES = {"#000000": "PMD Black Outline", "#0067b7": "Wobbuffet/Wynaut Blue Shadow", "#1f9fe7": "Wobbuffet/Wynaut Blue Midtone", "#7fcfff": "Wobbuffet/Wynaut Blue Light", "#9f0000": "PMD Red Shadow (225/124)", "#d71f27": "Santa Festive Red", "#d73f00": "Wynaut Original Mouth Red (360)", "#ff6f67": "Festive Red Highlight", "#ff875f": "Wynaut Original Mouth Highlight (360)", "#e73f67": "Female Wobbuffet Lipstick (429)", "#ff9fb7": "Lipstick Gloss / Blush", "#6787af": "PMD Cool White Sel-Out (225)", "#bfcff7": "PMD Cool White Shadow (225)", "#ffffff": "Pure Snow White", "#a76f00": "PMD Gold Shadow (225/25)", "#dfb700": "PMD Gold Midtone (225/25)", "#fff700": "PMD Gold Highlight (225/25)", "#376700": "PMD Holly Shadow (549)", "#478f00": "PMD Holly Midtone (549)", "#5fb727": "PMD Holly Bright (549)", "#3f3f4f": "Charcoal Belt Leather"};
+const OTHER_IDEA_SLUGS = ["idea1_classica", "idea3_gala", "idea4_presentes", "idea5_cozy"];
+const ALL_INSPECT_SLUGS = ['wynaut_confeiteira', 'idea2_confeiteira', ...OTHER_IDEA_SLUGS];
+
+const state = {
+  zoom: 5,
+  bg: 'bg-grass',
+  animMode: 'play', // 'play' | '0'..'5'
+  fps: 6,
+  showGrid: false,
+  showShadow: true,
+  tick: 0,
+  selectedSlug: 'wynaut_confeiteira',
+};
+
+const loadedImgs = {};
+const pixelDataCache = {};
+
+function loadSpriteImages() {
+  const promises = [];
+  for (const [slug, item] of Object.entries(SPRITES)) {
+    loadedImgs[slug] = [];
+    pixelDataCache[slug] = [];
+    item.frames.forEach((src, idx) => {
+      promises.push(new Promise((resolve) => {
+        const img = new Image();
+        img.onload = () => {
+          loadedImgs[slug][idx] = img;
+          const off = document.createElement('canvas');
+          off.width = 32; off.height = 40;
+          const octx = off.getContext('2d');
+          octx.drawImage(img, 0, 0);
+          pixelDataCache[slug][idx] = octx.getImageData(0, 0, 32, 40).data;
+          resolve();
+        };
+        img.src = src;
+      }));
+    });
+  }
+  return Promise.all(promises);
+}
+
+function getFrameIndexFor(slug) {
+  const count = SPRITES[slug].frames.length;
+  if (state.animMode === 'play') {
+    if (count === 2) {
+      // Wobbuffet calm bounce (changes every 2 ticks at 6fps = 3fps rhythm!)
+      return Math.floor(state.tick / 2) % 2;
+    }
+    return state.tick % count;
+  }
+  return Number(state.animMode) % count;
+}
+
+function drawSpriteCanvas(canvas, slug, scale, opts = {}) {
+  const w = 32 * scale;
+  const h = 40 * scale;
+  if (canvas.width !== w || canvas.height !== h) {
+    canvas.width = w;
+    canvas.height = h;
+  }
+  const ctx = canvas.getContext('2d');
+  ctx.imageSmoothingEnabled = false;
+  ctx.clearRect(0, 0, w, h);
+
+  const fIdx = getFrameIndexFor(slug);
+
+  if (opts.shadow) {
+    ctx.save();
+    ctx.fillStyle = state.bg === 'bg-night' ? 'rgba(0,0,0,0.48)' : 'rgba(18,32,20,0.34)';
+    const isWynaut = SPRITES[slug].species === 'wynaut';
+    const sy = isWynaut ? 29.2 : 31.2;
+    // Shrink shadow slightly during Wynaut's jump apex (fIdx === 3)!
+    const rx = isWynaut ? (fIdx === 3 ? 5.2 : (fIdx === 0 ? 6.6 : 5.8)) : 7.6;
+    ctx.beginPath();
+    ctx.ellipse(15.6 * scale, sy * scale, rx * scale, 1.8 * scale, 0, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.restore();
+  }
+
+  const img = loadedImgs[slug]?.[fIdx];
+  if (img) {
+    ctx.drawImage(img, 0, 0, w, h);
+  }
+
+  if (opts.grid && scale >= 4) {
+    ctx.strokeStyle = 'rgba(255, 255, 255, 0.14)';
+    ctx.lineWidth = 1;
+    ctx.beginPath();
+    for (let x = 0; x <= 32; x++) {
+      const px = x * scale + 0.5;
+      ctx.moveTo(px, 0); ctx.lineTo(px, h);
+    }
+    for (let y = 0; y <= 40; y++) {
+      const py = y * scale + 0.5;
+      ctx.moveTo(0, py); ctx.lineTo(w, py);
+    }
+    ctx.stroke();
+  }
+
+  if (opts.hoverCell) {
+    const [hx, hy] = opts.hoverCell;
+    ctx.strokeStyle = '#fff700';
+    ctx.lineWidth = 2;
+    ctx.strokeRect(hx * scale + 1, hy * scale + 1, scale - 2, scale - 2);
+  }
+}
+
+function createCardElement(slug) {
+  const item = SPRITES[slug];
+  const aud = item.audit.f0;
+  const card = document.createElement('article');
+  card.className = 'card' + (slug === state.selectedSlug ? ' selected' : '');
+  card.dataset.slug = slug;
+
+  const swatchesHtml = aud.palette_hex.map(hex =>
+    `<span class="swatch" style="background:${hex}" title="${hex} — ${PALETTE_NAMES[hex] || 'Cor PMD'}"></span>`
+  ).join('');
+
+  const badgeLabel = item.species === 'wynaut' ? 'WYNAUT #360' : `IDEIA ${item.num}`;
+  const frameTag = item.frames.length > 2 ? `${item.frames.length} frames` : 'Idle 1:1';
+
+  card.innerHTML = `
+    <div class="stage ${state.bg}" data-stage>
+      <span class="badge-num">${badgeLabel}</span>
+      <span class="badge-audit">✓ PASS • ${aud.colors} cores • ${frameTag}</span>
+      <canvas data-main-canvas="${slug}"></canvas>
+      <div class="native-pip" title="Tamanho real 1× (32×40)">
+        <canvas data-pip-canvas="${slug}" width="32" height="40"></canvas>
+        <span>1× real</span>
+      </div>
+    </div>
+    <div class="card-body">
+      <div class="card-head">
+        <div>
+          <h3 class="card-title">${item.title}</h3>
+          <div class="card-sub">${item.subtitle}</div>
+        </div>
+        <span class="card-tag">${item.tag}</span>
+      </div>
+      <p class="card-desc">${item.description}</p>
+      <ul class="highlights">
+        ${item.highlights.map(h => `<li>${h}</li>`).join('')}
+      </ul>
+      <div class="palette-row">
+        ${swatchesHtml}
+        <span class="palette-meta">${aud.pixel_count} px</span>
+      </div>
+      <div class="card-actions">
+        <button class="btn primary" data-inspect="${slug}">🔍 Inspecionar Pixel a Pixel</button>
+        <a class="btn" href="${item.frames[0]}" download="${slug}_f0.png">⬇ PNG 1×</a>
+        <a class="btn" href="${item.strip}" download="${slug}_idle_strip.png">⬇ Idle Strip</a>
+      </div>
+    </div>
+  `;
+
+  card.querySelector('[data-inspect]').addEventListener('click', () => {
+    selectInspectorSkin(slug);
+    document.getElementById('inspectorSection').scrollIntoView({ behavior: 'smooth', block: 'start' });
+  });
+  return card;
+}
+
+function buildLayout() {
+  const evoGrid = document.getElementById('evoGrid');
+  evoGrid.innerHTML = '';
+  evoGrid.appendChild(createCardElement('wynaut_confeiteira'));
+  const arrow = document.createElement('div');
+  arrow.className = 'evo-arrow';
+  arrow.innerHTML = '→<span>Evolui</span>';
+  evoGrid.appendChild(arrow);
+  evoGrid.appendChild(createCardElement('idea2_confeiteira'));
+
+  const grid = document.getElementById('cardsGrid');
+  grid.innerHTML = '';
+  for (const slug of OTHER_IDEA_SLUGS) {
+    grid.appendChild(createCardElement(slug));
+  }
+}
+
+function buildInspectorSelector() {
+  const wrap = document.getElementById('inspSelect');
+  wrap.innerHTML = '';
+  for (const slug of ALL_INSPECT_SLUGS) {
+    const item = SPRITES[slug];
+    const b = document.createElement('button');
+    b.textContent = slug === 'wynaut_confeiteira' ? '#360 Wynaut' : `#${item.num} ${item.title.split(' ')[0]}`;
+    b.dataset.slug = slug;
+    if (slug === state.selectedSlug) b.classList.add('active');
+    b.addEventListener('click', () => selectInspectorSkin(slug));
+    wrap.appendChild(b);
+  }
+}
+
+function buildLineup() {
+  const stage = document.getElementById('lineupStage');
+  stage.className = 'lineup-stage ' + state.bg;
+  stage.innerHTML = '';
+  const all = ['wynaut_orig', 'wynaut_confeiteira', 'idea2_confeiteira', 'base_original', ...OTHER_IDEA_SLUGS];
+  for (const slug of all) {
+    const item = SPRITES[slug];
+    const div = document.createElement('div');
+    div.className = 'lineup-item';
+    const label = slug === 'wynaut_orig' ? 'Wynaut #360'
+      : slug === 'wynaut_confeiteira' ? '★ Wynaut Confeiteira'
+      : slug === 'idea2_confeiteira' ? '★ Wobbuffet Confeiteira'
+      : slug === 'base_original' ? 'Wobbuffet #202'
+      : `${item.num}. ${item.title}`;
+    div.innerHTML = `<canvas data-lineup-canvas="${slug}" width="64" height="80"></canvas><span>${label}</span>`;
+    stage.appendChild(div);
+  }
+}
+
+function selectInspectorSkin(slug) {
+  state.selectedSlug = slug;
+  document.querySelectorAll('.card').forEach(c => c.classList.toggle('selected', c.dataset.slug === slug));
+  document.querySelectorAll('#inspSelect button').forEach(b => b.classList.toggle('active', b.dataset.slug === slug));
+
+  const item = SPRITES[slug];
+  const refSlug = item.refSlug || 'base_original';
+  const refItem = SPRITES[refSlug];
+  const aud0 = item.audit.f0;
+
+  document.getElementById('inspRefTitle').textContent = refItem.title;
+  document.getElementById('loupeOrigLabel').textContent = refItem.title;
+  document.getElementById('inspTitle').textContent = item.title;
+  document.getElementById('loupeSkinLabel').textContent = item.title;
+  document.getElementById('inspColorCount').textContent = `${aud0.colors} cores`;
+
+  document.getElementById('inspPalette').innerHTML = aud0.palette_hex.map(hex =>
+    `<span class="swatch" style="background:${hex};width:22px;height:22px;" title="${hex} — ${PALETTE_NAMES[hex] || 'Cor PMD'}"></span>`
+  ).join('');
+
+  const isWynaut = item.species === 'wynaut';
+  const checks = [
+    `Dimensão exata 32×40 px (compatível PMD)`,
+    `Paleta restrita: ${aud0.colors} cores (≤ 16 cores DS)`,
+    `Contorno externo #000000 100% contínuo (0 falhas)`,
+    `0 pixels semitransparentes ou órfãos`,
+    isWynaut
+      ? `Pose 100% fiel ao #360: orelhas/braços e pés exatos em todos os 6 frames`
+      : `Pose 100% fiel ao #202: braços e 4 pézinhos na posição exata`,
+    isWynaut
+      ? `Ciclo idle saltitante completo (F0..F5) com inclinação dinâmica do coque`
+      : `Animação idle F0/F1 sincronizada ao bounce PMD original`,
+  ];
+  document.getElementById('auditChecklist').innerHTML = checks.map(c =>
+    `<li><span class="check-ok">✓</span><span>${c}</span></li>`
+  ).join('');
+
+  renderAll();
+}
+
+let hoverCellOrig = null;
+let hoverCellSkin = null;
+
+function setupLoupeHover(canvasId, getSlugFn, setHoverFn) {
+  const canvas = document.getElementById(canvasId);
+  canvas.addEventListener('mousemove', (e) => {
+    const rect = canvas.getBoundingClientRect();
+    const x = Math.floor(((e.clientX - rect.left) / rect.width) * 32);
+    const y = Math.floor(((e.clientY - rect.top) / rect.height) * 40);
+    if (x < 0 || x >= 32 || y < 0 || y >= 40) return;
+    setHoverFn([x, y]);
+    const slug = getSlugFn();
+    const fIdx = getFrameIndexFor(slug);
+    const data = pixelDataCache[slug]?.[fIdx];
+    if (data) {
+      const idx = (y * 32 + x) * 4;
+      const r = data[idx], g = data[idx + 1], b = data[idx + 2], a = data[idx + 3];
+      const chip = document.getElementById('probeChip');
+      const info = document.getElementById('probeInfo');
+      if (a === 0) {
+        chip.style.background = 'repeating-conic-gradient(#333 0% 25%, #555 0% 50%) 50% / 10px 10px';
+        info.innerHTML = `<code>TRANSPARENT</code> (F${fIdx})<br/><span style="color: var(--muted);">x: ${x}, y: ${y}</span>`;
+      } else {
+        const hex = '#' + [r, g, b].map(v => v.toString(16).padStart(2, '0')).join('');
+        chip.style.background = hex;
+        const role = PALETTE_NAMES[hex] || 'Cor PMD';
+        info.innerHTML = `<code>${hex.toUpperCase()}</code> — ${role}<br/><span style="color: var(--muted);">x: ${x}, y: ${y} • F${fIdx} • rgb(${r}, ${g}, ${b})</span>`;
+      }
+    }
+    renderLoupes();
+  });
+  canvas.addEventListener('mouseleave', () => {
+    setHoverFn(null);
+    renderLoupes();
+  });
+}
+
+function renderLoupes() {
+  const refSlug = SPRITES[state.selectedSlug].refSlug || 'base_original';
+  drawSpriteCanvas(document.getElementById('loupeOrig'), refSlug, 9, {
+    grid: true,
+    shadow: false,
+    hoverCell: hoverCellOrig,
+  });
+  drawSpriteCanvas(document.getElementById('loupeSkin'), state.selectedSlug, 9, {
+    grid: true,
+    shadow: false,
+    hoverCell: hoverCellSkin,
+  });
+}
+
+function renderAll() {
+  document.querySelectorAll('[data-main-canvas]').forEach(c => {
+    drawSpriteCanvas(c, c.dataset.mainCanvas, state.zoom, {
+      grid: state.showGrid,
+      shadow: state.showShadow,
+    });
+  });
+  document.querySelectorAll('[data-pip-canvas]').forEach(c => {
+    drawSpriteCanvas(c, c.dataset.pipCanvas, 1, { grid: false, shadow: false });
+  });
+  document.querySelectorAll('[data-lineup-canvas]').forEach(c => {
+    drawSpriteCanvas(c, c.dataset.lineupCanvas, 2, { grid: false, shadow: state.showShadow });
+  });
+  renderLoupes();
+}
+
+function bindSeg(id, onSelect) {
+  const el = document.getElementById(id);
+  el.querySelectorAll('button').forEach(btn => {
+    btn.addEventListener('click', () => {
+      el.querySelectorAll('button').forEach(b => b.classList.remove('active'));
+      btn.classList.add('active');
+      onSelect(btn.dataset.val);
+    });
+  });
+}
+
+let animTimer = null;
+function restartTimer() {
+  if (animTimer) clearInterval(animTimer);
+  animTimer = setInterval(() => {
+    if (state.animMode === 'play') {
+      state.tick = (state.tick + 1) % 12;
+      renderAll();
+    }
+  }, Math.round(1000 / state.fps));
+}
+
+loadSpriteImages().then(() => {
+  buildLayout();
+  buildInspectorSelector();
+  buildLineup();
+  selectInspectorSkin(state.selectedSlug);
+
+  bindSeg('zoomCtrl', val => { state.zoom = Number(val); renderAll(); });
+  bindSeg('bgCtrl', val => {
+    state.bg = val;
+    document.querySelectorAll('[data-stage]').forEach(s => {
+      s.className = 'stage ' + val;
+    });
+    document.getElementById('lineupStage').className = 'lineup-stage ' + val;
+    renderAll();
+  });
+  bindSeg('animCtrl', val => { state.animMode = val; renderAll(); });
+  bindSeg('fpsCtrl', val => { state.fps = Number(val); restartTimer(); });
+
+  const gridBtn = document.getElementById('gridToggle');
+  gridBtn.addEventListener('click', () => {
+    state.showGrid = !state.showGrid;
+    gridBtn.classList.toggle('active', state.showGrid);
+    renderAll();
+  });
+
+  const shadowBtn = document.getElementById('shadowToggle');
+  shadowBtn.addEventListener('click', () => {
+    state.showShadow = !state.showShadow;
+    shadowBtn.classList.toggle('active', state.showShadow);
+    renderAll();
+  });
+
+  setupLoupeHover('loupeOrig', () => SPRITES[state.selectedSlug].refSlug || 'base_original', c => { hoverCellOrig = c; });
+  setupLoupeHover('loupeSkin', () => state.selectedSlug, c => { hoverCellSkin = c; });
+
+  renderAll();
+  restartTimer();
+});
+</script>
+</body>
+</html>

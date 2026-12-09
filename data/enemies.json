@@ -1,0 +1,355 @@
+{
+ "_doc": "Elenco e escala da horda por run (plano horda-variada, T1). Lido uma vez por scripts/run_cast.gd. Tempos em segundos. Cada seção tem um _src com a origem no jogo web (origin/main, js/...).",
+ "region_gen": 1,
+ "cast_size": 10,
+ "tiers": [
+  {
+   "from": 0,
+   "bst_lo": 180,
+   "bst_hi": 330,
+   "hp": 17,
+   "spd": 56,
+   "dmg": 6,
+   "xp": 3.5
+  },
+  {
+   "from": 70,
+   "bst_lo": 300,
+   "bst_hi": 405,
+   "hp": 32,
+   "spd": 62,
+   "dmg": 8.5,
+   "xp": 5
+  },
+  {
+   "from": 160,
+   "bst_lo": 385,
+   "bst_hi": 465,
+   "hp": 52,
+   "spd": 60,
+   "dmg": 11,
+   "xp": 8
+  },
+  {
+   "from": 260,
+   "bst_lo": 445,
+   "bst_hi": 515,
+   "hp": 88,
+   "spd": 70,
+   "dmg": 14,
+   "xp": 13
+  },
+  {
+   "from": 380,
+   "bst_lo": 495,
+   "bst_hi": 560,
+   "hp": 150,
+   "spd": 66,
+   "dmg": 22,
+   "xp": 24
+  },
+  {
+   "from": 500,
+   "bst_lo": 530,
+   "bst_hi": 620,
+   "hp": 250,
+   "spd": 72,
+   "dmg": 28,
+   "xp": 38
+  }
+ ],
+ "plain_behaviors": [
+  "chase",
+  "charger",
+  "ranged",
+  "tank"
+ ],
+ "bomber_dex": [
+  74,
+  75,
+  76,
+  100,
+  101,
+  102,
+  109,
+  110,
+  337,
+  338,
+  343,
+  344
+ ],
+ "species": {
+  "hp_base_sub": 70,
+  "hp_base_div": 0.45,
+  "hp_k_div": 65,
+  "hp_k_lo": 0.7,
+  "hp_k_hi": 1.6,
+  "spd_base_sub": 78,
+  "spd_base_div": 0.42,
+  "spd_k_add": 0.75,
+  "spd_k_div": 260,
+  "spd_k_lo": 0.75,
+  "spd_k_hi": 1.3,
+  "tank_hp": 1.5,
+  "tank_spd": 0.7,
+  "tank_dmg": 1.2,
+  "tank_xp": 1.3,
+  "bomber_spd": 1.25,
+  "bomber_hp": 0.8,
+  "tank_hp_base": 95,
+  "tank_spd_base": 50,
+  "behavior_hash_salt": 11,
+  "behavior_hash_y": 7,
+  "behavior_h": {
+   "beamer": 0.18,
+   "zoner": 0.18,
+   "fan_lo": 0.18,
+   "fan_hi": 0.32,
+   "jumper_lo": 0.42,
+   "jumper_hi": 0.56,
+   "ranged_a": 0.4,
+   "ranged_b": 0.22,
+   "charger": 0.4
+  }
+ },
+ "bag": {
+  "weight_new": 10,
+  "weight_old": 3,
+  "old_after": 260
+ },
+ "scale": {
+  "hp_div": 95.0,
+  "dmg_div": 420.0,
+  "spd_div": 1400.0,
+  "spd_cap": 0.35
+ },
+ "spawn_k": {
+  "hp_base": 2.4,
+  "hp_add_max": 2.6,
+  "hp_div": 140.0,
+  "dmg_base": 1.7,
+  "dmg_add_max": 0.7,
+  "dmg_div": 210.0,
+  "xp_k": 5.6
+ },
+ "hp_milestones": [
+  [
+   540,
+   2.167
+  ],
+  [
+   720,
+   3.333
+  ],
+  [
+   900,
+   4.5
+  ],
+  [
+   1200,
+   5.667
+  ],
+  [
+   1500,
+   6.833
+  ],
+  [
+   1800,
+   8.0
+  ]
+ ],
+ "_src": {
+  "tiers": "js/data/enemies.js:36-43 (TIERS)",
+  "region_gen": "js/data/regions.js:10 e js/data/enemies.js:137 (candidates: inGen; Kanto = geração 1)",
+  "cast_size": "js/data/enemies.js:36-43 (cast: 10 por tramo)",
+  "plain_behaviors": "js/data/enemies.js:145 (PLAIN: o tramo 0 só admite estes quatro como base)",
+  "bomber_dex": "js/data/enemies.js:53 (BOMB)",
+  "species": "js/data/enemies.js:55-56 (baseHp, baseSpd), 60-76 (behaviorOf: H(dex, 11)), 99-104 e 119 (defFor)",
+  "bag": "js/data/enemies.js:339-348 (bagAt: peso 10, 3 depois de 260 s do início do tramo)",
+  "scale": "js/data/enemies.js:297-299 (scale(t))",
+  "spawn_k": "js/systems/spawner.js:28-34 (hpK, dmgK, DENSITY, XP_K)",
+  "hp_milestones": "js/systems/spawner.js:35-47 (HP_MILE, milestoneHpMul)",
+  "behaviors": "js/entities/enemy.js:762-780 (charger), 710-717 e 1110-1114 (bomber), 186, 718-725 e 1115-1136 (jumper); shooters: js/data/enemies.js:108-117 (cadência, dano, alcance, leque, zonas), js/entities/enemy.js:781-796 (distância), 1002-1050 (tiro, leque, raio, zoner), enemies.js:155-160 (fanCap); roles: js/data/enemies.js:146-190 (stampRoles), 339-348 (peso do apoio), js/systems/spawner.js:44-46 e 196-216 (papéis por indivíduo), js/data/tiers.js:206-215 (supportExtra, supportMul); shielder/summoner/runner: js/entities/enemy.js:701-707, 718-725, 1078-1109, 221-235",
+  "summon_dex": "js/data/enemies.js:57-62 (SUMMON: a cria preferida do invocador)",
+  "easy_ramp": "desvio do web (decisão do dono, 2026-12-03): no Fácil a vida e o dano dos inimigos nascem com este fator e sobem linearmente até 1 em `secs`; Normal e Difícil seguem os números do web. Calibrado com tools/sim_run.gd (bot no Fácil ≈ 185 s, como o port antigo)"
+ },
+ "behaviors": {
+  "charger": {
+   "trigger": 200.0,
+   "aim": 0.55,
+   "dash": 0.42,
+   "dash_spd": 3.4,
+   "rest": 1.1
+  },
+  "bomber": {
+   "trigger_extra": 26.0,
+   "fuse": 1.0,
+   "zone_r": 62.0,
+   "dmg": 1.4
+  },
+  "jumper": {
+   "trigger": 250.0,
+   "cd_first_lo": 1.0,
+   "cd_first_hi": 4.0,
+   "cd_lo": 5.0,
+   "cd_hi": 7.0,
+   "retry": 0.5,
+   "wind": 0.45,
+   "air": 0.6,
+   "zone_r": 50.0,
+   "zone_delay": 1.05,
+   "dmg": 1.2,
+   "lift": 46.0
+  },
+  "shooters": {
+   "ranged": {
+    "cd": 2.2,
+    "cd_step": 0.15,
+    "dmg_k": 0.8,
+    "range": 190.0
+   },
+   "fan": {
+    "cd": 3.2,
+    "cd_step": 0.15,
+    "dmg_k": 0.7,
+    "range": 190.0
+   },
+   "beamer": {
+    "cd": 4.4,
+    "cd_step": 0.2,
+    "dmg_k": 0.8,
+    "range": 260.0
+   },
+   "zoner": {
+    "cd": 4.6,
+    "cd_step": 0.2,
+    "dmg_k": 0.8,
+    "range": 190.0
+   },
+   "range_step": 6.0,
+   "first_cd_lo": 0.3,
+   "keep": 0.82,
+   "retreat": 0.75,
+   "retreat_spd": 0.8,
+   "fan_n_far": 5,
+   "fan_n_near": 3,
+   "fan_near_tiers": 2,
+   "zones_one_tiers": 2,
+   "zones_two_tiers": 4,
+   "zones_max": 3,
+   "shot": {
+    "spd": 190.0,
+    "r": 7.0,
+    "life": 2.4,
+    "fan_k": 0.65,
+    "spread_two": 0.5,
+    "spread_three": 0.6,
+    "spread_more": 0.9,
+    "cap_one_until": 240.0,
+    "cap_two_until": 480.0
+   },
+   "beam": {
+    "len": 360.0,
+    "w": 22.0,
+    "delay": 1.0,
+    "dmg": 1.05
+   },
+   "zone": {
+    "r": 44.0,
+    "delay": 1.2,
+    "dmg": 0.95,
+    "spread_x": 70.0,
+    "spread_y": 55.0
+   }
+  },
+  "roles": {
+   "from": 120.0,
+   "p": 0.03,
+   "support": [
+    "shielder",
+    "summoner"
+   ],
+   "other": [
+    "runner",
+    "bomber"
+   ],
+   "caps": {
+    "shielder": 2,
+    "summoner": 2,
+    "runner": 4,
+    "bomber": 3
+   },
+   "support_mul_easy": 0.6,
+   "support_extra_hard": 1,
+   "support_kinds": 3,
+   "runner_hp": 0.7,
+   "runner_spd": 1.6
+  },
+  "shielder": {
+   "cd": 6.0,
+   "first_lo": 1.0,
+   "first_hi": 4.0,
+   "count": 6,
+   "radius": 160.0,
+   "frac": 0.35,
+   "dur": 8.0
+  },
+  "summoner": {
+   "cd": 7.0,
+   "range": 230.0,
+   "first_lo": 0.3,
+   "max": 4,
+   "per_cast": 2,
+   "cap_extra": 15,
+   "hp": 0.35,
+   "spd": 1.1,
+   "dmg": 0.6,
+   "xp": 0.25,
+   "spawn_x": 30.0,
+   "spawn_y": 22.0
+  },
+  "runner": {
+   "lead_max": 1.4,
+   "lead_min_spd": 60.0
+  }
+ },
+ "summon_dex": {
+  "15": 13,
+  "18": 16,
+  "24": 23,
+  "28": 27,
+  "31": 29,
+  "34": 32,
+  "42": 41,
+  "51": 50,
+  "53": 52,
+  "57": 56,
+  "59": 58,
+  "62": 60,
+  "68": 66,
+  "73": 72,
+  "78": 77,
+  "82": 81,
+  "85": 84,
+  "91": 90,
+  "117": 116,
+  "130": 129,
+  "168": 167,
+  "169": 41,
+  "199": 79,
+  "230": 116,
+  "262": 261,
+  "334": 333,
+  "405": 403,
+  "416": 415,
+  "462": 81,
+  "466": 239,
+  "553": 551,
+  "637": 636
+ },
+ "easy_ramp": {
+  "hp_start": 0.5,
+  "dmg_start": 0.25,
+  "secs": 600.0
+ }
+}

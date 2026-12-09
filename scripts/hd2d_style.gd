@@ -7,6 +7,10 @@ extends Node
 ##   T2: camada de tela `Hd2dScreen` (CanvasLayer LAYER, entre o mundo e a HUD) com UM ColorRect e o shader
 ##       hd2d_screen (tilt-shift + grade); a vinheta da HUD (`HUD/Vignette`) ganha parâmetros mais quentes;
 ##       os números de dano sobem para a camada nítida `Hd2dSharp` (SHARP_LAYER, segue a câmera), acima do passe.
+##   T3: bloom no mesmo shader (sem passe extra).
+##   T4: o `Grade` (CanvasModulate) escurece para AMBIENT e o jogador ganha um PointLight2D quente (`Hd2dLight`). Golpes e
+##       projéteis em massa NÃO ganham luz: o halo deles vem do bloom. Partículas aditivas usam a máscara de luz
+##       FireVfx.LIGHT_MASK_ADDITIVE, fora do alcance desta luz (só as luzes de golpe as iluminam, como no Clássico).
 ## Clássico = nada instanciado: as camadas são criadas ao ligar e liberadas ao desligar, e a vinheta volta aos padrões.
 ## A HUD fica na camada 3 (slice_clearing.tscn), acima das duas.
 
@@ -24,6 +28,16 @@ const VIG_INNER := 0.3
 const VIG_OUTER := 0.8
 const VIG_KEYS: Array[StringName] = [&"tint", &"strength", &"inner", &"outer"]
 
+## Luz 2D (T4): ambiente (cor do Grade) e a luz quente do jogador.
+const AMBIENT := Color(0.8, 0.79, 0.84)
+const PLAYER_LIGHT_COLOR := Color(1.0, 0.78, 0.52)
+const PLAYER_LIGHT_ENERGY := 0.5
+const PLAYER_LIGHT_SCALE := 2.6 ## textura de LIGHT_TEX px: raio útil ~ LIGHT_TEX × escala / 2 px de mundo
+const PLAYER_LIGHT_LIFT := Vector2(0.0, -14.0) ## do pé ao meio do corpo
+const LIGHT_TEX := 256
+
+static var _light_tex: GradientTexture2D
+
 var active := false
 
 var _screen: CanvasLayer
@@ -31,12 +45,18 @@ var _rect: ColorRect
 var _mat: ShaderMaterial
 var _sharp: CanvasLayer
 var _vignette: CanvasItem
+var _grade: CanvasModulate
+var _classic_grade := Color.WHITE
+var _light: PointLight2D
 var _seen_height := 0.0
 
 
 func _ready() -> void:
 	set_process(false)
 	_vignette = get_parent().get_node_or_null("HUD/Vignette") as CanvasItem
+	_grade = get_parent().get_node_or_null("Grade") as CanvasModulate
+	if _grade != null:
+		_classic_grade = _grade.color
 	var store := get_node_or_null("/root/GameSettings")
 	if store == null:
 		return
@@ -48,6 +68,8 @@ func _exit_tree() -> void:
 	# A run acabou com o HD-2D ligado: os números voltam a não ter hospedeiro especial na próxima cena.
 	if _sharp != null:
 		_sharp.remove_from_group(DamageNumbers.HOST_GROUP)
+	# A vinheta é um sub-recurso da cena (compartilhado entre instâncias): volta ao Clássico.
+	_reset_vignette()
 
 
 func _on_style_changed(style: String) -> void:
@@ -70,6 +92,11 @@ func screen_layer() -> CanvasLayer:
 ## Camada nítida dos números (checks).
 func sharp_layer() -> CanvasLayer:
 	return _sharp
+
+
+## Luz do jogador (checks).
+func player_light() -> PointLight2D:
+	return _light
 
 
 func _process(_delta: float) -> void:
@@ -112,8 +139,38 @@ func _build() -> void:
 		vm.set_shader_parameter(&"strength", VIG_STRENGTH)
 		vm.set_shader_parameter(&"inner", VIG_INNER)
 		vm.set_shader_parameter(&"outer", VIG_OUTER)
+	if _grade != null:
+		_grade.color = AMBIENT
+	var player := get_parent().get_node_or_null("Charmander") as Node2D
+	if player != null:
+		_light = PointLight2D.new()
+		_light.name = "Hd2dLight"
+		_light.texture = _light_texture()
+		_light.texture_scale = PLAYER_LIGHT_SCALE
+		_light.color = PLAYER_LIGHT_COLOR
+		_light.energy = PLAYER_LIGHT_ENERGY
+		_light.blend_mode = Light2D.BLEND_MODE_ADD
+		_light.range_item_cull_mask = 1 # sem FireVfx.LIGHT_MASK_ADDITIVE: não ilumina partículas aditivas
+		_light.position = PLAYER_LIGHT_LIFT
+		player.add_child(_light)
 	_fit(get_viewport().get_visible_rect().size.y)
 	set_process(true)
+
+
+static func _light_texture() -> GradientTexture2D:
+	if _light_tex == null:
+		var g := Gradient.new()
+		g.set_color(0, Color(1, 1, 1, 1))
+		g.set_color(1, Color(1, 1, 1, 0))
+		g.add_point(0.45, Color(1, 1, 1, 0.42))
+		_light_tex = GradientTexture2D.new()
+		_light_tex.gradient = g
+		_light_tex.fill = GradientTexture2D.FILL_RADIAL
+		_light_tex.fill_from = Vector2(0.5, 0.5)
+		_light_tex.fill_to = Vector2(1.0, 0.5)
+		_light_tex.width = LIGHT_TEX
+		_light_tex.height = LIGHT_TEX
+	return _light_tex
 
 
 func _teardown() -> void:
@@ -128,6 +185,15 @@ func _teardown() -> void:
 		_screen = null
 		_rect = null
 		_mat = null
+	if _light != null:
+		_light.free()
+		_light = null
+	if _grade != null:
+		_grade.color = _classic_grade
+	_reset_vignette()
+
+
+func _reset_vignette() -> void:
 	if _vignette != null and _vignette.material is ShaderMaterial:
 		var vm := _vignette.material as ShaderMaterial
 		for key in VIG_KEYS:

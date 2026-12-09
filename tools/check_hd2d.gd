@@ -3,7 +3,8 @@ extends SceneTree
 ## Efeitos do estilo HD-2D (plano 2026-12-09-hd2d-nivel-1, T2–T4).
 ## Uso: godot --headless --path . --script res://tools/check_hd2d.gd
 ## Confere: no Clássico nada do HD-2D existe (camadas, luz, vinheta e grade de sempre); o HD-2D liga e desliga na hora;
-## o passe de tela fica abaixo da HUD (e da camada nítida dos números); os números de dano mudam de hospedeiro; a clareira
+## o passe de tela fica abaixo da HUD (e da camada nítida dos números); os números de dano mudam de hospedeiro; a luz do
+## jogador não alcança partículas aditivas nem a camada de tela, e as luzes de golpe seguem alcançando tudo; a clareira
 ## que já nasce em HD-2D monta tudo no _ready.
 
 const TEST_FILE := "user://check_hd2d.cfg"
@@ -29,6 +30,7 @@ func _process(_delta: float) -> bool:
 		root.get_node("SaveGame").call("use_memory_defaults")
 		_scene = (load("res://scenes/slice_clearing.tscn") as PackedScene).instantiate()
 		root.add_child(_scene)
+		_classic_grade = (_scene.get_node("Grade") as CanvasModulate).color
 		return false
 	if _frame == 4:
 		_classic_checks("Clássico ao nascer")
@@ -65,6 +67,8 @@ func _classic_checks(tag: String) -> void:
 	_check(not style.is_processing(), "%s: _process ligado" % tag)
 	var vm := (_scene.get_node("HUD/Vignette") as CanvasItem).material as ShaderMaterial
 	_check(vm.get_shader_parameter(&"strength") == null, "%s: vinheta não voltou ao padrão" % tag)
+	_check((_scene.get_node("Grade") as CanvasModulate).color == _classic_grade, "%s: Grade fora da cor do Clássico" % tag)
+	_check(_scene.get_node("Charmander").find_child("Hd2dLight", true, false) == null, "%s: luz do HD-2D no jogador" % tag)
 
 
 func _hd2d_checks(tag: String) -> void:
@@ -86,6 +90,19 @@ func _hd2d_checks(tag: String) -> void:
 	_check(rect != null and rect.mouse_filter == Control.MOUSE_FILTER_IGNORE, "%s: passe pega o mouse" % tag)
 	var vm := (_scene.get_node("HUD/Vignette") as CanvasItem).material as ShaderMaterial
 	_check(vm.get_shader_parameter(&"strength") != null, "%s: vinheta sem os parâmetros do HD-2D" % tag)
+	_check((_scene.get_node("Grade") as CanvasModulate).color == Hd2dStyle.AMBIENT, "%s: ambiente não escureceu" % tag)
+	var light := style.call("player_light") as PointLight2D
+	_check(light != null and light.get_parent() == _scene.get_node("Charmander") and light.is_inside_tree(), "%s: sem luz no jogador" % tag)
+	_check(light != null and (light.range_item_cull_mask & FireVfx.LIGHT_MASK_ADDITIVE) == 0, "%s: luz do jogador ilumina o aditivo" % tag)
+	_check(light != null and light.range_layer_max < screen.layer, "%s: luz alcança a camada de tela" % tag)
+	var lights := _scene.get_node("Charmander").find_children("*", "Light2D", true, false)
+	_check(lights.size() >= 1, "%s: luzes no jogador" % tag)
+	for l: Node in lights:
+		if l != light:
+			_check(((l as Light2D).range_item_cull_mask & FireVfx.LIGHT_MASK_ADDITIVE) != 0, "%s: luz de golpe %s sem a máscara do aditivo (Clássico mudaria)" % [tag, l.name])
+	var fx := FireVfx.emitter(4, 0.5, FireVfx.white(), true)
+	_check(fx.light_mask == FireVfx.LIGHT_MASK_ADDITIVE, "%s: partícula aditiva com máscara %d" % [tag, fx.light_mask])
+	fx.free()
 
 
 func _check(ok: bool, msg: String) -> void:

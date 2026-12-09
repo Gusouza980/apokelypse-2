@@ -72,6 +72,13 @@ static func shrink() -> CurveTexture:
 	return texture
 
 
+## Máscara de luz das partículas e brilhos aditivos (plano 2026-12-09-hd2d-nivel-1, T4): fora do alcance da luz do
+## jogador no HD-2D (máscara 1), para o aditivo não ser iluminado em dobro. As luzes de golpe (`light`) alcançam as duas
+## máscaras (LIGHT_CULL_ALL), então no Clássico nada muda.
+const LIGHT_MASK_ADDITIVE := 2
+const LIGHT_CULL_ALL := 1 | LIGHT_MASK_ADDITIVE
+
+
 static func add_blend() -> CanvasItemMaterial:
 	var material := CanvasItemMaterial.new()
 	material.blend_mode = CanvasItemMaterial.BLEND_MODE_ADD
@@ -98,6 +105,7 @@ static func emitter(amount: int, life: float, texture: Texture2D, additive: bool
 	particles.interpolate = true
 	if additive:
 		particles.material = add_blend()
+		particles.light_mask = LIGHT_MASK_ADDITIVE
 	var process := base_material()
 	if not additive:
 		process.color_ramp = smoke_ramp()
@@ -111,6 +119,7 @@ static func glow(texture: Texture2D, color: Color) -> Sprite2D:
 	sprite.texture = texture
 	sprite.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
 	sprite.material = add_blend()
+	sprite.light_mask = LIGHT_MASK_ADDITIVE
 	sprite.modulate = color
 	return sprite
 
@@ -157,6 +166,7 @@ static func light(texture: Texture2D, color: Color, scale: float) -> PointLight2
 	point.color = color
 	point.energy = 0.9
 	point.blend_mode = Light2D.BLEND_MODE_ADD
+	point.range_item_cull_mask = LIGHT_CULL_ALL
 	return point
 
 

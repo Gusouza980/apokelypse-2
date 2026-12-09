@@ -44,6 +44,7 @@ func _ready() -> void:
 	_light.texture_scale = 2.4
 	_light.position = Vector2(0, -24.0 * ART)
 	_light.blend_mode = PointLight2D.BLEND_MODE_ADD
+	_light.range_item_cull_mask = FireVfx.LIGHT_CULL_ALL
 	add_child(_light)
 
 

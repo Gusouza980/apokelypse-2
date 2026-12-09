@@ -28,10 +28,13 @@ const INSTANCE_FLOATS := 12 ## transform 2D (8) + dados customizados (4) por pe�
 ## BARREL, OOZE, BANNER e THORN são de Fuchsia (fatia K5d): barril de veneno vazando, poça de lodo tóxico (a bolha pisca no
 ## shader, como as lâmpadas: estoura e volta), estandarte ninja roxo numa vara e arbusto seco espinhoso; ligam com
 ## SiteTheme.deco_barrel, deco_ooze, deco_banner e deco_thorn.
-enum { TUFT, TUFT_SMALL, TUFT_WARM, FLOWER_Y, FLOWER_P, FLOWER_W, REED, PEBBLE, ROCK, MUSHROOM, FERN, LOG, BUSH, GLOW, WEB, BOULDER, CRACK_TUFT, PALM, BUOY, PUDDLE, GENERATOR, POLE, CABLE, SIGN, LANTERN, AZALEA, BAMBOO, IRIS, BARREL, OOZE, BANNER, THORN, CELLS }
+## LAMPPOST, HYDRANT, BENCH e CONE são da cidade de Saffron (fatia K5e): poste de ferro com a lanterna acesa (na calçada e
+## junto dos prédios), hidrante, banco de praça (na calçada) e cone de trânsito (no asfalto); ligam com
+## SiteTheme.deco_lamppost, deco_hydrant, deco_bench e deco_cone. (A lanterna não pisca: `blink_mask` só tem 32 bits.)
+enum { TUFT, TUFT_SMALL, TUFT_WARM, FLOWER_Y, FLOWER_P, FLOWER_W, REED, PEBBLE, ROCK, MUSHROOM, FERN, LOG, BUSH, GLOW, WEB, BOULDER, CRACK_TUFT, PALM, BUOY, PUDDLE, GENERATOR, POLE, CABLE, SIGN, LANTERN, AZALEA, BAMBOO, IRIS, BARREL, OOZE, BANNER, THORN, LAMPPOST, HYDRANT, BENCH, CONE, CELLS }
 
 ## Quanto cada peça balança (0 = parada).
-const SWAY: Array[float] = [1.0, 0.8, 1.0, 0.7, 0.7, 0.7, 1.2, 0.0, 0.0, 0.0, 0.6, 0.0, 0.35, 0.0, 0.25, 0.0, 0.5, 0.45, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.3, 0.7, 0.9, 0.0, 0.0, 0.6, 0.15]
+const SWAY: Array[float] = [1.0, 0.8, 1.0, 0.7, 0.7, 0.7, 1.2, 0.0, 0.0, 0.0, 0.6, 0.0, 0.35, 0.0, 0.25, 0.0, 0.5, 0.45, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.3, 0.7, 0.9, 0.0, 0.0, 0.6, 0.15, 0.0, 0.0, 0.0, 0.0]
 ## Peças com lâmpada que pisca (bit por célula no uniform `blink_mask` do shader) e o alfa que marca o pixel da lâmpada.
 const BLINK_CELLS: Array[int] = [GENERATOR, POLE, OOZE]
 const LAMP_A := 0.75
@@ -69,6 +72,10 @@ var _p_barrel := 0.0
 var _p_ooze := 0.0
 var _p_banner := 0.0
 var _p_thorn := 0.0
+var _p_lamppost := 0.0
+var _p_hydrant := 0.0
+var _p_bench := 0.0
+var _p_cone := 0.0
 
 
 func _ready() -> void:
@@ -112,6 +119,10 @@ func use_theme(theme: SiteTheme) -> void:
 	_p_ooze = theme.deco_ooze
 	_p_banner = theme.deco_banner
 	_p_thorn = theme.deco_thorn
+	_p_lamppost = theme.deco_lamppost
+	_p_hydrant = theme.deco_hydrant
+	_p_bench = theme.deco_bench
+	_p_cone = theme.deco_cone
 	if _mat != null:
 		_mat.set_shader_parameter("glow_cell", GLOW if _p_glow > 0.0 else -1)
 		var mask := 0
@@ -213,6 +224,17 @@ func tile(tx: int, ty: int, spots: Array[Vector3]) -> void:
 			_add(tx, ty, 7, GLOW, spots)
 		if _p_web > 0.0 and PmdHash.unit(tx, ty, 991) < _p_web:
 			_add(tx, ty, 8, WEB, spots)
+	# Saffron: na calçada (o campo de terra do estilo 7) e junto dos prédios, poste, hidrante e banco (0 fora dela).
+	if (dirt or wall_north) and (_p_lamppost > 0.0 or _p_hydrant > 0.0 or _p_bench > 0.0):
+		if _p_lamppost > 0.0 and PmdHash.unit(tx, ty, 1013) < _p_lamppost * (3.0 if wall_north else 1.0):
+			_add(tx, ty, 29, LAMPPOST, spots)
+			return
+		if _p_hydrant > 0.0 and PmdHash.unit(tx, ty, 1014) < _p_hydrant:
+			_add(tx, ty, 30, HYDRANT, spots)
+			return
+		if _p_bench > 0.0 and PmdHash.unit(tx, ty, 1015) < _p_bench:
+			_add(tx, ty, 31, BENCH, spots)
+			return
 	if dirt or wall_north:
 		if h < 0.07 * _p_pebbles:
 			_add(tx, ty, 1, PEBBLE if h < 0.045 else ROCK, spots)
@@ -275,6 +297,10 @@ func tile(tx: int, ty: int, spots: Array[Vector3]) -> void:
 		return
 	if _p_thorn > 0.0 and PmdHash.unit(tx, ty, 1012) < _p_thorn:
 		_add(tx, ty, 28, THORN, spots)
+		return
+	# Saffron: cone de trânsito no asfalto.
+	if _p_cone > 0.0 and PmdHash.unit(tx, ty, 1016) < _p_cone:
+		_add(tx, ty, 32, CONE, spots)
 		return
 	# Capim do web: fbm(tx/5, ty/5, seed+707) > 0,66 e H(.., seed+808) < 0,75 (o tema pode adensar).
 	if Gen._fbm(float(tx) / 5.0, float(ty) / 5.0, Gen.SEED + 707) > _p_grass_fbm and PmdHash.unit(tx, ty, Gen.SEED + 808) < _p_grass_hash:
@@ -406,6 +432,14 @@ func _paint_atlas() -> Image:
 				_banner()
 			THORN:
 				_thorn()
+			LAMPPOST:
+				_lamppost()
+			HYDRANT:
+				_hydrant()
+			BENCH:
+				_bench()
+			CONE:
+				_cone()
 	return _atlas
 
 
@@ -1014,3 +1048,104 @@ func _thorn() -> void:
 	_dot(11, 6, OOZE_C[2])
 	_dot(4, 8, OOZE_C[3])
 	_edge(INK_NINJA)
+
+
+# ---------------- Saffron (fatia K5e) ----------------
+
+const IRON_C: Array[Color] = [Color("#1f2130"), Color("#3a3d52"), Color("#6a6f8c")]
+const LAMP_GLASS := Color("#fff1c4")
+const LAMP_HALO := Color("#ffc6ea")
+const HYDRANT_C: Array[Color] = [Color("#6e1420"), Color("#b0252f"), Color("#e0505a"), Color("#f59aa0")]
+const BENCH_C: Array[Color] = [Color("#5a3420"), Color("#8a5530"), Color("#b97c48")]
+const CONE_C: Array[Color] = [Color("#9a330a"), Color("#e8640f"), Color("#ffa65c"), Color("#f4f1ea")]
+const INK_CITY := Color("#0e0d14")
+
+
+## Poste de ferro: pé largo com o anel, haste fina com o brilho à esquerda, a lanterna de quatro vidros acesa com o
+## chapéu, e um halo rosado translúcido em volta da luz (pintado depois do contorno).
+func _lamppost() -> void:
+	for y in range(4, 16):
+		_dot(7, y, IRON_C[2] if y % 4 != 0 else IRON_C[1])
+		_dot(8, y, IRON_C[1])
+	for x in range(5, 11):
+		_dot(x, 15, IRON_C[0])
+		_dot(x, 14, IRON_C[1] if x > 5 and x < 10 else IRON_C[0])
+	_dot(6, 13, IRON_C[1])
+	_dot(9, 13, IRON_C[0])
+	_dot(6, 10, IRON_C[2])
+	_dot(9, 10, IRON_C[0])
+	for x in range(6, 10):
+		_dot(x, 0, IRON_C[1])
+		_dot(x, 4, IRON_C[0])
+	for y in range(1, 4):
+		_dot(5 if y == 1 else 6, y, IRON_C[1])
+		_dot(10 if y == 1 else 9, y, IRON_C[0])
+		_dot(7, y, LAMP_GLASS)
+		_dot(8, y, LAMP_GLASS if y > 1 else Color("#ffd98a"))
+	_edge(INK_CITY)
+	for v: Vector2i in [Vector2i(4, 2), Vector2i(11, 2), Vector2i(5, 4), Vector2i(10, 4), Vector2i(6, 5), Vector2i(9, 5), Vector2i(4, 1), Vector2i(11, 1)]:
+		if _get_a(v.x, v.y) < 0.5:
+			_dot(v.x, v.y, Color(LAMP_HALO, 0.35))
+
+
+## Hidrante vermelho: domo com a tampa, corpo com a luz à esquerda, as duas bocas de lado com as porcas e o pé escuro.
+func _hydrant() -> void:
+	for y in range(6, 16):
+		for x in range(5, 11):
+			var c: Color = HYDRANT_C[2] if x == 5 else (HYDRANT_C[1] if x < 9 else HYDRANT_C[0])
+			if y == 7:
+				c = HYDRANT_C[3] if x < 8 else HYDRANT_C[1]
+			if y >= 14:
+				c = HYDRANT_C[0]
+			_dot(x, y, c)
+	for x in range(6, 10):
+		_dot(x, 5, HYDRANT_C[2] if x < 8 else HYDRANT_C[1])
+	for x in range(7, 9):
+		_dot(x, 4, HYDRANT_C[3] if x == 7 else HYDRANT_C[2])
+		_dot(x, 3, IRON_C[2])
+	for y in range(9, 11):
+		_dot(3, y, HYDRANT_C[2])
+		_dot(4, y, HYDRANT_C[1])
+		_dot(11, y, HYDRANT_C[1])
+		_dot(12, y, HYDRANT_C[0])
+	_dot(3, 9, IRON_C[2])
+	_dot(12, 9, IRON_C[1])
+	_dot(7, 11, HYDRANT_C[3])
+	_edge(INK_CITY)
+
+
+## Banco de praça: encosto de duas ripas, assento de ripas com a luz de cima, braços e pés de ferro.
+func _bench() -> void:
+	for x in range(2, 14):
+		_dot(x, 5, BENCH_C[2])
+		_dot(x, 6, BENCH_C[1])
+		_dot(x, 8, BENCH_C[2] if x % 5 != 0 else BENCH_C[1])
+		_dot(x, 9, BENCH_C[1])
+		_dot(x, 10, BENCH_C[2])
+		_dot(x, 11, BENCH_C[0])
+	for y in range(4, 16):
+		if y == 7 or y >= 12 or y == 4:
+			_dot(2, y, IRON_C[1])
+			_dot(13, y, IRON_C[0])
+	for y in range(12, 16):
+		_dot(4, y, IRON_C[1])
+		_dot(11, y, IRON_C[0])
+	_edge(INK_CITY)
+
+
+## Cone de trânsito: corpo laranja que alarga para baixo, duas faixas refletivas brancas e a base quadrada escura.
+func _cone() -> void:
+	for y in range(3, 14):
+		var half := 0.8 + float(y - 3) * 0.42
+		for x in range(0, 16):
+			var dx := float(x) + 0.5 - 8.0
+			if absf(dx) > half:
+				continue
+			var c: Color = CONE_C[2] if dx < -half * 0.3 else (CONE_C[1] if dx < half * 0.5 else CONE_C[0])
+			if y == 7 or y == 8 or y == 11:
+				c = CONE_C[3] if dx < half * 0.5 else CONE_C[3].darkened(0.25)
+			_dot(x, y, c)
+	for x in range(2, 14):
+		_dot(x, 14, CONE_C[0])
+		_dot(x, 15, CONE_C[0].darkened(0.3))
+	_edge(INK_CITY)

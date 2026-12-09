@@ -68,6 +68,12 @@ var deco_barrel := 0.0
 var deco_ooze := 0.0
 var deco_banner := 0.0
 var deco_thorn := 0.0
+## Saffron (fatia K5e): poste de ferro, hidrante e banco na calçada e cone de trânsito no asfalto (chance por tile; 0 fora
+## dela).
+var deco_lamppost := 0.0
+var deco_hydrant := 0.0
+var deco_bench := 0.0
+var deco_cone := 0.0
 ## Chão (terrain.gdshader).
 var ground_style := 0
 var ground_moss := PackedColorArray()
@@ -232,6 +238,10 @@ func _fill(site_id: String, base: Dictionary, over: Dictionary) -> void:
 	deco_ooze = float(deco.get("ooze", 0.0))
 	deco_banner = float(deco.get("banner", 0.0))
 	deco_thorn = float(deco.get("thorn", 0.0))
+	deco_lamppost = float(deco.get("lamppost", 0.0))
+	deco_hydrant = float(deco.get("hydrant", 0.0))
+	deco_bench = float(deco.get("bench", 0.0))
+	deco_cone = float(deco.get("cone", 0.0))
 	var ground := _block(base, over, "terrain")
 	ground_style = int(ground["style"])
 	for c: Variant in ground["moss"]:

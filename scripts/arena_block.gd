@@ -23,6 +23,11 @@ extends Node2D
 ## - "screen": biombo laqueado de painéis dobrados em zigue-zague, papel com a montanha e a névoa pintadas a tinta roxa;
 ## - "barrel": barris de veneno (aduelas, aros de ferro, tampa com a gosma roxa transbordando, gota pintada); `set_charge` =
 ##   o barril chiando antes de soltar o gás (a tampa pula, o barril treme, brilho roxo e verde).
+## Estilos da arena Psíquica (fatia K5e), paleta = madeira escura, madeira, madeira clara, dourado, 3 capas de livro, cristal,
+## cristal claro, mármore e mármore escuro:
+## - "shelf": estante de madeira escura com a cornija dourada e prateleiras de livros (com vãos: os livros que voaram);
+## - "crystal": cristais rosados que crescem de um estrado de mármore com aro dourado; o brilho pulsa em volta;
+## - "spoon": a estátua da colher torta (prata) sobre o pedestal de mármore com a faixa dourada e o olho psíquico.
 
 const PX := 2
 const TILE := 32
@@ -47,6 +52,7 @@ var charge := 0.0
 var _lamp := Color(1.0, 0.3, 0.2)
 var _lamp_on := false
 var _blink := 0.0
+var _glow := Color(1.0, 0.6, 0.85)
 
 
 ## `pal`: 4 tons da pedra, do escuro ao claro, e a cor da junta.
@@ -56,6 +62,9 @@ func setup(rect: Rect2i, is_gate: bool, group: String, face_px: float, pal: Pack
 	if style == "machine":
 		_lamp = pal[5] if pal.size() > 5 else _lamp
 		_blink = PmdHash.unit(rect.position.x, rect.position.y, 541) # cada peça na sua fase
+	elif style == "crystal":
+		_glow = pal[8] if pal.size() > 8 else _glow
+		_blink = PmdHash.unit(rect.position.x, rect.position.y, 542) * TAU
 	gate = is_gate
 	letter = group
 	height = face_px
@@ -81,6 +90,12 @@ func setup(rect: Rect2i, is_gate: bool, group: String, face_px: float, pal: Pack
 			img = _paint_screen(pal, ink)
 		"barrel":
 			img = _paint_barrel(pal, ink)
+		"shelf":
+			img = _paint_shelf(pal, ink)
+		"crystal":
+			img = _paint_crystal(pal, ink)
+		"spoon":
+			img = _paint_spoon(pal, ink)
 		_:
 			img = _paint(pal, ink)
 	_tex = ImageTexture.create_from_image(img)
@@ -119,6 +134,9 @@ func _process(delta: float) -> void:
 		if on != _lamp_on:
 			_lamp_on = on
 			queue_redraw()
+	elif style == "crystal":
+		_blink = fmod(_blink + delta * 0.7, TAU)
+		queue_redraw()
 
 
 func _draw() -> void:
@@ -130,7 +148,7 @@ func _draw() -> void:
 	var x0 := -w * 0.5
 	var jitter := roundf(sin(float(Engine.get_process_frames()) * 1.7) * 2.0 * _shake)
 	# Sombra no chão, para baixo e à direita (sol de cima-esquerda, como as árvores); a lata e a bobina são redondas.
-	if style == "can" or style == "coil" or style == "bloom" or style == "barrel":
+	if style == "can" or style == "coil" or style == "bloom" or style == "barrel" or style == "crystal" or style == "spoon":
 		draw_circle(Vector2(4.0, -top * 0.3 + 2.0), w * 0.45, Color(0.05, 0.04, 0.03, 0.35 * rise))
 	else:
 		draw_rect(Rect2(x0 + 6.0, -top + 6.0, w, top), Color(0.05, 0.04, 0.03, 0.35 * rise))
@@ -140,6 +158,12 @@ func _draw() -> void:
 	if (style == "bed" or style == "barrel") and charge > 0.0:
 		jitter = roundf(sin(float(Engine.get_process_frames()) * 2.3) * 1.5 * charge) # a trepadeira mexe a terra; o barril chia
 	var dst := Rect2(x0 + jitter, -shown, w, shown)
+	if style == "crystal" and rise >= 1.0:
+		# Brilho do cristal: halo rosa que pulsa atrás e por cima da peça.
+		var pulse := 0.6 + 0.4 * sin(_blink + float(tiles.position.x) * 0.7)
+		var glow := pal_glow()
+		draw_circle(Vector2(0.0, -shown * 0.55), w * 0.95, Color(glow, 0.10 * pulse))
+		draw_circle(Vector2(0.0, -shown * 0.6), w * 0.55, Color(glow, 0.16 * pulse))
 	draw_texture_rect_region(_tex, dst, src)
 	if charge > 0.0 and rise >= 1.0 and style == "barrel":
 		# Chiando: brilho roxo no corpo, a gosma da tampa acende em verde e um véu de gás começa a subir.
@@ -168,6 +192,11 @@ func _draw() -> void:
 			draw_rect(Rect2(at + Vector2(1, 1), Vector2(2, 2)), Color(1, 1, 0.9))
 		else:
 			draw_rect(Rect2(at, Vector2(6, 6)), _lamp.darkened(0.65))
+
+
+## Cor do brilho do cristal (o cristal claro da paleta).
+func pal_glow() -> Color:
+	return _glow
 
 
 func _paint(pal: PackedColorArray, ink: Color) -> Image:
@@ -689,5 +718,204 @@ func _paint_barrel(pal: PackedColorArray, ink: Color) -> Image:
 			var px := int(cx) + d.x
 			if gy + d.y < h - 2:
 				img.set_pixel(px, gy + d.y, Color("#efe6f6"))
+	_outline(img, ink)
+	return img
+
+
+## Estante (estilo "shelf", fatia K5e): tampo de madeira escura com o friso dourado; na frente, as laterais, a cornija
+## dourada e prateleiras a cada 8 px de arte com lombadas de livros coloridas (alturas e cores por hash, faixas douradas,
+## um livro tombado e vãos onde faltam livros: os que voaram). O tampo é raso (o resto do tile acima é transparente).
+func _paint_shelf(pal: PackedColorArray, ink: Color) -> Image:
+	var h := _top + _face
+	var img := Image.create(_w, h, false, Image.FORMAT_RGBA8)
+	img.fill(Color(0, 0, 0, 0))
+	var gold := pal[3] if pal.size() > 3 else Color("#d9b25a")
+	var books: Array[Color] = []
+	for k in range(4, 7):
+		books.append(pal[k] if pal.size() > k else Color("#c0486e"))
+	var y0 := maxi(0, _top - 7)
+	var seed := tiles.position.x * 31 + tiles.position.y * 17
+	# Tampo.
+	for y in range(y0, _top):
+		for x in _w:
+			var c: Color = pal[1] if (y - y0) < 2 else pal[0].lerp(pal[1], 0.5)
+			if y == _top - 1:
+				c = gold
+			if PmdHash.unit(x / 3 + seed, y, 1801) < 0.08:
+				c = c.lightened(0.08)
+			img.set_pixel(x, y, c)
+	# Frente.
+	for y in range(_top, h):
+		var fy := y - _top
+		for x in _w:
+			var c: Color = pal[0]
+			var side := x < 2 or x >= _w - 2
+			if side:
+				c = pal[2] if x == 0 else pal[1]
+			elif fy < 2:
+				c = gold if fy == 0 else gold.darkened(0.35) # cornija
+			elif y >= h - 2:
+				c = pal[0].darkened(0.2)
+			else:
+				var row := (fy - 2) / 8
+				var ly := (fy - 2) % 8
+				if ly == 7:
+					c = pal[2] # prateleira
+				else:
+					# Lombadas: largura 2, altura 5..7, cor e faixa por hash; vãos de 4 px de vez em quando.
+					var bx := (x - 2) / 2
+					var hsh := PmdHash.unit(bx + seed, row, 1802)
+					var tall := 5 + int(hsh * 3.0)
+					var gap := PmdHash.unit((x - 2) / 4 + seed, row, 1803) < 0.16
+					if gap or 7 - ly > tall:
+						c = pal[0].darkened(0.35)
+					else:
+						c = books[int(hsh * 9.0) % 3]
+						if (x - 2) % 2 == 1:
+							c = c.darkened(0.25)
+						if ly == 7 - tall + 1 or ly == 5:
+							c = gold if hsh > 0.4 else c.lightened(0.2)
+			img.set_pixel(x, y, c)
+	_outline(img, ink)
+	return img
+
+
+## Cristais (estilo "crystal", fatia K5e): estrado de mármore com aro dourado e, crescendo dele, três prismas rosados (o do
+## meio mais alto), com a face da esquerda clara, a da direita escura e o veio de luz no meio.
+func _paint_crystal(pal: PackedColorArray, ink: Color) -> Image:
+	var h := _top + _face
+	var img := Image.create(_w, h, false, Image.FORMAT_RGBA8)
+	img.fill(Color(0, 0, 0, 0))
+	var gold := pal[3] if pal.size() > 3 else Color("#d9b25a")
+	var cr := pal[7] if pal.size() > 7 else Color("#ff9ad5")
+	var cl := pal[8] if pal.size() > 8 else Color("#ffe2f4")
+	var mb := pal[9] if pal.size() > 9 else Color("#e6dff0")
+	var md := pal[10] if pal.size() > 10 else Color("#9f93b5")
+	var cx := float(_w) * 0.5
+	# Estrado: elipse de mármore com o aro dourado e a beirada escura.
+	var dy0 := float(h) - 5.0
+	for y in range(h - 9, h):
+		for x in _w:
+			var q := Vector2((float(x) + 0.5 - cx) / (cx - 0.5), (float(y) + 0.5 - dy0) / 3.6)
+			if q.length() > 1.0 and float(y) < dy0:
+				continue
+			if absf(q.x) > 1.0:
+				continue
+			var c: Color = mb if q.x < 0.2 else md
+			if float(y) >= dy0:
+				c = md.darkened(0.25) if q.x > 0.0 else md
+			if absf(q.length() - 0.92) < 0.1 and float(y) < dy0:
+				c = gold
+			img.set_pixel(x, y, c)
+	# Prismas: (pé x, largura, altura, inclinação).
+	var prisms := [[cx - 4.0, 3.0, float(h) * 0.55, -0.35], [cx + 4.0, 3.0, float(h) * 0.48, 0.3], [cx, 4.0, float(h) * 0.86, 0.0]]
+	for pr: Array in prisms:
+		var px := float(pr[0])
+		var half := float(pr[1])
+		var tall := float(pr[2])
+		var lean := float(pr[3])
+		var base := dy0 - 1.0
+		for i in int(tall):
+			var y := int(base) - i
+			var u := float(i) / tall
+			var w2 := half * (1.0 if u < 0.7 else (1.0 - u) / 0.3)
+			var mid := px + lean * float(i)
+			for x in range(int(mid - w2 - 1.0), int(mid + w2 + 1.0)):
+				if x < 0 or x >= _w or y < 0:
+					continue
+				var dx := float(x) + 0.5 - mid
+				if absf(dx) > w2:
+					continue
+				var c: Color = cl if dx < -w2 * 0.2 else (cr if dx < w2 * 0.45 else cr.darkened(0.35))
+				if absf(dx + w2 * 0.2) < 0.6:
+					c = Color(1, 1, 1)
+				img.set_pixel(x, y, c)
+	_outline(img, ink)
+	return img
+
+
+## Estátua da colher (estilo "spoon", fatia K5e): pedestal de mármore (tampo, faixa dourada e o olho psíquico entalhado na
+## frente) e, em cima, a colher de prata torta no meio do cabo, de concha para cima, com o brilho e o reflexo.
+func _paint_spoon(pal: PackedColorArray, ink: Color) -> Image:
+	var h := _top + _face
+	var img := Image.create(_w, h, false, Image.FORMAT_RGBA8)
+	img.fill(Color(0, 0, 0, 0))
+	var gold := pal[3] if pal.size() > 3 else Color("#d9b25a")
+	var mb := pal[9] if pal.size() > 9 else Color("#e6dff0")
+	var md := pal[10] if pal.size() > 10 else Color("#9f93b5")
+	var cr := pal[7] if pal.size() > 7 else Color("#ff9ad5")
+	var silver: Array[Color] = [Color("#5e627a"), Color("#9ea3b8"), Color("#d8dbe8"), Color("#ffffff")]
+	var cx := float(_w) * 0.5
+	var foot := h - 1
+	var ph := 15 # frente do pedestal
+	var pt := 9 # tampo do pedestal
+	var pw := float(_w) * 0.42
+	# Pedestal.
+	for y in range(foot - ph - pt, foot + 1):
+		for x in _w:
+			var dx := float(x) + 0.5 - cx
+			if absf(dx) > pw:
+				continue
+			var c: Color
+			if y < foot - ph:
+				c = mb if dx < pw * 0.3 else md # tampo
+				if y == foot - ph - pt:
+					c = mb.lightened(0.2)
+			else:
+				var fy := y - (foot - ph)
+				c = mb if dx < -pw * 0.5 else (mb.lerp(md, 0.4) if dx < pw * 0.5 else md)
+				if fy == 0 or fy == 1:
+					c = gold if fy == 0 else gold.darkened(0.3)
+				elif fy >= ph - 2:
+					c = md.darkened(0.25)
+			img.set_pixel(x, y, c)
+	# Olho psíquico entalhado na frente do pedestal.
+	var ey := float(foot - ph / 2)
+	for y in range(foot - ph + 2, foot - 1):
+		for x in _w:
+			var e := Vector2((float(x) + 0.5 - cx) / 6.0, (float(y) + 0.5 - ey) / 3.2)
+			var al := absf(e.y) - (1.0 - e.x * e.x) * 0.95
+			if absf(e.x) < 1.0 and absf(al) < 0.22:
+				img.set_pixel(x, y, gold)
+			elif e.length() < 0.42:
+				img.set_pixel(x, y, cr)
+	# A colher: cabo grosso do pedestal até a dobra (perto do meio) e dali, torto, até a concha em cima, de lado (dobrada
+	# pela mente).
+	var top_y := float(foot - ph - pt) - 1.0
+	var bend := Vector2(cx - 2.0, top_y - (top_y - 14.0) * 0.45)
+	var tip := Vector2(cx + 8.0, 11.0)
+	for i in 220:
+		var u := float(i) / 219.0
+		var at: Vector2
+		if u < 0.5:
+			at = Vector2(cx, top_y).lerp(bend, u * 2.0)
+		else:
+			at = bend.lerp(tip + Vector2(-2.0, 9.0), (u - 0.5) * 2.0)
+		var thick := 2 if u < 0.85 else 1
+		for w in range(-thick, thick + 1):
+			var x := int(at.x) + w
+			var y := int(at.y)
+			if x >= 0 and x < _w and y >= 0 and y < h:
+				img.set_pixel(x, y, silver[3] if w == -thick else (silver[2] if w < 0 else (silver[1] if w < thick else silver[0])))
+	# Concha: elipse de 7 × 10 px com o brilho na esquerda e o reflexo rosa no fundo.
+	for y in range(int(tip.y) - 11, int(tip.y) + 11):
+		for x in range(int(tip.x) - 8, int(tip.x) + 9):
+			if x < 0 or x >= _w or y < 0 or y >= h:
+				continue
+			var q := Vector2((float(x) + 0.5 - tip.x) / 7.0, (float(y) + 0.5 - tip.y) / 10.0)
+			if q.length() > 1.0:
+				continue
+			var c: Color = silver[2] if q.x < -0.2 else (silver[1] if q.x < 0.5 else silver[0])
+			if q.length() < 0.55 and q.y > -0.15:
+				c = silver[1].lerp(cr, 0.45)
+			if Vector2(q.x + 0.45, q.y + 0.4).length() < 0.25:
+				c = silver[3]
+			if q.length() > 0.86:
+				c = silver[0] if q.x > 0.0 else silver[2]
+			img.set_pixel(x, y, c)
+	# Base dourada do cabo no tampo.
+	for x in range(int(cx) - 3, int(cx) + 4):
+		img.set_pixel(x, int(top_y), gold)
+		img.set_pixel(x, int(top_y) - 1, gold.darkened(0.25))
 	_outline(img, ink)
 	return img

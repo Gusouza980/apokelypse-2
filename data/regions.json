@@ -118,7 +118,8 @@
 					"requires": {"sites": ["viridian_forest"], "badges": 0},
 					"reward": "Insígnia do Pântano e MT Psíquica",
 					"gym": {"leader": "Sabrina", "portrait": "res://assets/trainers/sabrina.png", "badge_type": "psychic", "badge_name": "Insígnia do Pântano", "team": [64, 122, 49, 65],
-						"arena": "Portais de teletransporte e objetos que voam.", "badge_bonus": 0.08}
+						"arena": "Portais de teletransporte e objetos que voam.", "badge_bonus": 0.08},
+					"first_reward": {"tm": "psychic", "coins": 1300}
 				},
 				{
 					"id": "cinnabar_gym", "name": "Ginásio de Cinnabar", "kind": "gym", "order": 11,

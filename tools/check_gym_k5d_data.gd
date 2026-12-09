@@ -13,7 +13,7 @@ extends SceneTree
 ## tique, fecha a visão e abre depois, fora nada, o Pokémon do líder não é tocado; fumaça: aviso parado, o verdadeiro e os
 ## clones em volta do jogador à mesma distância, clones no Combat, um golpe desfaz, andam até o jogador, somem com o tempo;
 ## fúria: gás maior e mais frequente, 2 barris e uma poça por leva, mais clones e mais frequentes); o painel do mapa sem o
-## aviso de prévia; Saffron e os outros seguem 15:00 + Mewtwo.
+## aviso de prévia; Cinnabar e Viridian seguem 15:00 + Mewtwo (Saffron ganhou a luta na K5e).
 
 const SITE := "fuchsia_gym"
 const DT := 1.0 / 60.0
@@ -146,7 +146,7 @@ func _gym_data() -> void:
 		_check(load(sh) is Shader, "shader: %s" % sh)
 	_check((floor_cfg["tatami"] as Array).size() == 5 and (floor_cfg["ooze"] as Array).size() == 5 and (floor_cfg["gas"] as Array).size() == 4
 		and (floor_cfg["smoke"] as Array).size() == 3 and (floor_cfg["block"] as Array).size() == 8 and (floor_cfg["rim"] as Array).size() == 4, "paletas do chão")
-	for other in ["saffron_gym", "cinnabar_gym", "viridian_gym"]:
+	for other in ["cinnabar_gym", "viridian_gym"]:
 		_check(Gyms.of(other) == null, "%s não devia ter luta ainda" % other)
 		var o := SiteTheme.of(other)
 		_check(is_equal_approx(o.run_s, 900.0) and not o.own_finale() and o.finale_name() == "Mewtwo", "%s devia seguir 15:00 + Mewtwo" % other)
@@ -409,8 +409,8 @@ func _panel() -> void:
 	_check(not (_map.get("_p_note") as Label).visible, "Fuchsia não devia mostrar o aviso de prévia")
 	var reward := str((_map.get("_p_reward") as Label).text)
 	_check(reward.contains("Insígnia da Alma") and reward.contains("Tóxico") and reward.contains("1200 moedas"), "recompensa no painel: %s" % reward)
-	_map.call("select_site", "saffron_gym")
-	_check((_map.get("_p_note") as Label).visible and str((_map.get("_p_info") as Label).text).contains("15 min + Mewtwo"), "Saffron ainda com o aviso de prévia")
+	_map.call("select_site", "cinnabar_gym")
+	_check((_map.get("_p_note") as Label).visible and str((_map.get("_p_info") as Label).text).contains("15 min + Mewtwo"), "Cinnabar ainda com o aviso de prévia")
 
 
 func _check(ok: bool, msg: String) -> void:

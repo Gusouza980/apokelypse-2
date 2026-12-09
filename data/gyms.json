@@ -1,5 +1,5 @@
 {
-	"_doc": "Luta do líder nos locais de ginásio (plano docs/plans/2026-12-09-kanto.md, fatias K3, K5, K5b, K5c e K5d). No `arena` do líder: `text` (painel e cartão) e `rage_text` (faixa quando o ás entra em fúria: o que a arena passa a fazer). Ataque com `rage_only` só sai com o ás em fúria (K5). Peças da arena (`arena.pieces`, K5b): `style`, `height`; K5c: `shots: false` (o tiro passa por cima) e `flat: true` (sem bloco; o chão desenha). No `floor` de cada arena: `shader` (caminho do shader do chão; sem ele, o de pedra) e as cores/números que o shader declara como uniform. Lido uma vez por scripts/gyms.gd (class Gyms). O local, o líder, o tipo e o nome da insígnia, a equipe (dex, o ás por último) e a duração da horda (`duration_s`, 480 s) ficam em data/regions.json; aqui ficam os números da luta. `frame`: a moldura comum a todo ginásio (anúncio, ondas, ás, arena). `leaders.<local>`: o líder (retrato, frase), o `arena` (id da mecânica de tipo, que carrega scripts/arena_<id>.gd, e o layout da arena) e um bloco por Pokémon da equipe, na ordem da equipe de regions.json. `arenas.<id>`: os números de cada mecânica de tipo. Vida, toque e dano dos tiros são do Normal e da ameaça 1: a luta multiplica pela dificuldade (RunConfig.boss_hp_mul/boss_dmg_mul/boss_spd_mul/boss_cd_mul) e pela ameaça do local (regions.json `threat`). Tempos em s, distâncias em px de mundo (tile = 32 px), ângulos em rad. Números de design do port (sem origem no web, que não tem essa luta), a calibrar em K8.",
+	"_doc": "Luta do líder nos locais de ginásio (plano docs/plans/2026-12-09-kanto.md, fatias K3, K5, K5b, K5c, K5d e K5e). No `arena` do líder: `text` (painel e cartão) e `rage_text` (faixa quando o ás entra em fúria: o que a arena passa a fazer). Ataque com `rage_only` só sai com o ás em fúria (K5). Peças da arena (`arena.pieces`, K5b): `style`, `height`; K5c: `shots: false` (o tiro passa por cima) e `flat: true` (sem bloco; o chão desenha). No `floor` de cada arena: `shader` (caminho do shader do chão; sem ele, o de pedra) e as cores/números que o shader declara como uniform. Lido uma vez por scripts/gyms.gd (class Gyms). O local, o líder, o tipo e o nome da insígnia, a equipe (dex, o ás por último) e a duração da horda (`duration_s`, 480 s) ficam em data/regions.json; aqui ficam os números da luta. `frame`: a moldura comum a todo ginásio (anúncio, ondas, ás, arena). `leaders.<local>`: o líder (retrato, frase), o `arena` (id da mecânica de tipo, que carrega scripts/arena_<id>.gd, e o layout da arena) e um bloco por Pokémon da equipe, na ordem da equipe de regions.json. `arenas.<id>`: os números de cada mecânica de tipo. Vida, toque e dano dos tiros são do Normal e da ameaça 1: a luta multiplica pela dificuldade (RunConfig.boss_hp_mul/boss_dmg_mul/boss_spd_mul/boss_cd_mul) e pela ameaça do local (regions.json `threat`). Tempos em s, distâncias em px de mundo (tile = 32 px), ângulos em rad. Números de design do port (sem origem no web, que não tem essa luta), a calibrar em K8.",
 	"frame": {
 		"_doc": "intro_s: cartão de apresentação (o jogo para). gap_s: pausa entre um Pokémon e o próximo (o líder chama o próximo). arena_tiles: raio do disco da arena em tiles (o anel de muro fica nos últimos 28 px). enter: tile (relativo ao centro do layout) onde cada Pokémon entra; player: tile onde o jogador fica. ace: o último da equipe — fúria abaixo de rage_at da vida: recarga dos ataques × cd_k, velocidade × spd_k, tiros +extra por leque e a mecânica da arena acelera. xp: XP de cada Pokémon do líder. shot_color: cor dos tiros por tipo do líder.",
 		"intro_s": 3.8,
@@ -355,6 +355,83 @@
 					]
 				}
 			]
+		},
+		"saffron_gym": {
+			"leader": "Sabrina",
+			"title": "Líder do Ginásio de Saffron",
+			"portrait": "res://assets/trainers/sabrina.png",
+			"quote": "Eu vi esta luta antes de você chegar. Já sei como ela termina.",
+			"arena": {
+				"mechanic": "psychic",
+				"text": "Portais da mesma cor levam você e os tiros de um ao outro (os pares trocam de cor); objetos da sala levitam e voam pela linha rosa do chão.",
+				"rage_text": "Os portais trocam mais rápido e voam mais objetos",
+				"pieces": {
+					"E": {"style": "shelf", "height": 50},
+					"Q": {"style": "crystal", "height": 40},
+					"U": {"style": "spoon", "height": 96}
+				},
+				"layout": [
+						"...........................",
+						"...........................",
+						"...........................",
+						"...........................",
+						"...........................",
+						"......EEE.........EEE......",
+						"...........................",
+						"...........................",
+						"...........................",
+						".........Q.......Q.........",
+						"...........................",
+						"...........................",
+						"...UU.................UU...",
+						"...UU.................UU...",
+						"...........................",
+						"...........................",
+						"...........................",
+						".........Q.......Q.........",
+						"...........................",
+						"...........................",
+						"...........................",
+						"......EEE.........EEE......",
+						"...........................",
+						"...........................",
+						"...........................",
+						"...........................",
+						"..........................."
+				]
+			},
+			"team": [
+				{
+					"dex": 64, "hp": 6800, "spd": 74, "touch": 16, "scale": 1.6, "radius_k": 1.5,
+					"attacks": [
+						{"kind": "fan", "every": 2.0, "n": 3, "spread": 0.22, "dmg": 12, "range": 500},
+						{"kind": "ring", "every": 3.4, "n": 14, "dmg": 11, "range": 580}
+					]
+				},
+				{
+					"dex": 122, "hp": 9800, "spd": 70, "touch": 18, "scale": 1.6, "radius_k": 1.5,
+					"attacks": [
+						{"kind": "ring", "every": 3.0, "n": 16, "dmg": 11, "range": 600},
+						{"kind": "fan", "every": 2.4, "n": 5, "spread": 0.2, "dmg": 12, "range": 480}
+					]
+				},
+				{
+					"dex": 49, "hp": 12800, "spd": 88, "touch": 16, "scale": 1.6, "radius_k": 1.5,
+					"attacks": [
+						{"kind": "fan", "every": 2.0, "n": 5, "spread": 0.16, "dmg": 12, "range": 520},
+						{"kind": "fan", "every": 3.0, "n": 2, "spread": 0.06, "dmg": 15, "range": 640},
+						{"kind": "dash", "every": 4.4, "windup": 0.5, "speed": 600, "time": 0.35, "dmg": 24, "range": 440}
+					]
+				},
+				{
+					"dex": 65, "hp": 18000, "spd": 76, "touch": 24, "scale": 1.75, "radius_k": 1.7,
+					"attacks": [
+						{"kind": "fan", "every": 2.0, "n": 5, "spread": 0.17, "dmg": 13, "range": 560},
+						{"kind": "ring", "every": 2.8, "n": 20, "dmg": 12, "range": 680},
+						{"kind": "ring", "every": 2.4, "n": 28, "dmg": 12, "range": 780, "rage_only": true}
+					]
+				}
+			]
 		}
 	},
 	"arenas": {
@@ -505,6 +582,42 @@
 				"hall": "#0b0710",
 				"block": ["#15101a", "#3a2a40", "#6a4a2e", "#946d45", "#eadcbc", "#8d3fbe", "#b4e65a", "#7c7a86"],
 				"ink": "#0b0710"
+			}
+		},
+		"psychic": {
+			"_doc": "Psíquico (Sabrina; fatia K5e): o salão de meditação de Saffron (scripts/arena_psychic.gd). Peças do layout (`arena.pieces` da líder): `E` estante de livros, `Q` cristais num estrado e `U` estátua da colher (todas bloqueiam corpo e tiro). portals: os portais desenhados no piso (`at` em tiles do centro, raio `r` px; o miolo que leva é `core` × raio). Pares do mesmo número de cor (método do círculo: com 4 portais, os 3 jeitos de parear em rodízio, começando pelas diagonais); a cada `shift` s (`rage_shift` com o ás em fúria; a primeira troca em `first` s) os portais fecham por `warn` s piscando a cor nova e reabrem com o par novo. O jogador que pisa no miolo de um portal aberto sai pelo par, `exit` px além da borda, na direção em que andava (parado: para o meio), e fica `grace` s sem portal; os tiros dos inimigos que entram no miolo saem pelo par com a mesma velocidade. blink: a cada `every` s (`rage_every`; o primeiro em `first` s) o Pokémon da líder para, o portal mais perto do jogador (a pelo menos `min` px dele) acende com um anel que se fecha por `warn` s e o Pokémon aparece nele. telekinesis: a cada `every` s (`rage_every`; a primeira em `first` s) levanta `n` (`rage_n`) objetos parados, sorteados entre os que estão a mais de `min` e menos de `reach` px do jogador; o objeto sobe `rise` px girando por `lift` s (`rage_lift`) com a linha de aviso no chão, que segue o jogador até `lock` s antes e trava; então voa reto a `speed` px/s (`rage_speed`) até `range` px ou o primeiro obstáculo; quem ele acerta (raio `r` px) leva `dmg` (× dificuldade e ameaça) e um tranco de `daze` s; ele se quebra e volta a se montar no lugar dele em `back` s. objects: os objetos da sala (`at` em tiles do centro; `kind` chair, books, vase ou clock). Os Pokémon da líder são imunes aos objetos. Números de design do port, a calibrar em K8.",
+			"portals": {"at": [[-7, -3], [7, -3], [-7, 3], [7, 3]], "r": 30, "core": 0.72, "shift": 11.0, "rage_shift": 7.0, "warn": 1.4, "first": 11.0, "grace": 0.9, "exit": 14},
+			"blink": {"every": 7.0, "rage_every": 4.5, "first": 5.0, "warn": 0.8, "min": 150},
+			"telekinesis": {"every": 3.6, "rage_every": 2.4, "n": 1, "rage_n": 2, "first": 3.0, "lift": 1.1, "rage_lift": 0.9, "lock": 0.35, "rise": 30, "speed": 560, "rage_speed": 660, "range": 640, "r": 16, "dmg": 16, "daze": 0.3, "back": 5.0, "min": 100, "reach": 520},
+			"objects": [
+				{"at": [-6, -6.3], "kind": "books"},
+				{"at": [6, -6.3], "kind": "books"},
+				{"at": [-6, 6.6], "kind": "books"},
+				{"at": [6, 6.6], "kind": "books"},
+				{"at": [-10, -5], "kind": "chair"},
+				{"at": [10, -5], "kind": "chair"},
+				{"at": [-10, 5], "kind": "chair"},
+				{"at": [10, 5], "kind": "chair"},
+				{"at": [-3, -10.4], "kind": "vase"},
+				{"at": [3, -10.4], "kind": "clock"},
+				{"at": [-3, 10.6], "kind": "clock"},
+				{"at": [3, 10.6], "kind": "vase"}
+			],
+			"floor": {
+				"_doc": "Arte do salão (shaders/gym_floor_psychic.gdshader, shaders/gym_air_psychic.gdshader, os objetos de scripts/arena_psychic.gd e as ArenaBlock `shelf`, `crystal` e `spoon`): stone = 5 tons das lajes polidas (escuro → claro), joint = junta, line = filete dourado (mandala, portais, marcas), seam = rosa da junta que acende e das inclusões, rim = 4 tons das cortinas (veludo escuro, veludo, veludo claro, dourado do cordão), hall = escuro de fora, portal = cor de cada par de portais, mist = névoa rosada, lane = linha de aviso dos objetos, aura = brilho dos objetos e faíscas, block = madeira escura, madeira, madeira clara, dourado, 3 capas de livro, cristal, cristal claro, mármore e mármore escuro, ink = contorno.",
+				"shader": "res://shaders/gym_floor_psychic.gdshader",
+				"stone": ["#1d1630", "#261d3d", "#30254b", "#3c2f5c", "#4b3b70"],
+				"joint": "#120d1f",
+				"line": "#e8c67a",
+				"seam": "#ff7ad1",
+				"rim": ["#2a0d22", "#561a40", "#86305e", "#d9a84e"],
+				"hall": "#0a0612",
+				"portal": ["#ff5fb8", "#5fe0ff", "#c18cff"],
+				"mist": "#f2a6d8",
+				"lane": "#ff8fd0",
+				"aura": "#ffd6f0",
+				"block": ["#2a1a24", "#4a2e3c", "#6e4658", "#d9b25a", "#c0486e", "#4f6fc0", "#5aa38a", "#ff6fc4", "#ffd0ee", "#e6dff0", "#9f93b5"],
+				"ink": "#0b0712"
 			}
 		}
 	}

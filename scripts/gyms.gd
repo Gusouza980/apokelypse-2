@@ -26,12 +26,15 @@ class Attack:
 ## Peça fixa própria da arena (fatia K5b, `arena.pieces`): o caractere do layout, o desenho (ArenaBlock) e a altura.
 ## Fatia K5c: `shots` false = peça baixa (o tiro passa por cima; o lago e os canteiros de Celadon) e `flat` true = sem
 ## ArenaBlock (o shader do chão desenha a peça, como o lago).
+## Fatia K5f: `mark` true = marca de chão (não bloqueia nada nem monta ArenaBlock; a ArenaGrid só guarda o caractere em
+## `cell_char` para a mecânica e o shader lerem: as ilhas de basalto e as pontes de obsidiana de Cinnabar).
 class Piece:
 	var key := ""
 	var style := ""
 	var height := 40.0
 	var shots := true
 	var flat := false
+	var mark := false
 
 
 class Member:
@@ -63,11 +66,20 @@ class Gym:
 	var arena_cfg: Dictionary = {} ## bloco de `arenas.<mecânica>` (lido uma vez pela mecânica)
 	var team: Array[Member] = []
 
-	## Caracteres de peça fixa do layout ('#' e os de `pieces`), para a ArenaGrid.
+	## Caracteres de peça fixa do layout ('#' e os de `pieces`, menos as marcas de chão), para a ArenaGrid.
 	func fixed_chars() -> String:
 		var out := "#"
 		for k: String in pieces.keys():
-			out += k
+			if not (pieces[k] as Piece).mark:
+				out += k
+		return out
+
+	## Caracteres de marca de chão (fatia K5f: chão livre que a mecânica reconhece), para a ArenaGrid.
+	func mark_chars() -> String:
+		var out := ""
+		for k: String in pieces.keys():
+			if (pieces[k] as Piece).mark:
+				out += k
 		return out
 
 	## Caracteres de peça baixa (o tiro passa por cima), para a ArenaGrid.
@@ -162,6 +174,7 @@ static func _gym_from(site_id: String, ld: Dictionary, arenas: Dictionary) -> Gy
 		pc.height = float((pd[key] as Dictionary).get("height", 40.0))
 		pc.shots = bool((pd[key] as Dictionary).get("shots", true))
 		pc.flat = bool((pd[key] as Dictionary).get("flat", false))
+		pc.mark = bool((pd[key] as Dictionary).get("mark", false))
 		g.pieces[key] = pc
 	g.arena_cfg = arenas.get(g.mechanic, {})
 	var rows: Array = ld["team"]

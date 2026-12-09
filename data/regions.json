@@ -126,9 +126,10 @@
 					"theme": "Horda de Fogo e Pedra; depois o Blaine.", "types": ["fire", "rock"],
 					"threat": 1.26, "duration_s": 480, "pos": [150, 500],
 					"requires": {"sites": ["viridian_forest"], "badges": 0},
-					"reward": "Insígnia do Vulcão e MT de Fogo",
+					"reward": "Insígnia do Vulcão e MT Ataque de Chamas",
 					"gym": {"leader": "Blaine", "portrait": "res://assets/trainers/blaine.png", "badge_type": "fire", "badge_name": "Insígnia do Vulcão", "team": [58, 77, 78, 59],
-						"arena": "O chão vira lava que se expande e recua.", "badge_bonus": 0.08}
+						"arena": "O chão vira lava que se expande e recua.", "badge_bonus": 0.08},
+					"first_reward": {"tm": "flame-charge", "coins": 1400}
 				},
 				{
 					"id": "viridian_gym", "name": "Ginásio de Viridian", "kind": "gym", "order": 12,

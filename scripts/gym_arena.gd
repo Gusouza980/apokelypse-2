@@ -16,7 +16,7 @@ extends Node2D
 ## Peças fixas (fatia K5b): '#' é a rocha de sempre; cada caractere de `arena.pieces` nos dados é uma peça própria da
 ## arena, com desenho (`style` da ArenaBlock) e altura dela. A mecânica acha as peças por `piece`.
 ## Peça baixa e chata (fatia K5c): `shots: false` deixa o tiro passar (ArenaGrid.low) e `flat: true` não monta ArenaBlock
-## (o shader do chão desenha; o lago de Celadon).
+## (o shader do chão desenha; o lago de Celadon). Marca de chão (fatia K5f): `mark: true` não bloqueia nem monta bloco.
 
 signal group_changed(letter: String, closed: bool)
 
@@ -43,7 +43,7 @@ var _warn_color := Color("ffb347")
 func build(g: Gyms.Gym, center_tile: Vector2i, dmg_k: float) -> void:
 	gym = g
 	radius = float(Gyms.arena_tiles * TILE)
-	ArenaGrid.build(center_tile, radius, g.layout, g.fixed_chars(), g.pass_chars())
+	ArenaGrid.build(center_tile, radius, g.layout, g.fixed_chars(), g.pass_chars(), g.mark_chars())
 	center = ArenaGrid.center
 	var map := get_tree().get_first_node_in_group("clearing_map")
 	if map != null and map.has_method("open_disc"):

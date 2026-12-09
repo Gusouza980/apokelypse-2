@@ -14,7 +14,7 @@ extends SceneTree
 ## dos dados e carência; trepadeiras: saem do canteiro mais perto, o aviso no shader, prendem e ferem só no círculo e só
 ## ao irromper, carência, recolhem e somem; fúria: nuvens maiores e mais frequentes, trepadeiras mais rápidas e em maior
 ## número, o ás solta pólen; imunidade: o Pokémon da líder no pólen e na trepadeira não é tocado); o painel do mapa
-## regional sem o aviso de prévia; Cinnabar e Viridian seguem 15:00 + Mewtwo (Fuchsia e Saffron ganharam a luta na K5d e na K5e).
+## regional sem o aviso de prévia; Viridian segue 15:00 + Mewtwo (Fuchsia, Saffron e Cinnabar ganharam a luta da K5d à K5f).
 
 const SITE := "celadon_gym"
 const DT := 1.0 / 60.0
@@ -150,7 +150,7 @@ func _gym_data() -> void:
 	_check(ResourceLoader.exists("res://shaders/gym_air_grass.gdshader"), "shader das nuvens")
 	_check((floor_cfg["water"] as Array).size() == 4 and (floor_cfg["vine"] as Array).size() == 4 and (floor_cfg["pollen"] as Array).size() == 3
 		and (floor_cfg["block"] as Array).size() == 7 and (floor_cfg["rim"] as Array).size() == 4, "paletas do chão")
-	for other in ["cinnabar_gym", "viridian_gym"]:
+	for other in ["viridian_gym"]:
 		_check(Gyms.of(other) == null, "%s não devia ter luta ainda" % other)
 		var o := SiteTheme.of(other)
 		_check(is_equal_approx(o.run_s, 900.0) and not o.own_finale() and o.finale_name() == "Mewtwo", "%s devia seguir 15:00 + Mewtwo" % other)
@@ -447,8 +447,8 @@ func _panel() -> void:
 	_check(not (_map.get("_p_note") as Label).visible, "Celadon não devia mostrar o aviso de prévia")
 	var reward := str((_map.get("_p_reward") as Label).text)
 	_check(reward.contains("Insígnia do Arco-Íris") and reward.contains("Gigadreno") and reward.contains("1100 moedas"), "recompensa no painel: %s" % reward)
-	_map.call("select_site", "cinnabar_gym")
-	_check((_map.get("_p_note") as Label).visible and str((_map.get("_p_info") as Label).text).contains("15 min + Mewtwo"), "Cinnabar ainda com o aviso de prévia")
+	_map.call("select_site", "viridian_gym")
+	_check((_map.get("_p_note") as Label).visible and str((_map.get("_p_info") as Label).text).contains("15 min + Mewtwo"), "Viridian ainda com o aviso de prévia")
 
 
 func _check(ok: bool, msg: String) -> void:

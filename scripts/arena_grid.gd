@@ -12,6 +12,8 @@ extends RefCounted
 ## Peça baixa (fatia K5c, `shots: false` da peça nos dados: o lago e os canteiros de Celadon): bloqueia corpo e caminho, mas
 ## o tiro passa por cima (`shot_solid_at`, lido pelo ClearingMap.shot_block e pelo ShotSystem._blocked). Sem peça baixa no
 ## layout, tiro e corpo leem a mesma grade (Pewter, Cerulean e Vermilion como antes).
+## Marca de chão (fatia K5f, `mark: true` da peça nos dados: ilhas e pontes de Cinnabar): não bloqueia nada; só o
+## caractere fica em `cell_char` para a mecânica.
 
 const TILE := 32
 ## Anel do disco que é muro (ClearingMap.solid: gap entre r - RING e r).
@@ -27,7 +29,7 @@ static var rows := 0
 static var cell_group := PackedByteArray()
 ## Célula sólida agora (rocha, ou muro do grupo fechado).
 static var solid := PackedByteArray()
-## Caractere do layout de cada célula (código ASCII; 0 = chão).
+## Caractere do layout de cada célula (código ASCII; 0 = chão; a marca de chão guarda o dela).
 static var cell_char := PackedByteArray()
 ## Célula de peça baixa (o tiro passa por cima).
 static var low := PackedByteArray()
@@ -40,7 +42,7 @@ static var _open_r2 := 0.0
 
 ## Monta a grade a partir das linhas do layout, centrada no tile `center_tile` (o centro do layout). `fixed`: caracteres
 ## de peça fixa (sólida sempre); o resto que não é chão é grupo de muro.
-static func build(center_tile: Vector2i, disc_radius: float, layout: PackedStringArray, fixed := "#", pass_shots := "") -> void:
+static func build(center_tile: Vector2i, disc_radius: float, layout: PackedStringArray, fixed := "#", pass_shots := "", marks := "") -> void:
 	rows = layout.size()
 	cols = 0
 	for line in layout:
@@ -71,6 +73,8 @@ static func build(center_tile: Vector2i, disc_radius: float, layout: PackedStrin
 				continue
 			var i := y * cols + x
 			cell_char[i] = ch.unicode_at(0) & 0xff
+			if marks.contains(ch):
+				continue
 			if fixed.contains(ch):
 				cell_group[i] = 1
 				solid[i] = 1

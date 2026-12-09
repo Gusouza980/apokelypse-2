@@ -16,6 +16,9 @@ uniform int glow_cell = -1;
 // Ginásio elétrico (plano kanto K5b): bit por célula com lâmpada; nessas peças o pixel de alfa 0,75 (LAMP_A de
 // scenery_deco.gd) é a lâmpada, que pisca acesa/apagada, cada peça na sua fase.
 uniform int blink_mask = 0;
+// Cinnabar (plano kanto K5f): bit por célula a partir da 32 (bit = célula − 32) com brasa; o pixel de alfa 0,75 pulsa devagar
+// entre a brasa apagada e acesa (fumarola, rachas da rocha de magma), cada peça na sua fase.
+uniform int ember_mask = 0;
 const float CELL = 16.0;
 
 varying vec4 cd;
@@ -53,7 +56,10 @@ void fragment() {
 		c.rgb = sc_weather(c.rgb, ivec2(vec2(sx, tp.y) + floor(base / SC_PX)), h * 0.8, false, t);
 	}
 	int cell_i = int(cd.x + 0.5);
-	if (((blink_mask >> cell_i) & 1) != 0 && c.a > 0.6 && c.a < 0.9) {
+	if (cell_i >= 32 && ((ember_mask >> (cell_i - 32)) & 1) != 0 && c.a > 0.6 && c.a < 0.9) {
+		float pulse = 0.5 + 0.5 * sin(t * 1.4 + ph);
+		c = vec4(c.rgb * mix(0.55, 1.45, pulse), 1.0);
+	} else if (((blink_mask >> cell_i) & 1) != 0 && c.a > 0.6 && c.a < 0.9) {
 		float on = step(0.45, fract(t * 1.1 + ph * 0.159));
 		c = vec4(c.rgb * mix(0.35, 1.55, on), 1.0);
 	} else if (cell_i == glow_cell) {

@@ -74,6 +74,12 @@ var deco_lamppost := 0.0
 var deco_hydrant := 0.0
 var deco_bench := 0.0
 var deco_cone := 0.0
+## Cinnabar (fatia K5f): fumarola nas rachas do derrame de lava, rocha de magma com as rachas acesas, toco carbonizado e
+## entulho da mansão (tijolos chamuscados) no chão aberto (chance por tile; 0 fora dela).
+var deco_fumarole := 0.0
+var deco_magma_rock := 0.0
+var deco_char_stump := 0.0
+var deco_rubble := 0.0
 ## Chão (terrain.gdshader).
 var ground_style := 0
 var ground_moss := PackedColorArray()
@@ -242,6 +248,10 @@ func _fill(site_id: String, base: Dictionary, over: Dictionary) -> void:
 	deco_hydrant = float(deco.get("hydrant", 0.0))
 	deco_bench = float(deco.get("bench", 0.0))
 	deco_cone = float(deco.get("cone", 0.0))
+	deco_fumarole = float(deco.get("fumarole", 0.0))
+	deco_magma_rock = float(deco.get("magma_rock", 0.0))
+	deco_char_stump = float(deco.get("char_stump", 0.0))
+	deco_rubble = float(deco.get("rubble", 0.0))
 	var ground := _block(base, over, "terrain")
 	ground_style = int(ground["style"])
 	for c: Variant in ground["moss"]:

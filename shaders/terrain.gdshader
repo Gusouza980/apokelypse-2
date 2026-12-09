@@ -43,6 +43,11 @@ uniform vec3 veil = vec3(0.0, 0.0, -1.0);
 // de lajes (f_litter 0..2: junta/meio-fio, laje, laje clara) com o meio-fio e a sarjeta; f_litter[3] = tinta das faixas;
 // a água vira espelho d'água com borda de granito e o reflexo dos letreiros; o muro vira prédio (telhado com mureta e caixas
 // de ar, fachada com janelas acesas). Sem sombra de nuvem (entardecer rosado).
+// 8 = ilha vulcânica de Cinnabar (K5f): chão de cinza e lapili em f_moss (5 tons) com pedra-pomes clara (f_litter[3]) e
+// fendas finas que soltam brilho de magma; o campo de terra vira derrame de lava resfriada (pahoehoe: cordas onduladas pretas
+// e vítreas em f_litter[0], com rachas que acendem e apagam em f_litter[1..2] e a beira levantada); a água vira lago de
+// lava com placas de crosta à deriva e margem de crosta preta; o muro vira penhasco vulcânico (basalto em colunas na cara,
+// fendas acesas, cinza no alto). Sem sombra de nuvem (céu de cinza).
 uniform int ground_style = 0;
 uniform vec3 f_moss[5];
 uniform vec3 f_litter[4];
@@ -969,6 +974,99 @@ vec3 building_wall(vec3 col, ivec2 ap, ivec2 tile, ivec2 lp) {
 	return outc;
 }
 
+// Ilha vulcânica de Cinnabar (ground_style 8): cinza e lapili com pedra-pomes e fendas acesas; no campo de terra, o derrame
+// de lava resfriada (cordas onduladas vítreas com rachas que pulsam); o pé do muro com cinza escura.
+vec3 volcano_ground(ivec2 ap, ivec2 tile, ivec2 lp, float t) {
+	vec2 p = vec2(ap);
+	float b = sc_bayer(ap);
+	vec3 col;
+	if (is_dirt(ap)) {
+		// Pahoehoe: cordas que ondulam no sentido do derrame (curvas de ruído), crista clara e vale escuro.
+		float flow = sc_fbm(p / 60.0, 801) * 6.0;
+		float amp = 0.35 + 0.65 * sc_fbm(p / 30.0, 815);
+		float rope = sin(p.y * 0.4 + sin(p.x * 0.07 + flow) * 4.0 + flow * 2.0) * amp;
+		col = rope > 0.45 ? mix(f_litter[0], f_moss[2], 0.4) : (rope > -0.25 ? f_litter[0] * 1.2 : f_litter[0] * 0.8);
+		// Brilho vítreo.
+		if (rope > 0.85 && sc_hash(ap, 802) < 0.35) {
+			col = mix(col, vec3(0.42, 0.38, 0.5), 0.6);
+		}
+		// Rachas com magma por baixo: acendem e apagam devagar, cada uma na sua fase.
+		float cr = abs(sc_fbm(p / 11.0, 803) - 0.5);
+		if (cr < 0.022) {
+			float ph = sc_fbm(p / 50.0, 804) * 12.0;
+			float hot = 0.5 + 0.5 * sin(t * 0.9 + ph);
+			col = mix(f_litter[1], f_litter[2], hot * step(0.012, 0.022 - cr) * 0.9);
+			col = mix(f_litter[0], col, 0.35 + 0.65 * hot);
+		}
+		// Beira levantada do derrame.
+		if (!is_dirt(ap + ivec2(0, -2)) || !is_dirt(ap + ivec2(-2, 0)) || !is_dirt(ap + ivec2(2, 0))) {
+			col = mix(f_litter[0], f_moss[3], 0.5);
+		} else if (!is_dirt(ap + ivec2(0, 2))) {
+			col = f_litter[0] * 0.45;
+		}
+	} else {
+		float tone = 1.2 + sc_fbm(p / 80.0, 805) * 2.4 + (b - 0.5) * 0.7 + (sc_hash(ap, 806) - 0.5) * 0.5;
+		col = f_moss[clamp(int(floor(tone)), 0, 4)];
+		// Lapili: grãos escuros soltos e pedra-pomes clara.
+		float g = sc_hash(ap, 807);
+		if (g < 0.06) {
+			col = f_moss[0] * 0.7;
+		} else if (g > 0.985) {
+			col = f_litter[3];
+		}
+		// Dunas de cinza clara levadas pelo vento.
+		float dn = sc_fbm(vec2(p.x / 40.0 + p.y / 90.0, p.y / 18.0), 808);
+		if (dn > 0.66) {
+			col = mix(col, f_litter[3], dn > 0.7 ? 0.5 : 0.25);
+		}
+		// Fendas finas que soltam brilho.
+		float fs = abs(sc_fbm(p / 26.0, 809) - 0.5);
+		if (fs < 0.008 && sc_fbm(p / 70.0, 810) > 0.55) {
+			col = mix(f_moss[0] * 0.5, f_litter[1], 0.5 + 0.5 * sin(t * 1.3 + p.x * 0.05));
+		}
+	}
+	if (kind_at(tile + ivec2(0, -1)) == WALL && lp.y == 0) {
+		col = f_moss[0] * 0.5;
+	}
+	float s = wall_shadow(ap, tile, lp) * 0.85;
+	return col * mix(vec3(1.0), SC_SHADE * 0.8 * f_shade, s * 0.85);
+}
+
+// Penhasco vulcânico de Cinnabar (ground_style 8): a cara de colunas de basalto (3 px) com fendas acesas e o alto de rocha
+// escura coberto de cinza, com a luz do desenho do muro (pela luminância).
+vec3 volcano_wall(vec3 col, ivec2 ap, ivec2 tile, ivec2 lp, float t) {
+	float lum = dot(col, vec3(0.3, 0.55, 0.15));
+	bool face = kind_at(tile + ivec2(0, 1)) != WALL && lp.y >= ART - FACE_H;
+	vec3 outc;
+	if (face) {
+		int fy = lp.y - (ART - FACE_H);
+		int cx = floor_div(ap.x, 3);
+		int lx = ap.x - cx * 3;
+		float h = sc_hash(ivec2(cx, tile.y), 811);
+		outc = mix(vec3(0.09, 0.075, 0.08), vec3(0.19, 0.16, 0.16), h);
+		if (lx == 0) {
+			outc = vec3(0.04, 0.03, 0.035);
+		} else if (lx == 1) {
+			outc *= 1.25;
+		}
+		// Fenda acesa que desce pela cara.
+		if (sc_hash(ivec2(cx, tile.y), 812) < 0.08 && lx == 1) {
+			outc = mix(f_litter[1], f_litter[2], 0.5 + 0.5 * sin(t * 1.2 + float(cx)));
+		}
+		if (fy == 0) {
+			outc = vec3(0.3, 0.27, 0.26);
+		}
+	} else {
+		vec3 rock = mix(vec3(0.13, 0.11, 0.11), vec3(0.2, 0.17, 0.16), sc_hash(ap >> 1, 813));
+		outc = rock * (0.7 + lum * 0.8);
+		float ashk = sc_fbm(vec2(ap) / 9.0, 814) + (sc_bayer(ap) - 0.5) * 0.15;
+		if (ashk > 0.55) {
+			outc = mix(outc, f_litter[3] * 0.85, ashk > 0.62 ? 0.7 : 0.4);
+		}
+	}
+	return outc;
+}
+
 vec3 wall(ivec2 ap, ivec2 tile, ivec2 lp, out bool hole) {
 	hole = false;
 	bool n = kind_at(tile + ivec2(0, -1)) == WALL;
@@ -1222,6 +1320,31 @@ vec3 water(ivec2 ap, ivec2 tile, ivec2 lp, float t, out bool hole) {
 		}
 		return pc;
 	}
+	if (ground_style == 8) {
+		// Lago de lava: margem de crosta preta (3 px), depois vermelho escuro; magma com placas de crosta à deriva e veios.
+		if (d < 2.0) {
+			return f_litter[0] * 0.6;
+		}
+		if (d < 3.5) {
+			return mix(f_litter[0], f_litter[1] * 0.6, step(0.5, sc_bayer(ap)));
+		}
+		float b = sc_bayer(ap);
+		vec2 p = vec2(ap);
+		vec2 s = p - vec2(t * 3.0, t * 1.2);
+		float n = sc_fbm(s / 10.0, 821) + (b - 0.5) * 0.2;
+		vec3 pc = n > 0.62 ? vec3(1.0, 0.66, 0.2) : (n > 0.42 ? vec3(0.93, 0.32, 0.06) : vec3(0.6, 0.13, 0.04));
+		float pl = sc_fbm(s / 7.0 + vec2(5.0, 2.0), 822);
+		if (pl > 0.63) {
+			pc = pl > 0.66 ? f_litter[0] * 0.9 : vec3(1.0, 0.75, 0.3);
+		}
+		if (abs(sc_fbm(s / 4.0, 823) - 0.5) < 0.015) {
+			pc = vec3(1.0, 0.93, 0.66);
+		}
+		if (d < 6.0) {
+			pc *= 0.8;
+		}
+		return pc;
+	}
 	if (ground_style == 4) {
 		// Tanque de resfriamento: borda de faixa de segurança (3 px) e lábio de aço; água escura, ondas lentas e
 		// faíscas azuis que estalam na superfície.
@@ -1320,6 +1443,7 @@ void fragment() {
 	bool garden = ground_style == 5;
 	bool swamp = ground_style == 6;
 	bool city = ground_style == 7;
+	bool volcano = ground_style == 8;
 	if (wet) {
 		col *= water_tint;
 	} else if (kind == WALL && pooly && !hole) {
@@ -1332,6 +1456,8 @@ void fragment() {
 		col = palisade_wall(col, ap, tile, lp);
 	} else if (kind == WALL && city && !hole) {
 		col = building_wall(col, ap, tile, lp);
+	} else if (kind == WALL && volcano && !hole) {
+		col = volcano_wall(col, ap, tile, lp, t);
 	} else if (kind == WALL && forest) {
 		col *= vec3(0.64, 0.72, 0.66); // pedra à sombra da mata
 	} else if (kind == WALL && rocky && !hole) {
@@ -1340,14 +1466,14 @@ void fragment() {
 		col = mix(vec3(lum) * vec3(1.12, 1.04, 0.92), col, 0.18);
 	}
 	if (kind == FLOOR || hole) {
-		col = forest ? forest_ground(ap, tile, lp, t) : (rocky ? rock_ground(ap, tile, lp) : (pooly ? pool_ground(ap, tile, lp, t) : (steel ? steel_ground(ap, tile, lp, t) : (garden ? garden_ground(ap, tile, lp, t) : (swamp ? swamp_ground(ap, tile, lp, t) : (city ? city_ground(ap, tile, lp, t) : ground(ap, tile, lp, kind, t)))))));
+		col = forest ? forest_ground(ap, tile, lp, t) : (rocky ? rock_ground(ap, tile, lp) : (pooly ? pool_ground(ap, tile, lp, t) : (steel ? steel_ground(ap, tile, lp, t) : (garden ? garden_ground(ap, tile, lp, t) : (swamp ? swamp_ground(ap, tile, lp, t) : (city ? city_ground(ap, tile, lp, t) : (volcano ? volcano_ground(ap, tile, lp, t) : ground(ap, tile, lp, kind, t))))))));
 	}
 	// Clima no mapa (neve, seca, areia, molhado): só em terra e muro; a água fica como está.
 	if (!wet) {
 		col = sc_weather(col, ap, kind == WALL ? 0.35 : 0.0, true, t);
 	}
 	// Sombra de nuvem em terra (na água vira reflexo, acima). Na mata a copa já cobre o céu.
-	if (!wet && !forest && !pooly && !steel && !garden && !swamp && !city && sc_cloud(vec2(ap) * SC_PX, t) > sc_bayer(ap + ivec2(2, 1))) {
+	if (!wet && !forest && !pooly && !steel && !garden && !swamp && !city && !volcano && sc_cloud(vec2(ap) * SC_PX, t) > sc_bayer(ap + ivec2(2, 1))) {
 		col *= CLOUD_SHADE;
 	}
 	COLOR = vec4(col, 1.0);

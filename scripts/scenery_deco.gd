@@ -31,12 +31,18 @@ const INSTANCE_FLOATS := 12 ## transform 2D (8) + dados customizados (4) por pe�
 ## LAMPPOST, HYDRANT, BENCH e CONE são da cidade de Saffron (fatia K5e): poste de ferro com a lanterna acesa (na calçada e
 ## junto dos prédios), hidrante, banco de praça (na calçada) e cone de trânsito (no asfalto); ligam com
 ## SiteTheme.deco_lamppost, deco_hydrant, deco_bench e deco_cone. (A lanterna não pisca: `blink_mask` só tem 32 bits.)
-enum { TUFT, TUFT_SMALL, TUFT_WARM, FLOWER_Y, FLOWER_P, FLOWER_W, REED, PEBBLE, ROCK, MUSHROOM, FERN, LOG, BUSH, GLOW, WEB, BOULDER, CRACK_TUFT, PALM, BUOY, PUDDLE, GENERATOR, POLE, CABLE, SIGN, LANTERN, AZALEA, BAMBOO, IRIS, BARREL, OOZE, BANNER, THORN, LAMPPOST, HYDRANT, BENCH, CONE, CELLS }
+## FUMAROLE, MAGMA_ROCK, CHAR_STUMP e RUBBLE são da ilha vulcânica de Cinnabar (fatia K5f): fumarola de enxofre (nas rachas
+## do derrame de lava), rocha de magma com as rachas acesas, toco de árvore carbonizado e entulho de tijolos da mansão; ligam
+## com SiteTheme.deco_fumarole, deco_magma_rock, deco_char_stump e deco_rubble. A brasa da fumarola e as rachas da rocha
+## pulsam no shader (EMBER_CELLS, `ember_mask` das células a partir da 32: pixel de alfa LAMP_A na peça).
+enum { TUFT, TUFT_SMALL, TUFT_WARM, FLOWER_Y, FLOWER_P, FLOWER_W, REED, PEBBLE, ROCK, MUSHROOM, FERN, LOG, BUSH, GLOW, WEB, BOULDER, CRACK_TUFT, PALM, BUOY, PUDDLE, GENERATOR, POLE, CABLE, SIGN, LANTERN, AZALEA, BAMBOO, IRIS, BARREL, OOZE, BANNER, THORN, LAMPPOST, HYDRANT, BENCH, CONE, FUMAROLE, MAGMA_ROCK, CHAR_STUMP, RUBBLE, CELLS }
 
 ## Quanto cada peça balança (0 = parada).
-const SWAY: Array[float] = [1.0, 0.8, 1.0, 0.7, 0.7, 0.7, 1.2, 0.0, 0.0, 0.0, 0.6, 0.0, 0.35, 0.0, 0.25, 0.0, 0.5, 0.45, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.3, 0.7, 0.9, 0.0, 0.0, 0.6, 0.15, 0.0, 0.0, 0.0, 0.0]
+const SWAY: Array[float] = [1.0, 0.8, 1.0, 0.7, 0.7, 0.7, 1.2, 0.0, 0.0, 0.0, 0.6, 0.0, 0.35, 0.0, 0.25, 0.0, 0.5, 0.45, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.3, 0.7, 0.9, 0.0, 0.0, 0.6, 0.15, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0]
 ## Peças com lâmpada que pisca (bit por célula no uniform `blink_mask` do shader) e o alfa que marca o pixel da lâmpada.
 const BLINK_CELLS: Array[int] = [GENERATOR, POLE, OOZE]
+## Peças com brasa que pulsa devagar (células a partir da 32, bit = célula − 32 no uniform `ember_mask`).
+const EMBER_CELLS: Array[int] = [FUMAROLE, MAGMA_ROCK]
 const LAMP_A := 0.75
 
 var _player: Node2D
@@ -76,6 +82,10 @@ var _p_lamppost := 0.0
 var _p_hydrant := 0.0
 var _p_bench := 0.0
 var _p_cone := 0.0
+var _p_fumarole := 0.0
+var _p_magma_rock := 0.0
+var _p_char_stump := 0.0
+var _p_rubble := 0.0
 
 
 func _ready() -> void:
@@ -123,12 +133,20 @@ func use_theme(theme: SiteTheme) -> void:
 	_p_hydrant = theme.deco_hydrant
 	_p_bench = theme.deco_bench
 	_p_cone = theme.deco_cone
+	_p_fumarole = theme.deco_fumarole
+	_p_magma_rock = theme.deco_magma_rock
+	_p_char_stump = theme.deco_char_stump
+	_p_rubble = theme.deco_rubble
 	if _mat != null:
 		_mat.set_shader_parameter("glow_cell", GLOW if _p_glow > 0.0 else -1)
 		var mask := 0
 		for c in BLINK_CELLS:
 			mask |= 1 << c
 		_mat.set_shader_parameter("blink_mask", mask)
+		var embers := 0
+		for c in EMBER_CELLS:
+			embers |= 1 << (c - 32)
+		_mat.set_shader_parameter("ember_mask", embers)
 		_mat.set_shader_parameter("deco_tint", Vector3(theme.deco_tint.r, theme.deco_tint.g, theme.deco_tint.b))
 
 
@@ -235,6 +253,10 @@ func tile(tx: int, ty: int, spots: Array[Vector3]) -> void:
 		if _p_bench > 0.0 and PmdHash.unit(tx, ty, 1015) < _p_bench:
 			_add(tx, ty, 31, BENCH, spots)
 			return
+	# Cinnabar: fumarola nas rachas do derrame de lava (o campo de terra do estilo 8).
+	if dirt and _p_fumarole > 0.0 and PmdHash.unit(tx, ty, 1017) < _p_fumarole:
+		_add(tx, ty, 33, FUMAROLE, spots)
+		return
 	if dirt or wall_north:
 		if h < 0.07 * _p_pebbles:
 			_add(tx, ty, 1, PEBBLE if h < 0.045 else ROCK, spots)
@@ -301,6 +323,16 @@ func tile(tx: int, ty: int, spots: Array[Vector3]) -> void:
 	# Saffron: cone de trânsito no asfalto.
 	if _p_cone > 0.0 and PmdHash.unit(tx, ty, 1016) < _p_cone:
 		_add(tx, ty, 32, CONE, spots)
+		return
+	# Cinnabar: rocha de magma, toco carbonizado e entulho da mansão no chão de cinza.
+	if _p_magma_rock > 0.0 and PmdHash.unit(tx, ty, 1018) < _p_magma_rock:
+		_add(tx, ty, 34, MAGMA_ROCK, spots)
+		return
+	if _p_char_stump > 0.0 and PmdHash.unit(tx, ty, 1019) < _p_char_stump:
+		_add(tx, ty, 35, CHAR_STUMP, spots)
+		return
+	if _p_rubble > 0.0 and PmdHash.unit(tx, ty, 1020) < _p_rubble:
+		_add(tx, ty, 36, RUBBLE, spots)
 		return
 	# Capim do web: fbm(tx/5, ty/5, seed+707) > 0,66 e H(.., seed+808) < 0,75 (o tema pode adensar).
 	if Gen._fbm(float(tx) / 5.0, float(ty) / 5.0, Gen.SEED + 707) > _p_grass_fbm and PmdHash.unit(tx, ty, Gen.SEED + 808) < _p_grass_hash:
@@ -1149,3 +1181,93 @@ func _cone() -> void:
 		_dot(x, 14, CONE_C[0])
 		_dot(x, 15, CONE_C[0].darkened(0.3))
 	_edge(INK_CITY)
+
+
+# ---------------- Cinnabar (fatia K5f) ----------------
+
+const BASALT_C: Array[Color] = [Color("#211b20"), Color("#3a3034"), Color("#544649"), Color("#766564")]
+const SULFUR_C: Array[Color] = [Color("#8a6a18"), Color("#d8b438"), Color("#f4e27a")]
+const EMBER_C: Array[Color] = [Color(0.85, 0.22, 0.05, LAMP_A), Color(1.0, 0.62, 0.18, LAMP_A), Color(1.0, 0.9, 0.55, LAMP_A)]
+const CHAR_C: Array[Color] = [Color("#0e0b0b"), Color("#221a17"), Color("#3a2e28")]
+const BRICK_C: Array[Color] = [Color("#3a1f18"), Color("#5e3326"), Color("#84503a"), Color("#cfc6b8")]
+const INK_VOLCANO := Color("#08060a")
+
+
+## Fumarola: monte baixo de crosta de enxofre (amarelo e ocre) com a boca escura e a brasa lá dentro (pulsa no shader).
+func _fumarole() -> void:
+	for y in range(10, 16):
+		var half := 2.0 + float(y - 10) * 1.1
+		for x in range(0, 16):
+			var dx := float(x) + 0.5 - 8.0
+			if absf(dx) > half:
+				continue
+			var c: Color = SULFUR_C[1] if dx < -half * 0.3 else (SULFUR_C[0] if dx > half * 0.4 else BASALT_C[2])
+			if y == 15:
+				c = BASALT_C[1]
+			elif PmdHash.unit(x, y, 1101) < 0.25:
+				c = SULFUR_C[2]
+			_dot(x, y, c)
+	for x in range(6, 10):
+		_dot(x, 10, BASALT_C[0])
+		_dot(x, 11, EMBER_C[1] if x == 7 or x == 8 else BASALT_C[0])
+	_dot(7, 10, EMBER_C[0])
+	_edge(INK_VOLCANO)
+
+
+## Rocha de magma: bloco de basalto anguloso com a luz em cima e as rachas acesas por dentro (pulsam no shader).
+func _magma_rock() -> void:
+	for y in range(6, 16):
+		var w := 5.0 + 2.2 * sin(clampf(float(y - 5) / 10.0, 0.0, 1.0) * PI * 0.9)
+		for x in range(0, 16):
+			var dx := float(x) + 0.5 - 8.0
+			if absf(dx) > w or (y == 6 and absf(dx) > 2.5) or (y == 7 and absf(dx) > 4.0):
+				continue
+			var c: Color = BASALT_C[3] if dx < -w * 0.4 and y < 11 else (BASALT_C[2] if dx < w * 0.3 else BASALT_C[1])
+			if y == 15:
+				c = BASALT_C[0]
+			_dot(x, y, c)
+	for v: Vector2i in [Vector2i(6, 9), Vector2i(7, 10), Vector2i(7, 11), Vector2i(8, 12), Vector2i(9, 12), Vector2i(10, 13), Vector2i(5, 13), Vector2i(6, 12)]:
+		_dot(v.x, v.y, EMBER_C[1])
+	_dot(7, 11, EMBER_C[2])
+	_dot(9, 12, EMBER_C[0])
+	_edge(INK_VOLCANO)
+
+
+## Toco carbonizado: tronco curto e rachado em escamas de carvão, com dois galhos quebrados e uma brasa morta no corte.
+func _char_stump() -> void:
+	for y in range(5, 16):
+		for x in range(5, 11):
+			var c: Color = CHAR_C[2] if x == 5 else (CHAR_C[1] if x < 9 else CHAR_C[0])
+			if (x + y * 2) % 5 == 0:
+				c = CHAR_C[0]
+			_dot(x, y, c)
+	for x in range(3, 13):
+		_dot(x, 15, CHAR_C[0])
+	_dot(4, 14, CHAR_C[1])
+	_dot(11, 14, CHAR_C[0])
+	for k in 3:
+		_dot(4 - k, 7 - k, CHAR_C[1])
+		_dot(11 + k, 9 - k, CHAR_C[1])
+	for x in range(6, 10):
+		_dot(x, 4, Color("#4a3a30"))
+	_dot(7, 4, Color("#6a3020"))
+	_edge(INK_VOLCANO)
+
+
+## Entulho da mansão: três tijolos chamuscados empilhados e um caco de mármore do friso.
+func _rubble() -> void:
+	for r: Array in [[2, 12, 6, 0], [7, 13, 6, 1], [4, 9, 6, 2]]:
+		var x0 := int(r[0])
+		var y0 := int(r[1])
+		var w := int(r[2])
+		var tone := int(r[3])
+		for y in range(y0, y0 + 3):
+			for x in range(x0, x0 + w):
+				var c: Color = BRICK_C[2] if y == y0 else (BRICK_C[1] if tone != 1 else BRICK_C[0])
+				if PmdHash.unit(x, y, 1102 + tone) < 0.2:
+					c = CHAR_C[1]
+				_dot(x, y, c)
+	for x in range(10, 14):
+		_dot(x, 11, BRICK_C[3])
+		_dot(x, 12, BRICK_C[3].darkened(0.3))
+	_edge(INK_VOLCANO)

@@ -1,5 +1,5 @@
 {
-	"_doc": "Luta do líder nos locais de ginásio (plano docs/plans/2026-12-09-kanto.md, fatias K3, K5, K5b, K5c, K5d e K5e). No `arena` do líder: `text` (painel e cartão) e `rage_text` (faixa quando o ás entra em fúria: o que a arena passa a fazer). Ataque com `rage_only` só sai com o ás em fúria (K5). Peças da arena (`arena.pieces`, K5b): `style`, `height`; K5c: `shots: false` (o tiro passa por cima) e `flat: true` (sem bloco; o chão desenha). No `floor` de cada arena: `shader` (caminho do shader do chão; sem ele, o de pedra) e as cores/números que o shader declara como uniform. Lido uma vez por scripts/gyms.gd (class Gyms). O local, o líder, o tipo e o nome da insígnia, a equipe (dex, o ás por último) e a duração da horda (`duration_s`, 480 s) ficam em data/regions.json; aqui ficam os números da luta. `frame`: a moldura comum a todo ginásio (anúncio, ondas, ás, arena). `leaders.<local>`: o líder (retrato, frase), o `arena` (id da mecânica de tipo, que carrega scripts/arena_<id>.gd, e o layout da arena) e um bloco por Pokémon da equipe, na ordem da equipe de regions.json. `arenas.<id>`: os números de cada mecânica de tipo. Vida, toque e dano dos tiros são do Normal e da ameaça 1: a luta multiplica pela dificuldade (RunConfig.boss_hp_mul/boss_dmg_mul/boss_spd_mul/boss_cd_mul) e pela ameaça do local (regions.json `threat`). Tempos em s, distâncias em px de mundo (tile = 32 px), ângulos em rad. Números de design do port (sem origem no web, que não tem essa luta), a calibrar em K8.",
+	"_doc": "Luta do líder nos locais de ginásio (plano docs/plans/2026-12-09-kanto.md, fatias K3, K5, K5b, K5c, K5d, K5e e K5f). No `arena` do líder: `text` (painel e cartão) e `rage_text` (faixa quando o ás entra em fúria: o que a arena passa a fazer). Ataque com `rage_only` só sai com o ás em fúria (K5). Peças da arena (`arena.pieces`, K5b): `style`, `height`; K5c: `shots: false` (o tiro passa por cima) e `flat: true` (sem bloco; o chão desenha); K5f: `mark: true` (marca de chão: não bloqueia nada nem monta bloco; a mecânica e o shader leem o caractere). No `floor` de cada arena: `shader` (caminho do shader do chão; sem ele, o de pedra) e as cores/números que o shader declara como uniform. Lido uma vez por scripts/gyms.gd (class Gyms). O local, o líder, o tipo e o nome da insígnia, a equipe (dex, o ás por último) e a duração da horda (`duration_s`, 480 s) ficam em data/regions.json; aqui ficam os números da luta. `frame`: a moldura comum a todo ginásio (anúncio, ondas, ás, arena). `leaders.<local>`: o líder (retrato, frase), o `arena` (id da mecânica de tipo, que carrega scripts/arena_<id>.gd, e o layout da arena) e um bloco por Pokémon da equipe, na ordem da equipe de regions.json. `arenas.<id>`: os números de cada mecânica de tipo. Vida, toque e dano dos tiros são do Normal e da ameaça 1: a luta multiplica pela dificuldade (RunConfig.boss_hp_mul/boss_dmg_mul/boss_spd_mul/boss_cd_mul) e pela ameaça do local (regions.json `threat`). Tempos em s, distâncias em px de mundo (tile = 32 px), ângulos em rad. Números de design do port (sem origem no web, que não tem essa luta), a calibrar em K8.",
 	"frame": {
 		"_doc": "intro_s: cartão de apresentação (o jogo para). gap_s: pausa entre um Pokémon e o próximo (o líder chama o próximo). arena_tiles: raio do disco da arena em tiles (o anel de muro fica nos últimos 28 px). enter: tile (relativo ao centro do layout) onde cada Pokémon entra; player: tile onde o jogador fica. ace: o último da equipe — fúria abaixo de rage_at da vida: recarga dos ataques × cd_k, velocidade × spd_k, tiros +extra por leque e a mecânica da arena acelera. xp: XP de cada Pokémon do líder. shot_color: cor dos tiros por tipo do líder.",
 		"intro_s": 3.8,
@@ -432,6 +432,88 @@
 					]
 				}
 			]
+		},
+		"cinnabar_gym": {
+			"leader": "Blaine",
+			"title": "Líder do Ginásio de Cinnabar",
+			"portrait": "res://assets/trainers/blaine.png",
+			"quote": "Hah! Trouxe Antiqueimadura? Aqui até o chão luta do meu lado!",
+			"arena": {
+				"mechanic": "fire",
+				"text": "A lava sobe dos rios de magma e recua; o chão aceso avisa antes. Basalto alto e pontes não queimam; o gêiser esfria a lava.",
+				"rage_text": "A lava sobe mais alto e mais vezes, e os gêiseres não param",
+				"pieces": {
+					"~": {"style": "magma", "flat": true, "shots": false},
+					"b": {"style": "isle", "mark": true},
+					"=": {"style": "bridge", "mark": true},
+					"M": {"style": "ruin", "height": 46},
+					"O": {"style": "obsidian", "height": 56},
+					"G": {"style": "geyser", "height": 22, "shots": false}
+				},
+				"layout": [
+						"...........................",
+						"...........................",
+						"...........................",
+						"...........................",
+						"........MMM.....MMM........",
+						"........M..................",
+						"..................~~~......",
+						"....O......................",
+						"...........................",
+						"......G.bb.....O...........",
+						"........bb..............bb.",
+						"~~~===~.............G...bb.",
+						"~~~===~~~~~~==.............",
+						"......~~~~~~===~~~~~~===~~~",
+						".bb..........==~~~~~~===~~~",
+						".bb.......G......G.........",
+						".................bb........",
+						"...........O.....bb........",
+						"...........................",
+						"......................O....",
+						"......~~~..................",
+						"..................M........",
+						"........MMM.....MMM........",
+						"...........................",
+						"...........................",
+						"...........................",
+						"..........................."
+				]
+			},
+			"team": [
+				{
+					"dex": 58, "hp": 7200, "spd": 84, "touch": 17, "scale": 1.6, "radius_k": 1.5,
+					"attacks": [
+						{"kind": "fan", "every": 1.9, "n": 3, "spread": 0.22, "dmg": 12, "range": 500},
+						{"kind": "dash", "every": 4.0, "windup": 0.5, "speed": 620, "time": 0.35, "dmg": 22, "range": 420}
+					]
+				},
+				{
+					"dex": 77, "hp": 10400, "spd": 92, "touch": 18, "scale": 1.6, "radius_k": 1.5,
+					"attacks": [
+						{"kind": "ring", "every": 3.0, "n": 16, "dmg": 12, "range": 600},
+						{"kind": "dash", "every": 3.8, "windup": 0.45, "speed": 680, "time": 0.4, "dmg": 24, "range": 440},
+						{"kind": "fan", "every": 2.6, "n": 3, "spread": 0.2, "dmg": 12, "range": 480}
+					]
+				},
+				{
+					"dex": 78, "hp": 13600, "spd": 100, "touch": 18, "scale": 1.7, "radius_k": 1.55,
+					"attacks": [
+						{"kind": "fan", "every": 2.0, "n": 5, "spread": 0.17, "dmg": 13, "range": 540},
+						{"kind": "dash", "every": 3.6, "windup": 0.4, "speed": 760, "time": 0.4, "dmg": 26, "range": 480},
+						{"kind": "ring", "every": 3.4, "n": 18, "dmg": 12, "range": 620}
+					]
+				},
+				{
+					"dex": 59, "hp": 19000, "spd": 80, "touch": 25, "scale": 1.8, "radius_k": 1.75,
+					"attacks": [
+						{"kind": "fan", "every": 1.9, "n": 5, "spread": 0.16, "dmg": 13, "range": 580},
+						{"kind": "ring", "every": 2.8, "n": 20, "dmg": 12, "range": 680},
+						{"kind": "dash", "every": 4.6, "windup": 0.5, "speed": 800, "time": 0.4, "dmg": 28, "range": 520},
+						{"kind": "ring", "every": 2.4, "n": 30, "dmg": 12, "range": 800, "rage_only": true}
+					]
+				}
+			]
 		}
 	},
 	"arenas": {
@@ -618,6 +700,67 @@
 				"aura": "#ffd6f0",
 				"block": ["#2a1a24", "#4a2e3c", "#6e4658", "#d9b25a", "#c0486e", "#4f6fc0", "#5aa38a", "#ff6fc4", "#ffd0ee", "#e6dff0", "#9f93b5"],
 				"ink": "#0b0712"
+			}
+		},
+		"fire": {
+			"_doc": "Fogo (Blaine; fatia K5f): a cratera de Cinnabar, sobre as ruínas da mansão do laboratório (scripts/arena_fire.gd). Peças do layout (`arena.pieces` do líder): `~` rio de magma (chato, desenhado pelo chão; bloqueia o corpo e o caminho, o tiro passa), `b` ilha de basalto alto e `=` ponte de obsidiana (marcas de chão: andam como chão e nunca viram lava), `M` muro em ruínas da mansão e `O` agulhas de obsidiana (bloqueiam corpo e tiro) e `G` gêiser de vapor (baixo: bloqueia o corpo, o tiro passa). lava: cada tile de chão tem uma altura = distância em tiles (andando, 4 vizinhos) até o rio de magma mais perto, menos 0,35, mais um tremor por hash de 0 a `jitter` (ilhas, pontes e peças ficam em `cap`, o rio em −1); no meio do tile vale a mistura bilinear das alturas dos 4 tiles em volta (a mesma conta no script e no shader). Onde a altura fica abaixo do nível da lava é lava. O nível corre num ciclo: calmo (nível 0, só o rio) por `calm` s (`rage_calm`), aviso por `warn` s (`rage_warn`: o chão que vai virar lava racha e acende, e o gêiser não muda), subida em `rise` s (`rage_rise`) até o alvo, cheia por `hold` s (`rage_hold`), descida em `fall` s; os alvos se alternam em `levels` (`rage_levels` com o ás em fúria). O primeiro aviso sai aos `first` s. burn: o jogador que fica `expose` s na lava perde `dmg` de vida (× dificuldade e ameaça) a cada `tick` s enquanto fica nela (dano de chão sem a proteção do `hurt`: Charmander.hurt_area); ao sair, a queimadura segue por `after` s, `after_dmg` a cada `after_tick` s. Jogador de tipo Fogo: dano da lava × `fire_k` e sem queimadura. foe: a horda na lava leva `burn` acúmulos de queimadura a cada `every` s (a de Fogo é imune). geyser: a cada `every` s (`rage_every`; o primeiro em `first` s) o gêiser mais perto do jogador chia por `warn` s (o anel de aviso no chão) e explode em vapor: quem está a `r` px leva `dmg` (× dificuldade e ameaça; golpe comum, com a proteção) e a horda leva `foe_dmg`; a lava em volta (raio `cool_r`) esfria e vira crosta segura por `cool_s` s. Os Pokémon do líder (Fogo) são imunes à lava e ao vapor. Números de design do port, a calibrar em K8.",
+			"lava": {
+				"first": 4.0,
+				"calm": 4.5,
+				"rage_calm": 2.0,
+				"warn": 1.6,
+				"rage_warn": 1.3,
+				"rise": 2.2,
+				"rage_rise": 1.6,
+				"hold": 5.0,
+				"rage_hold": 6.0,
+				"fall": 2.4,
+				"levels": [2.2, 3.4],
+				"rage_levels": [3.6, 4.6],
+				"jitter": 0.7,
+				"cap": 7.0
+			},
+			"burn": {
+				"expose": 0.25,
+				"tick": 0.5,
+				"dmg": 5,
+				"fire_k": 0.5,
+				"after": 1.8,
+				"after_tick": 0.6,
+				"after_dmg": 2
+			},
+			"foe": {
+				"burn": 2,
+				"every": 0.5
+			},
+			"geyser": {
+				"first": 6.0,
+				"every": 5.5,
+				"rage_every": 3.5,
+				"warn": 1.1,
+				"r": 50,
+				"dmg": 14,
+				"foe_dmg": 40,
+				"cool_r": 76,
+				"cool_s": 6.0
+			},
+			"floor": {
+				"_doc": "Arte da cratera (shaders/gym_floor_fire.gdshader, shaders/gym_air_fire.gdshader, shaders/gym_haze_fire.gdshader e as ArenaBlock `ruin`, `obsidian` e `geyser`): stone = 5 tons do basalto em colunas hexagonais (escuro → claro), joint = fresta entre as colunas, line = brasa das frestas perto da lava, ash = cinza assentada, lava = 5 tons do magma (crosta escura, vermelho, laranja, amarelo, branco quente), crust = crosta que esfria, obsidian = 3 tons da obsidiana das pontes (escuro, meio, brilho), marble = 2 tons do piso xadrez queimado da mansão, rim = 4 tons da parede da cratera (escuro, rocha, rocha clara, fenda acesa), hall = abismo de fora, steam = vapor, warn = aviso do gêiser, block = fuligem, tijolo escuro, tijolo, tijolo claro, mármore do friso, obsidiana escura, obsidiana, brilho da obsidiana, magma, enxofre e cinza mineral, ink = contorno.",
+				"shader": "res://shaders/gym_floor_fire.gdshader",
+				"stone": ["#17131a", "#211b22", "#2c242b", "#3a3036", "#4d4147"],
+				"joint": "#0a0709",
+				"line": "#ff7a2a",
+				"ash": "#6f6660",
+				"lava": ["#3a0a05", "#8c1d07", "#e2460d", "#ff9b2b", "#ffe8a6"],
+				"crust": "#1b100e",
+				"obsidian": ["#0b0a12", "#1d1932", "#7a6fc0"],
+				"marble": ["#3e3836", "#7d746c"],
+				"rim": ["#120c0b", "#261b18", "#3d2c26", "#ff6a1e"],
+				"hall": "#160504",
+				"steam": "#ece6e0",
+				"warn": "#ffb347",
+				"block": ["#140f0e", "#3a1f18", "#5e3326", "#84503a", "#cfc6b8", "#0d0b14", "#2a2440", "#8a80c8", "#ff6a1e", "#e6c84a", "#7a7068"],
+				"ink": "#0a0607"
 			}
 		}
 	}

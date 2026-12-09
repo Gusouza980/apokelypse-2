@@ -957,11 +957,28 @@ func hurt(amount: float, _nome: String = "", cat: int = Stats.NONE, type_a: int 
 		held.after_hit(taken)
 	_hurt_hook()
 	if hp <= 0.0:
-		down = true
-		hp = 0.0
-		var run := get_tree().get_first_node_in_group("run")
-		if run and run.has_method("player_fell"):
-			run.player_fell()
+		_fall()
+
+
+## Dano de chão por tique, sem a proteção do `hurt` (lava de Cinnabar, fatia K5f). Respeita o dev, a fenda, o escudo e a
+## proteção de quem acabou de apanhar (`_hurt_cd`), mas não a cria: se criasse, cada tique daria 0,55 s sem apanhar e a lava
+## virava escudo contra os tiros. Só a redução de dano geral vale (sem defesa por categoria, tipo, objetos nem escudo de
+## folhas) e não dispara os ganchos de golpe levado (Revancha, Ataque Rápido, Retaliação). Quem usa mantém o valor pequeno.
+func hurt_area(amount: float, _nome: String = "") -> void:
+	if dev_god or rift_safe or down or _hurt_cd > 0.0 or shield_t > 0.0:
+		return
+	hp = maxf(0.0, hp - maxf(1.0, amount * (1.0 - reduction_now())))
+	if hp <= 0.0:
+		Sfx.ui(Sfx.HURT)
+		_fall()
+
+
+func _fall() -> void:
+	down = true
+	hp = 0.0
+	var run := get_tree().get_first_node_in_group("run")
+	if run and run.has_method("player_fell"):
+		run.player_fell()
 
 
 ## Combate Corpo a Corpo: tira `cut` da redução de dano por `secs` s (a maior e a mais longa valem).

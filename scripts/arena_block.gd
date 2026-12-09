@@ -28,6 +28,14 @@ extends Node2D
 ## - "shelf": estante de madeira escura com a cornija dourada e prateleiras de livros (com vãos: os livros que voaram);
 ## - "crystal": cristais rosados que crescem de um estrado de mármore com aro dourado; o brilho pulsa em volta;
 ## - "spoon": a estátua da colher torta (prata) sobre o pedestal de mármore com a faixa dourada e o olho psíquico.
+## Estilos da arena de Fogo (fatia K5f), paleta = fuligem, tijolo escuro, tijolo, tijolo claro, mármore do friso, obsidiana
+## escura, obsidiana, brilho da obsidiana, magma, enxofre e cinza mineral:
+## - "ruin": muro em ruínas da mansão de Cinnabar (tijolos chamuscados, friso de mármore quebrado, alto desmoronado e a
+##   janela em arco com a brasa lá dentro);
+## - "obsidian": agulhas de obsidiana (lascas pretas e vítreas, angulosas, com o brilho violeta) e a racha de magma no pé,
+##   que pulsa;
+## - "geyser": o cone de minerais do gêiser (degraus de enxofre, ferrugem e cinza) com a boca quente; `set_charge` = o
+##   gêiser chiando antes de explodir (a boca acende, treme e solta vapor).
 
 const PX := 2
 const TILE := 32
@@ -65,6 +73,9 @@ func setup(rect: Rect2i, is_gate: bool, group: String, face_px: float, pal: Pack
 	elif style == "crystal":
 		_glow = pal[8] if pal.size() > 8 else _glow
 		_blink = PmdHash.unit(rect.position.x, rect.position.y, 542) * TAU
+	elif style == "obsidian" or style == "ruin":
+		_glow = pal[8] if pal.size() > 8 else Color("#ff6a1e")
+		_blink = PmdHash.unit(rect.position.x, rect.position.y, 543) * TAU
 	gate = is_gate
 	letter = group
 	height = face_px
@@ -96,6 +107,12 @@ func setup(rect: Rect2i, is_gate: bool, group: String, face_px: float, pal: Pack
 			img = _paint_crystal(pal, ink)
 		"spoon":
 			img = _paint_spoon(pal, ink)
+		"ruin":
+			img = _paint_ruin(pal, ink)
+		"obsidian":
+			img = _paint_obsidian(pal, ink)
+		"geyser":
+			img = _paint_geyser(pal, ink)
 		_:
 			img = _paint(pal, ink)
 	_tex = ImageTexture.create_from_image(img)
@@ -134,8 +151,10 @@ func _process(delta: float) -> void:
 		if on != _lamp_on:
 			_lamp_on = on
 			queue_redraw()
-	elif style == "crystal":
+	elif style == "crystal" or style == "obsidian" or style == "ruin":
 		_blink = fmod(_blink + delta * 0.7, TAU)
+		queue_redraw()
+	elif style == "geyser" and charge > 0.0:
 		queue_redraw()
 
 
@@ -148,15 +167,15 @@ func _draw() -> void:
 	var x0 := -w * 0.5
 	var jitter := roundf(sin(float(Engine.get_process_frames()) * 1.7) * 2.0 * _shake)
 	# Sombra no chão, para baixo e à direita (sol de cima-esquerda, como as árvores); a lata e a bobina são redondas.
-	if style == "can" or style == "coil" or style == "bloom" or style == "barrel" or style == "crystal" or style == "spoon":
+	if style == "can" or style == "coil" or style == "bloom" or style == "barrel" or style == "crystal" or style == "spoon" or style == "obsidian" or style == "geyser":
 		draw_circle(Vector2(4.0, -top * 0.3 + 2.0), w * 0.45, Color(0.05, 0.04, 0.03, 0.35 * rise))
 	else:
 		draw_rect(Rect2(x0 + 6.0, -top + 6.0, w, top), Color(0.05, 0.04, 0.03, 0.35 * rise))
 	# A imagem: topo (altura `top`) + frente (`face` cheia); com `rise` < 1 mostra só o alto dela acima do chão.
 	var shown := float(_top + _face) * PX - (float(_face * PX) - face)
 	var src := Rect2(0, 0, _w, shown / PX)
-	if (style == "bed" or style == "barrel") and charge > 0.0:
-		jitter = roundf(sin(float(Engine.get_process_frames()) * 2.3) * 1.5 * charge) # a trepadeira mexe a terra; o barril chia
+	if (style == "bed" or style == "barrel" or style == "geyser") and charge > 0.0:
+		jitter = roundf(sin(float(Engine.get_process_frames()) * 2.3) * 1.5 * charge) # a trepadeira mexe a terra; o barril e o gêiser chiam
 	var dst := Rect2(x0 + jitter, -shown, w, shown)
 	if style == "crystal" and rise >= 1.0:
 		# Brilho do cristal: halo rosa que pulsa atrás e por cima da peça.
@@ -164,7 +183,28 @@ func _draw() -> void:
 		var glow := pal_glow()
 		draw_circle(Vector2(0.0, -shown * 0.55), w * 0.95, Color(glow, 0.10 * pulse))
 		draw_circle(Vector2(0.0, -shown * 0.6), w * 0.55, Color(glow, 0.16 * pulse))
+	if style == "obsidian" and rise >= 1.0:
+		# A racha de magma no pé da agulha: brilho laranja que pulsa no chão.
+		var pulse := 0.6 + 0.4 * sin(_blink * 1.6 + float(tiles.position.y))
+		draw_set_transform(Vector2(0.0, -4.0), 0.0, Vector2(1.0, 0.45))
+		draw_circle(Vector2.ZERO, w * 0.7, Color(_glow, 0.16 * pulse))
+		draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
 	draw_texture_rect_region(_tex, dst, src)
+	if style == "ruin" and rise >= 1.0 and _w >= 32:
+		# A brasa que arde dentro da janela da mansão (a luz pisca devagar).
+		var flick := 0.65 + 0.35 * sin(_blink * 2.3) * sin(_blink * 0.7 + 1.0)
+		var win := Vector2(0.0, -shown + float(_top + 13) * PX)
+		draw_circle(win, 10.0, Color(_glow, 0.22 * flick))
+	if charge > 0.0 and rise >= 1.0 and style == "geyser":
+		# Chiando: a boca acende em branco quente, o vapor começa a escapar em bolos que sobem.
+		var fr := float(Engine.get_process_frames())
+		var mouth := Vector2(0.0, -shown + 6.0)
+		draw_circle(mouth, 6.0 + 6.0 * charge, Color(1.0, 0.75, 0.4, 0.3 * charge))
+		draw_circle(mouth, 3.0 + 2.0 * charge, Color(1.0, 0.97, 0.85, 0.6 * charge))
+		for k in 3:
+			var ph := fmod(fr * 0.03 + float(k) / 3.0, 1.0)
+			var at := mouth + Vector2(sin(ph * 9.0 + float(k)) * 4.0, -ph * 34.0 * (0.5 + charge))
+			draw_circle(at, 4.0 + ph * 8.0, Color(0.95, 0.93, 0.9, 0.35 * charge * (1.0 - ph)))
 	if charge > 0.0 and rise >= 1.0 and style == "barrel":
 		# Chiando: brilho roxo no corpo, a gosma da tampa acende em verde e um véu de gás começa a subir.
 		var flick := 0.75 + 0.25 * sin(float(Engine.get_process_frames()) * 1.3)
@@ -917,5 +957,176 @@ func _paint_spoon(pal: PackedColorArray, ink: Color) -> Image:
 	for x in range(int(cx) - 3, int(cx) + 4):
 		img.set_pixel(x, int(top_y), gold)
 		img.set_pixel(x, int(top_y) - 1, gold.darkened(0.25))
+	_outline(img, ink)
+	return img
+
+
+## Muro em ruínas da mansão de Cinnabar (estilo "ruin", fatia K5f): o alto desmoronado em degraus (cada coluna de 3 px de
+## arte numa altura sorteada por hash), o topo de tijolo com cinza, a frente de tijolos de 8 × 4 px desencontrados com a
+## fuligem subindo do pé e descendo do alto, o friso de mármore claro quebrado, a janela em arco escura (a brasa é desenhada
+## por cima no `_draw`) e tijolos caídos no pé.
+func _paint_ruin(pal: PackedColorArray, ink: Color) -> Image:
+	var h := _top + _face
+	var img := Image.create(_w, h, false, Image.FORMAT_RGBA8)
+	img.fill(Color(0, 0, 0, 0))
+	var soot := pal[0]
+	var bricks: Array[Color] = [pal[1], pal[2], pal[3]]
+	var marble := pal[4] if pal.size() > 4 else Color("#cfc6b8")
+	var glow := pal[8] if pal.size() > 8 else Color("#ff6a1e")
+	var seed := tiles.position.x * 41 + tiles.position.y * 23
+	var y_wall := maxi(0, _top - 6) # o alto do muro (o tampo raso)
+	var win := _w >= 32
+	var wx := _w / 2
+	for x in _w:
+		# Alto quebrado: degraus por colunas de 3 px; as pontas caem mais.
+		var drop := int(PmdHash.unit(x / 3 + seed, 0, 2101) * 9.0)
+		if x < 4 or x >= _w - 4:
+			drop += 4
+		var top := y_wall + drop
+		for y in range(top, h):
+			var c: Color
+			if y < _top + (drop / 2):
+				# Tampo: tijolo à mostra com cinza.
+				c = bricks[2] if PmdHash.unit(x, y + seed, 2102) < 0.5 else bricks[1]
+				if PmdHash.unit(x + seed, y, 2103) < 0.25:
+					c = Color("#8a817a")
+				if y == top:
+					c = c.lightened(0.15)
+			else:
+				var fy := y - _top
+				var row := fy / 4
+				var sh := (row & 1) * 4
+				var lx := (x + sh) % 8
+				var ly := fy % 4
+				var tn := PmdHash.unit((x + sh) / 8 + seed, row, 2104)
+				c = bricks[0] if tn < 0.3 else (bricks[1] if tn < 0.75 else bricks[2])
+				if lx == 7 or ly == 3:
+					c = soot.lightened(0.08) # argamassa escura
+				elif ly == 0 and lx < 6:
+					c = c.lightened(0.1)
+				# Friso de mármore (quebrado em pedaços).
+				var band := int(float(_face) * 0.3)
+				if (fy == band or fy == band + 1) and PmdHash.unit(x / 5 + seed, 1, 2105) < 0.75:
+					c = marble if fy == band else marble.darkened(0.3)
+				# Fuligem: sobe do pé e desce do alto quebrado.
+				var sootk := clampf(float(fy) / float(maxi(1, _face)) - 0.55, 0.0, 1.0) * 1.6 + clampf(1.0 - float(y - top) / 6.0, 0.0, 1.0) * 0.5
+				if PmdHash.unit(x, y + seed, 2106) < sootk:
+					c = c.lerp(soot, 0.6)
+				if y >= h - 2:
+					c = soot
+			# Janela em arco no meio da frente: vão escuro com a brasa no fundo.
+			if win:
+				var fy2 := y - _top - 4
+				var dx := absi(x - wx)
+				if fy2 >= 0 and fy2 < 11 and dx <= 3 and (fy2 > 2 or dx * dx + (3 - fy2) * (3 - fy2) <= 10):
+					c = soot.darkened(0.4)
+					if fy2 >= 8:
+						c = glow.darkened(0.25) if dx <= 1 else glow.darkened(0.55)
+				elif fy2 >= -1 and fy2 < 12 and dx == 4:
+					c = marble.darkened(0.15) # moldura
+			img.set_pixel(x, y, c)
+	# Tijolos caídos no pé.
+	for k in maxi(1, _w / 12):
+		var bx := int(PmdHash.unit(k + seed, 3, 2107) * float(_w - 5))
+		for dx in 4:
+			for dy in 2:
+				img.set_pixel(bx + dx, h - 2 - dy, bricks[1] if dy == 0 else bricks[2])
+	_outline(img, ink)
+	return img
+
+
+## Agulhas de obsidiana (estilo "obsidian", fatia K5f): quatro lascas angulosas e vítreas que saem do chão (a do meio mais
+## alta, as outras inclinadas), cada uma com a face da esquerda no brilho violeta, a do meio preta-azulada e a da direita
+## quase preta, a aresta de luz e uma racha de magma no pé.
+func _paint_obsidian(pal: PackedColorArray, ink: Color) -> Image:
+	var h := _top + _face
+	var img := Image.create(_w, h, false, Image.FORMAT_RGBA8)
+	img.fill(Color(0, 0, 0, 0))
+	var dark := pal[5] if pal.size() > 5 else Color("#0d0b14")
+	var mid := pal[6] if pal.size() > 6 else Color("#2a2440")
+	var sheen := pal[7] if pal.size() > 7 else Color("#8a80c8")
+	var magma := pal[8] if pal.size() > 8 else Color("#ff6a1e")
+	var cx := float(_w) * 0.5
+	var base := float(h) - 3.0
+	# (pé x, meia largura, altura, inclinação por px de altura)
+	var shards := [[cx - 4.0, 3.2, float(h) * 0.5, -0.22], [cx + 4.5, 2.8, float(h) * 0.62, 0.18], [cx + 1.0, 4.0, float(h) * 0.93, 0.05], [cx - 1.5, 2.2, float(h) * 0.35, -0.5]]
+	for sd: Array in shards:
+		var px := float(sd[0])
+		var half := float(sd[1])
+		var tall := float(sd[2])
+		var lean := float(sd[3])
+		for i in int(tall):
+			var y := int(base) - i
+			var u := float(i) / tall
+			# Lasca: alarga no pé, afina em ponta com um degrau (quebra) a 60%.
+			var w2 := half * (1.0 - u) * (1.0 if u < 0.6 else 0.8)
+			var mid_x := px + lean * float(i)
+			for x in range(int(mid_x - w2 - 1.0), int(mid_x + w2 + 2.0)):
+				if x < 0 or x >= _w or y < 0:
+					continue
+				var dx := float(x) + 0.5 - mid_x
+				if absf(dx) > w2 + 0.3:
+					continue
+				var c: Color = sheen.darkened(0.25) if dx < -w2 * 0.35 else (mid if dx < w2 * 0.3 else dark)
+				if absf(dx + w2 * 0.35) < 0.6:
+					c = sheen # aresta de luz
+				if PmdHash.unit(x, y, 2111) < 0.05:
+					c = sheen.lightened(0.3) # reflexo pontual
+				img.set_pixel(x, y, c)
+	# Pé: pedra escura com a racha de magma.
+	for y in range(int(base), h):
+		for x in range(int(cx - 7.0), int(cx + 8.0)):
+			if x < 0 or x >= _w:
+				continue
+			var c := mid.darkened(0.3)
+			if y == int(base) + 1 and absi(x - int(cx)) < 5 and PmdHash.unit(x, 0, 2112) < 0.7:
+				c = magma
+			img.set_pixel(x, y, c)
+	_outline(img, ink)
+	return img
+
+
+## Gêiser (estilo "geyser", fatia K5f): cone baixo de degraus de minerais (enxofre amarelo, ferrugem e cinza mineral em
+## faixas que escorrem), a boca escura no alto com a borda quente e as gotas de enxofre.
+func _paint_geyser(pal: PackedColorArray, ink: Color) -> Image:
+	var h := _top + _face
+	var img := Image.create(_w, h, false, Image.FORMAT_RGBA8)
+	img.fill(Color(0, 0, 0, 0))
+	var sulfur := pal[9] if pal.size() > 9 else Color("#e6c84a")
+	var grey := pal[10] if pal.size() > 10 else Color("#7a7068")
+	var rust := pal[2] if pal.size() > 2 else Color("#5e3326")
+	var hot := pal[8] if pal.size() > 8 else Color("#ff6a1e")
+	var cx := float(_w) * 0.5
+	var foot := float(h) - 1.0
+	var tall := float(_face) + 5.0
+	for y in range(int(foot - tall), h):
+		var u := (foot - float(y)) / tall # 0 no pé, 1 no alto
+		var half := cx * (0.98 - 0.62 * u)
+		for x in _w:
+			var dx := float(x) + 0.5 - cx
+			if absf(dx) > half:
+				continue
+			# Degraus (terraços) de 3 px com a borda clara; faixas que escorrem por x.
+			var step_i := int(float(y) / 3.0)
+			var flow := PmdHash.unit(x / 2, 7, 2121)
+			var c: Color = grey if (step_i + int(flow * 3.0)) % 3 == 0 else (rust if flow < 0.45 else sulfur.darkened(0.25))
+			if y % 3 == 0:
+				c = c.lightened(0.18)
+			if dx < -half * 0.4:
+				c = c.lightened(0.1)
+			elif dx > half * 0.45:
+				c = c.darkened(0.2)
+			img.set_pixel(x, y, c)
+	# A boca: elipse escura com a borda de enxofre quente.
+	var my := foot - tall + 2.0
+	for y in range(int(my) - 2, int(my) + 3):
+		for x in _w:
+			var q := Vector2((float(x) + 0.5 - cx) / 4.0, (float(y) + 0.5 - my) / 1.8)
+			if q.length() <= 1.0:
+				img.set_pixel(x, y, hot.darkened(0.55) if q.length() < 0.6 else sulfur)
+	for k in 3:
+		var dxp := int(cx) - 3 + k * 3
+		img.set_pixel(dxp, int(my) + 3, sulfur)
+		img.set_pixel(dxp, int(my) + 4, sulfur.darkened(0.2))
 	_outline(img, ink)
 	return img

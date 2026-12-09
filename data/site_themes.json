@@ -137,6 +137,15 @@
 			"terrain": {"style": 7, "moss": ["#24232b", "#2b2a33", "#33323c", "#3c3b46", "#484754"], "litter": ["#56535c", "#8f8a93", "#aba5ae", "#e9e1c6"], "dapple": 0.0, "shade": 0.9, "wall_moss": 0.86, "water_tint": "#ffffff", "deco_tint": "#ffffff"},
 			"air": {"fog": 0.1, "fog_color": "#d9a8cf", "fog_clear": 300, "shafts": 0.0, "spores": 30, "spore_color": "#ffb8e6", "pollen": 0},
 			"sound": {"layers": {"camp_leaves": 0.3, "camp_water": 0.2}}
+		},
+		"cinnabar_gym": {
+			"run": {"finale": "gym"},
+			"cast": {"types": ["fire", "rock"], "quota": 0.7, "min": 3, "weight": {"fire": 1.6, "rock": 1.25}},
+			"trees": {"lone": 0.0, "grove_hash": 0.0, "grove_fbm": 0.66, "set": ""},
+			"deco": {"grass_fbm": 0.74, "grass_hash": 0.0, "mushroom": 0.0, "fern": 0.0, "loose_tuft": 0.0, "flowers": 0.0, "reeds": 0.0, "pebbles": 0.0, "fumarole": 0.03, "magma_rock": 0.016, "char_stump": 0.006, "rubble": 0.01},
+			"terrain": {"style": 8, "moss": ["#211c1c", "#2a2423", "#342c2a", "#3f3532", "#4c403b"], "litter": ["#120d0e", "#c2380c", "#ffb24a", "#8e8279"], "dapple": 0.0, "shade": 0.85, "wall_moss": 0.86, "water_tint": "#ffffff", "deco_tint": "#ffffff"},
+			"air": {"fog": 0.14, "fog_color": "#4c3a34", "fog_clear": 280, "shafts": 0.0, "spores": 46, "spore_color": "#ff9a3c", "pollen": 0},
+			"sound": {"layers": {"camp_fire": 0.55, "camp_leaves": 0.2}}
 		}
 	},
 	"events": {

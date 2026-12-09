@@ -453,7 +453,10 @@ func _paint_rewards(payout: Dictionary) -> void:
 		elif bool(site["best_up"]):
 			_badge("%s: nova melhor dificuldade" % str(site["name"]))
 		if str(site["badge"]) != "":
-			_badge(str(site["badge"]))
+			# Insígnia nova (plano kanto, K3): o desenho dela e o bônus de tipo que passa a valer.
+			var b_type := str(site.get("badge_type", ""))
+			var bonus := str(site.get("badge_bonus", ""))
+			_badge(str(site["badge"]) + (" · " + bonus if bonus != "" else ""), UiIcons.badge(b_type) if b_type != "" else null)
 		# Recompensa única do local (plano kanto, K2): só na vitória que a entregou.
 		if str(site.get("tm", "")) != "":
 			_badge("MT %s na Mochila" % str(site["tm_name"]))
@@ -551,11 +554,25 @@ func _make_sparks() -> CPUParticles2D:
 	return p
 
 
-func _badge(text: String) -> void:
+func _badge(text: String, icon: Texture2D = null) -> void:
 	_reward_lines.append(text)
 	var l := UiStyle.label(" %s " % text, UiStyle.bold, 11, Color("2a1f05"))
 	l.add_theme_stylebox_override("normal", UiStyle.box(UiStyle.GOLD, UiStyle.GOLD, 0, 0))
-	_badges.add_child(l)
+	if icon == null:
+		_badges.add_child(l)
+		return
+	var row := HBoxContainer.new()
+	row.add_theme_constant_override("separation", 4)
+	var pic := TextureRect.new()
+	pic.texture = icon
+	pic.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	pic.custom_minimum_size = Vector2(40, 40)
+	pic.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	pic.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	row.add_child(pic)
+	l.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	row.add_child(l)
+	_badges.add_child(row)
 
 
 ## Recompensas em texto (moedas e selos), para os checks.

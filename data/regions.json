@@ -1,5 +1,5 @@
 {
-	"_doc": "Regiões, locais e ginásios (planos docs/plans/2026-12-09-regioes-estrutura.md e 2026-12-09-kanto.md, fatia K0). Lido uma vez por scripts/regions.gd (class Regions). `threat` (ameaça) multiplica a vida e o dano base da horda (RunCast.hp_mul/dmg_mul/scale_dmg); chefes de marco e o final seguem só com a dificuldade até a calibragem (K8). `duration_s`: tempo planejado da horda do local (especial 12 min; ginásio 8 min e depois o líder; final 15 min e depois o chefe). `pos`: ponto no mapa regional, em px de um quadro de `map_size` (o mapa desenha as rotas de `links`). `requires`: `sites` (locais que precisam estar vencidos) e `badges` (insígnias da região). `team`: dex da equipe do líder, o ás por último. `first_reward` (fatia K2): dado uma vez só, na primeira vitória do local (`tm`: golpe de data/tms.json para a Mochila, save.tms; `coins`: moedas); o texto do painel sai daqui quando existe, senão de `reward`. Tema, final e evento de cada local: data/site_themes.json. Tudo que o plano marca como \"a calibrar\" está aqui como número.",
+	"_doc": "Regiões, locais e ginásios (planos docs/plans/2026-12-09-regioes-estrutura.md e 2026-12-09-kanto.md, fatia K0). Lido uma vez por scripts/regions.gd (class Regions). `threat` (ameaça) multiplica a vida e o dano base da horda (RunCast.hp_mul/dmg_mul/scale_dmg); chefes de marco e o final seguem só com a dificuldade até a calibragem (K8), menos os Pokémon do líder do ginásio, que também levam a ameaça (fatia K3). `duration_s`: tempo planejado da horda do local (especial 12 min; ginásio 8 min e depois o líder; final 15 min e depois o chefe). `pos`: ponto no mapa regional, em px de um quadro de `map_size` (o mapa desenha as rotas de `links`). `requires`: `sites` (locais que precisam estar vencidos) e `badges` (insígnias da região). `team`: dex da equipe do líder, o ás por último. `gym.badge_bonus` (fatia K3): bônus de tipo da insígnia, +fração no dano dos golpes do jogador e dos companheiros do tipo da insígnia, aplicado depois dos tetos de maestria e traits (decisão do dono: ignora o teto; Regions.badge_mul); a luta do líder fica em data/gyms.json. `first_reward` (fatia K2): dado uma vez só, na primeira vitória do local (`tm`: golpe de data/tms.json para a Mochila, save.tms; `coins`: moedas); o texto do painel sai daqui quando existe, senão de `reward`. Tema, final e evento de cada local: data/site_themes.json. Tudo que o plano marca como \"a calibrar\" está aqui como número.",
 	"power": {
 		"_doc": "Termômetro de poder (só informativo, plano-mãe 'Progressão sem travar'). Jogador: base + per_upgrade_point × pontos de melhoria gastos na linha do parceiro (Upgrades.spent) + per_mastery_level × maior nível de maestria entre os tipos do parceiro (Mastery.level) + per_badge × insígnias. Recomendado do local: base × threat^threat_exp × mode_mul[dificuldade]. Veredito pela razão jogador/recomendado: >= comfortable 'Tranquilo', >= even 'Equilibrado', abaixo 'Arriscado'. Todos a calibrar (K8).",
 		"base": 100,
@@ -35,7 +35,8 @@
 					"requires": {"sites": ["viridian_forest"], "badges": 0},
 					"reward": "Insígnia da Rocha e MT de Pedra",
 					"gym": {"leader": "Brock", "badge_type": "rock", "badge_name": "Insígnia da Rocha", "team": [74, 95, 141],
-						"arena": "Pedregulhos caem e muros de pedra fecham corredores."}
+						"arena": "Pedregulhos caem e muros de pedra fecham corredores.", "badge_bonus": 0.08},
+					"first_reward": {"tm": "rock-tomb", "coins": 800}
 				},
 				{
 					"id": "mt_moon", "name": "Monte Lua", "kind": "special", "order": 3,
@@ -51,7 +52,7 @@
 					"requires": {"sites": ["viridian_forest"], "badges": 0},
 					"reward": "Insígnia da Cascata e MT de Água",
 					"gym": {"leader": "Misty", "badge_type": "water", "badge_name": "Insígnia da Cascata", "team": [54, 121, 130],
-						"arena": "A maré sobe e desce: poças que retardam e correnteza."}
+						"arena": "A maré sobe e desce: poças que retardam e correnteza.", "badge_bonus": 0.08}
 				},
 				{
 					"id": "vermilion_gym", "name": "Ginásio de Vermilion", "kind": "gym", "order": 5,
@@ -60,7 +61,7 @@
 					"requires": {"sites": ["viridian_forest"], "badges": 0},
 					"reward": "Insígnia do Trovão e MT Elétrica",
 					"gym": {"leader": "Lt. Surge", "badge_type": "electric", "badge_name": "Insígnia do Trovão", "team": [100, 25, 26],
-						"arena": "Grade de placas que carregam em sequência e dão choque."}
+						"arena": "Grade de placas que carregam em sequência e dão choque.", "badge_bonus": 0.08}
 				},
 				{
 					"id": "rocket_hideout", "name": "Esconderijo Rocket", "kind": "special", "order": 6,
@@ -76,7 +77,7 @@
 					"requires": {"sites": ["viridian_forest"], "badges": 0},
 					"reward": "Insígnia do Arco-Íris e MT de Planta",
 					"gym": {"leader": "Erika", "badge_type": "grass", "badge_name": "Insígnia do Arco-Íris", "team": [114, 71, 45],
-						"arena": "Pólen (confusão leve) e trepadeiras que prendem."}
+						"arena": "Pólen (confusão leve) e trepadeiras que prendem.", "badge_bonus": 0.08}
 				},
 				{
 					"id": "pokemon_tower", "name": "Torre Pokémon", "kind": "special", "order": 8,
@@ -92,7 +93,7 @@
 					"requires": {"sites": ["viridian_forest"], "badges": 0},
 					"reward": "Insígnia da Alma e MT de Veneno",
 					"gym": {"leader": "Koga", "badge_type": "poison", "badge_name": "Insígnia da Alma", "team": [109, 49, 89, 110],
-						"arena": "Nuvens de gás e clones de fumaça (ninja)."}
+						"arena": "Nuvens de gás e clones de fumaça (ninja).", "badge_bonus": 0.08}
 				},
 				{
 					"id": "saffron_gym", "name": "Ginásio de Saffron", "kind": "gym", "order": 10,
@@ -101,7 +102,7 @@
 					"requires": {"sites": ["viridian_forest"], "badges": 0},
 					"reward": "Insígnia do Pântano e MT Psíquica",
 					"gym": {"leader": "Sabrina", "badge_type": "psychic", "badge_name": "Insígnia do Pântano", "team": [64, 122, 49, 65],
-						"arena": "Portais de teletransporte e objetos que voam."}
+						"arena": "Portais de teletransporte e objetos que voam.", "badge_bonus": 0.08}
 				},
 				{
 					"id": "cinnabar_gym", "name": "Ginásio de Cinnabar", "kind": "gym", "order": 11,
@@ -110,7 +111,7 @@
 					"requires": {"sites": ["viridian_forest"], "badges": 0},
 					"reward": "Insígnia do Vulcão e MT de Fogo",
 					"gym": {"leader": "Blaine", "badge_type": "fire", "badge_name": "Insígnia do Vulcão", "team": [58, 77, 78, 59],
-						"arena": "O chão vira lava que se expande e recua."}
+						"arena": "O chão vira lava que se expande e recua.", "badge_bonus": 0.08}
 				},
 				{
 					"id": "viridian_gym", "name": "Ginásio de Viridian", "kind": "gym", "order": 12,
@@ -119,7 +120,7 @@
 					"requires": {"sites": ["viridian_forest"], "badges": 7},
 					"reward": "Insígnia da Terra e MT de Terra",
 					"gym": {"leader": "Giovanni", "badge_type": "ground", "badge_name": "Insígnia da Terra", "team": [111, 51, 31, 34, 112],
-						"arena": "Terremotos e buracos; a luta mais longa."}
+						"arena": "Terremotos e buracos; a luta mais longa.", "badge_bonus": 0.08}
 				},
 				{
 					"id": "cerulean_cave", "name": "Caverna Cerúlea", "kind": "final", "order": 13,

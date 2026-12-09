@@ -21,7 +21,8 @@ uniform vec3 veil = vec3(0.0, 0.0, -1.0);
 // Tema do local (plano 2026-12-09-kanto, K2; data/site_themes.json `terrain`). ground_style 0 = a campina de sempre;
 // 1 = chão de mata: musgo escuro, folhas caídas em montinhos, gravetos, sombra de copa grande e manchas de sol que passam
 // pelas frestas (f_dapple), sem a sombra das nuvens (a copa cobre o céu). wall_moss: limiar do musgo no topo do muro
-// (0,5 de sempre). water_tint multiplica a água.
+// (0,5 de sempre). water_tint multiplica a água. 2 = chão de pedra (Ginásio de Pewter, K3): lajes irregulares de rocha em
+// f_moss (5 tons), cascalho e rachaduras em f_litter (4 tons), poeira clara nas juntas; o muro fica cinza (sem verde).
 uniform int ground_style = 0;
 uniform vec3 f_moss[5];
 uniform vec3 f_litter[4];
@@ -324,6 +325,75 @@ vec3 forest_ground(ivec2 ap, ivec2 tile, ivec2 lp, float t) {
 	return col;
 }
 
+
+// Chão de pedra (ground_style 2, Pewter). Lajes de rocha em células irregulares (Voronoi em px de arte), juntas escuras com
+// poeira, cascalho em montinhos de 2 px, rachaduras finas e manchas de terra batida no campo de terra de sempre.
+// Mesmo contato com o muro e as mesmas sombras de árvore e de muro do chão de sempre.
+vec3 rock_ground(ivec2 ap, ivec2 tile, ivec2 lp) {
+	vec2 p = vec2(ap);
+	float b = sc_bayer(ap);
+	// Lajes: a célula mais perto entre os vizinhos de uma grade de 10 px com o ponto sorteado; borda = 2ª distância perto.
+	vec2 g = floor(p / 10.0);
+	float d1 = 99.0;
+	float d2 = 99.0;
+	vec2 best = vec2(0.0);
+	for (int y = -1; y <= 1; y++) {
+		for (int x = -1; x <= 1; x++) {
+			vec2 c = g + vec2(float(x), float(y));
+			vec2 pt = c * 10.0 + vec2(sc_hash(ivec2(c), 241), sc_hash(ivec2(c), 242)) * 10.0;
+			float d = distance(p, pt);
+			if (d < d1) {
+				d2 = d1;
+				d1 = d;
+				best = c;
+			} else if (d < d2) {
+				d2 = d;
+			}
+		}
+	}
+	float slab = sc_hash(ivec2(best), 243);
+	float tone = 1.2 + slab * 2.2 + sc_fbm(p / 60.0, 244) * 1.2 + (b - 0.5) * 0.7 + (sc_hash(ap, 245) - 0.5) * 0.5;
+	// Luz de cima-esquerda na laje: o lado de cima de cada laje um tom mais claro.
+	vec2 to_c = p - (best * 10.0 + vec2(sc_hash(ivec2(best), 241), sc_hash(ivec2(best), 242)) * 10.0);
+	if (to_c.y < -2.5 && d2 - d1 > 1.5) {
+		tone += 0.6;
+	}
+	vec3 col = f_moss[clamp(int(floor(tone)), 0, 4)];
+	float edge = d2 - d1;
+	if (edge < 1.0) {
+		col = f_litter[0]; // junta funda
+	} else if (edge < 2.0 && b < 0.6) {
+		col = f_litter[1]; // borda gasta da laje
+	}
+	// Terra batida (o mesmo campo de terra do chão de sempre): cascalho miúdo no lugar da laje.
+	if (is_dirt(ap) && edge > 1.0) {
+		float gv = sc_hash(ap >> 1, 246);
+		col = gv < 0.45 ? f_litter[1] : (gv < 0.85 ? f_litter[2] : f_moss[1]);
+	}
+	// Cascalho: montinhos de 2 × 2 px com o ponto claro em cima.
+	ivec2 c3 = ap >> 2;
+	ivec2 l = ap - c3 * 4;
+	if (sc_hash(c3, 247) < 0.06 && l.x < 2 && l.y < 2) {
+		col = l.y == 0 ? f_litter[3] : f_litter[1];
+	}
+	// Rachadura fina: um risco em zigue-zague em ~1 de cada 7 tiles.
+	if (sc_hash(tile, 248) < 0.14) {
+		ivec2 q = lp - ivec2(2 + int(sc_hash(tile, 249) * 6.0), 3 + int(sc_hash(tile, 250) * 6.0));
+		if (q.x >= 0 && q.x < 9 && q.y == ((q.x / 2) & 1) + (q.x / 4)) {
+			col = f_litter[0];
+		}
+	}
+	if (kind_at(tile + ivec2(0, -1)) == WALL) {
+		if (lp.y == 0) {
+			col = WDARK;
+		} else if (lp.y == 1 && ((lp.x + tile.y) & 1) == 0) {
+			col = f_litter[0];
+		}
+	}
+	float s = max(tree_shadow(ap, tile), wall_shadow(ap, tile, lp) * 0.8);
+	return col * mix(vec3(1.0), SC_SHADE * 0.86 * f_shade, s * 0.85);
+}
+
 vec3 wall(ivec2 ap, ivec2 tile, ivec2 lp, out bool hole) {
 	hole = false;
 	bool n = kind_at(tile + ivec2(0, -1)) == WALL;
@@ -513,13 +583,18 @@ void fragment() {
 	}
 	bool wet = kind == LIQUID && !hole;
 	bool forest = ground_style == 1;
+	bool rocky = ground_style == 2;
 	if (wet) {
 		col *= water_tint;
 	} else if (kind == WALL && forest) {
 		col *= vec3(0.64, 0.72, 0.66); // pedra à sombra da mata
+	} else if (kind == WALL && rocky && !hole) {
+		// Muro de rocha nua: tira o verde (o musgo e a franja viram pedra) puxando para o cinza quente do chão.
+		float lum = dot(col, vec3(0.3, 0.55, 0.15));
+		col = mix(vec3(lum) * vec3(1.12, 1.04, 0.92), col, 0.18);
 	}
 	if (kind == FLOOR || hole) {
-		col = forest ? forest_ground(ap, tile, lp, t) : ground(ap, tile, lp, kind, t);
+		col = forest ? forest_ground(ap, tile, lp, t) : (rocky ? rock_ground(ap, tile, lp) : ground(ap, tile, lp, kind, t));
 	}
 	// Clima no mapa (neve, seca, areia, molhado): só em terra e muro; a água fica como está.
 	if (!wet) {

@@ -1,0 +1,104 @@
+{
+	"_doc": "Luta do líder nos locais de ginásio (plano docs/plans/2026-12-09-kanto.md, fatia K3). Lido uma vez por scripts/gyms.gd (class Gyms). O local, o líder, o tipo e o nome da insígnia, a equipe (dex, o ás por último) e a duração da horda (`duration_s`, 480 s) ficam em data/regions.json; aqui ficam os números da luta. `frame`: a moldura comum a todo ginásio (anúncio, ondas, ás, arena). `leaders.<local>`: o líder (retrato, frase), o `arena` (id da mecânica de tipo, que carrega scripts/arena_<id>.gd, e o layout da arena) e um bloco por Pokémon da equipe, na ordem da equipe de regions.json. `arenas.<id>`: os números de cada mecânica de tipo. Vida, toque e dano dos tiros são do Normal e da ameaça 1: a luta multiplica pela dificuldade (RunConfig.boss_hp_mul/boss_dmg_mul/boss_spd_mul/boss_cd_mul) e pela ameaça do local (regions.json `threat`). Tempos em s, distâncias em px de mundo (tile = 32 px), ângulos em rad. Números de design do port (sem origem no web, que não tem essa luta), a calibrar em K8.",
+	"frame": {
+		"_doc": "intro_s: cartão de apresentação (o jogo para). gap_s: pausa entre um Pokémon e o próximo (o líder chama o próximo). arena_tiles: raio do disco da arena em tiles (o anel de muro fica nos últimos 28 px). enter: tile (relativo ao centro do layout) onde cada Pokémon entra; player: tile onde o jogador fica. ace: o último da equipe — fúria abaixo de rage_at da vida: recarga dos ataques × cd_k, velocidade × spd_k, tiros +extra por leque e a mecânica da arena acelera. xp: XP de cada Pokémon do líder. shot_color: cor dos tiros por tipo do líder.",
+		"intro_s": 3.8,
+		"gap_s": 2.2,
+		"arena_tiles": 13,
+		"enter": [0, -10],
+		"player": [0, 10],
+		"xp": 240,
+		"ace": {"rage_at": 0.5, "cd_k": 0.6, "spd_k": 1.25, "extra": 2},
+		"shot_color": {"rock": "#c9ad78", "water": "#6fb7ff", "electric": "#ffe45a", "grass": "#86d45a", "poison": "#c36be0", "psychic": "#ff7ab8", "fire": "#ff8a3d", "ground": "#d2a35a"}
+	},
+	"leaders": {
+		"pewter_gym": {
+			"leader": "Brock",
+			"title": "Líder do Ginásio de Pewter",
+			"portrait": "res://assets/trainers/brock.png",
+			"quote": "Minha defesa é dura como pedra!",
+			"arena": {
+				"mechanic": "rock",
+				"text": "Pedregulhos caem do teto (a sombra avisa onde) e muros de pedra fecham os corredores da sala central, um lado de cada vez.",
+				"layout": [
+					"...........................",
+					"...........................",
+					"...........................",
+					"...........................",
+					".....##.............##.....",
+					"...........................",
+					"...........................",
+					".......##AAAAAAAAA##.......",
+					".......##AAAAAAAAA##.......",
+					".......BB.........BB.......",
+					".......BB.........BB.......",
+					".......BB.........BB.......",
+					".......BB.........BB.......",
+					"...#...BB.........BB...#...",
+					".......BB.........BB.......",
+					".......BB.........BB.......",
+					".......BB.........BB.......",
+					".......BB.........BB.......",
+					".......##AAAAAAAAA##.......",
+					".......##AAAAAAAAA##.......",
+					"...........................",
+					"...........................",
+					".....##.............##.....",
+					"...........................",
+					"...........................",
+					"...........................",
+					"..........................."
+				]
+			},
+			"team": [
+				{
+					"dex": 74, "hp": 5200, "spd": 70, "touch": 16, "scale": 1.7, "radius_k": 1.5,
+					"attacks": [
+						{"kind": "fan", "every": 2.4, "n": 3, "spread": 0.3, "dmg": 13, "range": 460}
+					]
+				},
+				{
+					"dex": 95, "hp": 8800, "spd": 66, "touch": 20, "scale": 1.3, "radius_k": 1.8,
+					"attacks": [
+						{"kind": "ring", "every": 3.4, "n": 12, "dmg": 12, "range": 640},
+						{"kind": "fan", "every": 2.6, "n": 2, "spread": 0.18, "dmg": 14, "range": 520}
+					]
+				},
+				{
+					"dex": 141, "hp": 14000, "spd": 88, "touch": 22, "scale": 1.75, "radius_k": 1.6,
+					"attacks": [
+						{"kind": "dash", "every": 3.8, "windup": 0.6, "speed": 520, "time": 0.38, "dmg": 26, "range": 460},
+						{"kind": "fan", "every": 2.0, "n": 5, "spread": 0.2, "dmg": 12, "range": 480}
+					]
+				}
+			]
+		}
+	},
+	"arenas": {
+		"rock": {
+			"_doc": "Pedra (Brock): pedregulhos e muros. boulders: a cada `every` s (`rage_every` com o ás em fúria) caem `n`, o primeiro mirando onde o jogador estará em `lead` s e os outros sorteados no disco (a pelo menos `spread_min` px uns dos outros, longe da rocha); a sombra avisa por `warn` s, a pedra cai nos últimos `fall` s, fere em `radius` px com `dmg` (× dificuldade e ameaça) e deixa entulho por `rubble_s` s (só visual). gates: cada grupo de muro do layout fecha pela primeira vez em `first` s, fica fechado `closed` s e aberto `open` s; antes de subir o chão racha por `warn` s e o muro leva `rise` s para subir (é sólido desde o começo da subida). height: altura de desenho da rocha fixa e do muro, em px de mundo.",
+			"boulders": {"every": 3.2, "rage_every": 2.0, "n": 3, "lead": 0.45, "spread_min": 90, "warn": 1.25, "fall": 0.42, "radius": 46, "dmg": 22, "rubble_s": 1.6, "max": 24},
+			"gates": [
+				{"group": "A", "first": 6.0, "closed": 7.0, "open": 7.0},
+				{"group": "B", "first": 13.0, "closed": 7.0, "open": 7.0}
+			],
+			"warn": 1.2,
+			"rise": 0.35,
+			"height": {"rock": 44, "gate": 34},
+			"floor": {
+				"_doc": "Arte da arena de Pedra (shaders/gym_floor.gdshader e ArenaBlock): stone = 5 tons das lajes (escuro → claro), joint = junta, line = linhas pintadas do campo, rim = 4 tons dos matacões do anel, hall = salão escuro de fora, tuft = fração das juntas de laje com um matinho saindo da fresta (decisão do dono: poucos, pequenos e espaçados), tuft_col = 3 tons do matinho, block = 4 tons das peças de pedra, ink = contorno, warn = aviso do muro que vai subir, boulder = 4 tons do pedregulho que cai.",
+				"stone": ["#575046", "#665e52", "#756c5e", "#867c6b", "#9a8f7c"],
+				"joint": "#2b251e",
+				"line": "#e8dcc0",
+				"rim": ["#3a332a", "#5a5143", "#7b715e", "#a39880"],
+				"hall": "#2a241e",
+				"tuft": 0.06,
+				"tuft_col": ["#2f5a2a", "#4f8a3a", "#86b85a"],
+				"block": ["#463e33", "#685e4e", "#8d8270", "#b4a98f"],
+				"ink": "#1c1814",
+				"warn": "#ffb347",
+				"boulder": ["#4a4135", "#6e6454", "#968a74", "#c2b69b"]
+			}
+		}
+	}
+}

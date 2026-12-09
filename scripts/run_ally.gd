@@ -277,6 +277,9 @@ func attack_factor(cat: int, type: String) -> float:
 		m *= buffs.cat_factor[cat]
 	if type != "" and not buffs.type_boost.is_empty():
 		m *= 1.0 + float(buffs.type_boost.get(type, 0.0))
+	# Insígnia do tipo (plano kanto, K3; decisão do dono): o mesmo fator separado do jogador, por último.
+	if type != "":
+		m *= Regions.badge_mul(type)
 	return m
 
 

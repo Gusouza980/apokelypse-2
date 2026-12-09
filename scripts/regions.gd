@@ -47,6 +47,8 @@ class Site:
 	var badge_name := ""
 	var team := PackedInt32Array()
 	var arena := ""
+	## Bônus de tipo da insígnia (fatia K3): +fração no dano dos golpes do jogador e dos companheiros do tipo `badge_type`, fora do teto.
+	var badge_bonus := 0.0
 
 
 class Region:
@@ -81,6 +83,9 @@ static var _threat_exp := 1.0
 static var _mode_mul: Dictionary = {}
 static var _comfortable := 1.0
 static var _even := 1.0
+## Bônus de tipo das insígnias na run (fatia K3), por índice de Mastery.TYPES: × no dano dos golpes do jogador daquele tipo.
+## Resolvido UMA vez no começo da run (begin_run); o combate só lê (Combat.attack_mul, depois dos tetos de maestria e traits).
+static var badge_by := PackedFloat32Array()
 
 
 static func ensure() -> void:
@@ -152,6 +157,7 @@ static func _site_from(sd: Dictionary, region_id: String) -> Site:
 		s.badge_name = str(g["badge_name"])
 		s.team = PackedInt32Array(g["team"])
 		s.arena = str(g["arena"])
+		s.badge_bonus = float(g.get("badge_bonus", 0.0))
 	return s
 
 
@@ -329,7 +335,8 @@ static func record_win(save: Dictionary, site_id: String, mode: String, now_ms: 
 	if s.kind == KIND_GYM and not (rec["badges"] as Dictionary).has(s.badge_type):
 		(rec["badges"] as Dictionary)[s.badge_type] = {"at": now_ms, "mode": idx}
 		badge = s.badge_name
-	var out := {"site": site_id, "name": s.name, "first": first, "best_up": best_up, "badge": badge, "tm": "", "tm_name": "", "coins": 0}
+	var out := {"site": site_id, "name": s.name, "first": first, "best_up": best_up, "badge": badge, "tm": "", "tm_name": "", "coins": 0,
+		"badge_type": s.badge_type if badge != "" else "", "badge_bonus": badge_bonus_text(site_id) if badge != "" else ""}
 	var entry: Dictionary = sites[site_id]
 	if (s.reward_tm != "" or s.reward_coins > 0) and not bool(entry.get("gift", false)):
 		entry["gift"] = true
@@ -357,12 +364,50 @@ static func reward_text(site_id: String) -> String:
 	if s.reward_tm == "" and s.reward_coins <= 0:
 		return s.reward
 	var parts: Array[String] = []
+	if s.kind == KIND_GYM and s.badge_name != "":
+		parts.append(s.badge_name)
 	if s.reward_tm != "":
 		var info := KecleonShop.move_info(s.reward_tm)
 		parts.append("MT %s (%s)" % [str(info.get("name", s.reward_tm)), Mastery.type_name(str(info.get("type", "")))])
 	if s.reward_coins > 0:
 		parts.append("%d moedas" % s.reward_coins)
+	if parts.size() > 2:
+		return ", ".join(parts.slice(0, parts.size() - 1)) + " e " + parts[-1]
 	return " e ".join(parts)
+
+
+# ---------------------------------------------------------------- bônus de tipo das insígnias (K3)
+
+## Começo da run: monta o fator de cada tipo com as insígnias do save (cada insígnia soma o `badge_bonus` dela no tipo
+## dela; duas insígnias do mesmo tipo, em regiões diferentes, somam). Decisão do dono: ignora o teto de bônus.
+static func begin_run(save: Dictionary) -> void:
+	ensure()
+	var n := Mastery.TYPES.size()
+	badge_by.resize(n)
+	badge_by.fill(1.0)
+	for r in regions:
+		for s in r.sites:
+			if s.kind != KIND_GYM or s.badge_bonus <= 0.0 or not has_badge(save, r.id, s.badge_type):
+				continue
+			var i := Mastery.TYPES.find(s.badge_type)
+			if i >= 0:
+				badge_by[i] += s.badge_bonus
+
+
+## Fator das insígnias nos golpes do tipo `type` (1 sem insígnia ou fora da run). Uma busca por lançamento.
+static func badge_mul(type: String) -> float:
+	if badge_by.is_empty():
+		return 1.0
+	var i := Mastery.type_index(type)
+	return badge_by[i] if i >= 0 and i < badge_by.size() else 1.0
+
+
+## Bônus da insígnia do ginásio `site_id` como texto ("+8% no dano de golpes de Pedra"), ou "".
+static func badge_bonus_text(site_id: String) -> String:
+	var s := site(site_id)
+	if s == null or s.badge_bonus <= 0.0:
+		return ""
+	return "+%d%% no dano de golpes de %s" % [roundi(s.badge_bonus * 100.0), Mastery.type_name(s.badge_type)]
 
 
 # ---------------------------------------------------------------- termômetro de poder

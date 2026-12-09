@@ -1103,6 +1103,9 @@ static func can_step(point: Vector2, hover: bool) -> bool:
 	# Quem voa passa por cima de muro, árvore e água (web: enemy.js, `if (!this.flying) collide`).
 	if hover:
 		return true
+	# Arena do ginásio (ArenaGrid, plano kanto K3): pilares, muros e o anel do disco no lugar do terreno.
+	if ArenaGrid.active:
+		return not ArenaGrid.blocks(point, Balance.horde_radius)
 	var tx := int(floor(point.x / float(Gen.TILE)))
 	var ty := int(floor(point.y / float(Gen.TILE)))
 	if Gen.terrain(tx, ty) != Gen.FLOOR:

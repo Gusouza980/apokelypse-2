@@ -139,6 +139,9 @@ func _build(origin: Vector2) -> void:
 
 
 func _blocked(tx: int, ty: int) -> bool:
+	# Arena do ginásio (ArenaGrid, plano kanto K3): dentro dela o terreno de baixo não vale; fora do disco é muro.
+	if ArenaGrid.active:
+		return ArenaGrid.tile_blocked(tx, ty)
 	var kind := Gen.terrain(tx, ty)
 	if kind != Gen.FLOOR:
 		return true

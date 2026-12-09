@@ -230,7 +230,8 @@ func solid(point: Vector2) -> bool:
 	if _veil_r > 0.0:
 		var gap := point.distance_to(_veil_c)
 		if gap < _veil_r - 28.0:
-			return false
+			# Arena do ginásio (ArenaGrid, plano kanto K3): pilares e muros dela bloqueiam dentro do disco.
+			return ArenaGrid.active and ArenaGrid.solid_at(point)
 		if gap < _veil_r:
 			return true
 	var tx := int(floor(point.x / float(Gen.TILE)))
@@ -253,7 +254,7 @@ func shot_block(point: Vector2) -> int:
 	if _veil_r > 0.0:
 		var gap := point.distance_to(_veil_c)
 		if gap < _veil_r - 28.0:
-			return 0
+			return SHOT_WALL if ArenaGrid.active and ArenaGrid.solid_at(point) else 0
 		if gap < _veil_r:
 			return SHOT_WALL
 	var c := int(floor((point.x - shot_origin.x) / SHOT_CELL))
@@ -283,7 +284,11 @@ func push_out(at: Vector2, r: float) -> Vector2:
 		var off := at - _veil_c
 		if off.length() < _veil_r:
 			var room := maxf(_veil_r - 28.0 - r, 0.0)
-			return _veil_c + off.limit_length(room)
+			var inner := _veil_c + off.limit_length(room)
+			if ArenaGrid.active:
+				inner = ArenaGrid.push(inner, r)
+				inner = _veil_c + (inner - _veil_c).limit_length(room)
+			return inner
 	var e := at
 	var size := float(Gen.TILE)
 	for pass_ in 2:

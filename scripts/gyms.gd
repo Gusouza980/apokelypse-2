@@ -1,0 +1,188 @@
+class_name Gyms
+extends RefCounted
+
+## Dados da luta do líder (plano docs/plans/2026-12-09-kanto.md, fatia K3). Lê data/gyms.json UMA vez e monta um `Gym`
+## tipado por local de ginásio, juntando o que já está em data/regions.json (líder, tipo e nome da insígnia, equipe,
+## duração da horda). Quem usa: SiteTheme (final "gym"), RunDirector/GymBattle (a luta), GymArena e a mecânica da arena,
+## o cartão de apresentação (GymIntro) e o mapa regional (texto do painel). Nada aqui roda por quadro.
+
+const PATH := "res://data/gyms.json"
+
+
+## Um ataque de um Pokémon do líder (EnemyShots em lote ou investida do corpo).
+class Attack:
+	var kind := "" ## "fan" (leque mirado), "ring" (anel em volta) ou "dash" (investida)
+	var every := 2.0
+	var n := 1
+	var spread := 0.0
+	var dmg := 10.0
+	var range_px := 400.0
+	var windup := 0.0
+	var speed := 0.0
+	var time := 0.0
+
+
+class Member:
+	var dex := 0
+	var name := ""
+	var hp := 1000.0
+	var spd := 60.0
+	var touch := 10.0
+	var scale := 1.0
+	var radius_k := 1.0
+	var ace := false
+	var attacks: Array[Attack] = []
+
+
+class Gym:
+	var site := ""
+	var leader := ""
+	var title := ""
+	var portrait := ""
+	var quote := ""
+	var badge_type := ""
+	var badge_name := ""
+	var horde_s := 480.0
+	var mechanic := ""
+	var arena_text := ""
+	var layout := PackedStringArray()
+	var arena_cfg: Dictionary = {} ## bloco de `arenas.<mecânica>` (lido uma vez pela mecânica)
+	var team: Array[Member] = []
+
+	## "Geodude, Onix e Kabutops (ás)".
+	func team_text() -> String:
+		var names: Array[String] = []
+		for m in team:
+			names.append(m.name + (" (ás)" if m.ace else ""))
+		if names.size() <= 1:
+			return "".join(names)
+		return ", ".join(names.slice(0, names.size() - 1)) + " e " + names[-1]
+
+
+## Moldura comum (bloco `frame`).
+static var intro_s := 3.8
+static var gap_s := 2.2
+static var arena_tiles := 13
+static var enter_tile := Vector2i(0, -10)
+static var player_tile := Vector2i(0, 10)
+static var member_xp := 240
+static var rage_at := 0.5
+static var rage_cd_k := 0.6
+static var rage_spd_k := 1.25
+static var rage_extra := 2
+static var _shot_color: Dictionary = {}
+static var _gyms: Dictionary = {}
+static var _loaded := false
+
+
+static func ensure() -> void:
+	if _loaded:
+		return
+	_loaded = true
+	var parsed: Variant = JSON.parse_string(FileAccess.get_file_as_string(PATH))
+	if not (parsed is Dictionary):
+		push_error("gyms.json ilegível")
+		return
+	var d: Dictionary = parsed
+	var f: Dictionary = d["frame"]
+	intro_s = float(f["intro_s"])
+	gap_s = float(f["gap_s"])
+	arena_tiles = int(f["arena_tiles"])
+	enter_tile = Vector2i(int(f["enter"][0]), int(f["enter"][1]))
+	player_tile = Vector2i(int(f["player"][0]), int(f["player"][1]))
+	member_xp = int(f["xp"])
+	var ace: Dictionary = f["ace"]
+	rage_at = float(ace["rage_at"])
+	rage_cd_k = float(ace["cd_k"])
+	rage_spd_k = float(ace["spd_k"])
+	rage_extra = int(ace["extra"])
+	_shot_color = f["shot_color"]
+	var arenas: Dictionary = d.get("arenas", {})
+	var leaders: Dictionary = d.get("leaders", {})
+	for site_id: String in leaders.keys():
+		var g := _gym_from(site_id, leaders[site_id], arenas)
+		if g != null:
+			_gyms[site_id] = g
+
+
+static func _gym_from(site_id: String, ld: Dictionary, arenas: Dictionary) -> Gym:
+	var s := Regions.site(site_id)
+	if s == null or s.kind != Regions.KIND_GYM:
+		push_error("gyms.json: %s não é ginásio em regions.json" % site_id)
+		return null
+	var g := Gym.new()
+	g.site = site_id
+	g.leader = str(ld.get("leader", s.leader))
+	g.title = str(ld.get("title", ""))
+	g.portrait = str(ld.get("portrait", ""))
+	g.quote = str(ld.get("quote", ""))
+	g.badge_type = s.badge_type
+	g.badge_name = s.badge_name
+	g.horde_s = float(s.duration_s)
+	var ar: Dictionary = ld["arena"]
+	g.mechanic = str(ar["mechanic"])
+	g.arena_text = str(ar.get("text", s.arena))
+	for line: Variant in ar["layout"]:
+		g.layout.append(str(line))
+	g.arena_cfg = arenas.get(g.mechanic, {})
+	var rows: Array = ld["team"]
+	for i in rows.size():
+		var md: Dictionary = rows[i]
+		var m := Member.new()
+		m.dex = int(md["dex"])
+		m.name = str(Stats.mon_of(m.dex).get("name", "#%d" % m.dex))
+		m.hp = float(md["hp"])
+		m.spd = float(md["spd"])
+		m.touch = float(md["touch"])
+		m.scale = float(md.get("scale", 1.0))
+		m.radius_k = float(md.get("radius_k", 1.0))
+		m.ace = i == rows.size() - 1
+		for ad: Dictionary in md["attacks"]:
+			var a := Attack.new()
+			a.kind = str(ad["kind"])
+			a.every = float(ad["every"])
+			a.n = int(ad.get("n", 1))
+			a.spread = float(ad.get("spread", 0.0))
+			a.dmg = float(ad["dmg"])
+			a.range_px = float(ad.get("range", 400.0))
+			a.windup = float(ad.get("windup", 0.0))
+			a.speed = float(ad.get("speed", 0.0))
+			a.time = float(ad.get("time", 0.0))
+			m.attacks.append(a)
+		g.team.append(m)
+	return g
+
+
+## Luta do líder do local (null: local sem luta própria, que segue com o Mewtwo de 15:00 até a fatia dele).
+static func of(site_id: String) -> Gym:
+	ensure()
+	return _gyms.get(site_id) as Gym
+
+
+static func has_fight(site_id: String) -> bool:
+	return of(site_id) != null
+
+
+## Cor dos tiros do líder do tipo `type`.
+static func shot_color(type: String) -> Color:
+	ensure()
+	return Color(str(_shot_color.get(type, "#e0d0b0")))
+
+
+## Dica de contra-tipo: os tipos que acertam o tipo do líder em cheio (data/mastery.json `weak_to`), por nome.
+static func counter_types(type: String) -> Array[String]:
+	var out: Array[String] = []
+	var weak: Dictionary = Mastery.data().get("weak_to", {})
+	for t: Variant in weak.get(type, []):
+		out.append(str(t))
+	return out
+
+
+## "Água, Planta, Lutador, Terra e Aço".
+static func counter_text(type: String) -> String:
+	var names: Array[String] = []
+	for t in counter_types(type):
+		names.append(Mastery.type_name(t))
+	if names.size() <= 1:
+		return "".join(names)
+	return ", ".join(names.slice(0, names.size() - 1)) + " e " + names[-1]

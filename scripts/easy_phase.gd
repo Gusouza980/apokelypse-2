@@ -35,8 +35,9 @@ func _boss_pressure() -> float:
 	return Balance.spawn_boss_pressure if Combat.boss_alive(&"milestone") else 1.0
 
 
+## Chefe final vivo, ou a luta do líder do ginásio em curso (também entre um Pokémon e outro; plano kanto K3).
 func _finale_up() -> bool:
-	return Combat.boss_alive(&"finale")
+	return Combat.boss_alive(&"finale") or get_tree().get_first_node_in_group(&"gym_fight") != null
 
 
 func _process(delta: float) -> void:

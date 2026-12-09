@@ -15,10 +15,11 @@ const ENTER_TIME := 0.3
 ## Marcas de fase: as do lendário da fenda (wild_enemy.gd, legend_phase muda em 70 % e 35 %); o Mewtwo as
 ## mantém como a HUD antiga desenhava.
 const PHASE_MARKS: Array[float] = [0.70, 0.35]
-const ROLE_COLOR := {"milestone": Color("b0402f"), "legend": Color("7a4fc0"), "finale": Color("8a3fa8")}
-const ROLE_TEXT := {"milestone": "CHEFE", "legend": "LENDÁRIO", "finale": "CHEFE FINAL"}
+const ROLE_COLOR := {"milestone": Color("b0402f"), "legend": Color("7a4fc0"), "finale": Color("8a3fa8"), "gym": Color("8a6a3a")}
+const ROLE_TEXT := {"milestone": "CHEFE", "legend": "LENDÁRIO", "finale": "CHEFE FINAL", "gym": "LÍDER"}
 
 var _views: Array[BossView] = []
+var _phase_marks := PackedFloat32Array(PHASE_MARKS)
 var _poll := 0.0
 
 
@@ -36,6 +37,9 @@ class BossView:
 	var pct := -1
 	var pct_text := ""
 	var enter := ENTER_TIME
+	## Selo e marcas próprios (Pokémon do líder do ginásio, plano kanto K3: metas "hud_tag" e "hud_marks" do corpo).
+	var tag := ""
+	var marks := PackedFloat32Array()
 
 
 func _ready() -> void:
@@ -131,6 +135,10 @@ func _view_of(node: Node) -> BossView:
 		v.role = "legend"
 	var dex := int(node.get("dex")) if "dex" in node else 0
 	var mon := Stats.mon_of(dex)
+	if node.has_meta("hud_tag"):
+		v.role = "gym"
+		v.tag = str(node.get_meta("hud_tag"))
+		v.marks = node.get_meta("hud_marks", PackedFloat32Array())
 	v.name = str(mon.get("name", node.get("mon_name") if "mon_name" in node else "Chefe")).to_upper()
 	# Final com nome próprio (Beedrill-rei da Floresta; plano kanto K2): o nome do corpo, não o da espécie.
 	if v.role == "finale" and "mon_name" in node and str(node.get("mon_name")) != "":
@@ -159,7 +167,7 @@ func _paint() -> void:
 func _paint_plate(v: BossView) -> void:
 	HudKit.plate(self, Rect2(Vector2.ZERO, SIZE))
 	var x := 12.0
-	x += HudKit.chip(self, Vector2(x, 8), str(ROLE_TEXT[v.role]), 8, ROLE_COLOR[v.role], Color.WHITE, 14.0) + 8.0
+	x += HudKit.chip(self, Vector2(x, 8), v.tag if v.tag != "" else str(ROLE_TEXT[v.role]), 8, ROLE_COLOR[v.role], Color.WHITE, 14.0) + 8.0
 	HudKit.text(self, UiStyle.bold, Vector2(x, 20), v.name, 12, UiStyle.TEXT, 0, 0)
 	x += HudKit.text_width(UiStyle.bold, v.name, 12) + 8.0
 	for i in v.type_labels.size():
@@ -169,9 +177,9 @@ func _paint_plate(v: BossView) -> void:
 		return
 	var fill: Color = Color("e0a040") if v.role == "milestone" else (ROLE_COLOR[v.role] as Color).lightened(0.25)
 	HudKit.bar(self, BAR, v.frac, v.trail, fill, v.flash / 0.12)
-	if v.role != "milestone":
+	if v.role != "milestone" and (v.role != "gym" or not v.marks.is_empty()):
 		var inner := BAR.grow(-HudKit.PX)
-		for mark in PHASE_MARKS:
+		for mark in (v.marks if v.role == "gym" else _phase_marks):
 			var mx := inner.position.x + floorf(inner.size.x * mark / HudKit.PX) * HudKit.PX
 			draw_rect(Rect2(mx - HudKit.PX, BAR.position.y - HudKit.PX, HudKit.PX * 3.0, BAR.size.y + HudKit.PX * 2.0), HudKit.INK)
 			draw_rect(Rect2(mx, BAR.position.y, HudKit.PX, BAR.size.y), Color("f2e6ff"))

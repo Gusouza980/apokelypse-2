@@ -160,6 +160,42 @@ static func emblem(type_id: String, kind: String) -> Texture2D:
 	return tex
 
 
+## Insígnia de ginásio (plano kanto, K3): octógono na cor do tipo, aro dourado, facetas de luz e o glifo do tipo. 20 px.
+static func badge(type_id: String) -> Texture2D:
+	var key := type_id + "|badge"
+	if _emblem_cache.has(key):
+		return _emblem_cache[key] as Texture2D
+	var col := type_color(type_id)
+	var dark := _shade(col, 0.6)
+	var lite := _shade(col, 1.35)
+	var gold := Color("ffd23f")
+	var gold_dk := Color("b8860b")
+	var img := Image.create(20, 20, false, Image.FORMAT_RGBA8)
+	img.fill(Color(0, 0, 0, 0))
+	for y in 20:
+		for x in 20:
+			var u := absf(float(x) - 9.5)
+			var v := absf(float(y) - 9.5)
+			var oct := maxf(maxf(u, v), (u + v) * 0.72)
+			if oct > 9.6:
+				continue
+			var f := col
+			if oct > 8.6:
+				f = INK
+			elif oct > 7.4:
+				f = gold if (float(x) - 9.5) + (float(y) - 9.5) < 2.0 else gold_dk
+			elif (float(x) - 9.5) < 0.0 and (float(y) - 9.5) < 0.0:
+				f = lite
+			elif (float(x) - 9.5) > 0.0 and (float(y) - 9.5) > 0.0:
+				f = dark
+			img.set_pixel(x, y, f)
+	_stamp(img, _glyph(type_id), 7, 7, INK)
+	_stamp(img, _glyph(type_id), 6, 6, Color.WHITE)
+	var tex := ImageTexture.create_from_image(img)
+	_emblem_cache[key] = tex
+	return tex
+
+
 static func _stamp(img: Image, rows: PackedStringArray, ox: int, oy: int, col: Color) -> void:
 	for y in rows.size():
 		var row := rows[y]

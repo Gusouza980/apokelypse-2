@@ -15,10 +15,12 @@ const INSTANCE_FLOATS := 12 ## transform 2D (8) + dados customizados (4) por pe�
 
 ## As quatro últimas são da mata (Floresta de Viridian, plano kanto K2): tronco caído, moita, cogumelos que brilham e
 ## teia de aranha. Só aparecem quando o tema do local liga as chances delas (SiteTheme.deco_*).
-enum { TUFT, TUFT_SMALL, TUFT_WARM, FLOWER_Y, FLOWER_P, FLOWER_W, REED, PEBBLE, ROCK, MUSHROOM, FERN, LOG, BUSH, GLOW, WEB, CELLS }
+## BOULDER e CRACK_TUFT são do chão de pedra (Ginásio de Pewter, fatia K3): matacão rachado e matinho que sai de uma fresta
+## do piso (a fresta vem desenhada na peça); ligam com SiteTheme.deco_boulder e deco_crack_tuft.
+enum { TUFT, TUFT_SMALL, TUFT_WARM, FLOWER_Y, FLOWER_P, FLOWER_W, REED, PEBBLE, ROCK, MUSHROOM, FERN, LOG, BUSH, GLOW, WEB, BOULDER, CRACK_TUFT, CELLS }
 
 ## Quanto cada peça balança (0 = parada).
-const SWAY: Array[float] = [1.0, 0.8, 1.0, 0.7, 0.7, 0.7, 1.2, 0.0, 0.0, 0.0, 0.6, 0.0, 0.35, 0.0, 0.25]
+const SWAY: Array[float] = [1.0, 0.8, 1.0, 0.7, 0.7, 0.7, 1.2, 0.0, 0.0, 0.0, 0.6, 0.0, 0.35, 0.0, 0.25, 0.0, 0.5]
 
 var _player: Node2D
 var _mat: ShaderMaterial
@@ -32,6 +34,11 @@ var _p_glow := 0.0
 var _p_web := 0.0
 var _p_log := 0.0
 var _p_bush := 0.0
+var _p_stones := 0.0
+var _p_boulder := 0.0
+var _p_crack_tuft := 0.0
+var _p_flowers := 1.0
+var _p_reeds := 1.0
 
 
 func _ready() -> void:
@@ -54,6 +61,11 @@ func use_theme(theme: SiteTheme) -> void:
 	_p_web = theme.deco_web
 	_p_log = theme.deco_log
 	_p_bush = theme.deco_bush
+	_p_stones = theme.deco_stones
+	_p_boulder = theme.deco_boulder
+	_p_crack_tuft = theme.deco_crack_tuft
+	_p_flowers = theme.deco_flowers
+	_p_reeds = theme.deco_reeds
 	if _mat != null:
 		_mat.set_shader_parameter("glow_cell", GLOW if _p_glow > 0.0 else -1)
 		_mat.set_shader_parameter("deco_tint", Vector3(theme.deco_tint.r, theme.deco_tint.g, theme.deco_tint.b))
@@ -131,7 +143,7 @@ func tile(tx: int, ty: int, spots: Array[Vector3]) -> void:
 		if h < 0.03:
 			_add(tx, ty, 0, PEBBLE, spots)
 		return
-	if near_water and PmdHash.unit(tx, ty, 951) < 0.6:
+	if near_water and _p_reeds > 0.0 and PmdHash.unit(tx, ty, 951) < 0.6:
 		_add(tx, ty, 0, REED, spots)
 		if PmdHash.unit(tx, ty, 952) < 0.5:
 			_add(tx, ty, 1, REED, spots)
@@ -157,6 +169,14 @@ func tile(tx: int, ty: int, spots: Array[Vector3]) -> void:
 		return
 	if _p_bush > 0.0 and PmdHash.unit(tx, ty, 993) < _p_bush:
 		_add(tx, ty, 10, BUSH, spots)
+	# Pedra (Pewter): matacão e pedras soltas no chão aberto (sorteios próprios; 0 fora do chão de pedra).
+	if _p_boulder > 0.0 and PmdHash.unit(tx, ty, 994) < _p_boulder:
+		_add(tx, ty, 11, BOULDER, spots)
+		return
+	if _p_stones > 0.0 and PmdHash.unit(tx, ty, 995) < _p_stones:
+		_add(tx, ty, 12, ROCK if PmdHash.unit(tx, ty, 996) < 0.4 else PEBBLE, spots)
+	if _p_crack_tuft > 0.0 and PmdHash.unit(tx, ty, 997) < _p_crack_tuft:
+		_add(tx, ty, 13, CRACK_TUFT, spots)
 	# Capim do web: fbm(tx/5, ty/5, seed+707) > 0,66 e H(.., seed+808) < 0,75 (o tema pode adensar).
 	if Gen._fbm(float(tx) / 5.0, float(ty) / 5.0, Gen.SEED + 707) > _p_grass_fbm and PmdHash.unit(tx, ty, Gen.SEED + 808) < _p_grass_hash:
 		for n in 3:
@@ -167,7 +187,7 @@ func tile(tx: int, ty: int, spots: Array[Vector3]) -> void:
 		return
 	if h < _p_loose_tuft:
 		_add(tx, ty, 2, TUFT_SMALL if h < 0.06 else TUFT_WARM, spots)
-	elif h < 0.145:
+	elif h < 0.145 and _p_flowers > 0.0:
 		_add(tx, ty, 2, FLOWER_Y + int(PmdHash.unit(tx, ty, 954) * 3.0) % 3, spots)
 	elif h < 0.16:
 		_add(tx, ty, 2, PEBBLE, spots)
@@ -200,6 +220,9 @@ const GRASS: Array[Color] = [Color("#2f6b2c"), Color("#4c9a3f"), Color("#7cc45a"
 const GRASS_WARM: Array[Color] = [Color("#4a6e2a"), Color("#74a03c"), Color("#b3cf62")]
 const STONE: Array[Color] = [Color("#5e6670"), Color("#7f8893"), Color("#a1aab4")] ## rocha do web
 const STONE_EDGE := Color("#22262b")
+const CRACK := Color("#2a241d")
+const CRACK_LIP := Color("#b4a88e")
+const STONE_WARM: Array[Color] = [Color("#5b5244"), Color("#7b7060"), Color("#9c917c"), Color("#c2b79e")] ## pedra de Pewter
 const MOSS := Color("#5f9d50")
 const STEM := Color("#2f6b2c")
 const REED_C: Array[Color] = [Color("#3d6e33"), Color("#6a9a48"), Color("#5a3a22"), Color("#7a5130")]
@@ -250,6 +273,10 @@ func _paint_atlas() -> Image:
 				_glow_shrooms()
 			WEB:
 				_web_piece()
+			BOULDER:
+				_boulder()
+			CRACK_TUFT:
+				_crack_tuft()
 	return _atlas
 
 
@@ -329,6 +356,45 @@ func _stone(cx: int, cy: int, rx: int, ry: int, seed: int) -> void:
 				c = STONE[0]
 			_dot(x, y, c)
 	_edge(STONE_EDGE)
+
+
+## Matacão do chão de pedra (Pewter): bloco largo e facetado, topo claro, racha escura e lasca solta ao lado.
+func _boulder() -> void:
+	var cx := 8
+	var cy := 11
+	for y in range(5, 16):
+		for x in range(1, 15):
+			var nx := float(x - cx) / 6.5
+			var ny := float(y - cy) / 4.8
+			if nx * nx + ny * ny + (PmdHash.unit(x, y, 97) - 0.5) * 0.22 > 1.0 or y > 15:
+				continue
+			var lit := -nx * 0.5 - ny * 0.9
+			var c: Color = STONE_WARM[3] if lit > 0.65 else (STONE_WARM[2] if lit > 0.1 else (STONE_WARM[1] if lit > -0.45 else STONE_WARM[0]))
+			# Faceta: um corte diagonal que escurece a metade direita de baixo.
+			if x - cx > (cy - y) + 2:
+				c = c.darkened(0.12)
+			_dot(x, y, c)
+	for k in 5:
+		_dot(7 + (k & 1), 8 + k, STONE_WARM[0].darkened(0.3)) # racha
+	_dot(9, 9, STONE_WARM[0].darkened(0.3))
+	_dot(13, 15, STONE_WARM[1])
+	_dot(14, 15, STONE_WARM[0])
+	_edge(STONE_EDGE)
+
+
+## Matinho de fresta (chão de pedra): uma fresta escura e torta no piso, com a borda clara da laje em cima, e 3 folhinhas
+## curtas saindo dela. Pequeno de propósito (só os 5 px de baixo da célula têm a fresta).
+func _crack_tuft() -> void:
+	var y := 14
+	for x in range(2, 14):
+		if x == 5 or x == 10:
+			y += -1 if x == 5 else 1
+		_dot(x, y, CRACK)
+		_dot(x, y + 1, CRACK.darkened(0.3))
+		_dot(x, y - 1, CRACK_LIP)
+	_tuft(4, 2, 2, GRASS, 141)
+	_dot(4, 13, GRASS[0])
+	_dot(11, 14, GRASS[1])
 
 
 func _mushroom(cx: int, base: int, r: int) -> void:

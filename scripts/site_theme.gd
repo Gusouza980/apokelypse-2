@@ -9,6 +9,8 @@ extends RefCounted
 
 const PATH := "res://data/site_themes.json"
 const FINALE_MEWTWO := "mewtwo"
+## Final de ginásio (fatia K3): a luta do líder (data/gyms.json, Gyms), depois da horda do local.
+const FINALE_GYM := "gym"
 
 var site := ""
 ## Run: duração em s (a do local quando ele tem final próprio; senão default_s) e o final ("mewtwo" ou id de `finales`).
@@ -34,6 +36,14 @@ var deco_glow := 0.0
 var deco_web := 0.0
 var deco_log := 0.0
 var deco_bush := 0.0
+## Pedra (Ginásio de Pewter, fatia K3): pedras soltas e matacões no chão aberto (0 fora dos locais de pedra).
+var deco_stones := 0.0
+var deco_boulder := 0.0
+## Matinho que sai das frestas do piso de pedra (chance por tile) e flores soltas no chão aberto (0 = nenhuma).
+var deco_crack_tuft := 0.0
+var deco_flowers := 1.0
+## Juncos na beira da água (1 = como sempre, 0 = nenhum).
+var deco_reeds := 1.0
 ## Chão (terrain.gdshader).
 var ground_style := 0
 var ground_moss := PackedColorArray()
@@ -93,17 +103,28 @@ static func current() -> SiteTheme:
 	return of(str(cfg.get("site")) if cfg != null else "")
 
 
-## O local tem final próprio (não é o Mewtwo de 15:00).
+## O local tem final próprio (não é o Mewtwo de 15:00). O ginásio só tem quando a luta do líder existe nos dados.
 func own_finale() -> bool:
+	if finale == FINALE_GYM:
+		return Gyms.has_fight(site)
 	return finale != FINALE_MEWTWO and not finale_cfg.is_empty()
 
 
-## Nome do final para o painel e o placar ("Mewtwo" no padrão).
+## A run termina na luta do líder do ginásio.
+func gym_finale() -> bool:
+	return finale == FINALE_GYM and Gyms.has_fight(site)
+
+
+## Nome do final para o painel e o placar ("Mewtwo" no padrão; o líder no ginásio).
 func finale_name() -> String:
+	if gym_finale():
+		return Gyms.of(site).leader
 	return str(finale_cfg.get("name", "Mewtwo")) if own_finale() else "Mewtwo"
 
 
 func finale_clock() -> String:
+	if gym_finale():
+		return Gyms.of(site).leader.to_upper()
 	return str(finale_cfg.get("clock", "MEWTWO")) if own_finale() else "MEWTWO"
 
 
@@ -166,6 +187,11 @@ func _fill(site_id: String, base: Dictionary, over: Dictionary) -> void:
 	deco_web = float(deco["web"])
 	deco_log = float(deco["log"])
 	deco_bush = float(deco["bush"])
+	deco_stones = float(deco.get("stones", 0.0))
+	deco_boulder = float(deco.get("boulder", 0.0))
+	deco_crack_tuft = float(deco.get("crack_tuft", 0.0))
+	deco_flowers = float(deco.get("flowers", 1.0))
+	deco_reeds = float(deco.get("reeds", 1.0))
 	var ground := _block(base, over, "terrain")
 	ground_style = int(ground["style"])
 	for c: Variant in ground["moss"]:

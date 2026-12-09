@@ -61,6 +61,7 @@ func _ready() -> void:
 	theme = SiteTheme.current()
 	run_s = theme.run_s
 	Obstacles.clear() # sobrou algo de uma run anterior? (os dois campos abaixo registram os seus)
+	ArenaGrid.close() # e a arena de um ginásio anterior (estado estático)
 	ChestField.spawn.call_deferred(get_parent())
 	SpecialField.spawn.call_deferred(get_parent())
 	DamageMeter.reset()
@@ -125,7 +126,7 @@ func _process(delta: float) -> void:
 			_end_shown = true
 			_show_end()
 		return
-	if state == "evolve" or state == "mewtwo":
+	if state == "evolve" or state == "mewtwo" or state == "gym":
 		return
 	if state == "playing":
 		time += delta
@@ -195,12 +196,43 @@ func next_boss_at(t: float) -> float:
 	return best
 
 
-## Fim do tempo do local: o final próprio do tema (Floresta: Beedrill-rei) ou o Mewtwo de sempre.
+## Fim do tempo do local: a luta do líder (ginásio com luta nos dados), o final próprio do tema (Floresta: Beedrill-rei)
+## ou o Mewtwo de sempre.
 func _begin_finale() -> void:
-	if theme != null and theme.own_finale():
+	if theme != null and theme.gym_finale():
+		_begin_gym()
+	elif theme != null and theme.own_finale():
 		_begin_own_finale()
 	else:
 		_begin_mewtwo()
+
+
+## Luta do líder do ginásio (plano kanto, K3): GymBattle (filho "Gym") monta a arena, mostra o cartão e solta a equipe.
+func _begin_gym() -> void:
+	if _finale_spawned or state == "over" or state == "evolve":
+		return
+	var rift := get_node_or_null("Rift")
+	if rift and rift.has_method("busy") and bool(rift.call("busy")):
+		return
+	if rift and rift.has_method("dismiss"):
+		rift.call("dismiss")
+	_finale_spawned = true
+	var ui := _level_ui()
+	_offering = false
+	if ui and ui.has_method("close_cards"):
+		ui.close_cards()
+	var battle := GymBattle.new()
+	battle.name = "Gym"
+	add_child(battle)
+	if not battle.begin(theme.site):
+		battle.queue_free()
+		_finale_spawned = false
+		_begin_mewtwo()
+
+
+## A luta do líder em curso (null fora do ginásio).
+func gym_battle() -> GymBattle:
+	return get_node_or_null("Gym") as GymBattle
 
 
 ## Final próprio do local (sem cinemática): hoje só o Beedrill-rei da Floresta (finales.hive_king, cérebro HiveKing).

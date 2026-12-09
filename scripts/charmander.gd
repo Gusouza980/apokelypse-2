@@ -612,6 +612,8 @@ func _apply_species() -> void:
 	if up:
 		perks = up.call("begin_run", dex)
 	Mastery.begin_run(dex, perks)
+	# Bônus de tipo das insígnias (plano kanto, K3), resolvido uma vez; o combate só lê.
+	Regions.begin_run(save.call("data") if save != null else {})
 	# Traits equipadas na linha (game.js:197: antes da maestria no web; aqui só resolvem os números, que o rebuild_stats soma).
 	Traits.begin_run(dex)
 	_run_iv = iv

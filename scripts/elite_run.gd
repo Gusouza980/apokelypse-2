@@ -84,7 +84,7 @@ func pending() -> int:
 ## Luta de chefe em curso: o web não solta elite nessas horas (`bossFight`).
 func boss_fight() -> bool:
 	return Combat.boss_alive(&"milestone") or Combat.boss_alive(&"finale") or Combat.boss_alive(&"boss") \
-		or get_tree().get_first_node_in_group("rift_hold") != null
+		or get_tree().get_first_node_in_group("rift_hold") != null or get_tree().get_first_node_in_group("gym_fight") != null
 
 
 ## Põe um elite agora, já gritando (checks e dev). `ids` força os afixos. Null se não achou onde pôr.

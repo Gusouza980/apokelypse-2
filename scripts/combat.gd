@@ -2153,6 +2153,10 @@ func attack_mul(cat: int, type: String = "") -> float:
 		m *= float(_hero.call("cover_mul", type))
 	if _held != null and _held.active:
 		m *= _held.cast_mul(cat, type)
+	# Insígnia do tipo (plano kanto, K3): multiplicador separado, depois dos tetos de maestria e traits (decisão do dono:
+	# ignora o teto); vale para o jogador e para os companheiros (estes também em RunAlly.attack_factor).
+	if type != "":
+		m *= Regions.badge_mul(type)
 	return m
 
 

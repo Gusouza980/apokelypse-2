@@ -509,12 +509,24 @@ func _paint_panel() -> void:
 	var mins := s.duration_s / 60
 	match s.kind:
 		Regions.KIND_GYM:
-			lines.append("Duração: %d min de horda + líder (%s)" % [mins, s.leader])
-			var team: Array[String] = []
-			for dex in s.team:
-				team.append(str(Stats.mon_of(dex).get("name", "#%d" % dex)))
-			lines.append("Equipe: %s" % ", ".join(team))
-			lines.append("Arena: %s" % s.arena)
+			var gym := Gyms.of(s.id)
+			if gym != null:
+				# Luta do líder de verdade (fatia K3): a equipe, a arena e a dica de contra-tipo vêm de data/gyms.json.
+				lines.append("Duração: %d min de horda + luta contra %s" % [mins, gym.leader])
+				lines.append("Tipo do líder: %s" % Mastery.type_name(gym.badge_type))
+				lines.append("Equipe: %s" % gym.team_text())
+				lines.append("Arena: %s" % gym.arena_text)
+				lines.append("Dica: golpes de %s" % Gyms.counter_text(gym.badge_type))
+			else:
+				lines.append("Duração: 15 min + Mewtwo (luta do líder %s em breve)" % s.leader)
+				var team: Array[String] = []
+				for dex in s.team:
+					team.append(str(Stats.mon_of(dex).get("name", "#%d" % dex)))
+				lines.append("Equipe: %s" % ", ".join(team))
+				lines.append("Arena: %s" % s.arena)
+			var bonus := Regions.badge_bonus_text(s.id)
+			if bonus != "":
+				lines.append("%s: %s" % [s.badge_name, bonus])
 		Regions.KIND_FINAL:
 			lines.append("Duração: %d min + %s" % [mins, s.boss_name])
 		_:

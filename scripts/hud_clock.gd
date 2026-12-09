@@ -3,7 +3,7 @@ extends HudPiece
 ## Placar do topo (HUD da run, plano 2026-12-03-hud-da-run): uma placa de madeira em três casas. No meio, o
 ## tempo da run grande e o limite "/15:00" pequeno, com uma trilha que enche até o chefe final e marca os
 ## chefes de marco (vermelho: ainda vem; dourado: já passou). À esquerda, os derrotados; à direita, os tickets.
-## Pendurada embaixo, a plaquinha do modo (Fácil, Normal, Difícil) na cor dele.
+## Pendurada embaixo, a plaquinha do modo (Fácil, Normal, Difícil) na cor dele, com o nome do local do mapa na frente.
 ## No chefe final, o meio mostra o tempo de luta contra o Mewtwo; na arena da fenda, o tempo que resta nela.
 
 const RunDirectorScript := preload("res://scripts/run_director.gd")
@@ -32,6 +32,7 @@ var _kills_size := 16
 var _tickets := -1
 var _tickets_text := ""
 var _mode := ""
+var _site := ""
 var _mode_text := ""
 var _mode_w := 0.0
 var _fist: Texture2D
@@ -104,9 +105,15 @@ func tick(_delta: float) -> void:
 		_tickets_text = str(tickets)
 		dirty = true
 	var mode := str(cfg.get("mode")) if cfg else "easy"
-	if mode != _mode:
+	var site := str(cfg.get("site")) if cfg else ""
+	if mode != _mode or site != _site:
 		_mode = mode
+		_site = site
 		_mode_text = str(MODE_NAME.get(mode, "Fácil")).to_upper()
+		# Local do mapa regional (plano kanto, K1): o nome vai na mesma plaquinha.
+		var where: Regions.Site = Regions.site(site)
+		if where:
+			_mode_text = "%s · %s" % [where.name.to_upper(), _mode_text]
 		_mode_w = HudKit.text_width(UiStyle.bold, _mode_text, 10) + 20.0
 		dirty = true
 	if dirty:

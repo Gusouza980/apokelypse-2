@@ -1,0 +1,162 @@
+{
+	"_doc": "Regiões, locais e ginásios (planos docs/plans/2026-12-09-regioes-estrutura.md e 2026-12-09-kanto.md, fatia K0). Lido uma vez por scripts/regions.gd (class Regions). `threat` (ameaça) multiplica a vida e o dano base da horda (RunCast.hp_mul/dmg_mul/scale_dmg); chefes de marco e o final seguem só com a dificuldade até a calibragem (K8). `duration_s`: tempo planejado da horda do local (especial 12 min; ginásio 8 min e depois o líder; final 15 min e depois o chefe). `pos`: ponto no mapa regional, em px de um quadro de `map_size` (o mapa desenha as rotas de `links`). `requires`: `sites` (locais que precisam estar vencidos) e `badges` (insígnias da região). `team`: dex da equipe do líder, o ás por último. Tudo que o plano marca como \"a calibrar\" está aqui como número.",
+	"power": {
+		"_doc": "Termômetro de poder (só informativo, plano-mãe 'Progressão sem travar'). Jogador: base + per_upgrade_point × pontos de melhoria gastos na linha do parceiro (Upgrades.spent) + per_mastery_level × maior nível de maestria entre os tipos do parceiro (Mastery.level) + per_badge × insígnias. Recomendado do local: base × threat^threat_exp × mode_mul[dificuldade]. Veredito pela razão jogador/recomendado: >= comfortable 'Tranquilo', >= even 'Equilibrado', abaixo 'Arriscado'. Todos a calibrar (K8).",
+		"base": 100,
+		"per_upgrade_point": 0.5,
+		"per_mastery_level": 1.5,
+		"per_badge": 4,
+		"threat_exp": 2.0,
+		"mode_mul": {"easy": 0.85, "normal": 1.0, "hard": 1.2},
+		"comfortable": 1.1,
+		"even": 0.9
+	},
+	"regions": [
+		{
+			"id": "kanto",
+			"gen": 1,
+			"name": "Kanto",
+			"final_site": "cerulean_cave",
+			"unlock_text": "Vencer o Mewtwo libera a captura de lendários.",
+			"map_size": [800, 560],
+			"sites": [
+				{
+					"id": "viridian_forest", "name": "Floresta de Viridian", "kind": "special", "order": 1,
+					"theme": "Mato denso e enxames de Inseto.", "types": ["bug", "normal", "grass"],
+					"threat": 0.85, "duration_s": 720, "pos": [150, 250],
+					"requires": {"sites": [], "badges": 0},
+					"reward": "MT de Inseto e moedas"
+				},
+				{
+					"id": "pewter_gym", "name": "Ginásio de Pewter", "kind": "gym", "order": 2,
+					"theme": "Horda de Pedra, Terra e Inseto; depois o Brock.", "types": ["rock", "ground", "bug"],
+					"threat": 0.90, "duration_s": 480, "pos": [150, 110],
+					"requires": {"sites": ["viridian_forest"], "badges": 0},
+					"reward": "Insígnia da Rocha e MT de Pedra",
+					"gym": {"leader": "Brock", "badge_type": "rock", "badge_name": "Insígnia da Rocha", "team": [74, 95, 141],
+						"arena": "Pedregulhos caem e muros de pedra fecham corredores."}
+				},
+				{
+					"id": "mt_moon", "name": "Monte Lua", "kind": "special", "order": 3,
+					"theme": "Caverna escura: Pedra, Fada e Voador.", "types": ["rock", "fairy", "flying"],
+					"threat": 0.95, "duration_s": 720, "pos": [330, 80],
+					"requires": {"sites": ["viridian_forest"], "badges": 0},
+					"reward": "Pedra da Lua e MT de Fada"
+				},
+				{
+					"id": "cerulean_gym", "name": "Ginásio de Cerulean", "kind": "gym", "order": 4,
+					"theme": "Horda de Água e Voador; depois a Misty.", "types": ["water", "flying"],
+					"threat": 1.00, "duration_s": 480, "pos": [560, 120],
+					"requires": {"sites": ["viridian_forest"], "badges": 0},
+					"reward": "Insígnia da Cascata e MT de Água",
+					"gym": {"leader": "Misty", "badge_type": "water", "badge_name": "Insígnia da Cascata", "team": [54, 121, 130],
+						"arena": "A maré sobe e desce: poças que retardam e correnteza."}
+				},
+				{
+					"id": "vermilion_gym", "name": "Ginásio de Vermilion", "kind": "gym", "order": 5,
+					"theme": "Horda de Elétrico e Normal; depois o Lt. Surge.", "types": ["electric", "normal"],
+					"threat": 1.05, "duration_s": 480, "pos": [560, 410],
+					"requires": {"sites": ["viridian_forest"], "badges": 0},
+					"reward": "Insígnia do Trovão e MT Elétrica",
+					"gym": {"leader": "Lt. Surge", "badge_type": "electric", "badge_name": "Insígnia do Trovão", "team": [100, 25, 26],
+						"arena": "Grade de placas que carregam em sequência e dão choque."}
+				},
+				{
+					"id": "rocket_hideout", "name": "Esconderijo Rocket", "kind": "special", "order": 6,
+					"theme": "Emboscadas da Equipe Rocket: Normal, Veneno e Noturno.", "types": ["normal", "poison", "dark"],
+					"threat": 1.10, "duration_s": 720, "pos": [330, 350],
+					"requires": {"sites": ["viridian_forest"], "badges": 0},
+					"reward": "Moedas e um ticket ×10"
+				},
+				{
+					"id": "celadon_gym", "name": "Ginásio de Celadon", "kind": "gym", "order": 7,
+					"theme": "Horda de Planta, Veneno e Inseto; depois a Erika.", "types": ["grass", "poison", "bug"],
+					"threat": 1.12, "duration_s": 480, "pos": [380, 250],
+					"requires": {"sites": ["viridian_forest"], "badges": 0},
+					"reward": "Insígnia do Arco-Íris e MT de Planta",
+					"gym": {"leader": "Erika", "badge_type": "grass", "badge_name": "Insígnia do Arco-Íris", "team": [114, 71, 45],
+						"arena": "Pólen (confusão leve) e trepadeiras que prendem."}
+				},
+				{
+					"id": "pokemon_tower", "name": "Torre Pokémon", "kind": "special", "order": 8,
+					"theme": "Neblina e Fantasmas invisíveis até chegarem perto.", "types": ["ghost", "poison"],
+					"threat": 1.15, "duration_s": 720, "pos": [720, 250],
+					"requires": {"sites": ["viridian_forest"], "badges": 0},
+					"reward": "MT Fantasma e um item de vida"
+				},
+				{
+					"id": "fuchsia_gym", "name": "Ginásio de Fuchsia", "kind": "gym", "order": 9,
+					"theme": "Horda de Veneno e Inseto; depois o Koga.", "types": ["poison", "bug"],
+					"threat": 1.18, "duration_s": 480, "pos": [450, 490],
+					"requires": {"sites": ["viridian_forest"], "badges": 0},
+					"reward": "Insígnia da Alma e MT de Veneno",
+					"gym": {"leader": "Koga", "badge_type": "poison", "badge_name": "Insígnia da Alma", "team": [109, 49, 89, 110],
+						"arena": "Nuvens de gás e clones de fumaça (ninja)."}
+				},
+				{
+					"id": "saffron_gym", "name": "Ginásio de Saffron", "kind": "gym", "order": 10,
+					"theme": "Horda de Psíquico e Lutador; depois a Sabrina.", "types": ["psychic", "fighting"],
+					"threat": 1.22, "duration_s": 480, "pos": [560, 260],
+					"requires": {"sites": ["viridian_forest"], "badges": 0},
+					"reward": "Insígnia do Pântano e MT Psíquica",
+					"gym": {"leader": "Sabrina", "badge_type": "psychic", "badge_name": "Insígnia do Pântano", "team": [64, 122, 49, 65],
+						"arena": "Portais de teletransporte e objetos que voam."}
+				},
+				{
+					"id": "cinnabar_gym", "name": "Ginásio de Cinnabar", "kind": "gym", "order": 11,
+					"theme": "Horda de Fogo e Pedra; depois o Blaine.", "types": ["fire", "rock"],
+					"threat": 1.26, "duration_s": 480, "pos": [150, 500],
+					"requires": {"sites": ["viridian_forest"], "badges": 0},
+					"reward": "Insígnia do Vulcão e MT de Fogo",
+					"gym": {"leader": "Blaine", "badge_type": "fire", "badge_name": "Insígnia do Vulcão", "team": [58, 77, 78, 59],
+						"arena": "O chão vira lava que se expande e recua."}
+				},
+				{
+					"id": "viridian_gym", "name": "Ginásio de Viridian", "kind": "gym", "order": 12,
+					"theme": "Horda de Terra, Pedra e Veneno; depois o Giovanni.", "types": ["ground", "rock", "poison"],
+					"threat": 1.30, "duration_s": 480, "pos": [150, 380],
+					"requires": {"sites": ["viridian_forest"], "badges": 7},
+					"reward": "Insígnia da Terra e MT de Terra",
+					"gym": {"leader": "Giovanni", "badge_type": "ground", "badge_name": "Insígnia da Terra", "team": [111, 51, 31, 34, 112],
+						"arena": "Terremotos e buracos; a luta mais longa."}
+				},
+				{
+					"id": "cerulean_cave", "name": "Caverna Cerúlea", "kind": "final", "order": 13,
+					"theme": "O fim de Kanto: a caverna do Mewtwo.", "types": ["psychic"],
+					"threat": 1.35, "duration_s": 900, "pos": [460, 50],
+					"requires": {"sites": ["viridian_forest"], "badges": 8},
+					"reward": "Captura de lendários e o selo Campeão de Kanto",
+					"boss_name": "Mewtwo"
+				}
+			],
+			"links": [
+				["viridian_forest", "pewter_gym"],
+				["viridian_forest", "viridian_gym"],
+				["pewter_gym", "mt_moon"],
+				["mt_moon", "cerulean_gym"],
+				["cerulean_gym", "cerulean_cave"],
+				["cerulean_gym", "saffron_gym"],
+				["saffron_gym", "celadon_gym"],
+				["celadon_gym", "rocket_hideout"],
+				["celadon_gym", "viridian_gym"],
+				["saffron_gym", "pokemon_tower"],
+				["saffron_gym", "vermilion_gym"],
+				["pokemon_tower", "vermilion_gym"],
+				["vermilion_gym", "fuchsia_gym"],
+				["rocket_hideout", "fuchsia_gym"],
+				["fuchsia_gym", "cinnabar_gym"],
+				["cinnabar_gym", "viridian_gym"]
+			]
+		}
+	],
+	"upcoming": [
+		{"gen": 2, "name": "Johto"},
+		{"gen": 3, "name": "Hoenn"},
+		{"gen": 4, "name": "Sinnoh"},
+		{"gen": 5, "name": "Unova"},
+		{"gen": 6, "name": "Kalos"},
+		{"gen": 7, "name": "Alola"},
+		{"gen": 8, "name": "Galar"},
+		{"gen": 9, "name": "Paldea"}
+	]
+}

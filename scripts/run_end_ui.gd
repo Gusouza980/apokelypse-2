@@ -445,6 +445,15 @@ func _paint_rewards(payout: Dictionary) -> void:
 		_badge("+1 ticket")
 	if payout.has("cap"):
 		_badge("Teto de melhorias da linha: %d" % int(payout["cap"]))
+	# Local do mapa regional vencido (Regions.record_win; plano kanto, K1).
+	var site: Dictionary = payout.get("site", {})
+	if not site.is_empty():
+		if bool(site["first"]):
+			_badge("Local vencido: %s" % str(site["name"]))
+		elif bool(site["best_up"]):
+			_badge("%s: nova melhor dificuldade" % str(site["name"]))
+		if str(site["badge"]) != "":
+			_badge(str(site["badge"]))
 
 
 # ---------------------------------------------------------------- animação

@@ -7,6 +7,10 @@ extends Node
 signal changed(reason: String, amount: int)
 
 var mode: String = "easy"
+## Local do mapa regional de onde a run saiu (Regions; plano kanto, K1) e a ameaça dele (× vida e dano da horda,
+## RunCast). "" e 1 = run avulsa (testes e ferramentas). "Jogar de novo" mantém os dois.
+var site: String = ""
+var threat: float = 1.0
 var dex: int = 4
 var owned: Array[int] = [4]
 var tickets: int = 0

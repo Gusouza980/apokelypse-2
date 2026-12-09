@@ -415,7 +415,14 @@ func _show_end() -> void:
 		if save:
 			# Maestria (mastery.js endRun): os abates entram na linha do Pokémon antes do record_run, que grava.
 			var mastery := Mastery.end_run(int(cfg.dex), kills) if cfg else {}
+			# Local do mapa regional (plano kanto, K1): a vitória grava o local e, no ginásio, a insígnia; a derrota não
+			# dá nada. Antes do record_run, que grava o arquivo.
+			var site := {}
+			if won and cfg and str(cfg.site) != "":
+				site = Regions.record_win(save.call("data"), str(cfg.site), str(cfg.mode), int(Time.get_unix_time_from_system() * 1000.0))
 			_payout = save.call("record_run", time, level, kills, bosses, pickup_coins, _ally_coin_mul())
+			if not site.is_empty():
+				_payout["site"] = site
 			if not mastery.is_empty():
 				_payout["mastery"] = mastery
 			if raised:

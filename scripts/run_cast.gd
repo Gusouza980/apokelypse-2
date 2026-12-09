@@ -27,6 +27,8 @@ var support_extra := 0
 var support_mul := 1.0
 ## Rampa do Fácil (desvio do web, data/enemies.json "easy_ramp"): vida e dano dos inimigos nascem com este fator e sobem
 ## linearmente até 1 em `_ramp_secs`. Fora do Fácil, `_ramp_secs` é 0 e o fator é sempre 1.
+## Ameaça do local (roll): multiplica vida e dano de toda a horda, elites e brilhantes (que nascem por hp_mul/dmg_mul).
+var threat := 1.0
 var _ramp_hp := 1.0
 var _ramp_dmg := 1.0
 var _ramp_secs := 0.0
@@ -54,10 +56,12 @@ var _miles := PackedFloat32Array() # pares (tempo, fator)
 
 ## Sorteia o elenco da run. `region_gen`: geração da região (Kanto = 1); -1 usa a de data/enemies.json. `mode`
 ## ("easy", "normal", "hard") muda o peso dos apoios (Fácil 0,6×; Difícil +1 papel por tramo): tiers.js:206-215.
-static func roll(rng: RandomNumberGenerator, region_gen: int = -1, mode: String = "normal") -> RunCast:
+## `site_threat`: ameaça do local do mapa regional (data/regions.json; plano kanto, K1), × vida e dano no nascimento.
+static func roll(rng: RandomNumberGenerator, region_gen: int = -1, mode: String = "normal", site_threat: float = 1.0) -> RunCast:
 	var cast := RunCast.new()
 	cast._read_config()
 	cast._read_mode(mode)
+	cast.threat = site_threat
 	cast._roll(rng, region_gen)
 	return cast
 
@@ -80,17 +84,17 @@ func pick(t: float, rng: RandomNumberGenerator) -> int:
 
 ## Fator da vida no nascimento: scale(t) × hpK(t) × picos de vida (spawner.js:28-47 e enemies.js:297).
 func hp_mul(t: float) -> float:
-	return (1.0 + t / _hp_div) * (_hp_base + minf(_hp_add_max, t / _hp_k_div)) * _milestone(t) * _ramp(_ramp_hp, t)
+	return (1.0 + t / _hp_div) * (_hp_base + minf(_hp_add_max, t / _hp_k_div)) * _milestone(t) * _ramp(_ramp_hp, t) * threat
 
 
 ## Só o `scale(t)` do dano (e a rampa do Fácil), sem o dmgK: o que a cria do invocador herda (enemy.js: sc.dmg).
 func scale_dmg(t: float) -> float:
-	return (1.0 + t / _dmg_div) * _ramp(_ramp_dmg, t)
+	return (1.0 + t / _dmg_div) * _ramp(_ramp_dmg, t) * threat
 
 
 ## Fator do dano no nascimento: scale(t) × dmgK(t).
 func dmg_mul(t: float) -> float:
-	return (1.0 + t / _dmg_div) * (_dmg_base + minf(_dmg_add_max, t / _dmg_k_div)) * _ramp(_ramp_dmg, t)
+	return (1.0 + t / _dmg_div) * (_dmg_base + minf(_dmg_add_max, t / _dmg_k_div)) * _ramp(_ramp_dmg, t) * threat
 
 
 ## Fator da velocidade no nascimento: scale(t).

@@ -84,7 +84,7 @@ func run() -> void:
 	tree.paused = true
 	_set_progress(LOAD_SHARE + BUILD_SHARE, "Sorteando a horda")
 	await tree.process_frame # a tela aparece antes do quadro do sorteio e do atlas novo
-	(tree.current_scene.get_node("Horda") as HordeSystem).set_cast(RunCast.roll(Rng.spawn, -1, RunConfig.mode))
+	(tree.current_scene.get_node("Horda") as HordeSystem).set_cast(RunCast.roll(Rng.spawn, -1, RunConfig.mode, RunConfig.threat))
 	_set_progress(LOAD_SHARE + BUILD_SHARE + CAST_SHARE, "Preparando os efeitos")
 	await _warm_up(tree)
 	_set_progress(1.0, "Pronto")

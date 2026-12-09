@@ -5,7 +5,7 @@ extends Control
 ## escolha faz é title_screen.gd, pelos sinais.
 
 signal tab_changed(tab: String)
-signal mode_picked(mode: String)
+## "Partir": abre o mapa-múndi (a dificuldade e o local se escolhem lá; plano kanto, K1).
 signal depart_requested
 signal dex_requested
 signal gacha_requested
@@ -38,13 +38,6 @@ const JOURNAL_KINDS: Array[Array] = [["missions", "Missões"], ["achievements", 
 const MEDALS: Array[Color] = [Color("c98a4b"), Color("c9d2dc"), Color("ffd23f")]
 const BAR_W := 170.0
 const SOON := {}
-const MODES: Array[String] = ["easy", "normal", "hard"]
-const MODE_LABELS := {"easy": "Fácil", "normal": "Normal", "hard": "Difícil"}
-const MODE_TEXTS := {
-	"easy": "Você anda e bate mais forte. Os selvagens são mais lentos.",
-	"normal": "Sem bônus nem penalidade.",
-	"hard": "O Mewtwo entra na forma mais dura.",
-}
 ## Ajustes (chave do GameSettings, título, explicação), na ordem do painel.
 const SETTING_ROWS: Array[Array] = preload("res://scripts/game_settings.gd").ROWS
 ## Altura das linhas de Ajustes: 56 (era 64) para a linha do tamanho da HUD (plano 2026-12-08-tamanho-da-hud) caber
@@ -84,14 +77,13 @@ var _last_mission := ""
 var _records: Dictionary = {}
 ## Aba para onde Esc/F1 voltam ao sair de Ajustes.
 var _before_settings := "play"
-var picked := "easy"
 
 var _bold: Font
 var _tab_buttons: Dictionary = {}
 var _settings_btn: Button
 var _panels: Dictionary = {}
-var _mode_cards: Dictionary = {}
 var _depart: Button
+var _region_sub: Label
 var _partner_name: Label
 var _chips: HBoxContainer
 var _footer: Label
@@ -110,7 +102,6 @@ func _ready() -> void:
 	_build_bar()
 	_build_panels()
 	_build_footer()
-	_paint_modes()
 	select("play")
 
 
@@ -237,13 +228,9 @@ static func _thousands(n: int) -> String:
 	return out
 
 
-func pick_mode(id: String) -> void:
-	if not MODE_LABELS.has(id):
-		return
-	Sfx.ui(Sfx.CLICK)
-	picked = id
-	_paint_modes()
-	mode_picked.emit(id)
+## Resumo da região na aba Jogar (locais vencidos, insígnias e o próximo local sugerido).
+func set_region_summary(text: String) -> void:
+	_region_sub.text = text
 
 
 func type_color(typ: String) -> Color:
@@ -415,33 +402,11 @@ func _build_play() -> void:
 	_chips = HBoxContainer.new()
 	_chips.add_theme_constant_override("separation", 6)
 	who.add_child(_chips)
-	col.add_child(_text("15:00 de horda e depois o Mewtwo. Kanto está aberta.", 14, INK_SOFT))
 	col.add_child(_build_records())
-	for id in MODES:
-		var card := Button.new()
-		card.name = "Modo_" + id
-		card.custom_minimum_size = Vector2(0, 78)
-		card.pressed.connect(pick_mode.bind(id))
-		card.focus_entered.connect(pick_mode.bind(id))
-		var title := Label.new()
-		title.text = str(MODE_LABELS[id])
-		title.position = Vector2(14, 10)
-		title.add_theme_font_override("font", _bold)
-		title.add_theme_font_size_override("font_size", 16)
-		title.add_theme_color_override("font_color", INK)
-		title.mouse_filter = MOUSE_FILTER_IGNORE
-		card.add_child(title)
-		var desc := Label.new()
-		desc.text = str(MODE_TEXTS[id])
-		desc.position = Vector2(14, 38)
-		desc.size = Vector2(360, 34)
-		desc.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-		desc.add_theme_font_size_override("font_size", 13)
-		desc.add_theme_color_override("font_color", INK_SOFT)
-		desc.mouse_filter = MOUSE_FILTER_IGNORE
-		card.add_child(desc)
-		col.add_child(card)
-		_mode_cards[id] = card
+	col.add_child(_text("Escolha um local no mapa de Kanto e a dificuldade. A ordem é livre.", 14, INK_SOFT))
+	_region_sub = _text("", 14, INK)
+	_region_sub.name = "ResumoRegiao"
+	col.add_child(_region_sub)
 	var gap := Control.new()
 	gap.size_flags_vertical = SIZE_EXPAND_FILL
 	col.add_child(gap)
@@ -1087,11 +1052,6 @@ func _paint_tabs() -> void:
 		b.add_theme_color_override("font_hover_color", GOLD if on else INK)
 
 
-func _paint_modes() -> void:
-	for id: String in _mode_cards.keys():
-		_card_style(_mode_cards[id], id == picked)
-
-
 func _card_style(b: Button, on: bool) -> void:
 	var box := _flat(Color("3a2a16") if on else Color(0.14, 0.11, 0.08, 0.9), GOLD if on else Color(1, 1, 1, 0.18), 2, 8)
 	var hot := _flat(Color("4a3720"), GOLD if on else Color(1, 1, 1, 0.5), 2, 8)
@@ -1107,7 +1067,7 @@ func _focus_panel() -> void:
 	var target: Control = null
 	match tab:
 		"play":
-			target = _mode_cards.get(picked)
+			target = _depart
 		"collection":
 			target = (_panels["collection"] as Control).find_child("Pokedex", true, false)
 		"journal":

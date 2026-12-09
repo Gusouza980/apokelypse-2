@@ -1,0 +1,349 @@
+class_name Regions
+extends RefCounted
+
+## Regiões, locais e progresso (planos docs/plans/2026-12-09-regioes-estrutura.md e 2026-12-09-kanto.md, K0).
+## Os dados de data/regions.json viram estruturas tipadas UMA vez (`ensure`); o mapa e a run só leem daqui.
+## Pronto para N regiões: a primeira da lista está sempre aberta e cada uma seguinte abre ao vencer o local final
+## (`final_site`) da anterior. Hoje só Kanto existe.
+##
+## Save (aditivo; saves antigos ganham o campo vazio no migrate e começam do zero, decisão do dono 2026-12-09):
+## `regions`: id da região -> {
+##   "sites": id do local -> {"best": 0|1|2 (melhor dificuldade vencida, como pdiff), "wins": n, "at": ms da 1ª},
+##   "badges": tipo da insígnia -> {"at": ms, "mode": 0|1|2 (dificuldade da vitória que a deu)} }.
+## Derrota não grava nada. A insígnia vale em qualquer dificuldade (decisão do dono).
+
+const PATH := "res://data/regions.json"
+## Índice da dificuldade no save (o mesmo de `pdiff` e Upgrades.MODES).
+const MODES: Array[String] = ["easy", "normal", "hard"]
+const KIND_GYM := "gym"
+const KIND_FINAL := "final"
+## Veredito do termômetro de poder.
+const RISKY := 0
+const EVEN := 1
+const COMFORTABLE := 2
+
+
+class Site:
+	var id := ""
+	var region := ""
+	var name := ""
+	var kind := ""
+	var order := 0
+	var theme := ""
+	var types: Array[String] = []
+	var threat := 1.0
+	var duration_s := 0
+	var pos := Vector2.ZERO
+	var req_sites: Array[String] = []
+	var req_badges := 0
+	var reward := ""
+	var boss_name := ""
+	## Ginásio (vazio nos outros).
+	var leader := ""
+	var badge_type := ""
+	var badge_name := ""
+	var team := PackedInt32Array()
+	var arena := ""
+
+
+class Region:
+	var id := ""
+	var gen := 0
+	var name := ""
+	var final_site := ""
+	var unlock_text := ""
+	var map_size := Vector2.ZERO
+	var sites: Array[Site] = []
+	## Pares de índices em `sites` (rotas do mapa).
+	var links: Array[Vector2i] = []
+
+	func gyms() -> int:
+		var n := 0
+		for s in sites:
+			if s.kind == KIND_GYM:
+				n += 1
+		return n
+
+
+static var regions: Array[Region] = []
+## Regiões que ainda não existem (só o nome no mapa-múndi): [gen, nome].
+static var upcoming: Array[Array] = []
+static var _site_by: Dictionary = {}
+static var _region_by: Dictionary = {}
+static var _power_base := 100.0
+static var _per_upgrade := 0.0
+static var _per_mastery := 0.0
+static var _per_badge := 0.0
+static var _threat_exp := 1.0
+static var _mode_mul: Dictionary = {}
+static var _comfortable := 1.0
+static var _even := 1.0
+
+
+static func ensure() -> void:
+	if not regions.is_empty():
+		return
+	var parsed: Variant = JSON.parse_string(FileAccess.get_file_as_string(PATH))
+	if not (parsed is Dictionary):
+		push_error("regions.json ilegível")
+		return
+	var d: Dictionary = parsed
+	var p: Dictionary = d["power"]
+	_power_base = float(p["base"])
+	_per_upgrade = float(p["per_upgrade_point"])
+	_per_mastery = float(p["per_mastery_level"])
+	_per_badge = float(p["per_badge"])
+	_threat_exp = float(p["threat_exp"])
+	for m: String in MODES:
+		_mode_mul[m] = float((p["mode_mul"] as Dictionary)[m])
+	_comfortable = float(p["comfortable"])
+	_even = float(p["even"])
+	for rd: Dictionary in d["regions"]:
+		var r := Region.new()
+		r.id = str(rd["id"])
+		r.gen = int(rd["gen"])
+		r.name = str(rd["name"])
+		r.final_site = str(rd["final_site"])
+		r.unlock_text = str(rd.get("unlock_text", ""))
+		r.map_size = Vector2(float(rd["map_size"][0]), float(rd["map_size"][1]))
+		var index := {}
+		for sd: Dictionary in rd["sites"]:
+			var s := _site_from(sd, r.id)
+			index[s.id] = r.sites.size()
+			r.sites.append(s)
+			_site_by[s.id] = s
+		for pair: Array in rd["links"]:
+			r.links.append(Vector2i(int(index[str(pair[0])]), int(index[str(pair[1])])))
+		regions.append(r)
+		_region_by[r.id] = r
+	for ud: Dictionary in d.get("upcoming", []):
+		upcoming.append([int(ud["gen"]), str(ud["name"])])
+
+
+static func _site_from(sd: Dictionary, region_id: String) -> Site:
+	var s := Site.new()
+	s.id = str(sd["id"])
+	s.region = region_id
+	s.name = str(sd["name"])
+	s.kind = str(sd["kind"])
+	s.order = int(sd["order"])
+	s.theme = str(sd["theme"])
+	for t in sd["types"]:
+		s.types.append(str(t))
+	s.threat = float(sd["threat"])
+	s.duration_s = int(sd["duration_s"])
+	s.pos = Vector2(float(sd["pos"][0]), float(sd["pos"][1]))
+	var req: Dictionary = sd["requires"]
+	for id in req.get("sites", []):
+		s.req_sites.append(str(id))
+	s.req_badges = int(req.get("badges", 0))
+	s.reward = str(sd["reward"])
+	s.boss_name = str(sd.get("boss_name", ""))
+	if sd.has("gym"):
+		var g: Dictionary = sd["gym"]
+		s.leader = str(g["leader"])
+		s.badge_type = str(g["badge_type"])
+		s.badge_name = str(g["badge_name"])
+		s.team = PackedInt32Array(g["team"])
+		s.arena = str(g["arena"])
+	return s
+
+
+static func region(id: String) -> Region:
+	ensure()
+	return _region_by.get(id) as Region
+
+
+static func site(id: String) -> Site:
+	ensure()
+	return _site_by.get(id) as Site
+
+
+## Ameaça do local (multiplica vida e dano da horda); 1 sem local (run avulsa dos testes).
+static func threat_of(site_id: String) -> float:
+	var s := site(site_id)
+	return s.threat if s else 1.0
+
+
+static func mode_index(mode: String) -> int:
+	return maxi(0, MODES.find(mode))
+
+
+# ---------------------------------------------------------------- progresso (save)
+
+## Garante `regions` e o formato de cada registro; o que não for reconhecível sai. Regiões e locais que este
+## build não conhece ficam (um save de uma versão mais nova não perde progresso).
+static func sanitize(save: Dictionary) -> void:
+	if not (save.get("regions") is Dictionary):
+		save["regions"] = {}
+	var all: Dictionary = save["regions"]
+	for rid in all.keys():
+		if not (all[rid] is Dictionary):
+			all.erase(rid)
+			continue
+		var rec: Dictionary = all[rid]
+		for key: String in ["sites", "badges"]:
+			if not (rec.get(key) is Dictionary):
+				rec[key] = {}
+		var sites: Dictionary = rec["sites"]
+		for sid in sites.keys():
+			var e: Variant = sites[sid]
+			if not (e is Dictionary):
+				sites.erase(sid)
+				continue
+			var ed: Dictionary = e
+			ed["best"] = clampi(int(ed.get("best", 0)), 0, MODES.size() - 1)
+			ed["wins"] = maxi(1, int(ed.get("wins", 1)))
+			ed["at"] = int(ed.get("at", 0))
+		var badges: Dictionary = rec["badges"]
+		for bid in badges.keys():
+			var b: Variant = badges[bid]
+			if not (b is Dictionary):
+				badges.erase(bid)
+				continue
+			(b as Dictionary)["at"] = int((b as Dictionary).get("at", 0))
+			(b as Dictionary)["mode"] = clampi(int((b as Dictionary).get("mode", 0)), 0, MODES.size() - 1)
+
+
+static func _rec(save: Dictionary, region_id: String, create: bool) -> Dictionary:
+	if not (save.get("regions") is Dictionary):
+		if not create:
+			return {}
+		save["regions"] = {}
+	var all: Dictionary = save["regions"]
+	if not all.has(region_id):
+		if not create:
+			return {}
+		all[region_id] = {"sites": {}, "badges": {}}
+	return all[region_id]
+
+
+## Melhor dificuldade vencida no local: -1 nunca venceu, 0 Fácil, 1 Normal, 2 Difícil.
+static func site_best(save: Dictionary, site_id: String) -> int:
+	var s := site(site_id)
+	if s == null:
+		return -1
+	var sites: Dictionary = _rec(save, s.region, false).get("sites", {})
+	return int((sites[site_id] as Dictionary)["best"]) if sites.get(site_id) is Dictionary else -1
+
+
+static func site_won(save: Dictionary, site_id: String) -> bool:
+	return site_best(save, site_id) >= 0
+
+
+static func sites_won(save: Dictionary, region_id: String) -> int:
+	var r := region(region_id)
+	if r == null:
+		return 0
+	var n := 0
+	for s in r.sites:
+		if site_won(save, s.id):
+			n += 1
+	return n
+
+
+static func has_badge(save: Dictionary, region_id: String, badge_type: String) -> bool:
+	return (_rec(save, region_id, false).get("badges", {}) as Dictionary).has(badge_type)
+
+
+## Insígnias de uma região (só as dos ginásios que este build conhece).
+static func badge_count(save: Dictionary, region_id: String) -> int:
+	var r := region(region_id)
+	if r == null:
+		return 0
+	var n := 0
+	for s in r.sites:
+		if s.kind == KIND_GYM and has_badge(save, region_id, s.badge_type):
+			n += 1
+	return n
+
+
+## Insígnias de todas as regiões (termômetro de poder).
+static func badge_total(save: Dictionary) -> int:
+	ensure()
+	var n := 0
+	for r in regions:
+		n += badge_count(save, r.id)
+	return n
+
+
+## A primeira região está sempre aberta; as outras, ao vencer o local final da anterior.
+static func region_open(save: Dictionary, region_id: String) -> bool:
+	ensure()
+	for i in regions.size():
+		if regions[i].id == region_id:
+			return i == 0 or site_won(save, regions[i - 1].final_site)
+	return false
+
+
+## Por que o local está fechado ("" = aberto). Ordem livre: só os requisitos de `requires` travam. As insígnias vêm
+## antes dos locais no motivo (dizem mais: "Exige 8 insígnias" em vez de "vença a Floresta" num save novo).
+static func lock_reason(save: Dictionary, site_id: String) -> String:
+	var s := site(site_id)
+	if s == null:
+		return "Local desconhecido."
+	if not region_open(save, s.region):
+		return "Região fechada."
+	var have := badge_count(save, s.region)
+	if have < s.req_badges:
+		return "Exige %d insígnias (você tem %d)." % [s.req_badges, have]
+	for need in s.req_sites:
+		if not site_won(save, need):
+			var other := site(need)
+			return "Antes, vença: %s." % (other.name if other else need)
+	return ""
+
+
+static func is_open(save: Dictionary, site_id: String) -> bool:
+	return lock_reason(save, site_id) == ""
+
+
+## Vitória no local `site_id` na dificuldade `mode`: grava a melhor dificuldade, conta a vitória e, no ginásio,
+## dá a insígnia (só na primeira). Não grava em disco (quem chama grava). Devolve o resumo para o fim da run:
+## {"site", "name", "first", "best_up", "badge"} (`badge` = nome da insígnia nova, ou "").
+static func record_win(save: Dictionary, site_id: String, mode: String, now_ms: int) -> Dictionary:
+	var s := site(site_id)
+	if s == null:
+		return {}
+	var idx := mode_index(mode)
+	var rec := _rec(save, s.region, true)
+	var sites: Dictionary = rec["sites"]
+	var first := not (sites.get(site_id) is Dictionary)
+	var best_up := first
+	if first:
+		sites[site_id] = {"best": idx, "wins": 1, "at": now_ms}
+	else:
+		var e: Dictionary = sites[site_id]
+		best_up = idx > int(e["best"])
+		e["best"] = maxi(int(e["best"]), idx)
+		e["wins"] = int(e["wins"]) + 1
+	var badge := ""
+	if s.kind == KIND_GYM and not (rec["badges"] as Dictionary).has(s.badge_type):
+		(rec["badges"] as Dictionary)[s.badge_type] = {"at": now_ms, "mode": idx}
+		badge = s.badge_name
+	return {"site": site_id, "name": s.name, "first": first, "best_up": best_up, "badge": badge}
+
+
+# ---------------------------------------------------------------- termômetro de poder
+
+## Poder estimado do jogador (fórmula em data/regions.json, power._doc): barato, só soma números que já existem.
+static func player_power(upgrade_points: int, mastery_level: int, badges: int) -> int:
+	ensure()
+	return roundi(_power_base + _per_upgrade * float(upgrade_points) + _per_mastery * float(mastery_level) + _per_badge * float(badges))
+
+
+## Poder recomendado do local na dificuldade `mode`.
+static func recommended_power(site_id: String, mode: String) -> int:
+	ensure()
+	return roundi(_power_base * pow(threat_of(site_id), _threat_exp) * float(_mode_mul.get(mode, 1.0)))
+
+
+## RISKY, EVEN ou COMFORTABLE.
+static func verdict(player: int, recommended: int) -> int:
+	ensure()
+	var ratio := float(player) / maxf(1.0, float(recommended))
+	if ratio >= _comfortable:
+		return COMFORTABLE
+	if ratio >= _even:
+		return EVEN
+	return RISKY

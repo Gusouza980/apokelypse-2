@@ -2,7 +2,8 @@ extends Node
 
 ## Tela inicial "Acampamento" (plano docs/plans/2026-11-29-acampamento-inicio.md).
 ## Orquestra o cenário (camp_scene.gd), o menu de abas (camp_menu.gd) e as telas de
-## Coleção (Pokédex, Gacha). A run começa em `confirm_mode`.
+## Coleção (Pokédex, Gacha). "Partir" abre o mapa-múndi (region_map_ui.gd; plano kanto, K1), onde o jogador
+## escolhe o local e a dificuldade; a run começa em `confirm_mode`.
 
 const CampScene := preload("res://scripts/camp_scene.gd")
 const CampMenu := preload("res://scripts/camp_menu.gd")
@@ -22,10 +23,13 @@ var _upgrades: Control
 var _mastery: Control
 var _shop: Control
 var _traits: Control
+var _map: Control
 ## Quem abriu a tela de Traits ("dex" = a ficha da Pokédex, que volta a abrir ao fechar).
 var _traits_from := ""
 var _picker: Control
 var _picked: String = "easy"
+## Local do mapa regional escolhido para a próxima run ("" = run avulsa).
+var _site := ""
 var _meta: Dictionary = {}
 var _dex_rows: Dictionary = {}
 var _curtain: ColorRect
@@ -46,8 +50,7 @@ func _ready() -> void:
 	_menu.name = "Menu"
 	ui.add_child(_menu)
 	_menu.tab_changed.connect(_on_tab)
-	_menu.mode_picked.connect(_pick)
-	_menu.depart_requested.connect(depart)
+	_menu.depart_requested.connect(open_map)
 	_menu.dex_requested.connect(open_dex)
 	_menu.gacha_requested.connect(open_gacha)
 	_menu.traits_requested.connect(open_traits)
@@ -104,6 +107,12 @@ func _ready() -> void:
 	_traits.closed.connect(_close_traits)
 	host.add_child(_traits)
 	_dex.connect("traits_requested", func(dex: int) -> void: open_traits(dex, "dex"))
+	# Mapa-múndi e mapa regional: tela de 1280 px (fora da moldura de 1056), por cima do escurecimento.
+	_map = (load("res://scripts/region_map_ui.gd") as Script).new()
+	_map.name = "Mapa"
+	_map.connect("closed", back_to_title)
+	_map.connect("start_requested", _on_site_start)
+	_screens.add_child(_map)
 	_curtain = ColorRect.new()
 	_curtain.name = "Cortina"
 	_curtain.color = Color(0, 0, 0, 0)
@@ -111,7 +120,6 @@ func _ready() -> void:
 	_curtain.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	top.add_child(_curtain)
 	_show_screen("")
-	_menu.pick_mode(_picked)
 	_refresh_partner()
 
 
@@ -119,6 +127,8 @@ func _unhandled_input(event: InputEvent) -> void:
 	if _screens.visible and event.is_action_pressed("ui_cancel"):
 		if _open_screen == "traits":
 			_close_traits()
+		elif _open_screen == "map":
+			_map.call("back")
 		else:
 			back_to_title()
 		get_viewport().set_input_as_handled()
@@ -182,6 +192,14 @@ func _close_traits() -> void:
 	back_to_title()
 
 
+## Mapa-múndi (o "Partir" da aba Jogar): começa no mundo, com a última dificuldade escolhida.
+func open_map() -> void:
+	_menu.select("play")
+	_show_screen("map")
+	_map.call("open", _picked)
+	_map.call("focus_default")
+
+
 func open_gacha() -> void:
 	_menu.select("collection")
 	_show_screen("gacha")
@@ -192,7 +210,7 @@ func back_to_title() -> void:
 	var was := _open_screen
 	_show_screen("")
 	_refresh_partner()
-	_menu.refocus({"dex": "Pokedex", "gacha": "Gacha", "upgrades": "Tenda", "mastery": "Maestria", "shop": "Loja", "traits": "Traits"}.get(was, ""))
+	_menu.refocus({"dex": "Pokedex", "gacha": "Gacha", "upgrades": "Tenda", "mastery": "Maestria", "shop": "Loja", "traits": "Traits", "map": "Partir"}.get(was, ""))
 
 
 ## "Partir": escurece a tela e entra na run. A entrada fica travada durante o fade.
@@ -210,13 +228,16 @@ func confirm_mode() -> void:
 	var cfg := get_node_or_null("/root/RunConfig")
 	if cfg:
 		cfg.mode = _picked
+		cfg.site = _site
+		cfg.threat = Regions.threat_of(_site)
 	RunLoader.start(get_tree())
 
 
-func _pick(id: String) -> void:
-	_picked = id
-	if _menu and _menu.picked != id:
-		_menu.pick_mode(id)
+## "Iniciar" no painel do local: guarda o local e a dificuldade e parte.
+func _on_site_start(site_id: String, mode: String) -> void:
+	_site = site_id
+	_picked = mode
+	depart()
 
 
 func _quit() -> void:
@@ -255,6 +276,7 @@ func _show_screen(which: String) -> void:
 	_mastery.visible = which == "mastery"
 	_shop.visible = which == "shop"
 	_traits.visible = which == "traits"
+	_map.visible = which == "map"
 	_picker.visible = false
 	if which == "gacha" and _gacha.has_method("refresh"):
 		_gacha.call("refresh")
@@ -291,9 +313,27 @@ func _refresh_partner() -> void:
 	_menu.set_mastery_summary(Mastery.total_levels(), Mastery.TYPES.size() * Mastery.max_level, Mastery.medal_count())
 	_refresh_market()
 	_refresh_journal()
+	_refresh_region()
 	var book: Variant = _meta.get(str(dex), {})
 	if book is Dictionary and (book as Dictionary).has("Idle"):
 		_camp.set_partner(dex, book)
+
+
+## Resumo de Kanto na aba Jogar: locais vencidos, insígnias e o próximo local aberto na ordem sugerida.
+func _refresh_region() -> void:
+	Regions.ensure()
+	var save := get_node_or_null("/root/SaveGame")
+	if save == null or Regions.regions.is_empty():
+		return
+	var data: Dictionary = save.call("data")
+	var r := Regions.regions[0]
+	var next := ""
+	for s in r.sites:
+		if Regions.is_open(data, s.id) and not Regions.site_won(data, s.id):
+			next = s.name
+			break
+	_menu.set_region_summary("%s: %d / %d locais vencidos · %d / %d insígnias%s" % [r.name, Regions.sites_won(data, r.id),
+		r.sites.size(), Regions.badge_count(data, r.id), r.gyms(), ("\nSugerido: " + next) if next != "" else ""])
 
 
 ## Pega o prêmio de uma missão (plano diario-missoes, T3). Sem prêmio pronto, avisa.

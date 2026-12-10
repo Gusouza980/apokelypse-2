@@ -11,7 +11,7 @@ extends SceneTree
 ## placas numa GymArena montada à parte (grade sem placa sob bobina/transformador, com placa sob as latas; ordem da
 ## varredura de colunas e de linhas nos dois sentidos, xadrez em dois tempos, a peça certa alimenta cada onda antes das
 ## placas, estados no shader, fúria com carga mais curta e padrão novo); o painel do mapa regional sem o aviso de prévia;
-## Viridian segue 15:00 + Mewtwo (Celadon, Fuchsia, Saffron e Cinnabar ganharam a luta da K5c à K5f).
+## os 8 ginásios têm luta (K5g).
 
 const SITE := "vermilion_gym"
 const DT := 1.0 / 60.0
@@ -99,10 +99,9 @@ func _gym_data() -> void:
 	var floor_cfg: Dictionary = cfg["floor"]
 	_check(load(str(floor_cfg["shader"])) is Shader and str(floor_cfg["shader"]).ends_with("gym_floor_electric.gdshader"), "shader do chão")
 	_check((floor_cfg["plate"] as Array).size() == 4 and (floor_cfg["copper"] as Array).size() == 3 and (floor_cfg["block"] as Array).size() == 6, "paletas do chão")
-	for other in ["viridian_gym"]:
-		_check(Gyms.of(other) == null, "%s não devia ter luta ainda" % other)
-		var o := SiteTheme.of(other)
-		_check(is_equal_approx(o.run_s, 900.0) and not o.own_finale() and o.finale_name() == "Mewtwo", "%s devia seguir 15:00 + Mewtwo" % other)
+	# Fatia K5g: os 8 ginásios de Kanto têm luta (nenhum "ainda sem luta").
+	for site_id in ["pewter_gym", "cerulean_gym", "vermilion_gym", "celadon_gym", "fuchsia_gym", "saffron_gym", "cinnabar_gym", "viridian_gym"]:
+		_check(Gyms.has_fight(site_id) and SiteTheme.of(site_id).own_finale(), "%s sem luta" % site_id)
 
 
 func _kinds(m: Gyms.Member) -> Array[String]:
@@ -353,8 +352,9 @@ func _panel() -> void:
 	_check(not (_map.get("_p_note") as Label).visible, "Vermilion não devia mostrar o aviso de prévia")
 	var reward := str((_map.get("_p_reward") as Label).text)
 	_check(reward.contains("Insígnia do Trovão") and reward.contains("Bola Elétrica") and reward.contains("1000 moedas"), "recompensa no painel: %s" % reward)
-	_map.call("select_site", "viridian_gym")
-	_check((_map.get("_p_note") as Label).visible and str((_map.get("_p_info") as Label).text).contains("15 min + Mewtwo"), "Viridian ainda com o aviso de prévia")
+	# Fatia K5g: os 8 ginásios têm luta; o aviso de prévia segue só nos locais especiais sem final próprio (Monte Lua).
+	_map.call("select_site", "mt_moon")
+	_check((_map.get("_p_note") as Label).visible and str((_map.get("_p_info") as Label).text).contains("15 min + Mewtwo"), "Monte Lua ainda com o aviso de prévia")
 
 
 func _check(ok: bool, msg: String) -> void:

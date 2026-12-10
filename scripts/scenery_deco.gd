@@ -35,14 +35,17 @@ const INSTANCE_FLOATS := 12 ## transform 2D (8) + dados customizados (4) por pe�
 ## do derrame de lava), rocha de magma com as rachas acesas, toco de árvore carbonizado e entulho de tijolos da mansão; ligam
 ## com SiteTheme.deco_fumarole, deco_magma_rock, deco_char_stump e deco_rubble. A brasa da fumarola e as rachas da rocha
 ## pulsam no shader (EMBER_CELLS, `ember_mask` das células a partir da 32: pixel de alfa LAMP_A na peça).
-enum { TUFT, TUFT_SMALL, TUFT_WARM, FLOWER_Y, FLOWER_P, FLOWER_W, REED, PEBBLE, ROCK, MUSHROOM, FERN, LOG, BUSH, GLOW, WEB, BOULDER, CRACK_TUFT, PALM, BUOY, PUDDLE, GENERATOR, POLE, CABLE, SIGN, LANTERN, AZALEA, BAMBOO, IRIS, BARREL, OOZE, BANNER, THORN, LAMPPOST, HYDRANT, BENCH, CONE, FUMAROLE, MAGMA_ROCK, CHAR_STUMP, RUBBLE, CELLS }
+## SPOIL, PIPES, BARRIER e RCRATE são do canteiro de obras de Viridian (fatia K5g): monte de terra escavada com a pá
+## espetada, pilha de canos de aço, cavalete de obra listrado com a lâmpada de aviso (pulsa no shader, EMBER_CELLS) e
+## caixote da Equipe Rocket com o R; ligam com SiteTheme.deco_spoil, deco_pipes, deco_barrier e deco_rcrate.
+enum { TUFT, TUFT_SMALL, TUFT_WARM, FLOWER_Y, FLOWER_P, FLOWER_W, REED, PEBBLE, ROCK, MUSHROOM, FERN, LOG, BUSH, GLOW, WEB, BOULDER, CRACK_TUFT, PALM, BUOY, PUDDLE, GENERATOR, POLE, CABLE, SIGN, LANTERN, AZALEA, BAMBOO, IRIS, BARREL, OOZE, BANNER, THORN, LAMPPOST, HYDRANT, BENCH, CONE, FUMAROLE, MAGMA_ROCK, CHAR_STUMP, RUBBLE, SPOIL, PIPES, BARRIER, RCRATE, CELLS }
 
 ## Quanto cada peça balança (0 = parada).
-const SWAY: Array[float] = [1.0, 0.8, 1.0, 0.7, 0.7, 0.7, 1.2, 0.0, 0.0, 0.0, 0.6, 0.0, 0.35, 0.0, 0.25, 0.0, 0.5, 0.45, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.3, 0.7, 0.9, 0.0, 0.0, 0.6, 0.15, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0]
+const SWAY: Array[float] = [1.0, 0.8, 1.0, 0.7, 0.7, 0.7, 1.2, 0.0, 0.0, 0.0, 0.6, 0.0, 0.35, 0.0, 0.25, 0.0, 0.5, 0.45, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.3, 0.7, 0.9, 0.0, 0.0, 0.6, 0.15, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0]
 ## Peças com lâmpada que pisca (bit por célula no uniform `blink_mask` do shader) e o alfa que marca o pixel da lâmpada.
 const BLINK_CELLS: Array[int] = [GENERATOR, POLE, OOZE]
 ## Peças com brasa que pulsa devagar (células a partir da 32, bit = célula − 32 no uniform `ember_mask`).
-const EMBER_CELLS: Array[int] = [FUMAROLE, MAGMA_ROCK]
+const EMBER_CELLS: Array[int] = [FUMAROLE, MAGMA_ROCK, BARRIER]
 const LAMP_A := 0.75
 
 var _player: Node2D
@@ -86,6 +89,10 @@ var _p_fumarole := 0.0
 var _p_magma_rock := 0.0
 var _p_char_stump := 0.0
 var _p_rubble := 0.0
+var _p_spoil := 0.0
+var _p_pipes := 0.0
+var _p_barrier := 0.0
+var _p_rcrate := 0.0
 
 
 func _ready() -> void:
@@ -137,6 +144,10 @@ func use_theme(theme: SiteTheme) -> void:
 	_p_magma_rock = theme.deco_magma_rock
 	_p_char_stump = theme.deco_char_stump
 	_p_rubble = theme.deco_rubble
+	_p_spoil = theme.deco_spoil
+	_p_pipes = theme.deco_pipes
+	_p_barrier = theme.deco_barrier
+	_p_rcrate = theme.deco_rcrate
 	if _mat != null:
 		_mat.set_shader_parameter("glow_cell", GLOW if _p_glow > 0.0 else -1)
 		var mask := 0
@@ -334,6 +345,19 @@ func tile(tx: int, ty: int, spots: Array[Vector3]) -> void:
 	if _p_rubble > 0.0 and PmdHash.unit(tx, ty, 1020) < _p_rubble:
 		_add(tx, ty, 36, RUBBLE, spots)
 		return
+	# Viridian: monte de terra, canos, cavalete de obra e caixote Rocket no canteiro.
+	if _p_spoil > 0.0 and PmdHash.unit(tx, ty, 1021) < _p_spoil:
+		_add(tx, ty, 37, SPOIL, spots)
+		return
+	if _p_pipes > 0.0 and PmdHash.unit(tx, ty, 1022) < _p_pipes:
+		_add(tx, ty, 38, PIPES, spots)
+		return
+	if _p_barrier > 0.0 and PmdHash.unit(tx, ty, 1023) < _p_barrier:
+		_add(tx, ty, 39, BARRIER, spots)
+		return
+	if _p_rcrate > 0.0 and PmdHash.unit(tx, ty, 1024) < _p_rcrate:
+		_add(tx, ty, 40, RCRATE, spots)
+		return
 	# Capim do web: fbm(tx/5, ty/5, seed+707) > 0,66 e H(.., seed+808) < 0,75 (o tema pode adensar).
 	if Gen._fbm(float(tx) / 5.0, float(ty) / 5.0, Gen.SEED + 707) > _p_grass_fbm and PmdHash.unit(tx, ty, Gen.SEED + 808) < _p_grass_hash:
 		for n in 3:
@@ -472,6 +496,22 @@ func _paint_atlas() -> Image:
 				_bench()
 			CONE:
 				_cone()
+			FUMAROLE:
+				_fumarole()
+			MAGMA_ROCK:
+				_magma_rock()
+			CHAR_STUMP:
+				_char_stump()
+			RUBBLE:
+				_rubble()
+			SPOIL:
+				_spoil()
+			PIPES:
+				_pipes()
+			BARRIER:
+				_barrier()
+			RCRATE:
+				_rcrate()
 	return _atlas
 
 
@@ -1271,3 +1311,94 @@ func _rubble() -> void:
 		_dot(x, 11, BRICK_C[3])
 		_dot(x, 12, BRICK_C[3].darkened(0.3))
 	_edge(INK_VOLCANO)
+
+
+# ---------------- Viridian (fatia K5g) ----------------
+
+const SPOIL_C: Array[Color] = [Color("#1e1610"), Color("#33261a"), Color("#4a3826"), Color("#66503a")]
+const PIPE_C: Array[Color] = [Color("#2c3036"), Color("#56606b"), Color("#9aa4b0"), Color("#0e0f12")]
+const WORK_C: Array[Color] = [Color("#e8682a"), Color("#f2efe6"), Color("#3a2617"), Color("#c8202b")]
+const AMBER_C := Color(1.0, 0.68, 0.16, LAMP_A)
+const INK_QUARRY := Color("#07070a")
+
+
+## Monte de terra escavada: o monte com a luz em cima à esquerda, torrões soltos e a pá espetada (cabo de madeira).
+func _spoil() -> void:
+	for y in range(7, 16):
+		var half := 1.5 + float(y - 7) * 0.85
+		for x in range(0, 16):
+			var dx := float(x) + 0.5 - 8.0
+			if absf(dx) > half:
+				continue
+			var c: Color = SPOIL_C[3] if dx < -half * 0.35 and y < 12 else (SPOIL_C[2] if dx < half * 0.3 else SPOIL_C[1])
+			if y == 15:
+				c = SPOIL_C[0]
+			elif PmdHash.unit(x, y, 1201) < 0.18:
+				c = SPOIL_C[0]
+			_dot(x, y, c)
+	for y in range(1, 9):
+		_dot(10, y, WORK_C[2])
+	_dot(9, 1, WORK_C[2])
+	_dot(11, 1, WORK_C[2])
+	for y in range(8, 11):
+		for x in range(9, 12):
+			_dot(x, y, PIPE_C[2] if x == 9 else PIPE_C[1])
+	_edge(INK_QUARRY)
+
+
+## Pilha de canos de aço: três canos deitados (dois embaixo, um em cima) vistos pela ponta, com a boca escura.
+func _pipes() -> void:
+	for p: Vector2i in [Vector2i(5, 12), Vector2i(11, 12), Vector2i(8, 8)]:
+		for y in range(p.y - 3, p.y + 4):
+			for x in range(p.x - 3, p.x + 4):
+				var d := Vector2(float(x) - float(p.x), float(y) - float(p.y)).length()
+				if d > 3.2:
+					continue
+				var c: Color = PIPE_C[3] if d < 1.4 else (PIPE_C[2] if (x - p.x) + (y - p.y) < -1 else PIPE_C[1])
+				if d > 2.6:
+					c = PIPE_C[0]
+				_dot(x, y, c)
+	for x in range(2, 15):
+		_dot(x, 15, PIPE_C[0])
+	_edge(INK_QUARRY)
+
+
+## Cavalete de obra: tábua listrada de laranja e branco sobre dois pés, com a lâmpada âmbar de aviso no alto (pulsa).
+func _barrier() -> void:
+	for y in range(6, 10):
+		for x in range(1, 15):
+			var c: Color = WORK_C[0] if ((x + y) / 3) % 2 == 0 else WORK_C[1]
+			if y == 9:
+				c = c.darkened(0.3)
+			_dot(x, y, c)
+	for y in range(10, 16):
+		_dot(3, y, WORK_C[2])
+		_dot(12, y, WORK_C[2])
+		_dot(2 + (y - 10) / 3, y, WORK_C[2])
+		_dot(13 - (y - 10) / 3, y, WORK_C[2])
+	for x in range(6, 10):
+		_dot(x, 5, Color("#2a2a2e"))
+	for x in range(6, 10):
+		for y in range(2, 5):
+			_dot(x, y, AMBER_C)
+	_edge(INK_QUARRY)
+
+
+## Caixote da Equipe Rocket: tábuas com as cantoneiras e o R vermelho pintado.
+func _rcrate() -> void:
+	for y in range(5, 16):
+		for x in range(2, 14):
+			var c: Color = Color("#6b4a2c") if (y / 3) % 2 == 0 else Color("#5a3d24")
+			if y < 8:
+				c = Color("#9c7448") if x % 4 != 1 else Color("#6b4a2c")
+			if x < 4 or x > 11:
+				c = PIPE_C[1] if (y < 7 or y > 13) else c
+			if y == 15:
+				c = Color("#3a2617")
+			_dot(x, y, c)
+	var glyph: Array[String] = ["##.", "#.#", "##.", "#.#", "#.#"]
+	for gy in 5:
+		for gx in 3:
+			if glyph[gy][gx] == "#":
+				_dot(7 + gx, 9 + gy, WORK_C[3])
+	_edge(INK_QUARRY)

@@ -36,6 +36,13 @@ extends Node2D
 ##   que pulsa;
 ## - "geyser": o cone de minerais do gêiser (degraus de enxofre, ferrugem e cinza) com a boca quente; `set_charge` = o
 ##   gêiser chiando antes de explodir (a boca acende, treme e solta vapor).
+## Estilos da arena de Terra (fatia K5g), paleta = amarelo da máquina, amarelo escuro, aço escuro, aço, aço claro, madeira
+## escura, madeira, madeira clara, vermelho Rocket, vidro, cinza e preto:
+## - "digger": escavadeira parada na obra (esteiras, cabine amarela com a faixa de perigo e o vidro, o braço com a caçamba
+##   de dentes para o norte) e o giroflex âmbar que gira;
+## - "vault": cofre de aço do chefe (porta grossa com o disco do segredo, o volante de três raios, dobradiças e rebites);
+## - "crate": caixotes da Equipe Rocket (tábuas, cantoneiras de aço, o X de reforço e o R vermelho pintado);
+## - "scaffold": andaime baixo de tubos (pranchas em cima, montantes e diagonais vazados na frente).
 
 const PX := 2
 const TILE := 32
@@ -76,6 +83,9 @@ func setup(rect: Rect2i, is_gate: bool, group: String, face_px: float, pal: Pack
 	elif style == "obsidian" or style == "ruin":
 		_glow = pal[8] if pal.size() > 8 else Color("#ff6a1e")
 		_blink = PmdHash.unit(rect.position.x, rect.position.y, 543) * TAU
+	elif style == "digger":
+		_glow = Color("#ffae2a")
+		_blink = PmdHash.unit(rect.position.x, rect.position.y, 544) * TAU
 	gate = is_gate
 	letter = group
 	height = face_px
@@ -113,6 +123,14 @@ func setup(rect: Rect2i, is_gate: bool, group: String, face_px: float, pal: Pack
 			img = _paint_obsidian(pal, ink)
 		"geyser":
 			img = _paint_geyser(pal, ink)
+		"digger":
+			img = _paint_digger(pal, ink)
+		"vault":
+			img = _paint_vault(pal, ink)
+		"crate":
+			img = _paint_crate(pal, ink)
+		"scaffold":
+			img = _paint_scaffold(pal, ink)
 		_:
 			img = _paint(pal, ink)
 	_tex = ImageTexture.create_from_image(img)
@@ -153,6 +171,9 @@ func _process(delta: float) -> void:
 			queue_redraw()
 	elif style == "crystal" or style == "obsidian" or style == "ruin":
 		_blink = fmod(_blink + delta * 0.7, TAU)
+		queue_redraw()
+	elif style == "digger":
+		_blink = fmod(_blink + delta * 5.5, TAU) # o giroflex gira
 		queue_redraw()
 	elif style == "geyser" and charge > 0.0:
 		queue_redraw()
@@ -195,6 +216,13 @@ func _draw() -> void:
 		var flick := 0.65 + 0.35 * sin(_blink * 2.3) * sin(_blink * 0.7 + 1.0)
 		var win := Vector2(0.0, -shown + float(_top + 13) * PX)
 		draw_circle(win, 10.0, Color(_glow, 0.22 * flick))
+	if style == "digger" and rise >= 1.0:
+		# Giroflex âmbar no teto da cabine: o facho gira (um leque claro) e a lâmpada pisca.
+		var lamp := Vector2(x0 + w * 0.3, -shown + float(_top / 2 + 2) * PX)
+		var beam := Vector2.from_angle(_blink) * 34.0
+		draw_colored_polygon(PackedVector2Array([lamp, lamp + beam.rotated(-0.32), lamp + beam.rotated(0.32)]), Color(_glow, 0.16))
+		draw_circle(lamp, 5.0, Color(_glow, 0.35 + 0.3 * absf(sin(_blink))))
+		draw_rect(Rect2(lamp - Vector2(2, 2), Vector2(4, 4)), _glow.lightened(0.3))
 	if charge > 0.0 and rise >= 1.0 and style == "geyser":
 		# Chiando: a boca acende em branco quente, o vapor começa a escapar em bolos que sobem.
 		var fr := float(Engine.get_process_frames())
@@ -1128,5 +1156,256 @@ func _paint_geyser(pal: PackedColorArray, ink: Color) -> Image:
 		var dxp := int(cx) - 3 + k * 3
 		img.set_pixel(dxp, int(my) + 3, sulfur)
 		img.set_pixel(dxp, int(my) + 4, sulfur.darkened(0.2))
+	_outline(img, ink)
+	return img
+
+
+## Escavadeira (estilo "digger", fatia K5g): vista de cima e um pouco de frente. As duas esteiras escuras com as sapatas
+## nas beiras, a cabine amarela no meio (luz no alto à esquerda, sombra à direita) com o vidro, o contrapeso atrás com a
+## faixa de perigo, o braço que sai para o norte com o pistão de aço e a caçamba de dentes no alto; na frente, as rodas
+## dentadas das esteiras e a cara da cabine com a faixa vermelha.
+func _paint_digger(pal: PackedColorArray, ink: Color) -> Image:
+	var h := _top + _face
+	var img := Image.create(_w, h, false, Image.FORMAT_RGBA8)
+	img.fill(Color(0, 0, 0, 0))
+	var yel := pal[0]
+	var yel_d := pal[1]
+	var st_d := pal[2]
+	var st := pal[3]
+	var st_l := pal[4]
+	var red := pal[8] if pal.size() > 8 else Color("#c8202b")
+	var glass := pal[9] if pal.size() > 9 else Color("#6fa2b8")
+	var blk := pal[11] if pal.size() > 11 else Color("#101014")
+	var tw := maxi(5, _w / 5) # largura da esteira
+	var y_body := _top / 3
+	for y in range(y_body - 2, h):
+		for x in _w:
+			var c := Color(0, 0, 0, 0)
+			var track := x < tw or x >= _w - tw
+			if track:
+				# Esteira: sapatas de 3 px com a junta escura; a frente mostra a roda dentada.
+				c = st_d if (y % 3) != 0 else blk
+				if x == 0 or x == _w - 1:
+					c = blk
+				elif (x == 1 or x == _w - tw) and y % 3 == 1:
+					c = st
+				if y >= _top:
+					var fy := y - _top
+					var cxw := float(tw) * 0.5 if x < tw else float(_w) - float(tw) * 0.5
+					var r := Vector2(float(x) + 0.5 - cxw, float(fy) - float(_face) * 0.45).length()
+					c = st if r < float(tw) * 0.45 else (blk if r < float(tw) * 0.55 else st_d)
+			elif y >= y_body:
+				if y < _top:
+					# Topo da cabine: luz no alto à esquerda, sombra à direita; o contrapeso (o quarto de baixo) mais escuro.
+					var u := float(x - tw) / float(maxi(1, _w - 2 * tw))
+					c = yel if u < 0.7 else yel_d
+					if y == y_body or x == tw:
+						c = yel.lightened(0.25)
+					if y > _top - _top / 4:
+						c = yel_d.darkened(0.1)
+						if (x + y) % 4 < 2 and y > _top - 4:
+							c = blk # faixa de perigo do contrapeso
+					# Vidro da cabine (à direita, perto da frente do braço).
+					if x >= _w / 2 and x < _w - tw - 2 and y >= y_body + 3 and y < y_body + 11:
+						c = glass if (x + y) % 7 != 0 else glass.lightened(0.4)
+						if y == y_body + 3:
+							c = st_d
+					# Escape (cano escuro) à esquerda.
+					if x == tw + 3 and y >= y_body + 2 and y < y_body + 5:
+						c = blk
+				else:
+					# Cara da cabine: amarelo, a faixa vermelha e a grade.
+					var fy := y - _top
+					c = yel_d if fy > 2 else yel
+					if fy >= _face / 3 and fy < _face / 3 + 2:
+						c = red
+					if fy > _face - 4:
+						c = st_d
+					if fy > _face / 2 and fy < _face - 5 and (x % 3) == 0:
+						c = yel_d.darkened(0.3)
+			if c.a > 0.0:
+				img.set_pixel(x, y, c)
+	# Braço: sai do meio da cabine para o norte, com o pistão; a caçamba com os dentes no alto.
+	var ax := _w / 2 - 3
+	for y in range(5, y_body + 4):
+		for x in range(ax, ax + 6):
+			var c: Color = yel if x < ax + 4 else yel_d
+			if x == ax + 2 and y > 8:
+				c = st_l # pistão
+			if x == ax:
+				c = yel.lightened(0.2)
+			img.set_pixel(x, y, c)
+	for y in range(0, 7):
+		for x in range(ax - 4, ax + 10):
+			if x < 0 or x >= _w:
+				continue
+			var c: Color = st if y > 1 else st_l
+			if x == ax - 4 or x == ax + 9:
+				c = st_d
+			if y == 0 and (x % 2) == 0:
+				continue # dentes
+			img.set_pixel(x, y, c)
+	_outline(img, ink)
+	return img
+
+
+## Cofre do chefe (estilo "vault", fatia K5g): topo de chapa clara com rebites na beira; na frente, a porta grossa (moldura
+## escura), o disco do segredo, o volante de três raios, as dobradiças à esquerda e a plaquinha vermelha.
+func _paint_vault(pal: PackedColorArray, ink: Color) -> Image:
+	var h := _top + _face
+	var img := Image.create(_w, h, false, Image.FORMAT_RGBA8)
+	img.fill(Color(0, 0, 0, 0))
+	var st_d := pal[2]
+	var st := pal[3]
+	var st_l := pal[4]
+	var red := pal[8] if pal.size() > 8 else Color("#c8202b")
+	var blk := pal[11] if pal.size() > 11 else Color("#101014")
+	var y0 := _top / 3
+	var cx := float(_w) * 0.62
+	var cy := float(_face) * 0.48
+	for y in range(y0, h):
+		for x in _w:
+			var c: Color
+			if y < _top:
+				c = st_l if y < y0 + 2 else st
+				if x == 0 or y == y0:
+					c = st_l.lightened(0.2)
+				elif x == _w - 1:
+					c = st_d
+				if (x == 2 or x == _w - 3) and (y - y0) % 4 == 2:
+					c = st_d # rebite
+			else:
+				var fy := y - _top
+				c = st_d.lerp(st, 0.35)
+				if x >= 3 and x < _w - 3 and fy >= 2 and fy < _face - 2:
+					c = st
+					if x == 3 or fy == 2:
+						c = st_l
+					elif x == _w - 4 or fy == _face - 3:
+						c = st_d
+				# Disco do segredo e o volante.
+				var r := Vector2(float(x) + 0.5 - cx, float(fy) + 0.5 - cy).length()
+				if r < 4.5:
+					c = st_l if r < 3.2 else blk
+					if r < 1.2:
+						c = st_d
+				else:
+					var a := atan2(float(fy) + 0.5 - cy, float(x) + 0.5 - cx)
+					if r < 7.5 and absf(fmod(a + TAU, TAU / 3.0) - TAU / 6.0) < 0.22:
+						c = st_l.darkened(0.1) # raios do volante
+				# Dobradiças.
+				if x >= 1 and x < 3 and (fy == 4 or fy == _face - 6):
+					c = blk
+				# Plaquinha vermelha no alto da porta.
+				if fy >= 3 and fy < 5 and x >= _w / 2 - 6 and x < _w / 2:
+					c = red
+				if fy >= _face - 1:
+					c = blk
+			img.set_pixel(x, y, c)
+	_outline(img, ink)
+	return img
+
+
+## Caixotes da Equipe Rocket (estilo "crate", fatia K5g): topo de tábuas com as cantoneiras de aço; na frente, as tábuas
+## deitadas e o X de reforço; o R vermelho pintado num círculo (na frente do caixote largo, no tampo do pequeno).
+func _paint_crate(pal: PackedColorArray, ink: Color) -> Image:
+	var h := _top + _face
+	var img := Image.create(_w, h, false, Image.FORMAT_RGBA8)
+	img.fill(Color(0, 0, 0, 0))
+	var wd_d := pal[5]
+	var wd := pal[6]
+	var wd_l := pal[7]
+	var st := pal[3]
+	var red := pal[8] if pal.size() > 8 else Color("#c8202b")
+	var seed := tiles.position.x * 31 + tiles.position.y * 17
+	var y0 := _top / 4
+	for y in range(y0, h):
+		for x in _w:
+			var c: Color
+			if y < _top:
+				# Tábuas do tampo (4 px), com a fresta.
+				var plank := (x + 1) / 4
+				c = wd_l if PmdHash.unit(plank + seed, 1, 2201) < 0.5 else wd
+				if (x + 1) % 4 == 0:
+					c = wd_d
+				if y == y0:
+					c = wd_l.lightened(0.15)
+			else:
+				var fy := y - _top
+				var row := fy / 4
+				c = wd if PmdHash.unit(row + seed, 2, 2202) < 0.55 else wd_d.lerp(wd, 0.5)
+				if fy % 4 == 3:
+					c = wd_d
+				# X de reforço.
+				var u := float(x) / float(maxi(1, _w - 1))
+				var v := float(fy) / float(maxi(1, _face - 1))
+				if absf(u - v) < 0.06 or absf(u - (1.0 - v)) < 0.06:
+					c = wd_l
+				if fy == 0:
+					c = wd_l
+			# Cantoneiras de aço.
+			if (x < 2 or x >= _w - 2) and (y < y0 + 2 or y >= h - 3 or (y >= _top and y < _top + 2)):
+				c = st
+			img.set_pixel(x, y, c)
+	var big := _w >= 24
+	var cx := _w / 2
+	var cy := _top + _face / 2 if big else y0 + (_top - y0) / 2
+	var rr := 5 if big else 4
+	for y in range(cy - rr - 1, cy + rr + 2):
+		for x in range(cx - rr - 1, cx + rr + 2):
+			if x < 0 or y < 0 or x >= _w or y >= h:
+				continue
+			if absf(Vector2(x - cx, y - cy).length() - float(rr)) < 0.7:
+				img.set_pixel(x, y, red)
+	# O R em 3 × 5 px.
+	var glyph: Array[String] = ["##.", "#.#", "##.", "#.#", "#.#"]
+	for gy in 5:
+		for gx in 3:
+			if glyph[gy][gx] == "#":
+				img.set_pixel(cx - 1 + gx, cy - 2 + gy, red)
+	_outline(img, ink)
+	return img
+
+
+## Andaime baixo (estilo "scaffold", fatia K5g): em cima, dois tubos compridos com as travessas e as pranchas de madeira
+## (uma ou outra faltando); na frente, os montantes até o chão com as diagonais e os acoplamentos, vazados.
+func _paint_scaffold(pal: PackedColorArray, ink: Color) -> Image:
+	var h := _top + _face
+	var img := Image.create(_w, h, false, Image.FORMAT_RGBA8)
+	img.fill(Color(0, 0, 0, 0))
+	var st_d := pal[2]
+	var st := pal[3]
+	var st_l := pal[4]
+	var wd := pal[6]
+	var wd_l := pal[7]
+	var seed := tiles.position.x * 13 + tiles.position.y * 7
+	var y0 := _top / 4
+	for y in range(y0, h):
+		for x in _w:
+			var c := Color(0, 0, 0, 0)
+			if y < _top:
+				if y > y0 + 1 and y < _top - 2:
+					var plank := (y - y0) / 3
+					if PmdHash.unit(plank + seed, x / 12, 2301) < 0.85:
+						c = wd_l if (y - y0) % 3 != 2 else wd
+				if y == y0 or y == y0 + 1 or y == _top - 2 or y == _top - 1:
+					c = st_l if (y == y0 or y == _top - 2) else st # tubos compridos
+				if x % 12 == 1 or x % 12 == 2:
+					c = st if y > y0 else st_l # travessas
+			else:
+				var fy := y - _top
+				var lx := x % 12
+				if lx == 1 or lx == 2:
+					c = st_l if lx == 1 else st # montantes
+				elif lx > 2 and lx == 3 + (fy * 8) / maxi(1, _face - 1):
+					c = st_d # diagonal
+				if fy == 0 or fy == 1:
+					c = st_l if fy == 0 else st
+				if fy == _face - 3:
+					c = st_d
+				if (lx == 1 or lx == 2) and (fy == 2 or fy == _face / 2):
+					c = Color(0.08, 0.08, 0.09) # acoplamento
+			if c.a > 0.0:
+				img.set_pixel(x, y, c)
 	_outline(img, ink)
 	return img

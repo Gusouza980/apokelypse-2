@@ -517,13 +517,6 @@ func _paint_panel() -> void:
 				lines.append("Equipe: %s" % gym.team_text())
 				lines.append("Arena: %s" % gym.arena_text)
 				lines.append("Dica: golpes de %s" % Gyms.counter_text(gym.badge_type))
-			else:
-				lines.append("Duração: 15 min + Mewtwo (luta do líder %s em breve)" % s.leader)
-				var team: Array[String] = []
-				for dex in s.team:
-					team.append(str(Stats.mon_of(dex).get("name", "#%d" % dex)))
-				lines.append("Equipe: %s" % ", ".join(team))
-				lines.append("Arena: %s" % s.arena)
 			var bonus := Regions.badge_bonus_text(s.id)
 			if bonus != "":
 				lines.append("%s: %s" % [s.badge_name, bonus])

@@ -136,9 +136,10 @@
 					"theme": "Horda de Terra, Pedra e Veneno; depois o Giovanni.", "types": ["ground", "rock", "poison"],
 					"threat": 1.30, "duration_s": 480, "pos": [150, 380],
 					"requires": {"sites": ["viridian_forest"], "badges": 7},
-					"reward": "Insígnia da Terra e MT de Terra",
+					"reward": "Insígnia da Terra e MT Tremor",
 					"gym": {"leader": "Giovanni", "portrait": "res://assets/trainers/giovanni.png", "badge_type": "ground", "badge_name": "Insígnia da Terra", "team": [111, 51, 31, 34, 112],
-						"arena": "Terremotos e buracos; a luta mais longa.", "badge_bonus": 0.08}
+						"arena": "Terremotos e buracos; a luta mais longa.", "badge_bonus": 0.08},
+					"first_reward": {"tm": "bulldoze", "coins": 1500}
 				},
 				{
 					"id": "cerulean_cave", "name": "Caverna Cerúlea", "kind": "final", "order": 13,

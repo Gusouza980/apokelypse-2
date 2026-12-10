@@ -6,6 +6,9 @@ extends Control
 ## janela: faixa diagonal na cor do tipo que corta a tela, o retrato do líder entrando pela esquerda sobre um brilho da
 ## cor do tipo, e à direita o nome, o título, o chip do tipo, a equipe, a arena e a dica de contra-tipo (chips nas cores
 ## dos tipos que acertam o líder em cheio). Peça única de UI.
+## Líder final (fatia K5g, `card` nos dados: Giovanni): o cartão dura mais e ganha drama — faixas pretas de cinema que
+## fecham em cima e embaixo, o canhão de luz caindo sobre o retrato, poeira que cai pela tela, o selo vermelho com a faixa
+## ("O ÚLTIMO LÍDER DE KANTO") batendo com um tranco, e as pokébolas da equipe acendendo uma a uma.
 
 signal finished
 
@@ -21,6 +24,8 @@ var _on := false
 var _portrait: Texture2D
 var _type_col := Color("b8a06a")
 var _counters: Array[String] = []
+var _boss := false
+const STAMP_AT := 0.95 ## s em que o selo do líder final bate
 
 
 func _ready() -> void:
@@ -31,7 +36,8 @@ func _ready() -> void:
 
 func play(g: Gyms.Gym) -> void:
 	gym = g
-	_len = Gyms.intro_s
+	_len = g.card_s if g.card_s > 0.0 else Gyms.intro_s
+	_boss = g.card_tag != ""
 	_t = 0.0
 	_on = true
 	visible = true
@@ -93,7 +99,13 @@ func _draw() -> void:
 	var a := fade_in * fade_out
 	# Fundo: escurece a arena montada atrás.
 	draw_rect(Rect2(Vector2.ZERO, view), Color(0.03, 0.025, 0.02, 0.78 * a))
+	if _boss:
+		# O tranco do selo sacode o cartão por um instante.
+		var kick := clampf(1.0 - (_t - STAMP_AT) / 0.35, 0.0, 1.0) if _t >= STAMP_AT else 0.0
+		off += Vector2(sin(_t * 90.0), cos(_t * 77.0)) * 7.0 * kick * k
 	draw_set_transform(off, 0.0, Vector2(k, k))
+	if _boss:
+		_draw_boss_back(a)
 	# Faixa diagonal na cor do tipo, entrando da direita.
 	var slide := (1.0 - fade_in) * 900.0
 	var band := PackedVector2Array([Vector2(380 + slide, 150), Vector2(1400 + slide, 110), Vector2(1400 + slide, 520), Vector2(300 + slide, 600)])
@@ -135,7 +147,76 @@ func _draw() -> void:
 	var hx := tx + 96 + reg.get_string_size("golpes de ", HORIZONTAL_ALIGNMENT_LEFT, -1, 14).x
 	for t in _counters:
 		hx += _chip(Vector2(hx, 497), Mastery.type_name(t).to_upper(), UiIcons.type_color(t), a, 12) + 6.0
+	if _boss:
+		_draw_boss_front(a, tx)
 	draw_set_transform(Vector2.ZERO)
+
+
+## Líder final, atrás: o canhão de luz em cone caindo sobre o retrato e a poeira que cai pela tela.
+func _draw_boss_back(a: float) -> void:
+	var on := _ease((_t - 0.15) / 0.5)
+	var cone := PackedVector2Array([Vector2(200, -20), Vector2(300, -20), Vector2(470, 720), Vector2(30, 720)])
+	draw_colored_polygon(cone, Color(1.0, 0.93, 0.75, 0.07 * a * on))
+	var inner := PackedVector2Array([Vector2(225, -20), Vector2(275, -20), Vector2(380, 720), Vector2(120, 720)])
+	draw_colored_polygon(inner, Color(1.0, 0.95, 0.8, 0.06 * a * on))
+	for i in 46:
+		var sx := fmod(float(i) * 137.5 + 40.0, 1280.0)
+		var sp := 40.0 + fmod(float(i) * 53.0, 70.0)
+		var sy := fmod(float(i) * 97.0 + _t * sp, 760.0) - 20.0
+		var lit := 1.0 if sx > 60.0 and sx < 460.0 else 0.45
+		draw_rect(Rect2(Vector2(sx + sin(_t * 1.3 + float(i)) * 6.0, sy), Vector2(2, 2)), Color(0.85, 0.76, 0.6, 0.5 * a * lit))
+
+
+## Líder final, na frente: as faixas pretas de cinema, o selo vermelho com a faixa do líder e as pokébolas da equipe.
+func _draw_boss_front(a: float, tx: float) -> void:
+	var bars := _ease(_t / 0.6) * 64.0
+	draw_rect(Rect2(Vector2(-400, 0), Vector2(2080, bars)), Color(0, 0, 0, 0.92 * a))
+	draw_rect(Rect2(Vector2(-400, 720 - bars), Vector2(2080, bars)), Color(0, 0, 0, 0.92 * a))
+	var font: Font = UiStyle.bold
+	if _t >= STAMP_AT:
+		var u := clampf((_t - STAMP_AT) / 0.22, 0.0, 1.0)
+		var s := lerpf(1.7, 1.0, _ease(u))
+		var text := gym.card_tag
+		var fs := 22
+		var w := font.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x
+		var c := Vector2(640, 32)
+		var k := minf(size.x / STAGE.x, size.y / STAGE.y)
+		var off := (size - STAGE * k) * 0.5
+		draw_set_transform(off + c * k, 0.0, Vector2(k * s, k * s))
+		var box := Rect2(Vector2(-w * 0.5 - 22.0, -18.0), Vector2(w + 44.0, 34.0))
+		draw_rect(box, Color(0.62, 0.05, 0.08, 0.95 * a * u))
+		draw_rect(box, Color(1.0, 0.85, 0.6, 0.9 * a * u), false, 2.0)
+		draw_rect(box.grow(-4.0), Color(1.0, 0.85, 0.6, 0.35 * a * u), false, 1.0)
+		draw_string(font, Vector2(-w * 0.5, 8.0), text, HORIZONTAL_ALIGNMENT_LEFT, -1, fs, Color(1.0, 0.95, 0.88, a * u))
+		# Clarão branco no instante do tranco.
+		var flash := clampf(1.0 - (_t - STAMP_AT) / 0.18, 0.0, 1.0)
+		if flash > 0.0:
+			draw_rect(box.grow(10.0), Color(1, 1, 1, 0.5 * flash * a))
+		draw_set_transform(off, 0.0, Vector2(k, k))
+	# Pokébolas da equipe, acendendo uma a uma, ao lado da palavra EQUIPE.
+	var n := gym.team.size()
+	for i in n:
+		var pop := _ease((_t - 1.2 - float(i) * 0.14) / 0.2)
+		if pop <= 0.0:
+			continue
+		var at := Vector2(tx + 8.0 + float(i) * 22.0, 384.0)
+		var r := 8.0 * pop
+		draw_circle(at, r + 1.5, Color(0, 0, 0, 0.8 * a))
+		draw_circle(at, r, Color(0.92, 0.92, 0.9, a))
+		draw_colored_polygon(_half_disc(at, r), Color(0.85, 0.12, 0.15, a) if i < n - 1 else Color(0.25, 0.25, 0.3, a))
+		draw_line(at - Vector2(r, 0), at + Vector2(r, 0), Color(0, 0, 0, a), 2.0)
+		draw_circle(at, 2.5 * pop, Color(0, 0, 0, a))
+		draw_circle(at, 1.5 * pop, Color(1, 1, 1, a))
+	var label := "%d POKÉMON · O ÁS POR ÚLTIMO" % n
+	draw_string(font, Vector2(tx + 8.0 + float(n) * 22.0 + 6.0, 389.0), label, HORIZONTAL_ALIGNMENT_LEFT, -1, 12, Color(UiStyle.MUTED, a * _ease((_t - 1.2) / 0.4)))
+
+
+## Metade de cima de um disco (a parte colorida da pokébola).
+func _half_disc(at: Vector2, r: float) -> PackedVector2Array:
+	var pts := PackedVector2Array()
+	for j in 13:
+		pts.append(at + Vector2.from_angle(PI + PI * float(j) / 12.0) * r)
+	return pts
 
 
 func _text(font: Font, at: Vector2, text: String, fs: int, col: Color) -> void:

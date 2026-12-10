@@ -4,7 +4,7 @@ extends SceneTree
 ## Uso: godot --headless --path . --script res://tools/check_gym_k3_data.gd
 ## Confere: data/gyms.json lido para o Gym tipado (equipe na ordem de regions.json, o ás por último, ataques, layout da
 ## arena, mecânica "rock" com script e números); o tema de Pewter (final "gym", 8:00 de horda, Brock no placar, chão de
-## pedra, pedras no mato); os outros ginásios seguem o K1 (15:00 + Mewtwo); a dica de contra-tipo; o bônus de tipo das
+## pedra, pedras no mato); os outros ginásios têm a luta deles (K5 a K5g); a dica de contra-tipo; o bônus de tipo das
 ## insígnias (número por insígnia em regions.json; ×1,08 só no tipo, nada sem insígnia, qualquer dificuldade); a vitória
 ## no ginásio grava a insígnia (uma vez) com o tipo e o bônus no resumo e a MT da Pedra; a ArenaGrid (pilares sólidos,
 ## muros abrem e fecham, anel do disco, empurrão e saída de quem estava no muro); o painel do mapa regional de Pewter.
@@ -78,9 +78,9 @@ func _gym_data() -> void:
 	var b: Dictionary = g.arena_cfg["boulders"]
 	_check(float(b["warn"]) > float(b["fall"]) and float(b["radius"]) > 0.0 and float(b["dmg"]) > 0.0 and float(b["rage_every"]) < float(b["every"]), "pedregulhos: %s" % [b])
 	_check((g.arena_cfg["floor"] as Dictionary).has("stone") and (g.arena_cfg["floor"]["stone"] as Array).size() == 5, "paleta do chão da arena")
-	# Os ginásios sem fatia ainda não têm luta (K1; Cerulean ganhou a dela na K5 e Vermilion, Celadon, Fuchsia, Saffron e Cinnabar da K5b à K5f).
-	for other in ["viridian_gym"]:
-		_check(Gyms.of(other) == null, "%s não devia ter luta ainda" % other)
+	# Fatia K5g: os 8 ginásios de Kanto têm luta (nenhum "ainda sem luta").
+	for site_id in ["pewter_gym", "cerulean_gym", "vermilion_gym", "celadon_gym", "fuchsia_gym", "saffron_gym", "cinnabar_gym", "viridian_gym"]:
+		_check(Gyms.has_fight(site_id) and SiteTheme.of(site_id).own_finale(), "%s sem luta" % site_id)
 
 
 func _theme() -> void:
@@ -117,9 +117,6 @@ func _theme() -> void:
 	deco.free()
 	WorldGen.configure(SiteTheme.of(""))
 	_check(Array(t.cast_types) == ["rock", "ground", "bug"] and t.weight_of(["rock"]) > 1.0, "elenco de Pedra/Terra/Inseto")
-	for other in ["viridian_gym"]:
-		var o := SiteTheme.of(other)
-		_check(is_equal_approx(o.run_s, 900.0) and not o.own_finale() and o.finale_name() == "Mewtwo", "%s devia seguir 15:00 + Mewtwo" % other)
 	var d := SiteTheme.of("")
 	_check(d.deco_stones == 0.0 and d.deco_boulder == 0.0 and d.ground_style == 0, "padrão sem pedras")
 	_check(Gyms.counter_text("rock") == "Água, Planta, Lutador, Terra e Aço", "dica: %s" % Gyms.counter_text("rock"))
@@ -190,8 +187,9 @@ func _panel() -> void:
 		and info.contains("Equipe: Geodude, Onix e Kabutops (ás)") and info.contains("Dica: golpes de Água, Planta, Lutador, Terra e Aço")
 		and info.contains("Arena: Pedregulhos caem") and info.contains("Insígnia da Rocha: +8% no dano de golpes de Pedra"), "painel de Pewter: %s" % info)
 	_check(not (_map.get("_p_note") as Label).visible, "Pewter não devia mostrar o aviso de prévia")
-	_map.call("select_site", "viridian_gym")
-	_check((_map.get("_p_note") as Label).visible and str((_map.get("_p_info") as Label).text).contains("15 min + Mewtwo"), "Viridian ainda com o aviso de prévia")
+	# Fatia K5g: os 8 ginásios têm luta; o aviso de prévia segue só nos locais especiais sem final próprio (Monte Lua).
+	_map.call("select_site", "mt_moon")
+	_check((_map.get("_p_note") as Label).visible and str((_map.get("_p_info") as Label).text).contains("15 min + Mewtwo"), "Monte Lua ainda com o aviso de prévia")
 
 
 func _check(ok: bool, msg: String) -> void:

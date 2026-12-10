@@ -14,6 +14,8 @@ extends RefCounted
 ## layout, tiro e corpo leem a mesma grade (Pewter, Cerulean e Vermilion como antes).
 ## Marca de chão (fatia K5f, `mark: true` da peça nos dados: ilhas e pontes de Cinnabar): não bloqueia nada; só o
 ## caractere fica em `cell_char` para a mecânica.
+## Grupo baixo (fatia K5g): um grupo cujo caractere está em `pass_shots` (a terra solta de Viridian que vira fosso) também
+## deixa o tiro passar quando fechado.
 
 const TILE := 32
 ## Anel do disco que é muro (ClearingMap.solid: gap entre r - RING e r).
@@ -86,6 +88,8 @@ static func build(center_tile: Vector2i, disc_radius: float, layout: PackedStrin
 				groups.append(ch)
 				g = groups.size() - 1
 			cell_group[i] = g + 2
+			if pass_shots.contains(ch):
+				low[i] = 1
 	active = true
 	version += 1
 

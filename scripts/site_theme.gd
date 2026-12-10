@@ -80,6 +80,12 @@ var deco_fumarole := 0.0
 var deco_magma_rock := 0.0
 var deco_char_stump := 0.0
 var deco_rubble := 0.0
+## Viridian (fatia K5g): monte de terra escavada com a pá, pilha de canos de aço, cavalete de obra com a lâmpada de aviso e
+## caixote da Equipe Rocket no canteiro (chance por tile; 0 fora dele).
+var deco_spoil := 0.0
+var deco_pipes := 0.0
+var deco_barrier := 0.0
+var deco_rcrate := 0.0
 ## Chão (terrain.gdshader).
 var ground_style := 0
 var ground_moss := PackedColorArray()
@@ -252,6 +258,10 @@ func _fill(site_id: String, base: Dictionary, over: Dictionary) -> void:
 	deco_magma_rock = float(deco.get("magma_rock", 0.0))
 	deco_char_stump = float(deco.get("char_stump", 0.0))
 	deco_rubble = float(deco.get("rubble", 0.0))
+	deco_spoil = float(deco.get("spoil", 0.0))
+	deco_pipes = float(deco.get("pipes", 0.0))
+	deco_barrier = float(deco.get("barrier", 0.0))
+	deco_rcrate = float(deco.get("rcrate", 0.0))
 	var ground := _block(base, over, "terrain")
 	ground_style = int(ground["style"])
 	for c: Variant in ground["moss"]:

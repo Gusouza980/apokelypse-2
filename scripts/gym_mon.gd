@@ -11,6 +11,7 @@ extends Node
 ## +extra tiros, o corpo brilha em vermelho e a arena acelera (sinal `enraged`).
 ## Fatia K5d: o sinal `attacked` avisa cada ataque que saiu (a arena de Veneno faz os clones de fumaça repetirem os leques) e
 ## `mimic` repete um leque de outro ponto, com o dano × fator e outra cor (sem contar em `shots`).
+## Fatia K5g: `ring_at` solta um anel de outro ponto (o Dugtrio saindo do buraco) e `dashing` diz se a investida corre.
 
 signal enraged
 signal attacked(a: Gyms.Attack)
@@ -163,6 +164,21 @@ func mimic(from: Vector2, a: Gyms.Attack, k: float, color: Color) -> void:
 	var before := shots
 	mimic_shots += _fan(from, aim.angle(), a, k, color)
 	shots = before
+
+
+## Anel de `n` tiros saindo de `from`, com o dano dos dados × `_dmg_k` (fatia K5g: o Dugtrio saindo do buraco). Conta em
+## `shots`.
+func ring_at(from: Vector2, n: int, dmg: float) -> void:
+	if _horde == null:
+		_horde = get_tree().get_first_node_in_group("horde") as HordeSystem
+	var turn := Rng.elite.randf() * TAU
+	for k in n:
+		_shot(from, Vector2.from_angle(turn + TAU * float(k) / float(maxi(1, n))), dmg, _color)
+
+
+## Em investida agora (o aviso ou a corrida)? A arena não interrompe (fatia K5g: o Dugtrio só cava parado).
+func dashing() -> bool:
+	return _dash_phase != 0
 
 
 func _dash_tick(delta: float) -> void:

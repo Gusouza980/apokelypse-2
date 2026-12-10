@@ -48,6 +48,11 @@ uniform vec3 veil = vec3(0.0, 0.0, -1.0);
 // e vítreas em f_litter[0], com rachas que acendem e apagam em f_litter[1..2] e a beira levantada); a água vira lago de
 // lava com placas de crosta à deriva e margem de crosta preta; o muro vira penhasco vulcânico (basalto em colunas na cara,
 // fendas acesas, cinza no alto). Sem sombra de nuvem (céu de cinza).
+// 9 = canteiro de obras e pedreira de Viridian (K5g): terra escura batida em f_moss (5 tons) com os sulcos dos pneus dos
+// caminhões (trilhas duplas com as garras), cascalho solto (f_litter[0..1]) e poças de lama (f_litter[3]); o campo de terra
+// vira a cava da pedreira em bancadas (degraus com a beira clara e o talude escuro, cascalho no piso de cada bancada); a água
+// vira cava alagada de lama com manchas de óleo; o muro vira o corte da pedreira (estratos deitados, furos da perfuratriz na
+// cara, a cerca laranja de obra no alto, f_litter[2]). Sem sombra de nuvem (poeira no céu).
 uniform int ground_style = 0;
 uniform vec3 f_moss[5];
 uniform vec3 f_litter[4];
@@ -1067,6 +1072,99 @@ vec3 volcano_wall(vec3 col, ivec2 ap, ivec2 tile, ivec2 lp, float t) {
 	return outc;
 }
 
+// Canteiro de Viridian (ground_style 9): terra batida, sulcos de pneu, cascalho e poças; a cava em bancadas no campo de terra.
+vec3 quarry_ground(ivec2 ap, ivec2 tile, ivec2 lp, float t) {
+	vec2 p = vec2(ap);
+	float b = sc_bayer(ap);
+	vec3 col;
+	if (is_dirt(ap)) {
+		// Bancadas: degraus de nível (curvas do ruído); a beira de cima clara, o talude logo abaixo escuro.
+		float lvl = sc_fbm(p / 150.0, 901) * 9.0;
+		float here = floor(lvl);
+		float up = floor(sc_fbm((p - vec2(0.0, 2.0)) / 150.0, 901) * 9.0);
+		float up2 = floor(sc_fbm((p - vec2(0.0, 5.0)) / 150.0, 901) * 9.0);
+		float tone = 0.6 + mod(here, 2.0) * 0.8 + (b - 0.5) * 0.6 + (sc_hash(ap >> 1, 902) - 0.5) * 0.6;
+		col = f_moss[clamp(int(floor(tone)), 0, 4)];
+		if (up != here) {
+			col = up > here ? f_moss[0] * 0.55 : f_moss[4];
+		} else if (up2 != here && up2 > here) {
+			col = mix(f_moss[0], f_moss[1], 0.5) * 0.8; // talude
+		}
+		float g = sc_hash(ap, 903);
+		if (g < 0.03) {
+			col = mix(col, f_litter[0], 0.6);
+		} else if (g > 0.985) {
+			col = mix(col, f_litter[1], 0.6);
+		}
+	} else {
+		float tone = 1.0 + sc_fbm(p / 70.0, 904) * 2.4 + (b - 0.5) * 0.7 + (sc_hash(ap, 905) - 0.5) * 0.5;
+		col = f_moss[clamp(int(floor(tone)), 0, 4)];
+		// Sulcos dos pneus: trilhas duplas que serpenteiam, com as garras atravessadas.
+		float v = p.y + sin(p.x / 47.0) * 18.0 + sc_fbm(p / 120.0, 906) * 30.0;
+		float m = mod(v, 110.0);
+		if ((m > 2.0 && m < 6.0) || (m > 13.0 && m < 17.0)) {
+			col = f_moss[0] * 0.8;
+			if (mod(p.x + floor(v / 110.0) * 3.0, 4.0) < 1.0) {
+				col = f_moss[2];
+			}
+		} else if ((m > 1.0 && m < 2.0) || (m > 6.0 && m < 7.0) || (m > 12.0 && m < 13.0) || (m > 17.0 && m < 18.0)) {
+			col = f_moss[3]; // a terra empurrada pela borda do sulco
+		}
+		float g = sc_hash(ap >> 1, 907);
+		if (g < 0.012) {
+			col = mix(col, f_litter[0], 0.55);
+		} else if (g > 0.994) {
+			col = mix(col, f_litter[1], 0.55);
+		}
+		// Poças de lama com o brilho do céu de poeira.
+		float pd = sc_fbm(p / 26.0, 908);
+		if (pd > 0.72) {
+			// Lama: beira mais clara e úmida, o meio escuro e liso com o céu de poeira refletido em riscos que tremem.
+			col = pd > 0.74 ? f_litter[3] * 0.55 : mix(f_moss[3], f_litter[3], 0.5);
+			if (pd > 0.75 && abs(sin(p.y * 0.5 + sin(t * 1.2 + p.x * 0.1) * 1.5)) > 0.97) {
+				col = mix(col, vec3(0.55, 0.5, 0.45), 0.45);
+			}
+		}
+	}
+	if (kind_at(tile + ivec2(0, -1)) == WALL && lp.y == 0) {
+		col = f_moss[0] * 0.5;
+	}
+	float s = wall_shadow(ap, tile, lp) * 0.85;
+	return col * mix(vec3(1.0), SC_SHADE * 0.8 * f_shade, s * 0.85);
+}
+
+// Corte da pedreira de Viridian (ground_style 9): estratos deitados na cara (tons de terra, ocre e cinza) com os furos da
+// perfuratriz descendo; o alto de terra escura com a cerca laranja de obra na beira.
+vec3 quarry_wall(vec3 col, ivec2 ap, ivec2 tile, ivec2 lp) {
+	float lum = dot(col, vec3(0.3, 0.55, 0.15));
+	bool face = kind_at(tile + ivec2(0, 1)) != WALL && lp.y >= ART - FACE_H;
+	bool n = kind_at(tile + ivec2(0, -1)) == WALL;
+	vec3 outc;
+	if (face) {
+		int fy = lp.y - (ART - FACE_H);
+		float band = floor((float(fy) + sc_hash(ivec2(ap.x >> 3, tile.y), 911) * 2.0) / 2.0);
+		vec3 strata[3] = vec3[3](vec3(0.2, 0.15, 0.11), vec3(0.36, 0.27, 0.16), vec3(0.3, 0.29, 0.28));
+		outc = strata[int(mod(band, 3.0))];
+		if (mod(float(ap.x), 7.0) < 1.0) {
+			outc *= 0.6; // furo da perfuratriz
+		} else if (mod(float(ap.x), 7.0) < 2.0) {
+			outc *= 1.18;
+		}
+		if (fy == 0) {
+			outc = vec3(0.42, 0.33, 0.22);
+		}
+	} else {
+		outc = mix(f_moss[1], f_moss[2], sc_hash(ap >> 1, 912)) * (0.7 + lum * 0.7);
+		if (!n && lp.y >= 2 && lp.y <= 3) {
+			outc = mod(float(ap.x), 4.0) < 2.0 ? f_litter[2] : f_litter[2] * 0.6; // cerca laranja
+			if (mod(float(ap.x), 12.0) < 1.0) {
+				outc = vec3(0.25, 0.2, 0.15); // estaca
+			}
+		}
+	}
+	return outc;
+}
+
 vec3 wall(ivec2 ap, ivec2 tile, ivec2 lp, out bool hole) {
 	hole = false;
 	bool n = kind_at(tile + ivec2(0, -1)) == WALL;
@@ -1345,6 +1443,29 @@ vec3 water(ivec2 ap, ivec2 tile, ivec2 lp, float t, out bool hole) {
 		}
 		return pc;
 	}
+	if (ground_style == 9) {
+		// Cava alagada: margem de lama escura, água barrenta com manchas de óleo que andam.
+		if (d < 2.5) {
+			return f_moss[0] * 0.55;
+		}
+		float b = sc_bayer(ap);
+		vec2 p = vec2(ap);
+		float n = sc_fbm(p / 22.0 + vec2(t * 0.03, t * 0.02), 921) + (b - 0.5) * 0.2;
+		vec3 pc = n > 0.55 ? mix(f_litter[3], f_moss[2], 0.4) : f_litter[3] * 0.72;
+		if (d < 5.0) {
+			pc *= 0.78;
+		}
+		float oil = sc_fbm(p / 12.0 - vec2(t * 0.05, -t * 0.03), 922);
+		if (oil > 0.64 && oil < 0.68) {
+			pc = mix(pc, vec3(0.45, 0.3, 0.55), 0.4);
+		} else if (oil > 0.68 && oil < 0.7) {
+			pc = mix(pc, vec3(0.35, 0.55, 0.45), 0.35);
+		}
+		if (((ap.x & 3) == 1) && ((ap.y & 3) == 2) && sin(t * 2.0 + sc_hash(ap >> 2, 923) * 60.0) > 0.988) {
+			pc = vec3(0.8, 0.72, 0.58);
+		}
+		return pc;
+	}
 	if (ground_style == 4) {
 		// Tanque de resfriamento: borda de faixa de segurança (3 px) e lábio de aço; água escura, ondas lentas e
 		// faíscas azuis que estalam na superfície.
@@ -1444,6 +1565,7 @@ void fragment() {
 	bool swamp = ground_style == 6;
 	bool city = ground_style == 7;
 	bool volcano = ground_style == 8;
+	bool quarry = ground_style == 9;
 	if (wet) {
 		col *= water_tint;
 	} else if (kind == WALL && pooly && !hole) {
@@ -1458,6 +1580,8 @@ void fragment() {
 		col = building_wall(col, ap, tile, lp);
 	} else if (kind == WALL && volcano && !hole) {
 		col = volcano_wall(col, ap, tile, lp, t);
+	} else if (kind == WALL && quarry && !hole) {
+		col = quarry_wall(col, ap, tile, lp);
 	} else if (kind == WALL && forest) {
 		col *= vec3(0.64, 0.72, 0.66); // pedra à sombra da mata
 	} else if (kind == WALL && rocky && !hole) {
@@ -1466,14 +1590,14 @@ void fragment() {
 		col = mix(vec3(lum) * vec3(1.12, 1.04, 0.92), col, 0.18);
 	}
 	if (kind == FLOOR || hole) {
-		col = forest ? forest_ground(ap, tile, lp, t) : (rocky ? rock_ground(ap, tile, lp) : (pooly ? pool_ground(ap, tile, lp, t) : (steel ? steel_ground(ap, tile, lp, t) : (garden ? garden_ground(ap, tile, lp, t) : (swamp ? swamp_ground(ap, tile, lp, t) : (city ? city_ground(ap, tile, lp, t) : (volcano ? volcano_ground(ap, tile, lp, t) : ground(ap, tile, lp, kind, t))))))));
+		col = forest ? forest_ground(ap, tile, lp, t) : (rocky ? rock_ground(ap, tile, lp) : (pooly ? pool_ground(ap, tile, lp, t) : (steel ? steel_ground(ap, tile, lp, t) : (garden ? garden_ground(ap, tile, lp, t) : (swamp ? swamp_ground(ap, tile, lp, t) : (city ? city_ground(ap, tile, lp, t) : (volcano ? volcano_ground(ap, tile, lp, t) : (quarry ? quarry_ground(ap, tile, lp, t) : ground(ap, tile, lp, kind, t)))))))));
 	}
 	// Clima no mapa (neve, seca, areia, molhado): só em terra e muro; a água fica como está.
 	if (!wet) {
 		col = sc_weather(col, ap, kind == WALL ? 0.35 : 0.0, true, t);
 	}
 	// Sombra de nuvem em terra (na água vira reflexo, acima). Na mata a copa já cobre o céu.
-	if (!wet && !forest && !pooly && !steel && !garden && !swamp && !city && !volcano && sc_cloud(vec2(ap) * SC_PX, t) > sc_bayer(ap + ivec2(2, 1))) {
+	if (!wet && !forest && !pooly && !steel && !garden && !swamp && !city && !volcano && !quarry && sc_cloud(vec2(ap) * SC_PX, t) > sc_bayer(ap + ivec2(2, 1))) {
 		col *= CLOUD_SHADE;
 	}
 	COLOR = vec4(col, 1.0);

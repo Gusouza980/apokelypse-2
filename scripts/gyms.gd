@@ -28,6 +28,8 @@ class Attack:
 ## ArenaBlock (o shader do chão desenha a peça, como o lago).
 ## Fatia K5f: `mark` true = marca de chão (não bloqueia nada nem monta ArenaBlock; a ArenaGrid só guarda o caractere em
 ## `cell_char` para a mecânica e o shader lerem: as ilhas de basalto e as pontes de obsidiana de Cinnabar).
+## Fatia K5g: `dynamic` true = grupo que abre e fecha (como os muros de Pewter, ArenaGrid.set_group), com o desenho e o
+## `shots`/`flat` da peça: a terra solta de Viridian que desaba em fosso (chata e baixa).
 class Piece:
 	var key := ""
 	var style := ""
@@ -35,6 +37,7 @@ class Piece:
 	var shots := true
 	var flat := false
 	var mark := false
+	var dynamic := false
 
 
 class Member:
@@ -65,12 +68,25 @@ class Gym:
 	var pieces: Dictionary = {} ## caractere -> Piece (peças fixas além do '#')
 	var arena_cfg: Dictionary = {} ## bloco de `arenas.<mecânica>` (lido uma vez pela mecânica)
 	var team: Array[Member] = []
+	## Cartão de líder final (fatia K5g, bloco `card`): faixa de destaque ("" = cartão de sempre) e duração própria (0 = a
+	## da moldura).
+	var card_tag := ""
+	var card_s := 0.0
 
-	## Caracteres de peça fixa do layout ('#' e os de `pieces`, menos as marcas de chão), para a ArenaGrid.
+	## Caracteres de peça fixa do layout ('#' e os de `pieces`, menos as marcas de chão e os grupos), para a ArenaGrid.
 	func fixed_chars() -> String:
 		var out := "#"
 		for k: String in pieces.keys():
-			if not (pieces[k] as Piece).mark:
+			var pc := pieces[k] as Piece
+			if not pc.mark and not pc.dynamic:
+				out += k
+		return out
+
+	## Caracteres de grupo com desenho próprio (fatia K5g: a terra solta que desaba), na ordem do layout.
+	func dynamic_chars() -> String:
+		var out := ""
+		for k: String in pieces.keys():
+			if (pieces[k] as Piece).dynamic:
 				out += k
 		return out
 
@@ -175,7 +191,11 @@ static func _gym_from(site_id: String, ld: Dictionary, arenas: Dictionary) -> Gy
 		pc.shots = bool((pd[key] as Dictionary).get("shots", true))
 		pc.flat = bool((pd[key] as Dictionary).get("flat", false))
 		pc.mark = bool((pd[key] as Dictionary).get("mark", false))
+		pc.dynamic = bool((pd[key] as Dictionary).get("dynamic", false))
 		g.pieces[key] = pc
+	var card: Dictionary = ld.get("card", {})
+	g.card_tag = str(card.get("tag", ""))
+	g.card_s = float(card.get("len", 0.0))
 	g.arena_cfg = arenas.get(g.mechanic, {})
 	var rows: Array = ld["team"]
 	for i in rows.size():

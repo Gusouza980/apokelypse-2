@@ -17,6 +17,8 @@ extends Node2D
 ## arena, com desenho (`style` da ArenaBlock) e altura dela. A mecânica acha as peças por `piece`.
 ## Peça baixa e chata (fatia K5c): `shots: false` deixa o tiro passar (ArenaGrid.low) e `flat: true` não monta ArenaBlock
 ## (o shader do chão desenha; o lago de Celadon). Marca de chão (fatia K5f): `mark: true` não bloqueia nem monta bloco.
+## Grupo com desenho (fatia K5g, `dynamic: true`): abre e fecha pelo `set_group` como os muros; chato, não monta bloco (a
+## terra solta de Viridian que desaba em fosso é desenhada pelo chão).
 
 signal group_changed(letter: String, closed: bool)
 
@@ -176,7 +178,7 @@ func _make_blocks() -> void:
 			var letter := ArenaGrid.groups[code - 2] if gate else ""
 			var key := char(ch)
 			var piece := gym.pieces.get(key) as Gyms.Piece
-			if piece != null and piece.flat and not gate:
+			if piece != null and piece.flat:
 				continue
 			var b := ArenaBlock.new()
 			var look := piece.style if piece != null else ""

@@ -15,7 +15,7 @@ extends SceneTree
 ## pequenos pelo hurt_area, a queimadura que segue ao sair e para, Fogo com metade e sem queimadura, quem voa não sente, o
 ## Pokémon do líder não é tocado; gêiseres: aviso no bloco, erupção que fere de perto, crosta segura que esfria e volta a ser
 ## lava; calendário em 40 s; fúria: alvos mais altos, ciclo e gêiseres mais curtos); o painel do mapa sem o aviso de prévia;
-## Viridian segue 15:00 + Mewtwo.
+## os 8 ginásios com luta (K5g).
 
 const SITE := "cinnabar_gym"
 const DT := 1.0 / 60.0
@@ -160,10 +160,8 @@ func _gym_data() -> void:
 	_check(load("res://shaders/gym_air_fire.gdshader") is Shader and load("res://shaders/gym_haze_fire.gdshader") is Shader, "shaders do ar e do calor")
 	_check((floor_cfg["stone"] as Array).size() == 5 and (floor_cfg["lava"] as Array).size() == 5 and (floor_cfg["rim"] as Array).size() == 4
 		and (floor_cfg["obsidian"] as Array).size() == 3 and (floor_cfg["marble"] as Array).size() == 2 and (floor_cfg["block"] as Array).size() == 11, "paletas do chão")
-	var vir := "viridian_gym"
-	_check(Gyms.of(vir) == null, "Viridian não devia ter luta ainda")
-	var o := SiteTheme.of(vir)
-	_check(is_equal_approx(o.run_s, 900.0) and not o.own_finale() and o.finale_name() == "Mewtwo", "Viridian devia seguir 15:00 + Mewtwo")
+	# Fatia K5g: Viridian ganhou a luta dela (os 8 ginásios de Kanto têm luta).
+	_check(Gyms.has_fight("viridian_gym") and SiteTheme.of("viridian_gym").own_finale(), "Viridian sem luta")
 
 
 func _theme() -> void:
@@ -438,8 +436,9 @@ func _panel() -> void:
 	_check(not (_map.get("_p_note") as Label).visible, "Cinnabar não devia mostrar o aviso de prévia")
 	var reward := str((_map.get("_p_reward") as Label).text)
 	_check(reward.contains("Insígnia do Vulcão") and reward.contains("Ataque de Chamas") and reward.contains("1400 moedas"), "recompensa no painel: %s" % reward)
-	_map.call("select_site", "viridian_gym")
-	_check((_map.get("_p_note") as Label).visible and str((_map.get("_p_info") as Label).text).contains("15 min + Mewtwo"), "Viridian ainda com o aviso de prévia")
+	# Fatia K5g: os 8 ginásios têm luta; o aviso de prévia segue só nos locais especiais sem final próprio (Monte Lua).
+	_map.call("select_site", "mt_moon")
+	_check((_map.get("_p_note") as Label).visible and str((_map.get("_p_info") as Label).text).contains("15 min + Mewtwo"), "Monte Lua ainda com o aviso de prévia")
 
 
 func _check(ok: bool, msg: String) -> void:

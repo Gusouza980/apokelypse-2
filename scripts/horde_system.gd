@@ -43,6 +43,7 @@ const FLAG_STEEL := 8192 # tipo Aço: imune à Armadura rota (type-status.js:46)
 const FLAG_DARK := 16384 # tipo Sombrio: metade da Anticura (type-status.js:45)
 const FLAG_ICE := 32768 # tipo Gelo: metade do Frio (type-status.js FIELD cold)
 const FLAG_FIGHT := 1024 # tipo Lutador: metade do Vulnerável (type-status.js:40)
+const FLAG_SWIMS := 131072 # tipo Água ou Voador: anda na água sem perder velocidade
 const FLAG_ATK := 65536 # tocando animação de ataque (Shoot ou Charge)
 const FLAG_LOS := 8  # último teste de linha livre até o jogador deu livre (FlowField.LOS_EVERY)
 
@@ -1489,7 +1490,7 @@ func tick(delta: float) -> void:
 			var flee := from_p.normalized() if from_p.length_squared() > 1.0 else Vector2.RIGHT
 			var flee_sl := slow[i] + Balance.para_slow_per * float(para[i]) + Balance.cold_slow_per * float(cold[i]) + Balance.root_slow_per * float(rooted[i])
 			var flee_spd := speed[i] * (1.0 - minf(Balance.slow_cap, flee_sl)) if flee_sl > 0.0 else speed[i]
-			var flee_step := Wild.free_step(pos[i], flee, flee_spd, (f & FLAG_HOVERS) != 0, delta)
+			var flee_step := Wild.free_step(pos[i], flee, flee_spd, (f & FLAG_HOVERS) != 0, delta, (f & FLAG_SWIMS) != 0)
 			if flee_step != Vector2.ZERO:
 				pos[i] += flee_step
 			facing[i] = PmdSprite.dir_from_angle(flee.angle() + PI)
@@ -1545,7 +1546,7 @@ func tick(delta: float) -> void:
 				var spd := (speed[i] * (1.0 - minf(Balance.slow_cap, sl)) if sl > 0.0 else speed[i]) * _sp_spd
 				if Weather.slow_snow:
 					spd *= Weather.speed_of(species_type_a[species[i]], species_type_b[species[i]]) # Nevada: −10% de velocidade (enemy.js:682)
-				var step := Wild.free_step(at, wish, spd, (f & FLAG_HOVERS) != 0, delta)
+				var step := Wild.free_step(at, wish, spd, (f & FLAG_HOVERS) != 0, delta, (f & FLAG_SWIMS) != 0)
 				if step != Vector2.ZERO:
 					pos[i] = at + step
 					moving = true
@@ -2383,6 +2384,11 @@ func _add_species(info: Dictionary) -> void:
 		var steel := (_journal.get("types") as Array).find("steel")
 		if steel >= 0 and (kinds.x == steel or kinds.y == steel):
 			sflags |= FLAG_STEEL
+		var water := (_journal.get("types") as Array).find("water")
+		if water >= 0 and (kinds.x == water or kinds.y == water):
+			sflags |= FLAG_SWIMS
+		if flying >= 0 and (kinds.x == flying or kinds.y == flying):
+			sflags |= FLAG_SWIMS
 		var ice := (_journal.get("types") as Array).find("ice")
 		if ice >= 0 and (kinds.x == ice or kinds.y == ice):
 			sflags |= FLAG_ICE

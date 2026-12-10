@@ -5,6 +5,7 @@ const FlowField := preload("res://scripts/flow_field.gd")
 
 ## Selvagem real do elenco fácil: folha SpriteCollab e stats do tramo 0.
 
+const WATER_SLOW := 0.55 ## velocidade na água para quem não nada nem voa (web enemy.js:677)
 const FLOATER_OFFSET := Vector2(-28, -62)
 const FLOATER_COLOR := Color(1.0, 0.9, 0.45)
 const FLASH_TINT := Color(1.0, 0.45, 0.4)
@@ -28,6 +29,7 @@ var max_hp := 12.0
 var speed := 48.0
 var touch := 6.0
 var hovers := false
+var swims := false ## tipo Água ou Voador: anda na água sem perder velocidade
 var xp_value := 4
 ## Brilhante (plano shinies, S3): vem de ShinyWild; ao morrer entra na coleção do jogador.
 var shiny := false
@@ -164,6 +166,10 @@ func setup(info: Dictionary) -> void:
 	speed = float(info.get("spd", 56)) * RunConfig.enemy_spd_mul()
 	touch = float(info.get("dmg", 6))
 	hovers = bool(info.get("hovers", false))
+	var tk: Vector2i = Journal.dex_types(dex)
+	var water_i := Journal.types.find("water")
+	var fly_i := Journal.types.find("flying")
+	swims = tk.x == water_i or tk.y == water_i or tk.x == fly_i or tk.y == fly_i
 	xp_value = int(info.get("xp", 4))
 	shiny = bool(info.get("shiny", false))
 	if _sprite:
@@ -1133,13 +1139,19 @@ func _free_step(wish: Vector2, delta: float) -> Vector2:
 	if Weather.slow_snow:
 		var kinds: Vector2i = Journal.dex_types(dex)
 		spd *= Weather.speed_of(kinds.x, kinds.y) # Nevada (enemy.js:682)
-	return free_step(global_position, wish, spd, hovers, delta)
+	return free_step(global_position, wish, spd, hovers, delta, swims)
 
 
 ## Passo livre: tenta o desejo e depois desvios alternados de 0,55 rad (compartilhado com a horda).
-static func free_step(at: Vector2, wish: Vector2, spd: float, hover: bool, delta: float) -> Vector2:
+## `swims`: quem nada ou voa (tipo Água, tipo Voador) não perde velocidade na água.
+static func free_step(at: Vector2, wish: Vector2, spd: float, hover: bool, delta: float, swims := false) -> Vector2:
+	if not hover and not swims and not ArenaGrid.active and Gen.terrain(int(floor(at.x / float(Gen.TILE))), int(floor(at.y / float(Gen.TILE)))) == Gen.LIQUID:
+		spd *= WATER_SLOW # web enemy.js:677: na água, ×0,55 (×0,45 no pântano)
 	var full := wish * spd * delta
 	if can_step(at + full, hover):
+		return full
+	# Já está dentro de árvore, muro ou obstáculo (nasceu ali ou foi empurrado): sai em linha reta, senão fica preso.
+	if not can_step(at, hover):
 		return full
 	var base := wish.angle()
 	for k in 7:
@@ -1148,6 +1160,13 @@ static func free_step(at: Vector2, wish: Vector2, spd: float, hover: bool, delta
 		var alt := Vector2.from_angle(ang) * spd * delta
 		if can_step(at + alt, hover):
 			return alt
+	# Canto fechado: desliza por um eixo só.
+	var gx := Vector2(full.x, 0.0)
+	if gx != Vector2.ZERO and can_step(at + gx, hover):
+		return gx
+	var gy := Vector2(0.0, full.y)
+	if gy != Vector2.ZERO and can_step(at + gy, hover):
+		return gy
 	return Vector2.ZERO
 
 
@@ -1160,7 +1179,8 @@ static func can_step(point: Vector2, hover: bool) -> bool:
 		return not ArenaGrid.blocks(point, Balance.horde_radius)
 	var tx := int(floor(point.x / float(Gen.TILE)))
 	var ty := int(floor(point.y / float(Gen.TILE)))
-	if Gen.terrain(tx, ty) != Gen.FLOOR:
+	var kind := Gen.terrain(tx, ty)
+	if kind != Gen.FLOOR and kind != Gen.LIQUID: # água se atravessa (devagar, ver free_step); muro não
 		return false
 	for b in range(-1, 2):
 		for a in range(-1, 2):

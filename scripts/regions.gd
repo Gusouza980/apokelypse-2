@@ -92,6 +92,7 @@ class Region:
 	var final_site := ""
 	var unlock_text := ""
 	var map_size := Vector2.ZERO
+	var world_pos := Vector2.ZERO
 	var sites: Array[Site] = []
 	## Pares de índices em `sites` (rotas do mapa).
 	var links: Array[Vector2i] = []
@@ -165,6 +166,8 @@ static func ensure() -> void:
 		r.done_text = str(rd.get("done_text", ""))
 		r.next_text = str(rd.get("next_text", ""))
 		r.map_size = Vector2(float(rd["map_size"][0]), float(rd["map_size"][1]))
+		if rd.has("world_pos"):
+			r.world_pos = Vector2(float(rd["world_pos"][0]), float(rd["world_pos"][1]))
 		var index := {}
 		for sd: Dictionary in rd["sites"]:
 			var s := _site_from(sd, r.id)
@@ -179,7 +182,10 @@ static func ensure() -> void:
 		regions.append(r)
 		_region_by[r.id] = r
 	for ud: Dictionary in d.get("upcoming", []):
-		upcoming.append([int(ud["gen"]), str(ud["name"])])
+		var wp := Vector2.ZERO
+		if ud.has("world_pos"):
+			wp = Vector2(float(ud["world_pos"][0]), float(ud["world_pos"][1]))
+		upcoming.append([int(ud["gen"]), str(ud["name"]), wp])
 
 
 static func _site_from(sd: Dictionary, region_id: String) -> Site:

@@ -22,6 +22,7 @@
 			"unlocks": "legend_capture",
 			"done_text": "Captura de lendários liberada.",
 			"next_text": "Johto: em breve.",
+			"world_pos": [890, 372],
 			"map_size": [800, 560],
 			"badge_sets": [
 				{
@@ -39,7 +40,7 @@
 				{
 					"id": "viridian_forest", "name": "Floresta de Viridian", "kind": "special", "order": 1,
 					"theme": "Mato denso e enxames de Inseto.", "types": ["bug", "normal", "grass"],
-					"threat": 0.85, "duration_s": 720, "pos": [150, 250],
+					"threat": 0.85, "duration_s": 720, "pos": [156, 232],
 					"requires": {"sites": [], "badges": 0},
 					"reward": "MT de Inseto e moedas",
 					"first_reward": {"tm": "bug-buzz", "coins": 600}
@@ -47,7 +48,7 @@
 				{
 					"id": "pewter_gym", "name": "Ginásio de Pewter", "kind": "gym", "order": 2,
 					"theme": "Horda de Pedra, Terra e Inseto; depois o Brock.", "types": ["rock", "ground", "bug"],
-					"threat": 0.90, "duration_s": 480, "pos": [150, 110],
+					"threat": 0.90, "duration_s": 480, "pos": [156, 122],
 					"requires": {"sites": ["viridian_forest"], "badges": 0},
 					"reward": "Insígnia da Rocha e MT de Pedra",
 					"gym": {"leader": "Brock", "portrait": "res://assets/trainers/brock.png", "badge_type": "rock", "badge_name": "Insígnia da Rocha", "team": [74, 95, 141],
@@ -57,7 +58,7 @@
 				{
 					"id": "mt_moon", "name": "Monte Lua", "kind": "special", "order": 3,
 					"theme": "Caverna escura: Pedra, Fada e Voador.", "types": ["rock", "fairy", "flying"],
-					"threat": 0.95, "duration_s": 720, "pos": [330, 80],
+					"threat": 0.95, "duration_s": 720, "pos": [324, 108],
 					"requires": {"sites": ["pewter_gym"], "badges": 0},
 					"reward": "MT de Fada e moedas (a Pedra da Lua do plano virou moedas: o port não tem item de evolução)",
 					"first_reward": {"tm": "dazzling-gleam", "coins": 1000}
@@ -65,7 +66,7 @@
 				{
 					"id": "cerulean_gym", "name": "Ginásio de Cerulean", "kind": "gym", "order": 4,
 					"theme": "Horda de Água e Voador; depois a Misty.", "types": ["water", "flying"],
-					"threat": 1.00, "duration_s": 480, "pos": [560, 120],
+					"threat": 1.00, "duration_s": 480, "pos": [552, 138],
 					"requires": {"sites": ["pewter_gym"], "badges": 0},
 					"reward": "Insígnia da Cascata e MT de Água",
 					"gym": {"leader": "Misty", "portrait": "res://assets/trainers/misty.png", "badge_type": "water", "badge_name": "Insígnia da Cascata", "team": [54, 121, 130],
@@ -75,7 +76,7 @@
 				{
 					"id": "vermilion_gym", "name": "Ginásio de Vermilion", "kind": "gym", "order": 5,
 					"theme": "Horda de Elétrico e Normal; depois o Lt. Surge.", "types": ["electric", "normal"],
-					"threat": 1.05, "duration_s": 480, "pos": [560, 410],
+					"threat": 1.05, "duration_s": 480, "pos": [552, 374],
 					"requires": {"sites": ["cerulean_gym"], "badges": 0},
 					"reward": "Insígnia do Trovão e MT Elétrica",
 					"gym": {"leader": "Lt. Surge", "portrait": "res://assets/trainers/lt-surge.png", "badge_type": "electric", "badge_name": "Insígnia do Trovão", "team": [100, 25, 26],
@@ -85,7 +86,7 @@
 				{
 					"id": "rocket_hideout", "name": "Esconderijo Rocket", "kind": "special", "order": 6,
 					"theme": "Emboscadas da Equipe Rocket: Normal, Veneno e Noturno.", "types": ["normal", "poison", "dark"],
-					"threat": 1.10, "duration_s": 720, "pos": [330, 350],
+					"threat": 1.10, "duration_s": 720, "pos": [316, 326],
 					"requires": {"sites": ["celadon_gym"], "badges": 0},
 					"reward": "Moedas e um ticket ×10",
 					"first_reward": {"coins": 1100, "ticket10": 1}
@@ -93,7 +94,7 @@
 				{
 					"id": "celadon_gym", "name": "Ginásio de Celadon", "kind": "gym", "order": 7,
 					"theme": "Horda de Planta, Veneno e Inseto; depois a Erika.", "types": ["grass", "poison", "bug"],
-					"threat": 1.12, "duration_s": 480, "pos": [380, 250],
+					"threat": 1.12, "duration_s": 480, "pos": [372, 244],
 					"requires": {"sites": ["vermilion_gym"], "badges": 0},
 					"reward": "Insígnia do Arco-Íris e MT de Planta",
 					"gym": {"leader": "Erika", "portrait": "res://assets/trainers/erika.png", "badge_type": "grass", "badge_name": "Insígnia do Arco-Íris", "team": [114, 71, 45],
@@ -103,7 +104,7 @@
 				{
 					"id": "pokemon_tower", "name": "Torre Pokémon", "kind": "special", "order": 8,
 					"theme": "Neblina e Fantasmas invisíveis até chegarem perto.", "types": ["ghost", "poison"],
-					"threat": 1.15, "duration_s": 720, "pos": [720, 250],
+					"threat": 1.15, "duration_s": 720, "pos": [710, 250],
 					"requires": {"sites": ["vermilion_gym"], "badges": 0},
 					"reward": "MT Fantasma e moedas (o item de vida do plano virou moedas: o port não tem item de vida permanente)",
 					"first_reward": {"tm": "shadow-ball", "coins": 1150}
@@ -111,7 +112,7 @@
 				{
 					"id": "fuchsia_gym", "name": "Ginásio de Fuchsia", "kind": "gym", "order": 9,
 					"theme": "Horda de Veneno e Inseto; depois o Koga.", "types": ["poison", "bug"],
-					"threat": 1.18, "duration_s": 480, "pos": [450, 490],
+					"threat": 1.18, "duration_s": 480, "pos": [436, 468],
 					"requires": {"sites": ["celadon_gym"], "badges": 0},
 					"reward": "Insígnia da Alma e MT de Veneno",
 					"gym": {"leader": "Koga", "portrait": "res://assets/trainers/koga.png", "badge_type": "poison", "badge_name": "Insígnia da Alma", "team": [109, 49, 89, 110],
@@ -121,7 +122,7 @@
 				{
 					"id": "saffron_gym", "name": "Ginásio de Saffron", "kind": "gym", "order": 10,
 					"theme": "Horda de Psíquico e Lutador; depois a Sabrina.", "types": ["psychic", "fighting"],
-					"threat": 1.22, "duration_s": 480, "pos": [560, 260],
+					"threat": 1.22, "duration_s": 480, "pos": [552, 250],
 					"requires": {"sites": ["fuchsia_gym"], "badges": 0},
 					"reward": "Insígnia do Pântano e MT Psíquica",
 					"gym": {"leader": "Sabrina", "portrait": "res://assets/trainers/sabrina.png", "badge_type": "psychic", "badge_name": "Insígnia do Pântano", "team": [64, 122, 49, 65],
@@ -131,7 +132,7 @@
 				{
 					"id": "cinnabar_gym", "name": "Ginásio de Cinnabar", "kind": "gym", "order": 11,
 					"theme": "Horda de Fogo e Pedra; depois o Blaine.", "types": ["fire", "rock"],
-					"threat": 1.26, "duration_s": 480, "pos": [150, 500],
+					"threat": 1.26, "duration_s": 480, "pos": [156, 496],
 					"requires": {"sites": ["saffron_gym"], "badges": 0},
 					"reward": "Insígnia do Vulcão e MT Ataque de Chamas",
 					"gym": {"leader": "Blaine", "portrait": "res://assets/trainers/blaine.png", "badge_type": "fire", "badge_name": "Insígnia do Vulcão", "team": [58, 77, 78, 59],
@@ -141,7 +142,7 @@
 				{
 					"id": "viridian_gym", "name": "Ginásio de Viridian", "kind": "gym", "order": 12,
 					"theme": "Horda de Terra, Pedra e Veneno; depois o Giovanni.", "types": ["ground", "rock", "poison"],
-					"threat": 1.30, "duration_s": 480, "pos": [150, 380],
+					"threat": 1.30, "duration_s": 480, "pos": [156, 340],
 					"requires": {"sites": ["cinnabar_gym"], "badges": 7},
 					"reward": "Insígnia da Terra e MT Tremor",
 					"gym": {"leader": "Giovanni", "portrait": "res://assets/trainers/giovanni.png", "badge_type": "ground", "badge_name": "Insígnia da Terra", "team": [111, 51, 31, 34, 112],
@@ -152,7 +153,7 @@
 					"id": "cerulean_cave", "name": "Caverna Cerúlea", "kind": "final", "order": 13,
 					"theme": "O fim de Kanto: caverna de cristal com rios subterrâneos, pedras que flutuam e a aura do Mewtwo crescendo até o fundo.",
 					"types": ["psychic", "water", "rock", "electric"],
-					"threat": 1.35, "duration_s": 660, "pos": [460, 50],
+					"threat": 1.35, "duration_s": 660, "pos": [444, 68],
 					"requires": {"sites": ["viridian_gym"], "badges": 8},
 					"reward": "Captura de lendários, o selo Campeão de Kanto, MT Hiper-Raio, 1 ticket ×10 e 2000 moedas",
 					"first_reward": {"tm": "hyper-beam", "coins": 2000, "ticket10": 1},
@@ -180,13 +181,13 @@
 		}
 	],
 	"upcoming": [
-		{"gen": 2, "name": "Johto"},
-		{"gen": 3, "name": "Hoenn"},
-		{"gen": 4, "name": "Sinnoh"},
-		{"gen": 5, "name": "Unova"},
-		{"gen": 6, "name": "Kalos"},
-		{"gen": 7, "name": "Alola"},
-		{"gen": 8, "name": "Galar"},
-		{"gen": 9, "name": "Paldea"}
+		{"gen": 2, "name": "Johto", "world_pos": [720, 378]},
+		{"gen": 3, "name": "Hoenn", "world_pos": [545, 368]},
+		{"gen": 4, "name": "Sinnoh", "world_pos": [965, 198]},
+		{"gen": 5, "name": "Unova", "world_pos": [345, 316]},
+		{"gen": 6, "name": "Kalos", "world_pos": [330, 178]},
+		{"gen": 7, "name": "Alola", "world_pos": [470, 452]},
+		{"gen": 8, "name": "Galar", "world_pos": [155, 118]},
+		{"gen": 9, "name": "Paldea", "world_pos": [145, 298]}
 	]
 }

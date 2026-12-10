@@ -312,6 +312,12 @@ func _pause_checks() -> void:
 	var lines := page.find_children("*", "Label", true, false)
 	var lowest := 0.0
 	for l in lines:
+		# Dentro da rolagem (coluna direita das configurações) o texto pode ficar além da borda: quem manda é a janela dela.
+		var sc := l.get_parent()
+		while sc != null and sc != page and not sc is ScrollContainer:
+			sc = sc.get_parent()
+		if sc is ScrollContainer:
+			continue
 		if (l as Control).is_visible_in_tree():
 			lowest = maxf(lowest, (l as Control).get_global_rect().end.y)
 	var frame := menu.find_child("Quadro", true, false) as Control

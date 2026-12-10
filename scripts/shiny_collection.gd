@@ -23,6 +23,12 @@ static func family(dex: int) -> Array[int]:
 	return out
 
 
+## Raiz da linha evolutiva de `dex` (ele mesmo sem dados de evolução).
+static func root_of(dex: int) -> int:
+	_load()
+	return int(_root.get(dex, dex))
+
+
 ## O jogador pode ter o brilhante de `dex`? Precisa de folha brilhante e não pode ser legendário.
 static func can_hold(dex: int) -> bool:
 	_load()

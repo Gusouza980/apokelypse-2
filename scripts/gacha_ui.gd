@@ -31,6 +31,7 @@ const FLOOR_Y := 112.0 + 138.0 * 3.0
 const CAP := 36.0
 const CAP_SCALE := 5.0
 const MON_MAX := 240.0
+const SHINY_INK := Color("ffe9a0")
 const PROMPT_DONE := "[ENTER] CONTINUAR      [ESC] FECHAR"
 const PROMPT_CHOOSE := "[ENTER] ESCOLHER      [ESC] MANTER O MEU"
 
@@ -578,6 +579,7 @@ func _spin(count: int) -> void:
 
 ## Sem ticket: o botão treme e a mensagem diz de onde eles vêm.
 func _deny(btn: Button) -> void:
+	Sfx.ui(Sfx.ERROR)
 	_hint.add_theme_color_override("font_color", UiStyle.RED)
 	_hint.text = "SEM TICKETS. ELES CAEM NA PARTIDA: 1 A CADA 750 SELVAGENS, E OS CHEFES PODEM SOLTAR O TICKET x10."
 	if _tween and _tween.is_valid():
@@ -876,6 +878,7 @@ func _play_single(item: Dictionary) -> void:
 	_done = false
 	_seq = create_tween()
 	_seq.tween_property(_veil, "color:a", 0.55, 0.25)
+	_crank_sounds()
 	_seq.tween_method(_crank_step, 0.0, 1.0, 0.9)
 	_seq.tween_callback(_prep_mon.bind(int(item["dex"]), shiny))
 	_seq.tween_callback(_capsule_out)
@@ -894,6 +897,7 @@ func _finale(item: Dictionary, r: int, shiny: bool) -> void:
 	var amp := 5.0 + float(r) * 3.0 + (4.0 if shiny else 0.0)
 	var beats := 4.0 + float(r) * 2.0 + (4.0 if shiny else 0.0)
 	var dur := 0.7 + 0.2 * float(r) + (0.4 if shiny else 0.0)
+	_seq.tween_callback(Sfx.ui.bind(Sfx.SHAKE))
 	_seq.tween_method(_shake_capsule.bind(amp, beats, r, shiny), 0.0, 1.0, dur)
 	_seq.tween_callback(_open.bind(r, shiny))
 	_seq.tween_interval(0.4)
@@ -985,6 +989,15 @@ func _mon_frame(dex: int, shiny := false) -> Texture2D:
 	return trimmed
 
 
+## Sons da manivela (item 7): três estalos ao longo da volta, em paralelo com o giro que vem a seguir no `_seq`.
+func _crank_sounds() -> void:
+	var clicks := _sub()
+	clicks.tween_interval(0.25)
+	for k in 3:
+		clicks.tween_callback(Sfx.ui.bind(Sfx.CLICK))
+		clicks.tween_interval(0.3)
+
+
 func _crank_step(t: float) -> void:
 	var e := t * t * (3.0 - 2.0 * t)
 	_machine.crank_angle = _crank0 + TAU * 2.0 * e
@@ -994,6 +1007,7 @@ func _crank_step(t: float) -> void:
 
 
 func _capsule_out() -> void:
+	Sfx.ui(Sfx.BALL)
 	_machine.agitation = 1.0
 	_machine.shake = Vector2.ZERO
 	_capsule.visible = true
@@ -1009,6 +1023,12 @@ func _shake_capsule(t: float, amp: float, beats: float, r: int, shiny: bool) -> 
 
 
 func _open(r: int, shiny: bool) -> void:
+	# Abertura por bola (item 7): Poké = seleção, Super = confirmação, Ultra e Master = baú (a Master com fanfarra); brilhante = brilho.
+	Sfx.ui(Sfx.SELECT if r == 0 else (Sfx.CONFIRM if r == 1 else Sfx.CHEST))
+	if r >= 3:
+		Sfx.ui(Sfx.LEVELUP)
+	if shiny:
+		Sfx.ui(Sfx.SHINY)
 	_capsule.rotation = 0.0
 	_flash.color.a = 1.0
 	var fade := _sub()
@@ -1069,6 +1089,8 @@ func _labels(item: Dictionary, r: int, shiny: bool) -> void:
 	if bool(item["fresh"]) or bool(item.get("shiny_new", false)):
 		# Brilhante novo (plano shinies, S7): o selo NOVO! fica dourado (também quando a versão normal já era sua).
 		var gold := shiny and bool(item.get("shiny_new", false))
+		if gold:
+			_sub().tween_callback(Sfx.ui.bind(Sfx.SHINY_GET)).set_delay(0.4)
 		_stamp.add_theme_stylebox_override("panel", UiStyle.box(Color("ffd23f") if gold else Color("3fd46a"), Color("5a3a00") if gold else Color("0d3a1c"), 4, 0))
 		var stamp_text := _stamp.get_child(0) as Label
 		stamp_text.add_theme_color_override("font_color", Color("5a3a00") if gold else Color("0d3a1c"))
@@ -1109,6 +1131,8 @@ func _show_trait(item: Dictionary) -> void:
 
 ## Moedas voam do aviso até o contador do cabeçalho e o número sobe.
 func _fly_coins(refund: int, from: Vector2) -> void:
+	if refund > 0:
+		_sub().tween_callback(Sfx.ui.bind(Sfx.COIN)).set_delay(1.3)
 	var to := _coin_icon.global_position - global_position + Vector2(10, 10)
 	var flight := _sub()
 	flight.set_parallel()
@@ -1153,6 +1177,7 @@ func _show_iv(item: Dictionary, r: int, shiny: bool) -> void:
 ## O jogador escolheu: ficar com o novo troca o IV da espécie e grava; manter o meu não muda nada.
 func _on_iv_chosen(keep_new: bool) -> void:
 	_iv_item["kept"] = keep_new
+	Sfx.ui(Sfx.CONFIRM)
 	if keep_new:
 		get_node("/root/RunConfig").call("set_iv", int(_iv_item["dex"]), _iv_item["iv"] as PackedInt32Array)
 	if _ten_mode:
@@ -1167,11 +1192,18 @@ func _on_iv_chosen(keep_new: bool) -> void:
 
 # --- A tiragem de 10 (T4) -----------------------------------------------------------------------
 
-const SLOT := Vector2(176, 210)
-const SLOT_GAP := Vector2(12, 14)
-const SLOT_ORIGIN := Vector2(64, 56)
-const SLOT_CAP := 108.0
-const SLOT_MON := 112.0
+## Casas da tiragem de 10 (plano 2026-12-10-correcoes-pos-release, item 6): sprite menor e mais informação por casa (bola, IV,
+## brilhante, nome, situação e a trait com nome na cor da raridade, efeito curto e NOVA/JÁ TINHA). Embaixo, o painel de detalhe
+## da casa com foco (ou mouse) traz o efeito completo da trait e o que Enter faz.
+const SLOT := Vector2(192, 214)
+const SLOT_GAP := Vector2(12, 10)
+const SLOT_ORIGIN := Vector2(24, 36)
+const SLOT_CAP := 80.0
+const SLOT_MON := 64.0
+const SLOT_MON_Y := 30.0 ## topo da área do sprite na casa
+const TRAIT_BOX := Rect2(6, 140, 180, 68)
+const DETAIL := Rect2(24, 480, 1008, 100)
+const DETAIL_SPLIT := 470.0
 
 
 func _slot_pos(i: int) -> Vector2:
@@ -1180,13 +1212,24 @@ func _slot_pos(i: int) -> Vector2:
 
 func _slot_style(col: Color, lit: bool, thick: int) -> StyleBoxFlat:
 	var b := StyleBoxFlat.new()
-	b.bg_color = Color(col, 0.2 if lit else 0.05)
+	b.bg_color = Color(0.035, 0.03, 0.08, 0.94).lerp(Color(col, 0.94), 0.14 if lit else 0.03)
 	b.border_color = col if lit else Color(1, 1, 1, 0.14)
 	b.set_border_width_all(thick)
 	return b
 
 
-## Dez casas vazias (cápsula, moldura, sprite, nome e selo cada uma) e as linhas do resumo.
+func _slot_label(parent: Control, size: int, bold: bool, col: Color, at: Vector2, box: Vector2, align := HORIZONTAL_ALIGNMENT_LEFT) -> Label:
+	var l := UiStyle.label("", UiStyle.bold if bold else UiStyle.regular, size, col)
+	l.horizontal_alignment = align
+	l.position = at
+	l.size = box
+	l.clip_text = true
+	l.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
+	parent.add_child(l)
+	return l
+
+
+## Dez casas vazias (cápsula, moldura, sprite, textos e a faixa da trait) e as linhas do resumo.
 func _build_grid() -> void:
 	_grid = Control.new()
 	_grid.set_anchors_and_offsets_preset(PRESET_FULL_RECT)
@@ -1213,16 +1256,54 @@ func _build_grid() -> void:
 		mon.material = mat
 		mon.visible = false
 		root.add_child(mon)
-		var name := UiStyle.label("", UiStyle.bold, 12, UiStyle.TEXT)
-		name.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-		name.position = Vector2(0, 142)
-		name.size = Vector2(SLOT.x, 16)
-		root.add_child(name)
-		var tag := UiStyle.label("", UiStyle.bold, 14, UiStyle.GOLD)
-		tag.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-		tag.position = Vector2(0, 172)
-		tag.size = Vector2(SLOT.x, 18)
-		root.add_child(tag)
+		# Linha de cima: a bola (ícone e nome) e a nota do IV.
+		var ball_icon := TextureRect.new()
+		ball_icon.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+		ball_icon.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+		ball_icon.stretch_mode = TextureRect.STRETCH_SCALE
+		ball_icon.position = Vector2(7, 6)
+		ball_icon.size = Vector2(20, 20)
+		ball_icon.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		ball_icon.visible = false
+		root.add_child(ball_icon)
+		var ball := _slot_label(root, 10, true, UiStyle.TEXT, Vector2(31, 9), Vector2(96, 14))
+		var chip := _slot_label(root, 14, true, UiStyle.GOLD, Vector2(SLOT.x - 8.0 - 58.0, 7), Vector2(58, 18), HORIZONTAL_ALIGNMENT_RIGHT)
+		# Estrela do brilhante, ao lado do sprite.
+		var star := TextureRect.new()
+		star.texture = UiIcons.stat_icon("shiny_star")
+		star.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+		star.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+		star.stretch_mode = TextureRect.STRETCH_SCALE
+		star.position = Vector2(SLOT.x - 30.0, 34)
+		star.size = Vector2(20, 20)
+		star.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		star.visible = false
+		root.add_child(star)
+		var name := _slot_label(root, 13, true, UiStyle.TEXT, Vector2(6, 98), Vector2(SLOT.x - 12.0, 18), HORIZONTAL_ALIGNMENT_CENTER)
+		# Situação (NOVO!, BRILHANTE!, +moedas) à esquerda e o IV (atual, melhor) à direita.
+		var tag := _slot_label(root, 11, true, UiStyle.GOLD, Vector2(9, 120), Vector2(SLOT.x * 0.5 - 6.0, 15))
+		var tag2 := _slot_label(root, 10, true, UiStyle.GREEN, Vector2(SLOT.x * 0.5, 121), Vector2(SLOT.x * 0.5 - 9.0, 15), HORIZONTAL_ALIGNMENT_RIGHT)
+		# Faixa da trait: borda esquerda na cor da raridade, nome, raridade e NOVA/JÁ TINHA, efeito curto.
+		var badge := Panel.new()
+		badge.name = "SeloTrait"
+		badge.position = TRAIT_BOX.position
+		badge.size = TRAIT_BOX.size
+		badge.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		badge.visible = false
+		root.add_child(badge)
+		var t_name := _slot_label(badge, 12, true, UiStyle.TEXT, Vector2(10, 4), Vector2(TRAIT_BOX.size.x - 14.0, 17))
+		t_name.name = "Nome"
+		var t_rar := _slot_label(badge, 9, true, UiStyle.MUTED, Vector2(10, 21), Vector2(90, 13))
+		t_rar.name = "Raridade"
+		var t_new := _slot_label(badge, 9, true, UiStyle.GREEN, Vector2(TRAIT_BOX.size.x - 86.0, 21), Vector2(80, 13), HORIZONTAL_ALIGNMENT_RIGHT)
+		t_new.name = "Nova"
+		var t_desc := _slot_label(badge, 10, false, UiStyle.TEXT, Vector2(10, 35), Vector2(TRAIT_BOX.size.x - 14.0, 30))
+		t_desc.name = "Efeito"
+		t_desc.clip_text = false
+		t_desc.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		t_desc.max_lines_visible = 2
+		var btn := _slot_button(i)
+		_grid.add_child(root)
 		var cap := TextureRect.new()
 		cap.texture = GachaMachine.capsule(0)
 		cap.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
@@ -1232,70 +1313,40 @@ func _build_grid() -> void:
 		cap.pivot_offset = cap.size * 0.5
 		cap.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		cap.visible = false
-		var ball_icon := TextureRect.new()
-		ball_icon.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
-		ball_icon.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-		ball_icon.stretch_mode = TextureRect.STRETCH_SCALE
-		ball_icon.position = Vector2(8, 8)
-		ball_icon.size = Vector2(24, 24)
-		ball_icon.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		ball_icon.visible = false
-		root.add_child(ball_icon)
-		var chip := UiStyle.label("", UiStyle.bold, 13, UiStyle.GOLD)
-		chip.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
-		chip.position = Vector2(SLOT.x - 8.0 - 70.0, 12)
-		chip.size = Vector2(70, 16)
-		root.add_child(chip)
-		var tag2 := UiStyle.label("", UiStyle.bold, 10, UiStyle.GREEN)
-		tag2.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-		tag2.position = Vector2(0, 192)
-		tag2.size = Vector2(SLOT.x, 14)
-		root.add_child(tag2)
-		# Selo da trait (plano 2026-12-09-traits): a raridade na cor dela, entre a bola e o IV.
-		var badge := Label.new()
-		badge.name = "SeloTrait"
-		badge.add_theme_font_override("font", UiStyle.bold)
-		badge.add_theme_font_size_override("font_size", 8)
-		badge.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-		badge.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-		badge.position = Vector2(37, 11)
-		badge.size = Vector2(94, 17)
-		badge.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		badge.visible = false
-		root.add_child(badge)
-		var btn := _slot_button(i)
-		_grid.add_child(root)
 		root.add_child(cap)
 		root.add_child(btn)
-		var sparks := _make_sparks(root, Vector2(SLOT.x * 0.5, 66))
-		sparks.initial_velocity_min = 90.0
-		sparks.initial_velocity_max = 300.0
+		var sparks := _make_sparks(root, Vector2(SLOT.x * 0.5, SLOT_MON_Y + SLOT_MON * 0.5))
+		sparks.initial_velocity_min = 80.0
+		sparks.initial_velocity_max = 260.0
 		sparks.lifetime = 0.9
-		_slots.append({"root": root, "frame": frame, "mon": mon, "mat": mat, "name": name, "tag": tag, "cap": cap, "sparks": sparks, "icon": ball_icon, "chip": chip, "tag2": tag2, "btn": btn, "badge": badge})
-	_summary_lbl = UiStyle.label("", UiStyle.bold, 24, UiStyle.GOLD)
+		_slots.append({"root": root, "frame": frame, "mon": mon, "mat": mat, "name": name, "tag": tag, "cap": cap, "sparks": sparks,
+			"icon": ball_icon, "ball": ball, "chip": chip, "tag2": tag2, "btn": btn, "badge": badge, "star": star,
+			"t_name": t_name, "t_rar": t_rar, "t_new": t_new, "t_desc": t_desc})
+	_build_detail()
+	_summary_lbl = UiStyle.label("", UiStyle.bold, 22, UiStyle.GOLD)
 	_summary_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	_summary_lbl.add_theme_color_override("font_outline_color", Color("1a0a14"))
 	_summary_lbl.add_theme_constant_override("outline_size", 6)
-	_summary_lbl.position = Vector2(0, 560)
-	_summary_lbl.size = Vector2(1056, 32)
+	_summary_lbl.position = Vector2(0, 584)
+	_summary_lbl.size = Vector2(1056, 30)
 	_summary_lbl.visible = false
 	_grid.add_child(_summary_lbl)
 	_best_lbl = UiStyle.label("", UiStyle.regular, 12, UiStyle.TEXT)
-	_best_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	_best_lbl.position = Vector2(0, 600)
-	_best_lbl.size = Vector2(1056, 18)
+	_best_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+	_best_lbl.position = Vector2(24, 620)
+	_best_lbl.size = Vector2(500, 18)
 	_best_lbl.visible = false
 	_grid.add_child(_best_lbl)
 	_iv_lbl = UiStyle.label("", UiStyle.bold, 12, UiStyle.GOLD)
-	_iv_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	_iv_lbl.position = Vector2(0, 618)
-	_iv_lbl.size = Vector2(1056, 16)
+	_iv_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
+	_iv_lbl.position = Vector2(548, 620)
+	_iv_lbl.size = Vector2(484, 18)
 	_iv_lbl.visible = false
 	_grid.add_child(_iv_lbl)
 	_cont = Button.new()
 	_cont.text = "CONTINUAR"
-	_cont.position = Vector2(528.0 - 110.0, 644)
-	_cont.size = Vector2(220, 44)
+	_cont.position = Vector2(528.0 - 110.0, 646)
+	_cont.size = Vector2(220, 40)
 	_cont.add_theme_font_override("font", UiStyle.bold)
 	_cont.add_theme_font_size_override("font_size", 16)
 	for which in ["font_color", "font_hover_color", "font_pressed_color", "font_focus_color"]:
@@ -1308,6 +1359,104 @@ func _build_grid() -> void:
 	_cont.focus_mode = Control.FOCUS_NONE
 	_cont.pressed.connect(_end_scene)
 	_grid.add_child(_cont)
+
+
+var _detail: Panel
+var _d_icon: TextureRect
+var _d_name: Label
+var _d_sub: Label
+var _d_hint: Label
+var _d_trait_head: Label
+var _d_trait_name: Label
+var _d_trait_desc: Label
+var _d_slot := -1
+
+
+## Painel de detalhe da casa com foco: à esquerda o Pokémon (bola, IV, situação e o que Enter faz), à direita a trait por inteiro.
+func _build_detail() -> void:
+	_detail = Panel.new()
+	_detail.name = "DetalheDaCasa"
+	_detail.position = DETAIL.position
+	_detail.size = DETAIL.size
+	_detail.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_detail.visible = false
+	_grid.add_child(_detail)
+	_d_icon = TextureRect.new()
+	_d_icon.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	_d_icon.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	_d_icon.stretch_mode = TextureRect.STRETCH_SCALE
+	_d_icon.position = Vector2(14, 14)
+	_d_icon.size = Vector2(36, 36)
+	_d_icon.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_detail.add_child(_d_icon)
+	_d_name = _slot_label(_detail, 18, true, UiStyle.TEXT, Vector2(62, 10), Vector2(DETAIL_SPLIT - 72.0, 24))
+	_d_sub = _slot_label(_detail, 12, false, UiStyle.TEXT, Vector2(62, 38), Vector2(DETAIL_SPLIT - 72.0, 18))
+	_d_hint = _slot_label(_detail, 11, true, UiStyle.MUTED, Vector2(62, 66), Vector2(DETAIL_SPLIT - 72.0, 16))
+	var line := ColorRect.new()
+	line.color = Color(1, 1, 1, 0.12)
+	line.position = Vector2(DETAIL_SPLIT, 12)
+	line.size = Vector2(2, DETAIL.size.y - 24.0)
+	line.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_detail.add_child(line)
+	var x := DETAIL_SPLIT + 18.0
+	var w := DETAIL.size.x - x - 14.0
+	_d_trait_head = _slot_label(_detail, 11, true, UiStyle.MUTED, Vector2(x, 10), Vector2(w, 16))
+	_d_trait_name = _slot_label(_detail, 17, true, UiStyle.TEXT, Vector2(x, 27), Vector2(w, 22))
+	_d_trait_desc = _slot_label(_detail, 13, false, UiStyle.TEXT, Vector2(x, 52), Vector2(w, 40))
+	_d_trait_desc.clip_text = false
+	_d_trait_desc.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	_d_trait_desc.max_lines_visible = 2
+
+
+## Mostra no painel a casa `i` (foco ou mouse). Repetido com IV diferente: Enter abre a comparação e a escolha.
+func _show_detail(i: int) -> void:
+	if i < 0 or i >= _items.size():
+		return
+	_d_slot = i
+	var item := _items[i]
+	var r := int(item["ball"])
+	var shiny := bool(item["shiny"])
+	var col: Color = Color.WHITE if shiny else GachaMachine.BALL_COLOR[r]
+	var box := StyleBoxFlat.new()
+	box.bg_color = Color(0.04, 0.03, 0.1, 0.92)
+	box.border_color = col.darkened(0.15)
+	box.set_border_width_all(2)
+	box.border_width_left = 6
+	_detail.add_theme_stylebox_override("panel", box)
+	_d_icon.texture = GachaMachine.capsule(GachaMachine.SHINY if shiny else r)
+	_d_name.text = str(item["name"]).to_upper() + ("  ✦ BRILHANTE" if shiny else "")
+	_d_name.add_theme_color_override("font_color", SHINY_INK if shiny else UiStyle.TEXT)
+	var cur: PackedInt32Array = get_node("/root/RunConfig").call("iv_of", int(item["dex"]))
+	var iv := item["iv"] as PackedInt32Array
+	var parts: Array[String] = [GachaMachine.BALL_NAME[r].to_upper(), "IV %d%%" % Ivs.pct(iv)]
+	if bool(item["fresh"]):
+		parts.append("NOVO NA COLEÇÃO")
+	else:
+		if not _is_current(item):
+			parts[1] += " (SEU: %d%%)" % Ivs.pct(cur)
+		if int(item["refund"]) > 0:
+			parts.append("+%d MOEDAS" % int(item["refund"]))
+	_d_sub.text = "  ·  ".join(parts)
+	var decide := not bool(item["fresh"]) and not _is_current(item)
+	_d_hint.text = "[ENTER] COMPARAR IVS E ESCOLHER" if decide else "[ENTER] VER OS IVS"
+	_d_hint.add_theme_color_override("font_color", UiStyle.GOLD if decide and Ivs.total(iv) > Ivs.total(cur) else UiStyle.MUTED)
+	var id := str(item.get("trait", ""))
+	if id == "":
+		_d_trait_head.text = "SEM TRAIT"
+		_d_trait_head.add_theme_color_override("font_color", UiStyle.MUTED)
+		_d_trait_name.text = ""
+		_d_trait_desc.text = "Esta tirada não trouxe trait."
+		_d_trait_desc.add_theme_color_override("font_color", UiStyle.MUTED)
+		return
+	var tr := Traits.rarity_of(id)
+	var tcol := Traits.rarity_color(tr)
+	var fresh := bool(item.get("trait_new", false))
+	_d_trait_head.text = "TRAIT %s  ·  %s" % [Traits.rarity_name(tr).to_upper(), "NOVA! VAI PARA A LINHA EVOLUTIVA" if fresh else "JÁ TINHA: NÃO GANHA NADA"]
+	_d_trait_head.add_theme_color_override("font_color", tcol if fresh else UiStyle.MUTED)
+	_d_trait_name.text = Traits.name_of(id).to_upper()
+	_d_trait_name.add_theme_color_override("font_color", tcol.lightened(0.2) if fresh else tcol.darkened(0.2))
+	_d_trait_desc.text = Traits.desc(id)
+	_d_trait_desc.add_theme_color_override("font_color", UiStyle.TEXT if fresh else UiStyle.MUTED)
 
 
 ## Nota para escolher a melhor: a bola, e o brilhante vale mais que qualquer bola igual.
@@ -1342,6 +1491,7 @@ func _play_ten(got: Array) -> void:
 	_done = false
 	_seq = create_tween()
 	_seq.tween_property(_veil, "color:a", 0.55, 0.25)
+	_crank_sounds()
 	_seq.tween_method(_crank_step, 0.0, 1.0, 0.9)
 	_seq.tween_callback(_drop_ten)
 	_seq.tween_interval(1.0)
@@ -1366,6 +1516,8 @@ func _prep_ten() -> void:
 	_best_lbl.visible = false
 	_iv_lbl.visible = false
 	_cont.visible = false
+	_detail.visible = false
+	_d_slot = -1
 	_prompt.position.y = 664.0
 	_set_slots_interactive(false)
 	for i in _slots.size():
@@ -1377,7 +1529,9 @@ func _prep_ten() -> void:
 		(slot["tag2"] as Label).text = ""
 		(slot["chip"] as Label).text = ""
 		(slot["icon"] as TextureRect).visible = false
-		(slot["badge"] as Label).visible = false
+		(slot["ball"] as Label).text = ""
+		(slot["star"] as TextureRect).visible = false
+		(slot["badge"] as Panel).visible = false
 		var cap := slot["cap"] as TextureRect
 		cap.texture = GachaMachine.capsule(GachaMachine.SHINY if bool(_items[i]["shiny"]) else int(_items[i]["ball"]))
 		cap.visible = false
@@ -1388,6 +1542,7 @@ func _prep_ten() -> void:
 func _drop_ten() -> void:
 	_machine.agitation = 1.0
 	_machine.shake = Vector2.ZERO
+	Sfx.ui(Sfx.BALL)
 	var fall := _sub().set_parallel()
 	fall.tween_property(_veil, "color:a", 0.84, 0.5)
 	for i in _slots.size():
@@ -1396,7 +1551,7 @@ func _drop_ten() -> void:
 		cap.visible = true
 		cap.scale = Vector2.ONE * 0.3
 		cap.position = DOOR - root.position - cap.size * 0.5
-		var home := Vector2((SLOT.x - SLOT_CAP) * 0.5, 14.0)
+		var home := Vector2((SLOT.x - SLOT_CAP) * 0.5, SLOT_MON_Y + (SLOT_MON - SLOT_CAP) * 0.5 + 4.0)
 		fall.tween_property(cap, "position", home, 0.5).set_delay(float(i) * 0.07).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
 		fall.tween_property(cap, "scale", Vector2.ONE, 0.5).set_delay(float(i) * 0.07).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
 
@@ -1419,7 +1574,7 @@ func _reveal_slot(i: int) -> void:
 	k = k if k >= 1.0 else SLOT_MON / side
 	mon.size = Vector2(tex.get_size()) * k if tex else Vector2(64, 64)
 	mon.pivot_offset = mon.size * 0.5
-	var home := Vector2((SLOT.x - mon.size.x) * 0.5, 14.0 + (SLOT_MON - mon.size.y) * 0.5 + 6.0)
+	var home := Vector2((SLOT.x - mon.size.x) * 0.5, SLOT_MON_Y + (SLOT_MON - mon.size.y) * 0.5)
 	mon.position = home
 	mon.visible = true
 	var mat := slot["mat"] as ShaderMaterial
@@ -1430,6 +1585,7 @@ func _reveal_slot(i: int) -> void:
 	pop.tween_property(mon, "scale", Vector2.ONE, 0.25).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
 	pop.tween_method(func(v: float) -> void: mat.set_shader_parameter("reveal", v), 0.0, 1.0, 0.18).set_delay(0.08)
 	(slot["name"] as Label).text = str(item["name"]).to_upper()
+	(slot["name"] as Label).add_theme_color_override("font_color", SHINY_INK if shiny else UiStyle.TEXT)
 	var tag := slot["tag"] as Label
 	if shiny:
 		tag.text = "BRILHANTE!"
@@ -1440,38 +1596,68 @@ func _reveal_slot(i: int) -> void:
 	else:
 		tag.text = "+%d" % int(item["refund"])
 		tag.add_theme_color_override("font_color", Color("ffcb3d"))
+	(slot["star"] as TextureRect).visible = shiny
 	_paint_slot_iv(i)
 	_paint_slot_trait(i)
+	# Som de cada casa (item 7): a abertura comum, o baú nas raras e o brilho no brilhante.
+	Sfx.ui(Sfx.SHINY if shiny else (Sfx.CHEST if r >= 2 else Sfx.SELECT))
 	_spark_burst(slot["sparks"] as CPUParticles2D, r, shiny, 8 + r * 5 + (10 if shiny else 0))
 	if r >= 2 or shiny:
 		_jolt(2.0 + float(r), 0.2)
 
 
-## Selo da trait da casa: "TRAIT RARA" sobre a cor da raridade (nova) ou apagado, "TRAIT REPETIDA".
+## Nome da trait que cabe na faixa: sem caber, tira o "Emblema" da frente ("Emblema contra Lutador" → "Contra Lutador"); o nome
+## completo fica no painel de detalhe.
+func _fit_trait_name(full: String, l: Label) -> String:
+	var font := l.get_theme_font("font")
+	var fs := l.get_theme_font_size("font_size")
+	if font == null or font.get_string_size(full.to_upper(), HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x <= l.size.x:
+		return full
+	var short := full.trim_prefix("Emblema ")
+	for lead in ["do ", "da ", "dos ", "das "]:
+		short = short.trim_prefix(lead)
+	return short.capitalize() if short != "" else full
+
+
+## Faixa da trait da casa: borda e nome na cor da raridade, raridade, NOVA!/JÁ TINHA e o efeito curto (o completo fica no
+## painel de detalhe). Sem trait: a faixa apagada diz "SEM TRAIT".
 func _paint_slot_trait(i: int) -> void:
 	var id := str(_items[i].get("trait", ""))
-	var badge := _slots[i]["badge"] as Label
-	badge.visible = id != ""
+	var slot := _slots[i]
+	var badge := slot["badge"] as Panel
+	var t_name := slot["t_name"] as Label
+	var t_rar := slot["t_rar"] as Label
+	var t_new := slot["t_new"] as Label
+	var t_desc := slot["t_desc"] as Label
+	badge.visible = true
+	var box := StyleBoxFlat.new()
 	if id == "":
+		box.bg_color = Color(1, 1, 1, 0.03)
+		box.border_color = Color(1, 1, 1, 0.08)
+		box.set_border_width_all(1)
+		badge.add_theme_stylebox_override("panel", box)
+		t_name.text = "SEM TRAIT"
+		t_name.add_theme_color_override("font_color", Color(UiStyle.MUTED, 0.6))
+		t_rar.text = ""
+		t_new.text = ""
+		t_desc.text = ""
 		return
 	var r := Traits.rarity_of(id)
 	var col := Traits.rarity_color(r)
 	var fresh := bool(_items[i].get("trait_new", false))
-	badge.text = ("TRAIT " + Traits.rarity_name(r).to_upper()) if fresh else "TRAIT REPETIDA"
-	var box := StyleBoxFlat.new()
-	box.bg_color = col if fresh else Color(col, 0.18)
-	box.border_color = Color("1a0a14")
-	box.set_border_width_all(2)
-	badge.add_theme_stylebox_override("normal", box)
-	badge.add_theme_color_override("font_color", Color("1a0a14") if fresh else col)
-
-
-## Texto da trait de uma casa ("" sem trait), para a linha de baixo quando a casa tem o foco.
-func _trait_line(item: Dictionary) -> String:
-	var id := str(item.get("trait", ""))
-	if id == "":
-		return ""
-	return "TRAIT %s: %s · %s%s" % [Traits.rarity_name(Traits.rarity_of(id)).to_upper(), Traits.name_of(id).to_upper(), Traits.desc(id), "" if bool(item.get("trait_new", false)) else " (JÁ TINHA)"]
+	box.bg_color = Color(col, 0.16 if fresh else 0.06)
+	box.border_color = Color(col, 0.9 if fresh else 0.4)
+	box.set_border_width_all(1)
+	box.border_width_left = 4
+	badge.add_theme_stylebox_override("panel", box)
+	t_name.text = _fit_trait_name(Traits.name_of(id), t_name)
+	t_name.add_theme_color_override("font_color", col.lightened(0.25) if fresh else col.darkened(0.1))
+	t_rar.text = Traits.rarity_name(r).to_upper()
+	t_rar.add_theme_color_override("font_color", col if fresh else col.darkened(0.3))
+	t_new.text = "NOVA!" if fresh else "JÁ TINHA"
+	t_new.add_theme_color_override("font_color", Color("5fe08a") if fresh else UiStyle.MUTED)
+	t_desc.text = Traits.desc(id)
+	t_desc.add_theme_color_override("font_color", UiStyle.TEXT if fresh else UiStyle.MUTED)
 
 
 ## A melhor cápsula sai da sua casa e vai para o centro; o resto da grade escurece.
@@ -1547,27 +1733,21 @@ func _slot_button(i: int) -> Button:
 	lit.bg_color = Color(1, 1, 1, 0.08)
 	b.add_theme_stylebox_override("hover", lit)
 	b.add_theme_stylebox_override("pressed", lit)
+	# Anel de foco por fora da moldura (a moldura do brilhante já é branca).
 	var ring := StyleBoxFlat.new()
-	ring.draw_center = false
+	ring.bg_color = Color(1, 1, 1, 0.07)
 	ring.border_color = Color.WHITE
 	ring.set_border_width_all(3)
+	ring.set_expand_margin_all(5)
 	b.add_theme_stylebox_override("focus", ring)
 	b.pressed.connect(_open_compare.bind(i))
-	# Casa com trait: a linha de baixo mostra a trait enquanto a casa tem o foco (ou o mouse).
-	b.focus_entered.connect(_slot_hint.bind(i))
-	b.mouse_entered.connect(_slot_hint.bind(i))
-	b.focus_exited.connect(func() -> void: _best_lbl.text = _best_text)
+	# A casa com foco (ou mouse) vai para o painel de detalhe, com a trait por inteiro.
+	b.focus_entered.connect(_show_detail.bind(i))
+	b.mouse_entered.connect(_show_detail.bind(i))
 	return b
 
 
 var _best_text := ""
-
-
-func _slot_hint(i: int) -> void:
-	if i >= _items.size():
-		return
-	var line := _trait_line(_items[i])
-	_best_lbl.text = line if line != "" else _best_text
 
 
 ## Liga ou desliga a interação das casas e do botão Continuar (só depois do resumo).
@@ -1591,6 +1771,9 @@ func _paint_slot_iv(i: int) -> void:
 	var icon := slot["icon"] as TextureRect
 	icon.texture = GachaMachine.capsule(GachaMachine.SHINY if bool(item["shiny"]) else int(item["ball"]))
 	icon.visible = true
+	var ball := slot["ball"] as Label
+	ball.text = GachaMachine.BALL_NAME[int(item["ball"])].to_upper()
+	ball.add_theme_color_override("font_color", GachaMachine.BALL_COLOR[int(item["ball"])].lightened(0.3))
 	var cur: PackedInt32Array = get_node("/root/RunConfig").call("iv_of", int(item["dex"]))
 	var iv := item["iv"] as PackedInt32Array
 	var chip := slot["chip"] as Label
@@ -1630,6 +1813,8 @@ func _enter_results() -> void:
 		if not _is_current(item) and Ivs.total(item["iv"] as PackedInt32Array) > Ivs.total(cur):
 			first = i
 			break
+	_detail.visible = true
+	_show_detail(first if first >= 0 else _best)
 	if first >= 0:
 		(_slots[first]["btn"] as Button).grab_focus()
 	else:
@@ -1651,7 +1836,8 @@ func _open_compare(i: int) -> void:
 	_iv_card.show_for(int(item["ball"]), bool(item["shiny"]), item["iv"] as PackedInt32Array, cur if decide else PackedInt32Array(), not decide)
 	_iv_card.progress = 1.0
 	_set_slots_interactive(false)
-	_sub().tween_property(_grid, "modulate:a", 0.25, 0.15)
+	# Escurece sem ficar transparente: as casas são opacas e a máquina não aparece por trás.
+	_sub().tween_property(_grid, "modulate", Color(0.32, 0.32, 0.38, 1.0), 0.15)
 	_iv_card.focus_best()
 
 
@@ -1660,9 +1846,10 @@ func _close_compare() -> void:
 		return
 	_compare_open = false
 	_iv_card.visible = false
-	_grid.modulate.a = 1.0
+	_grid.modulate = Color.WHITE
 	_set_slots_interactive(true)
 	_repaint_slots()
+	_show_detail(_compare_slot)
 	(_slots[_compare_slot]["btn"] as Button).grab_focus()
 
 

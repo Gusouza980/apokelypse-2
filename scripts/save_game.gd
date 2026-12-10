@@ -68,7 +68,7 @@ static func new_save() -> Dictionary:
 		"owned": {str(STARTER_DEX): {"at": now, "from": "starter"}},
 		"partner": STARTER_DEX,
 		"shiny": {},  # forma -> {at, from}: brilhantes que o jogador tem (plano shinies, S2)
-		"partnerShiny": false,  # jogar com a versão brilhante do parceiro (se a tiver)
+		"shinyOff": {},  # raiz da linha -> true: linhas cujo brilhante o jogador escolheu NÃO usar (sem a chave, quem tem o brilhante joga com ele)
 		"seen": {},  # forma -> {at, from}: vistas na Pokédex sem possuir (capturas e evoluções de companheiros)
 		"starter": STARTER_DEX,
 		"tickets": {"t1": 0, "t10": 0},
@@ -120,7 +120,11 @@ static func migrate(save: Dictionary) -> Dictionary:
 	for key: String in ["bag", "tms", "ptm", "pnat", "tmbuy"]:
 		if not (save[key] is Dictionary):
 			save[key] = {}
-	save["partnerShiny"] = bool(save["partnerShiny"]) and (save["shiny"] as Dictionary).has(str(int(save["partner"])))
+	if not (save["shinyOff"] is Dictionary):
+		save["shinyOff"] = {}
+	# `partnerShiny` (um só liga/desliga, falso por padrão) virou `shinyOff` por linha, com o brilhante ligado por padrão (plano
+	# 2026-12-10-correcoes-pos-release, item 1: quem tirou um brilhante não o via em lugar nenhum além do gacha).
+	save.erase("partnerShiny")
 	MegaEvo.sanitize(save)
 	Mastery.sanitize(save)
 	Traits.sanitize(save)
@@ -239,7 +243,11 @@ func grant_shiny(dex: int, from: String) -> bool:
 		cfg.grant(dex)
 	elif not (_data["owned"] as Dictionary).has(str(dex)):
 		(_data["owned"] as Dictionary)[str(dex)] = {"at": _now_ms(), "from": from}
-	return ShinyCollection.grant_line(_data, dex, from, _now_ms())
+	var fresh := ShinyCollection.grant_line(_data, dex, from, _now_ms())
+	if fresh:
+		# Brilhante novo: a linha volta a jogar com ele, mesmo que antes o jogador tivesse escolhido a versão normal.
+		(_data.get("shinyOff", {}) as Dictionary).erase(str(ShinyCollection.root_of(dex)))
+	return fresh
 
 
 ## O parceiro de agora (o RunConfig pode ter trocado antes de o save gravar).
@@ -252,14 +260,33 @@ func _partner_dex() -> int:
 	return int(cfg.dex) if cfg else int(_data["partner"])
 
 
+## `dex` aparece brilhante quando é jogado ou visto? Ponto único da decisão (partida, acampamento, HUD, Pokédex): sim se o jogador
+## tem o brilhante da forma e não escolheu a versão normal para a linha (`shinyOff`).
+func plays_shiny(dex: int) -> bool:
+	return owns_shiny(dex) and not (_data.get("shinyOff", {}) as Dictionary).has(str(ShinyCollection.root_of(dex)))
+
+
 ## O parceiro joga com a versão brilhante? Só vale se ele tem o brilhante da forma atual.
 func partner_shiny() -> bool:
-	return bool(_data.get("partnerShiny", false)) and owns_shiny(_partner_dex())
+	return plays_shiny(_partner_dex())
 
 
-## Escolhe jogar com o brilhante do parceiro (ignora se não o tem). Não grava.
+## Escolhe jogar com o brilhante do parceiro ou com a versão normal (vale para a linha toda). Não grava.
 func set_partner_shiny(on: bool) -> void:
-	_data["partnerShiny"] = on and owns_shiny(_partner_dex())
+	set_plays_shiny(_partner_dex(), on)
+
+
+## Versão (brilhante ou normal) com que a linha de `dex` aparece. Sem o brilhante, nada muda. Não grava.
+func set_plays_shiny(dex: int, on: bool) -> void:
+	if not owns_shiny(dex):
+		return
+	if not (_data.get("shinyOff") is Dictionary):
+		_data["shinyOff"] = {}
+	var off: Dictionary = _data["shinyOff"]
+	if on:
+		off.erase(str(ShinyCollection.root_of(dex)))
+	else:
+		off[str(ShinyCollection.root_of(dex))] = true
 
 
 ## Copia o RunConfig para o save e grava (se `enabled`). Devolve se gravou.

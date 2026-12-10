@@ -43,6 +43,12 @@ static var dirty_n := 0
 ## Contagem (estresse --sfx=1 e checks): disparos aceitos na fila e descartados por estarem fora da tela.
 static var queued := 0
 static var culled := 0
+## Contagem por efeito para os checks de UI (plano 2026-12-10-correcoes-pos-release, item 7): com `record` ligado, `ui` conta
+## mesmo com o som desligado (headless). Desligado no jogo: custa só o teste do bool.
+static var record := false
+static var counts := PackedInt32Array()
+## Quadro do último `ui`: o som automático dos botões (AudioDirector) só toca se a tela não tocou o dela naquele quadro.
+static var ui_frame := -1
 
 
 static func reset() -> void:
@@ -66,6 +72,11 @@ static func at(id: int, p: Vector2) -> void:
 
 ## Efeito sem posição (UI, jogador, fanfarras).
 static func ui(id: int) -> void:
+	ui_frame = Engine.get_process_frames()
+	if record:
+		if counts.size() != TOTAL:
+			counts.resize(TOTAL)
+		counts[id] += 1
 	if on:
 		_push(id)
 

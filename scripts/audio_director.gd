@@ -124,6 +124,9 @@ var sfx_bank: SfxBank
 
 func _ready() -> void:
 	process_mode = Node.PROCESS_MODE_ALWAYS
+	# Som dos botões de qualquer menu (plano 2026-12-10-correcoes-pos-release, item 8): um gancho só, em vez de tela por tela.
+	# Fica antes do corte do headless para os checks conseguirem contar os disparos (Sfx.record).
+	get_tree().node_added.connect(_on_node_added)
 	enabled = allow_headless or DisplayServer.get_name() != "headless"
 	if not enabled:
 		set_process(false)
@@ -167,6 +170,31 @@ func _ready() -> void:
 	Sfx.on = true
 	_owl_in = _rng.randf_range(4.0, 10.0)
 	_bell_in = _rng.randf_range(BELL_EVERY.x, BELL_EVERY.y)
+
+
+## Todo botão novo ganha hover (mouse ou foco) e clique. Quem já toca o próprio som no clique (Sfx.ui no mesmo quadro) não
+## recebe o genérico; `set_meta("no_auto_sfx", true)` desliga o automático de um botão.
+func _on_node_added(n: Node) -> void:
+	var b := n as BaseButton
+	if b == null or b.has_meta(&"no_auto_sfx"):
+		return
+	b.mouse_entered.connect(_button_hover.bind(b))
+	b.focus_entered.connect(_button_hover.bind(b))
+	b.pressed.connect(_button_pressed.bind(b))
+
+
+func _button_hover(b: BaseButton) -> void:
+	if not b.disabled and b.is_visible_in_tree():
+		Sfx.ui(Sfx.HOVER)
+
+
+func _button_pressed(_b: BaseButton) -> void:
+	_click_if_silent.call_deferred(Engine.get_process_frames())
+
+
+func _click_if_silent(frame: int) -> void:
+	if Sfx.ui_frame != frame:
+		Sfx.ui(Sfx.CLICK)
 
 
 ## Saída do jogo: solta os sons (o AudioServer segurava os que tocavam e o Godot reclamava de recurso em uso).

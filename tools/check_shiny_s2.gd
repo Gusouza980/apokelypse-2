@@ -1,7 +1,7 @@
 extends SceneTree
 
 ## Coleção de brilhantes no save (plano 2026-12-08-shinies, S2): grant_shiny dá a versão normal junto e propaga pela linha evolutiva (só formas com folha brilhante),
-## legendário é recusado, partner_shiny só vale com o brilhante, o save antigo abre sem perder nada e o round-trip no disco guarda tudo.
+## legendário é recusado, partner_shiny só vale com o brilhante (ligado por padrão, `shinyOff` por linha), o save antigo abre sem perder nada e o round-trip no disco guarda tudo.
 ## Uso: godot --headless --path . --script res://tools/check_shiny_s2.gd
 
 var _fail := ""
@@ -44,6 +44,10 @@ func _run() -> void:
 	_check(not leg_new and not bool(save.call("owns_shiny", 144)), "legendário não tem brilhante")
 	# Parceiro brilhante.
 	cfg.call("choose_partner", 5)
+	# Quem tem o brilhante joga com ele por padrão (plano 2026-12-10-correcoes-pos-release, item 1).
+	_check(bool(save.call("partner_shiny")), "parceiro brilhante ligado por padrão")
+	save.call("set_partner_shiny", false)
+	_check(not bool(save.call("partner_shiny")) and not bool(save.call("plays_shiny", 4)), "versão normal escolhida vale para a linha toda")
 	save.call("set_partner_shiny", true)
 	_check(bool(save.call("partner_shiny")), "parceiro brilhante ligado")
 	cfg.call("choose_partner", 144)
@@ -52,6 +56,7 @@ func _run() -> void:
 	save.call("set_partner_shiny", false)
 	save.call("set_partner_shiny", true)
 	_check(bool(save.call("partner_shiny")), "volta com o brilhante do 4")
+	save.call("set_plays_shiny", 503, false)
 	# Round-trip no disco.
 	var path := "user://check_shiny_s2.json"
 	save.set("path", path)
@@ -59,18 +64,18 @@ func _run() -> void:
 	save.call("commit", "wild")
 	save.set("enabled", false)
 	var again: Dictionary = save.get_script().call("migrate", JSON.parse_string(FileAccess.get_file_as_string(path)))
-	_check((again["shiny"] as Dictionary).size() == 5 and bool(again["partnerShiny"]), "round-trip: 5 brilhantes e o parceiro (%s)" % [(again["shiny"] as Dictionary).keys()])
+	_check((again["shiny"] as Dictionary).size() == 5 and (again["shinyOff"] as Dictionary).has(str(ShinyCollection.root_of(503))) and not (again["shinyOff"] as Dictionary).has("4"), "round-trip: 5 brilhantes e a versão de cada linha (%s)" % [(again["shiny"] as Dictionary).keys()])
 	_check((again["owned"] as Dictionary).has("5") and (again["owned"] as Dictionary).has("144"), "owned preservado")
 	# Save antigo (sem as chaves novas) abre sem perda.
 	var old := {"v": 4, "coins": 77, "owned": {"4": {"at": 1, "from": "starter"}, "25": {"at": 2, "from": "gacha"}}, "partner": 25, "seen": {}, "starter": 4,
 		"tickets": {"t1": 1, "t10": 0}, "pupg": {}, "tupg": {}, "pdiff": {}, "stats": {"runs": 3}}
 	var mig: Dictionary = save.get_script().call("migrate", old)
-	_check((mig["shiny"] as Dictionary).is_empty() and mig["partnerShiny"] == false and int(mig["coins"]) == 77 and (mig["owned"] as Dictionary).size() == 2, "save antigo abre sem perda")
-	# partnerShiny inconsistente (sem o brilhante) é corrigido na migração.
+	_check((mig["shiny"] as Dictionary).is_empty() and (mig["shinyOff"] as Dictionary).is_empty() and int(mig["coins"]) == 77 and (mig["owned"] as Dictionary).size() == 2, "save antigo abre sem perda")
+	# `partnerShiny` antigo sai na migração (virou `shinyOff`, com o brilhante ligado por padrão).
 	var bad := old.duplicate(true)
-	bad["partnerShiny"] = true
+	bad["partnerShiny"] = false
 	var fixed: Dictionary = save.get_script().call("migrate", bad)
-	_check(fixed["partnerShiny"] == false, "partnerShiny sem o brilhante cai para falso")
+	_check(not fixed.has("partnerShiny") and (fixed["shinyOff"] as Dictionary).is_empty(), "partnerShiny antigo sai na migração")
 	DirAccess.remove_absolute(ProjectSettings.globalize_path(path))
 	if _fail != "":
 		push_error(_fail)

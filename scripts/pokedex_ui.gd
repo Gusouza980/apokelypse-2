@@ -85,7 +85,7 @@ var _hero_trait: Label
 const SHINY_NAME_INK := Color("ffe9a0")
 var _shiny_btn: Button
 var _view_shiny := false
-var _view_dex := -1 ## Pokémon de quem `_view_shiny` vale (ao trocar, volta à versão com que o parceiro joga)
+var _view_dex := -1 ## Pokémon de quem `_view_shiny` vale (ao trocar, volta à versão com que a linha joga: SaveGame.plays_shiny)
 var _hero_glint: ShaderMaterial
 ## Aba Mega (plano 2026-12-08-megaevolucao, M4): pedras da linha por raridade, vínculo, bônus, equipar e fundir.
 ## [A]/[D] escolhem a pedra (ou clique na célula), [X] equipa, [U] desequipa, [F] funde 10 → 1 (controle: X, B, Y).
@@ -1662,7 +1662,8 @@ func _fill_detail() -> void:
 	var has_shiny := own and _owns_shiny(_sel)
 	if _view_dex != _sel:
 		_view_dex = _sel
-		_view_shiny = has_shiny and cfg != null and int(cfg.dex) == _sel and _partner_shiny()
+		# A ficha abre na versão com que a linha joga (SaveGame.plays_shiny): quem tem o brilhante o vê brilhante, salvo se escolheu a normal.
+		_view_shiny = has_shiny and _plays_shiny(_sel)
 	if not has_shiny:
 		_view_shiny = false
 	_shiny_btn.visible = has_shiny
@@ -2722,6 +2723,11 @@ func _toggle_shiny() -> void:
 func _owns_shiny(dex: int) -> bool:
 	var save := get_node_or_null("/root/SaveGame")
 	return save != null and bool(save.call("owns_shiny", dex))
+
+
+func _plays_shiny(dex: int) -> bool:
+	var save := get_node_or_null("/root/SaveGame")
+	return save != null and bool(save.call("plays_shiny", dex))
 
 
 func _partner_shiny() -> bool:

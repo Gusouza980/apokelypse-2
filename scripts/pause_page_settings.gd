@@ -21,28 +21,44 @@ var _resolution_value: Label
 var _resolution_hint: Label
 var _hud_size_value: Label
 var _visual_style_value: Label
+## Rolagem da coluna da direita (checks).
+var scroll: ScrollContainer
+var _pin := -1 ## rolagem pedida para o próximo quadro: 0 topo, 1 fim, -1 nada
+
+const SCROLL_W := 10.0 ## largura da barra de rolagem, px
+const JOY_DEADZONE := 0.3
+const JOY_SCROLL := 700.0 ## px por s com a alavanca toda inclinada
 
 
 func build(_menu: Node) -> void:
 	add_theme_constant_override("separation", 28)
 	var left := VBoxContainer.new()
-	left.add_theme_constant_override("separation", 8)
+	left.add_theme_constant_override("separation", 6)
 	left.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	left.size_flags_stretch_ratio = 1.2
 	left.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(left)
 	left.add_child(PauseTabs.section("Ajustes", Color("4f6fa8")))
-	left.add_child(PauseTabs.body("Ficam neste computador e valem na hora. Controles personalizados entram quando o jogo tiver esse sistema.", 14, PauseTabs.SOFT))
+	left.add_child(PauseTabs.body("Ficam neste computador e valem na hora.", 14, PauseTabs.SOFT))
 	var store := _settings()
 	for row: Array in Settings.ROWS:
 		left.add_child(_toggle(str(row[0]), str(row[1]), str(row[2]), store))
 		if str(row[0]) == "fullscreen":
 			left.add_child(_resolution_row(store))
+	# Coluna da direita numa rolagem (plano 2026-12-10-correcoes-pos-release, item 3): HUD, som e controles passam da
+	# altura do papel em 1280 × 720. `follow_focus` rola até o item que as setas/controle selecionam.
+	scroll = _paper_scroll()
+	add_child(scroll)
+	var gutter := MarginContainer.new()
+	gutter.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	gutter.add_theme_constant_override("margin_right", 12)
+	gutter.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	scroll.add_child(gutter)
 	var right := VBoxContainer.new()
-	right.add_theme_constant_override("separation", 5) # era 6; 5 deixa as linhas de volume caberem no papel
+	right.add_theme_constant_override("separation", 5)
 	right.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	right.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	add_child(right)
+	gutter.add_child(right)
 	# Tamanho da HUD (plano 2026-12-08-tamanho-da-hud) no alto da coluna da direita: na da esquerda não cabe mais uma linha.
 	# Volumes (plano 2026-12-08-som) na mesma seção, logo abaixo: uma seção a mais não cabe no quadro em 1280 × 720.
 	# Enter/clique sobe 10% (depois de 100% vai ao mudo); clique direito desce.
@@ -77,6 +93,67 @@ func build(_menu: Node) -> void:
 
 func items() -> Array[Control]:
 	return _rows
+
+
+## Foco por setas/mouse (PauseMenu): `follow_focus` já rola até o item; nas pontas da coluna da direita a rolagem
+## vai até o fim, para o título "HUD e som" (no primeiro) e a lista de controles (no último, que não tem foco) aparecerem.
+func on_select(item: Control) -> void:
+	if scroll == null or not scroll.is_ancestor_of(item):
+		return
+	var first := -1
+	var last := -1
+	for i in _rows.size():
+		if scroll.is_ancestor_of(_rows[i]):
+			last = i
+			if first < 0:
+				first = i
+	# No quadro seguinte: a página pode ter acabado de ser montada, e o máximo da barra só existe depois do layout.
+	if item == _rows[first]:
+		_pin = 0
+	elif item == _rows[last]:
+		_pin = 1
+
+
+## Alavanca direita do controle rola a coluna (o menu de pausa ainda não navega por controle).
+func _process(delta: float) -> void:
+	if scroll == null:
+		return
+	if _pin >= 0:
+		var bar := scroll.get_v_scroll_bar()
+		scroll.scroll_vertical = 0 if _pin == 0 else int(bar.max_value)
+		_pin = -1
+	var axis := Input.get_joy_axis(0, JOY_AXIS_RIGHT_Y)
+	if absf(axis) > JOY_DEADZONE:
+		scroll.scroll_vertical += int(axis * JOY_SCROLL * delta)
+
+
+## Rolagem vertical no papel: trilho rebaixado (WELL) e pegador de tinta, sem a barra horizontal.
+func _paper_scroll() -> ScrollContainer:
+	var sc := ScrollContainer.new()
+	sc.name = "Rolagem"
+	sc.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	sc.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	sc.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	sc.follow_focus = true
+	sc.focus_mode = Control.FOCUS_NONE
+	sc.mouse_filter = Control.MOUSE_FILTER_PASS
+	sc.add_theme_stylebox_override("panel", StyleBoxEmpty.new())
+	sc.add_theme_stylebox_override("focus", StyleBoxEmpty.new())
+	var bar := sc.get_v_scroll_bar()
+	bar.custom_minimum_size = Vector2(SCROLL_W, 0)
+	var track := UiStyle.box(PauseTabs.WELL, PauseTabs.WELL_EDGE, 2, 0).duplicate() as StyleBoxFlat
+	track.content_margin_left = SCROLL_W * 0.5
+	track.content_margin_right = SCROLL_W * 0.5
+	for state: String in ["scroll", "scroll_focus"]:
+		bar.add_theme_stylebox_override(state, track)
+	var looks: Array[Color] = [PauseTabs.SOFT, PauseTabs.HEAD, PauseTabs.INK]
+	var states: Array[String] = ["grabber", "grabber_highlight", "grabber_pressed"]
+	for i in states.size():
+		var grab := UiStyle.box(looks[i], looks[i], 0, 0).duplicate() as StyleBoxFlat
+		grab.content_margin_top = 12.0
+		grab.content_margin_bottom = 12.0
+		bar.add_theme_stylebox_override(states[i], grab)
+	return sc
 
 
 ## Linha de ajuste: botão de alternar com caixa de marcar em pixel, título e explicação.

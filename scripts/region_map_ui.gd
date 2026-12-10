@@ -18,7 +18,7 @@ const MODE_NAME: Dictionary = preload("res://scripts/run_end_ui.gd").MODE_NAME
 const MODE_TEXTS := {
 	"easy": "Você anda e bate mais forte. Os selvagens são mais lentos.",
 	"normal": "Sem bônus nem penalidade.",
-	"hard": "O Mewtwo entra na forma mais dura.",
+	"hard": "Os chefes têm 45% mais vida, batem 15% mais forte e atacam mais rápido.",
 }
 const KIND_NAME := {"special": "Local especial", "gym": "Ginásio", "final": "Final da região"}
 const VERDICT_TEXT: Array[String] = ["Arriscado", "Equilibrado", "Tranquilo"]

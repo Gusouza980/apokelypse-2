@@ -39,12 +39,26 @@ func _initialize() -> void:
 		var reason := Regions.lock_reason(d, id)
 		_check((reason == "") == (id == "viridian_forest"), "save novo: %s '%s'" % [id, reason])
 	_check(Regions.lock_reason(d, "pewter_gym").contains("Floresta de Viridian"), "motivo cita a Floresta: %s" % Regions.lock_reason(d, "pewter_gym"))
-	# Derrota não grava nada (quem chama só grava vitória); a Floresta abre os outros 10, ordem livre.
+	# Derrota não grava nada (quem chama só grava vitória); a Floresta abre só Pewter (cadeia dos ginásios).
 	var r := Regions.record_win(d, "viridian_forest", "easy", 1000)
 	_check(bool(r["first"]) and bool(r["best_up"]) and str(r["badge"]) == "", "1ª vitória da Floresta: %s" % [r])
 	for id in ORDER:
 		var open_now := Regions.is_open(d, id)
-		_check(open_now == (id != "viridian_gym" and id != "cerulean_cave"), "depois da Floresta: %s aberto=%s" % [id, open_now])
+		_check(open_now == (id == "viridian_forest" or id == "pewter_gym"), "depois da Floresta: %s aberto=%s" % [id, open_now])
+	_check(Regions.lock_reason(d, "cerulean_gym").contains("Pewter"), "motivo de Cerulean cita Pewter: %s" % Regions.lock_reason(d, "cerulean_gym"))
+	# Cadeia de Kanto: cada local abre ao vencer o da tabela; os opcionais não travam ninguém.
+	var chain := {"pewter_gym": ["mt_moon", "cerulean_gym"], "cerulean_gym": ["vermilion_gym"], "vermilion_gym": ["pokemon_tower", "celadon_gym"],
+		"celadon_gym": ["rocket_hideout", "fuchsia_gym"], "fuchsia_gym": ["saffron_gym"], "saffron_gym": ["cinnabar_gym"]}
+	var probe: Dictionary = save.call("migrate", save.call("new_save"))
+	Regions.record_win(probe, "viridian_forest", "normal", 1)
+	for from: String in ["pewter_gym", "cerulean_gym", "vermilion_gym", "celadon_gym", "fuchsia_gym", "saffron_gym"]:
+		var targets: Array = chain[from]
+		for opens: String in targets:
+			_check(not Regions.is_open(probe, opens), "antes de vencer %s, %s fechado" % [from, opens])
+		Regions.record_win(probe, from, "normal", 2)
+		for opens: String in targets:
+			_check(Regions.is_open(probe, opens), "vencer %s abre %s" % [from, opens])
+	_check(not Regions.is_open(probe, "viridian_gym"), "Viridian segue fechado: cinnabar e 7 insígnias")
 	_check(Regions.lock_reason(d, "viridian_gym") == "Exige 7 insígnias (você tem 0).", "motivo Viridian: %s" % Regions.lock_reason(d, "viridian_gym"))
 	# Ginásio: insígnia em qualquer dificuldade, só uma vez; repetir sobe a melhor dificuldade e conta.
 	r = Regions.record_win(d, "cinnabar_gym", "easy", 2000)

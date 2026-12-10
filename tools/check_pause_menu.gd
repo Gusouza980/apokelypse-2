@@ -144,6 +144,12 @@ func _main_checks() -> void:
 		if (rows[i] as Node).name == "Ajuste_damage_numbers":
 			key_index = i
 	_check(key_index >= 0, "sem a linha de números de dano")
+	# A coluna da direita (HUD, som e controles) rola e segue o foco (plano 2026-12-10-correcoes-pos-release, item 3).
+	var scroll := (_menu.get("_page") as Node).get("scroll") as ScrollContainer
+	_check(scroll != null and scroll.follow_focus, "Configurações sem rolagem que segue o foco")
+	if scroll != null:
+		_check(scroll.is_ancestor_of((_menu.get("_page") as Node).find_child("Ajuste_sfx_volume", true, false)), "volumes fora da rolagem")
+		_check(scroll.horizontal_scroll_mode == ScrollContainer.SCROLL_MODE_DISABLED, "rolagem horizontal ligada")
 	if key_index >= 0:
 		var was := bool(settings.call("get_value", "damage_numbers"))
 		_menu.call("_select", key_index)

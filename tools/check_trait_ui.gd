@@ -175,14 +175,22 @@ func _run() -> void:
 	gacha.call("_advance")
 	await _frames(4)
 	var slots: Array = gacha.get("_slots")
-	var b0 := (slots[0] as Dictionary)["badge"] as Label
-	var b2 := (slots[2] as Dictionary)["badge"] as Label
-	var b5 := (slots[5] as Dictionary)["badge"] as Label
-	_check(b0.visible and b0.text == "TRAIT RARA" and b2.text == "TRAIT REPETIDA" and not b5.visible, "selos: %s / %s / %s" % [b0.text, b2.text, b5.visible])
-	_check(b0.get_theme_font("font").get_string_size(b0.text, HORIZONTAL_ALIGNMENT_LEFT, -1, 8).x <= b0.size.x, "selo não cabe")
+	# Casas redesenhadas (plano 2026-12-10-correcoes-pos-release, item 6): faixa com nome, raridade, NOVA!/JÁ TINHA e efeito curto.
+	var s0 := slots[0] as Dictionary
+	var s2 := slots[2] as Dictionary
+	var s5 := slots[5] as Dictionary
+	_check((s0["badge"] as Control).visible and (s0["t_name"] as Label).text == "Emblema do Punho" and (s0["t_rar"] as Label).text == "RARA"
+		and (s0["t_new"] as Label).text == "NOVA!" and (s0["t_desc"] as Label).text == "+9% de dano.", "faixa nova: %s / %s / %s / %s" % [
+		(s0["t_name"] as Label).text, (s0["t_rar"] as Label).text, (s0["t_new"] as Label).text, (s0["t_desc"] as Label).text])
+	_check((s2["t_new"] as Label).text == "JÁ TINHA", "faixa repetida: %s" % (s2["t_new"] as Label).text)
+	_check((s5["t_name"] as Label).text == "SEM TRAIT" and (s5["t_desc"] as Label).text == "", "casa sem trait: %s" % (s5["t_name"] as Label).text)
+	for key in ["t_name", "t_rar", "t_new"]:
+		var l := s0[key] as Label
+		_check(l.get_theme_font("font").get_string_size(l.text.to_upper(), HORIZONTAL_ALIGNMENT_LEFT, -1, l.get_theme_font_size("font_size")).x <= l.size.x, "%s não cabe" % key)
 	_check((gacha.get("_summary_lbl") as Label).text.contains("2 TRAITS"), "resumo sem traits: %s" % (gacha.get("_summary_lbl") as Label).text)
-	gacha.call("_slot_hint", 0)
-	_check((gacha.get("_best_lbl") as Label).text.contains("EMBLEMA DO PUNHO"), "linha da casa sem a trait")
+	gacha.call("_show_detail", 0)
+	_check((gacha.get("_detail") as Control).visible and (gacha.get("_d_trait_name") as Label).text == "EMBLEMA DO PUNHO"
+		and (gacha.get("_d_trait_desc") as Label).text == "+9% de dano.", "painel de detalhe sem a trait: %s" % (gacha.get("_d_trait_name") as Label).text)
 	gacha.call("_end_scene")
 	if _fail == "":
 		print("check_trait_ui: OK")

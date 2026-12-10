@@ -664,20 +664,27 @@ static func take_second_wind() -> BadgeSet:
 
 
 ## Deixa o save com as `count` primeiras insígnias da região `region_id` (na ordem dos ginásios nos dados) e sem as outras,
-## sem vencer os ginásios. Só para checks e capturas (os ginásios além de Pewter ainda não têm luta); nada no jogo chama isto.
+## e com os locais da cadeia (Floresta e os ginásios dados) marcados como vencidos, senão a trava de ordem fecharia os seguintes.
+## Só para checks e capturas; nada no jogo chama isto.
 static func grant_badges_for_test(save: Dictionary, region_id: String, count: int) -> void:
 	var r := region(region_id)
 	if r == null:
 		return
 	var badges: Dictionary = _rec(save, region_id, true)["badges"]
+	var sites: Dictionary = _rec(save, region_id, true)["sites"]
 	var n := 0
 	for s in r.sites:
+		if s.kind == "special" and s.req_sites.is_empty() and count > 0 and not sites.has(s.id):
+			sites[s.id] = {"best": 1, "wins": 1, "at": 1}
 		if s.kind != KIND_GYM:
 			continue
 		if n >= count:
 			badges.erase(s.badge_type)
-		elif not badges.has(s.badge_type):
-			badges[s.badge_type] = {"at": 1, "mode": 1}
+		else:
+			if not badges.has(s.badge_type):
+				badges[s.badge_type] = {"at": 1, "mode": 1}
+			if not sites.has(s.id):
+				sites[s.id] = {"best": 1, "wins": 1, "at": 1}
 		n += 1
 
 

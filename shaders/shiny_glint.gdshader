@@ -11,9 +11,13 @@ uniform float strength = 0.7;
 uniform float pixel = 1.0; // px locais por pixel de arte (cintilas e contorno no grão da folha)
 
 varying vec2 local;
+// Modulate do nó, lido no vertex(): no fragment() o COLOR já traz a cor da textura, e `c * COLOR` elevava a folha ao quadrado
+// (brilhante escuro e saturado, parecido com a paleta normal; plano 2026-12-10-correcoes-pos-release, item 1).
+varying vec4 tint;
 
 void vertex() {
 	local = VERTEX;
+	tint = COLOR;
 }
 
 vec3 hue(float h) {
@@ -48,5 +52,5 @@ void fragment() {
 	col += vec3(1.0, 0.92, 0.6) * tw;
 	// Véu azul-claro que respira (#9ae6ff).
 	col += vec3(0.6, 0.9, 1.0) * 0.07 * breath;
-	COLOR = vec4(min(col, vec3(1.6)), c.a) * COLOR;
+	COLOR = vec4(min(col, vec3(1.6)), c.a) * tint;
 }

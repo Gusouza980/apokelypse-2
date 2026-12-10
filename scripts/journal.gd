@@ -515,6 +515,7 @@ func _build_toast() -> void:
 
 
 func _queue_toast(title: String, sub: String) -> void:
+	Sfx.ui(Sfx.LEVELUP) # missão concluída / conquista (plano 2026-12-10-correcoes-pos-release, item 8)
 	_toast_queue.append(PackedStringArray([title, sub, "", ""]))
 	if _toast_left <= 0.0:
 		_next_toast()

@@ -107,11 +107,19 @@ func _ready() -> void:
 	var elites := EliteRun.new()
 	elites.name = "Elite"
 	add_child(elites)
-	# Evento próprio do local (Colmeia da Floresta de Viridian; plano kanto, K2).
-	if theme.event_id == "hive":
-		var hive := HiveEvent.new()
-		hive.name = "Hive"
-		add_child(hive)
+	# Evento próprio do local (Colmeia da Floresta K2; Dança da Lua, Assalto e Marowak fantasma da K6).
+	var ev := SiteEvent.make(theme.event_id)
+	if ev != null:
+		add_child(ev)
+	# Meowth ladrão e emboscadas da Equipe Rocket (blocos `thief` e `ambush` do tema; plano kanto, K6).
+	if not theme.thief_cfg.is_empty():
+		var thief := ThiefSchedule.new()
+		thief.name = "Thief"
+		add_child(thief)
+	if not theme.ambush_cfg.is_empty():
+		var ambush := RocketAmbush.new()
+		ambush.name = "Ambush"
+		add_child(ambush)
 	_pause_menu = CanvasLayer.new()
 	_pause_menu.name = "PauseMenu"
 	_pause_menu.set_script(PauseMenuScript)
@@ -236,7 +244,8 @@ func gym_battle() -> GymBattle:
 	return get_node_or_null("Gym") as GymBattle
 
 
-## Final próprio do local (sem cinemática): hoje só o Beedrill-rei da Floresta (finales.hive_king, cérebro HiveKing).
+## Final próprio do local (sem cinemática): o rei com séquito do tema (cérebro HiveKing): Beedrill-rei da Floresta (K2),
+## Clefable do Monte Lua, Weezing do Esconderijo Rocket e Gengar da Torre (K6).
 func _begin_own_finale() -> void:
 	if _finale_spawned or state == "over" or state == "evolve":
 		return
@@ -254,6 +263,14 @@ func _begin_own_finale() -> void:
 	var cfg := theme.finale_cfg
 	var cast := horde.run_cast
 	var info: Dictionary = ShinyWild.def_of(cast, int(cfg["dex"]), cast.swarm_sid).duplicate()
+	var dex := int(cfg["dex"])
+	if int(info.get("dex", dex)) != dex:
+		# Séquito de outra espécie (K6: Clefable com Clefairy, Weezing com Koffing, Gengar com Gastly): o corpo é o do chefe.
+		var bk := SiteEvent.book(dex)
+		info["dex"] = dex
+		info["idle"] = bk.get("Idle", {})
+		info["walk"] = bk.get("Walk", {})
+		info["hovers"] = SiteEvent.hovers(dex)
 	info["name"] = str(cfg["name"])
 	info["hp"] = float(cfg["hp"]) * _cfg_num("boss_hp_mul", 0.75)
 	info["spd"] = float(cfg["spd"]) * _cfg_num("boss_spd_mul", 0.88)

@@ -30,6 +30,26 @@ var _fog_mat: ShaderMaterial
 var _spores: Array[GPUParticles2D] = []
 var _player: Node2D
 const FOG_SHADER := preload("res://shaders/forest_air.gdshader")
+## Fatia K6: escuridão da caverna (Monte Lua), luzes de alerta (Esconderijo Rocket) e névoa de cemitério com fogos-fátuos
+## (Torre Pokémon). Cada uma é UM quad do tamanho da vista com o shader dela (só mistura alfa) e liga pelo `air` do tema.
+const DARK_SHADER := preload("res://shaders/cave_dark.gdshader")
+const ALARM_SHADER := preload("res://shaders/hideout_air.gdshader")
+const MIST_SHADER := preload("res://shaders/tower_air.gdshader")
+const DARK_MAX := 32 ## luzes no shader da escuridão (cave_dark.gdshader MAX_LIGHTS)
+const DARK_EVERY := 0.1 ## s entre as escolhas das luzes da escuridão
+const DARK_PAD := 40.0 ## folga além da vista para uma luz ainda contar (px de mundo)
+const PLAYER_LIFT := Vector2(0.0, -14.0) ## do pé ao meio do corpo
+var _dark: Polygon2D
+var _dark_mat: ShaderMaterial
+var _dark_buf := PackedVector4Array()
+var _dark_t := 0.0
+var _deco: Node
+var _alarm: Polygon2D
+var _alarm_mat: ShaderMaterial
+var _grave_mist: Polygon2D
+var _grave_mat: ShaderMaterial
+## Luzes da escuridão escolhidas no último passo (checks).
+var dark_lights := 0
 
 
 func _ready() -> void:
@@ -43,10 +63,19 @@ func _ready() -> void:
 	_mist()
 	_fireflies()
 	_make_shafts()
+	# A escuridão antes dos esporos: o pó que brilha fica por cima do escuro.
+	if _theme.dark > 0.0:
+		_make_dark()
 	if _theme.spores > 0:
 		_make_spores()
 	if _theme.fog > 0.0:
 		_make_fog()
+	if _theme.mist > 0.0:
+		_make_grave_mist()
+	if _theme.wisps > 0:
+		_make_wisps()
+	if _theme.alarm > 0.0:
+		_make_alarm()
 	_fit_pollen()
 	get_viewport().size_changed.connect(_fit_pollen)
 	# O mapa (irmão anterior) já montou a janela inicial: os pontos entram antes do primeiro quadro, com o preprocess.
@@ -56,7 +85,7 @@ func _ready() -> void:
 		_refill()
 
 
-func _process(_delta: float) -> void:
+func _process(delta: float) -> void:
 	var cam := get_viewport().get_camera_2d()
 	if cam == null:
 		return
@@ -65,11 +94,25 @@ func _process(_delta: float) -> void:
 	_shafts.global_position = focus
 	for p in _spores:
 		p.global_position = focus
+	if _player == null or not is_instance_valid(_player):
+		_player = get_tree().get_first_node_in_group("player") as Node2D
+	var at := _player.global_position if _player != null else focus
 	if _fog != null:
 		_fog.global_position = focus
-		if _player == null or not is_instance_valid(_player):
-			_player = get_tree().get_first_node_in_group("player") as Node2D
-		_fog_mat.set_shader_parameter("player", _player.global_position if _player != null else focus)
+		_fog_mat.set_shader_parameter("player", at)
+	if _grave_mist != null:
+		_grave_mist.global_position = focus
+		_grave_mat.set_shader_parameter("player", at)
+	if _alarm != null:
+		_alarm.global_position = focus
+		_alarm_mat.set_shader_parameter("focus", focus)
+		_alarm_mat.set_shader_parameter("alarm_k", 1.0 if get_tree().get_first_node_in_group("rocket_alert") != null else 0.0)
+	if _dark != null:
+		_dark.global_position = focus
+		_dark_t -= delta
+		if _dark_t <= 0.0:
+			_dark_t = DARK_EVERY
+			_pick_lights(at + PLAYER_LIFT, focus, cam)
 	if not is_instance_valid(_map):
 		_map = get_tree().get_first_node_in_group("clearing_map")
 	if _map != null and int(_map.get("atmo_version")) != _seen:
@@ -107,9 +150,13 @@ func _fit_pollen() -> void:
 	for p in _spores:
 		(p.process_material as ParticleProcessMaterial).emission_box_extents = Vector3(ext.x, ext.y, 1.0)
 		p.visibility_rect = Rect2(-seen, seen * 2.0)
-	if _fog != null:
-		var half := view / CameraFollow.zoom_for(view) * 0.5 + POLLEN_PAD
-		_fog.polygon = PackedVector2Array([-half, Vector2(half.x, -half.y), half, Vector2(-half.x, half.y)])
+	var half := view / CameraFollow.zoom_for(view) * 0.5 + POLLEN_PAD
+	var quad := PackedVector2Array([-half, Vector2(half.x, -half.y), half, Vector2(-half.x, half.y)])
+	for layer: Polygon2D in [_fog, _dark, _alarm, _grave_mist]:
+		if layer != null:
+			layer.polygon = quad
+	if _alarm_mat != null:
+		_alarm_mat.set_shader_parameter("half_view", half)
 
 
 ## Quadradinho branco de 1 px de arte (2×2 px de mundo), para partículas nítidas.
@@ -378,3 +425,131 @@ func _make_spores() -> void:
 	glow.process_material = glow_mat
 	add_child(glow)
 	_spores = [particles, glow]
+
+
+# ---------------- Monte Lua, Esconderijo Rocket e Torre Pokémon (plano kanto, K6)
+
+func _view_quad(shader: Shader, label: String) -> Array:
+	var poly := Polygon2D.new()
+	poly.name = label
+	var mat := ShaderMaterial.new()
+	mat.shader = shader
+	poly.material = mat
+	add_child(poly)
+	return [poly, mat]
+
+
+## Escuridão da caverna: um quad do tamanho da vista com cave_dark.gdshader; as luzes são escolhidas em _pick_lights.
+func _make_dark() -> void:
+	var made := _view_quad(DARK_SHADER, "CaveDark")
+	_dark = made[0]
+	_dark_mat = made[1]
+	_dark_mat.set_shader_parameter("dark_color", _theme.dark_color)
+	_dark_mat.set_shader_parameter("dark_alpha", _theme.dark)
+	_dark_buf.resize(DARK_MAX)
+
+
+## Luzes da escuridão: o jogador primeiro, depois os nós do grupo site_light (o círculo da Dança da Lua; propriedades
+## `light_r` e `light_tone`) e as peças do mato que brilham (SceneryDeco.lights) à vista, até DARK_MAX. A cada DARK_EVERY s;
+## o buffer é fixo (sem alocação por passo).
+func _pick_lights(player: Vector2, focus: Vector2, cam: Camera2D) -> void:
+	var n := 0
+	_dark_buf[n] = Vector4(player.x, player.y, _theme.light_r, 1.0)
+	n += 1
+	for node in (get_tree().get_nodes_in_group("site_light") if get_tree().has_group("site_light") else []):
+		var n2 := node as Node2D
+		if n2 == null or n >= DARK_MAX:
+			continue
+		_dark_buf[n] = Vector4(n2.global_position.x, n2.global_position.y, float(n2.get("light_r")), float(n2.get("light_tone")))
+		n += 1
+	if _deco == null or not is_instance_valid(_deco):
+		_deco = get_tree().get_first_node_in_group("clearing_map").get_node_or_null("Deco") if get_tree().get_first_node_in_group("clearing_map") != null else null
+	if _deco != null:
+		var view := get_viewport().get_visible_rect().size / cam.zoom * 0.5 + Vector2(DARK_PAD, DARK_PAD)
+		var src: PackedVector4Array = _deco.get("lights")
+		for k in src.size():
+			if n >= DARK_MAX:
+				break
+			var l := src[k]
+			if absf(l.x - focus.x) < view.x + l.z and absf(l.y - focus.y) < view.y + l.z:
+				_dark_buf[n] = l
+				n += 1
+	dark_lights = n
+	_dark_mat.set_shader_parameter("lights", _dark_buf)
+	_dark_mat.set_shader_parameter("light_n", n)
+
+
+## Luzes de alerta do Esconderijo Rocket (giroflexes que varrem o chão e o pulso de alarme no alerta).
+func _make_alarm() -> void:
+	var made := _view_quad(ALARM_SHADER, "HideoutAlarm")
+	_alarm = made[0]
+	_alarm_mat = made[1]
+	_alarm_mat.set_shader_parameter("strength", _theme.alarm)
+
+
+## Névoa de cemitério da Torre Pokémon.
+func _make_grave_mist() -> void:
+	var made := _view_quad(MIST_SHADER, "TowerMist")
+	_grave_mist = made[0]
+	_grave_mat = made[1]
+	_grave_mat.set_shader_parameter("mist_color", _theme.mist_color)
+	_grave_mat.set_shader_parameter("mist_alpha", _theme.mist)
+	_grave_mat.set_shader_parameter("clear_r", _theme.fog_clear)
+
+
+## Fogos-fátuos da Torre: chamas frias que vagam devagar, sobem e somem, presas à vista como os esporos (um emissor GPU
+## com o halo por cima, o mesmo jeito dos vaga-lumes).
+func _make_wisps() -> void:
+	var particles := GPUParticles2D.new()
+	particles.name = "Wisps"
+	particles.amount = _theme.wisps
+	particles.lifetime = 6.0
+	particles.preprocess = 6.0
+	particles.local_coords = false
+	particles.texture = Vfx.tex("res://assets/vfx/glow.png")
+	particles.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
+	particles.material = Vfx.add_blend()
+	particles.light_mask = Vfx.LIGHT_MASK_ADDITIVE
+	var material := ParticleProcessMaterial.new()
+	material.particle_flag_disable_z = true
+	material.emission_shape = ParticleProcessMaterial.EMISSION_SHAPE_BOX
+	material.direction = Vector3(0.0, -1.0, 0)
+	material.spread = 35.0
+	material.initial_velocity_min = 4.0
+	material.initial_velocity_max = 12.0
+	material.gravity = Vector3(0.0, -3.0, 0)
+	material.turbulence_enabled = true
+	material.turbulence_noise_strength = 9.0
+	material.turbulence_noise_scale = 2.5
+	material.turbulence_influence_min = 0.08
+	material.turbulence_influence_max = 0.18
+	material.scale_min = 0.08
+	material.scale_max = 0.16
+	var tones := Gradient.new()
+	tones.offsets = PackedFloat32Array([0.0, 0.5, 1.0])
+	tones.colors = PackedColorArray([Color("#b49bff"), Color("#7fd8ff"), Color("#d9b6ff")])
+	var ramp := GradientTexture1D.new()
+	ramp.gradient = tones
+	material.color_initial_ramp = ramp
+	# Acende devagar, tremula duas vezes e apaga.
+	var blink := Gradient.new()
+	blink.offsets = PackedFloat32Array([0.0, 0.2, 0.4, 0.5, 0.65, 0.85, 1.0])
+	blink.colors = PackedColorArray([Color(1, 1, 1, 0), Color(1, 1, 1, 0.7), Color(1, 1, 1, 0.35), Color(1, 1, 1, 0.75), Color(1, 1, 1, 0.3), Color(1, 1, 1, 0.6), Color(1, 1, 1, 0)])
+	var curve := GradientTexture1D.new()
+	curve.gradient = blink
+	material.alpha_curve = curve
+	particles.process_material = material
+	particles.use_fixed_seed = true
+	particles.seed = 6161
+	add_child(particles)
+	var core := particles.duplicate() as GPUParticles2D
+	core.name = "WispCore"
+	core.texture = _dot()
+	core.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	var core_mat := material.duplicate() as ParticleProcessMaterial
+	core_mat.scale_min = 1.0
+	core_mat.scale_max = 1.0
+	core_mat.color = Color(1, 1, 1, 0.7)
+	core.process_material = core_mat
+	add_child(core)
+	_spores.append_array([particles, core])

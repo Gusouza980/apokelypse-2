@@ -489,8 +489,8 @@ func _panel() -> void:
 	Regions.grant_badges_for_test(data, "kanto", 7)
 	_map.call("select_site", SITE)
 	_check(str((_map.get("_p_state") as Label).text) == "Aberto", "com 7, Viridian aberto: %s" % (_map.get("_p_state") as Label).text)
-	_map.call("select_site", "mt_moon")
-	_check((_map.get("_p_note") as Label).visible, "o Monte Lua (sem final próprio) segue com o aviso de prévia")
+	_map.call("select_site", "cerulean_cave")
+	_check((_map.get("_p_note") as Label).visible, "a Caverna Cerúlea (sem final próprio até a K7) segue com o aviso de prévia")
 
 
 func _check(ok: bool, msg: String) -> void:

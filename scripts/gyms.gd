@@ -253,8 +253,13 @@ static func counter_types(type: String) -> Array[String]:
 
 ## "Água, Planta, Lutador, Terra e Aço".
 static func counter_text(type: String) -> String:
+	return types_text(counter_types(type))
+
+
+## Nomes dos tipos em português, em lista ("Aço, Água e Planta").
+static func types_text(types: Array[String]) -> String:
 	var names: Array[String] = []
-	for t in counter_types(type):
+	for t in types:
 		names.append(Mastery.type_name(t))
 	if names.size() <= 1:
 		return "".join(names)

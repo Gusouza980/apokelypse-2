@@ -86,6 +86,22 @@ var deco_spoil := 0.0
 var deco_pipes := 0.0
 var deco_barrier := 0.0
 var deco_rcrate := 0.0
+## Monte Lua (fatia K6): cristal que brilha, cogumelos azuis luminosos, estalagmite e pedra da lua (chance por tile; 0 fora
+## dele). Os três que brilham também são luzes da escuridão (SceneryDeco.LIGHT_CELLS).
+var deco_crystal := 0.0
+var deco_glowcap := 0.0
+var deco_stalag := 0.0
+var deco_moonrock := 0.0
+## Esconderijo Rocket (fatia K6): painel com telas, giroflex de alerta, rack de servidores e cano com válvula.
+var deco_console := 0.0
+var deco_beacon := 0.0
+var deco_rack := 0.0
+var deco_valve := 0.0
+## Torre Pokémon (fatia K6): lápide, velas acesas, incensário e coroa de flores.
+var deco_grave := 0.0
+var deco_candles := 0.0
+var deco_incense := 0.0
+var deco_wreath := 0.0
 ## Chão (terrain.gdshader).
 var ground_style := 0
 var ground_moss := PackedColorArray()
@@ -103,6 +119,22 @@ var shafts := 0.16
 var spores := 0
 var spore_color := Color.WHITE
 var pollen := 90
+## Escuridão da caverna (fatia K6, Monte Lua): força (0 = sem a camada), cor e raio da luz do jogador (px de mundo).
+var dark := 0.0
+var dark_color := Color.BLACK
+var light_r := 230.0
+## Luzes de alerta do Esconderijo Rocket (0 = sem), névoa de cemitério da Torre (0 = sem), a cor dela e os fogos-fátuos.
+var alarm := 0.0
+var mist := 0.0
+var mist_color := Color.WHITE
+var wisps := 0
+## Fantasmas da horda que só aparecem perto (Torre; px de mundo, 0 = desligado): inteiros até phantom_near, nada além de
+## phantom_far.
+var phantom_near := 0.0
+var phantom_far := 0.0
+## Meowth ladrão e emboscadas da Equipe Rocket (blocos `thief` e `ambush`; {} = desligados). Lidos uma vez pelos nós deles.
+var thief_cfg: Dictionary = {}
+var ambush_cfg: Dictionary = {}
 ## Som: camada de ambiente -> ganho (0..1).
 var sound_layers: Dictionary = {}
 ## Evento próprio ("" = nenhum) e os números dele (bloco `events`); final próprio (bloco `finales`, vazio no Mewtwo).
@@ -174,13 +206,18 @@ func event_name() -> String:
 	return str(event_cfg.get("name", ""))
 
 
-## Números do enxame (bloco de `events` com `swarm`): o do evento próprio ou, sem ele, o `base` do final. {} se o local
+## Números do enxame (bloco com `swarm` e `sting`): o do evento próprio (Colmeia) ou, sem ele, o do final: o `base` dele
+## (bloco de `events`) ou o próprio bloco do final quando ele traz o séquito completo (finais da fatia K6). {} se o local
 ## não tem enxame (o elenco então não ganha a espécie extra).
 func hive_cfg() -> Dictionary:
 	if event_cfg.has("swarm"):
 		return event_cfg
-	var base := str(finale_cfg.get("base", "")) if own_finale() else ""
-	return (_raw.get("events", {}) as Dictionary).get(base, {}) if base != "" else {}
+	if not own_finale() or finale == FINALE_GYM:
+		return {}
+	var base := str(finale_cfg.get("base", ""))
+	if base != "":
+		return (_raw.get("events", {}) as Dictionary).get(base, {})
+	return finale_cfg if finale_cfg.has("swarm") and (finale_cfg["swarm"] as Dictionary).has("dex") else {}
 
 
 ## Peso extra da espécie de tipos `types` na sacola (o maior entre os tipos dela; 1 sem viés).
@@ -262,6 +299,18 @@ func _fill(site_id: String, base: Dictionary, over: Dictionary) -> void:
 	deco_pipes = float(deco.get("pipes", 0.0))
 	deco_barrier = float(deco.get("barrier", 0.0))
 	deco_rcrate = float(deco.get("rcrate", 0.0))
+	deco_crystal = float(deco.get("crystal", 0.0))
+	deco_glowcap = float(deco.get("glowcap", 0.0))
+	deco_stalag = float(deco.get("stalag", 0.0))
+	deco_moonrock = float(deco.get("moonrock", 0.0))
+	deco_console = float(deco.get("console", 0.0))
+	deco_beacon = float(deco.get("beacon", 0.0))
+	deco_rack = float(deco.get("rack", 0.0))
+	deco_valve = float(deco.get("valve", 0.0))
+	deco_grave = float(deco.get("grave", 0.0))
+	deco_candles = float(deco.get("candles", 0.0))
+	deco_incense = float(deco.get("incense", 0.0))
+	deco_wreath = float(deco.get("wreath", 0.0))
 	var ground := _block(base, over, "terrain")
 	ground_style = int(ground["style"])
 	for c: Variant in ground["moss"]:
@@ -281,6 +330,19 @@ func _fill(site_id: String, base: Dictionary, over: Dictionary) -> void:
 	spores = int(air["spores"])
 	spore_color = Color(str(air["spore_color"]))
 	pollen = int(air["pollen"])
+	dark = float(air.get("dark", 0.0))
+	dark_color = Color(str(air.get("dark_color", "#000000")))
+	light_r = float(air.get("light_r", 230.0))
+	alarm = float(air.get("alarm", 0.0))
+	mist = float(air.get("mist", 0.0))
+	mist_color = Color(str(air.get("mist_color", "#ffffff")))
+	wisps = int(air.get("wisps", 0))
+	phantom_near = float(air.get("phantom_near", 0.0))
+	phantom_far = float(air.get("phantom_far", 0.0))
+	var th := _block(base, over, "thief")
+	thief_cfg = th if bool(th.get("on", false)) else {}
+	var am := _block(base, over, "ambush")
+	ambush_cfg = am if bool(am.get("on", false)) else {}
 	sound_layers = _block(base, over, "sound").get("layers", {})
 	event_id = str(_block(base, over, "event").get("id", ""))
 	event_cfg = (_raw.get("events", {}) as Dictionary).get(event_id, {}) if event_id != "" else {}

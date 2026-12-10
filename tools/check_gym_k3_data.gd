@@ -188,8 +188,8 @@ func _panel() -> void:
 		and info.contains("Arena: Pedregulhos caem") and info.contains("Insígnia da Rocha: +8% no dano de golpes de Pedra"), "painel de Pewter: %s" % info)
 	_check(not (_map.get("_p_note") as Label).visible, "Pewter não devia mostrar o aviso de prévia")
 	# Fatia K5g: os 8 ginásios têm luta; o aviso de prévia segue só nos locais especiais sem final próprio (Monte Lua).
-	_map.call("select_site", "mt_moon")
-	_check((_map.get("_p_note") as Label).visible and str((_map.get("_p_info") as Label).text).contains("15 min + Mewtwo"), "Monte Lua ainda com o aviso de prévia")
+	_map.call("select_site", "cerulean_cave")
+	_check((_map.get("_p_note") as Label).visible and str((_map.get("_p_info") as Label).text).contains("15 min + Mewtwo"), "Caverna Cerúlea (sem final próprio até a K7) ainda com o aviso de prévia")
 
 
 func _check(ok: bool, msg: String) -> void:

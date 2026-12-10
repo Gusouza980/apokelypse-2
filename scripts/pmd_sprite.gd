@@ -66,6 +66,19 @@ func use_line(species: int, book: Dictionary) -> void:
 	loop("Idle", 1.0)
 
 
+## Folhas próprias, fora de assets/pokemon (os recrutas da Equipe Rocket, plano kanto K6): `book` = anim -> quadros (o
+## mesmo formato de data/sprites_meta.json) e `paths` = anim -> caminho da folha. Começa em Idle.
+func use_sheets(book: Dictionary, paths: Dictionary) -> void:
+	dex = -1
+	_extra = book
+	_textures.clear()
+	for anim: Variant in paths.keys():
+		_textures[anim] = load(str(paths[anim])) as Texture2D
+	_cur = ""
+	_once = false
+	loop("Idle", 1.0)
+
+
 ## Troca para a forma mega de `stone_dex`: folhas, quadros e escala; começa em Idle.
 func use_mega(stone_dex: int) -> void:
 	mega = true

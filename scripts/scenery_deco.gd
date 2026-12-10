@@ -38,14 +38,25 @@ const INSTANCE_FLOATS := 12 ## transform 2D (8) + dados customizados (4) por pe�
 ## SPOIL, PIPES, BARRIER e RCRATE são do canteiro de obras de Viridian (fatia K5g): monte de terra escavada com a pá
 ## espetada, pilha de canos de aço, cavalete de obra listrado com a lâmpada de aviso (pulsa no shader, EMBER_CELLS) e
 ## caixote da Equipe Rocket com o R; ligam com SiteTheme.deco_spoil, deco_pipes, deco_barrier e deco_rcrate.
-enum { TUFT, TUFT_SMALL, TUFT_WARM, FLOWER_Y, FLOWER_P, FLOWER_W, REED, PEBBLE, ROCK, MUSHROOM, FERN, LOG, BUSH, GLOW, WEB, BOULDER, CRACK_TUFT, PALM, BUOY, PUDDLE, GENERATOR, POLE, CABLE, SIGN, LANTERN, AZALEA, BAMBOO, IRIS, BARREL, OOZE, BANNER, THORN, LAMPPOST, HYDRANT, BENCH, CONE, FUMAROLE, MAGMA_ROCK, CHAR_STUMP, RUBBLE, SPOIL, PIPES, BARRIER, RCRATE, CELLS }
+## Fatia K6: CRYSTAL, GLOWCAP, STALAG e MOONROCK são da caverna do Monte Lua (cristal, cogumelos azuis luminosos,
+## estalagmite e pedra da lua; as três que brilham são também luzes da escuridão: LIGHT_CELLS e `lights`); CONSOLE, BEACON,
+## RACK e VALVE são do Esconderijo Rocket (painel com telas, giroflex de alerta, rack de servidores e cano com a válvula); GRAVE,
+## CANDLES, INCENSE e WREATH são da Torre Pokémon (lápide, velas acesas, incensário e coroa de flores). As luzes de cada uma
+## pulsam no shader (EMBER_CELLS). Ligam com SiteTheme.deco_<nome>.
+enum { TUFT, TUFT_SMALL, TUFT_WARM, FLOWER_Y, FLOWER_P, FLOWER_W, REED, PEBBLE, ROCK, MUSHROOM, FERN, LOG, BUSH, GLOW, WEB, BOULDER, CRACK_TUFT, PALM, BUOY, PUDDLE, GENERATOR, POLE, CABLE, SIGN, LANTERN, AZALEA, BAMBOO, IRIS, BARREL, OOZE, BANNER, THORN, LAMPPOST, HYDRANT, BENCH, CONE, FUMAROLE, MAGMA_ROCK, CHAR_STUMP, RUBBLE, SPOIL, PIPES, BARRIER, RCRATE, CRYSTAL, GLOWCAP, STALAG, MOONROCK, CONSOLE, BEACON, RACK, VALVE, GRAVE, CANDLES, INCENSE, WREATH, CELLS }
 
 ## Quanto cada peça balança (0 = parada).
-const SWAY: Array[float] = [1.0, 0.8, 1.0, 0.7, 0.7, 0.7, 1.2, 0.0, 0.0, 0.0, 0.6, 0.0, 0.35, 0.0, 0.25, 0.0, 0.5, 0.45, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.3, 0.7, 0.9, 0.0, 0.0, 0.6, 0.15, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0]
+const SWAY: Array[float] = [1.0, 0.8, 1.0, 0.7, 0.7, 0.7, 1.2, 0.0, 0.0, 0.0, 0.6, 0.0, 0.35, 0.0, 0.25, 0.0, 0.5, 0.45, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.3, 0.7, 0.9, 0.0, 0.0, 0.6, 0.15, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.15]
 ## Peças com lâmpada que pisca (bit por célula no uniform `blink_mask` do shader) e o alfa que marca o pixel da lâmpada.
 const BLINK_CELLS: Array[int] = [GENERATOR, POLE, OOZE]
 ## Peças com brasa que pulsa devagar (células a partir da 32, bit = célula − 32 no uniform `ember_mask`).
-const EMBER_CELLS: Array[int] = [FUMAROLE, MAGMA_ROCK, BARRIER]
+const EMBER_CELLS: Array[int] = [FUMAROLE, MAGMA_ROCK, BARRIER, CRYSTAL, GLOWCAP, MOONROCK, CONSOLE, BEACON, RACK, CANDLES, INCENSE]
+## Peças que iluminam a escuridão da caverna (fatia K6): raio da luz (px de mundo) e tom (0 frio dos cristais, 2 luar).
+const LIGHT_CELLS: Array[int] = [CRYSTAL, GLOWCAP, MOONROCK]
+const LIGHT_R: Array[float] = [64.0, 50.0, 84.0]
+const LIGHT_TONE: Array[float] = [0.0, 0.0, 2.0]
+## Altura do miolo da luz acima do pé da peça (px de mundo).
+const LIGHT_LIFT := 12.0
 const LAMP_A := 0.75
 
 var _player: Node2D
@@ -93,6 +104,23 @@ var _p_spoil := 0.0
 var _p_pipes := 0.0
 var _p_barrier := 0.0
 var _p_rcrate := 0.0
+var _p_crystal := 0.0
+var _p_glowcap := 0.0
+var _p_stalag := 0.0
+var _p_moonrock := 0.0
+var _p_console := 0.0
+var _p_beacon := 0.0
+var _p_rack := 0.0
+var _p_valve := 0.0
+var _p_grave := 0.0
+var _p_candles := 0.0
+var _p_incense := 0.0
+var _p_wreath := 0.0
+## Luzes das peças que brilham na janela do mapa (x, y, raio, tom), para a escuridão da caverna (Atmosphere). Refeitas só
+## quando a janela muda (apply), e só com o tema escuro.
+var lights := PackedVector4Array()
+var lights_version := 0
+var _dark := false
 
 
 func _ready() -> void:
@@ -148,6 +176,21 @@ func use_theme(theme: SiteTheme) -> void:
 	_p_pipes = theme.deco_pipes
 	_p_barrier = theme.deco_barrier
 	_p_rcrate = theme.deco_rcrate
+	_p_crystal = theme.deco_crystal
+	_p_glowcap = theme.deco_glowcap
+	_p_stalag = theme.deco_stalag
+	_p_moonrock = theme.deco_moonrock
+	_p_console = theme.deco_console
+	_p_beacon = theme.deco_beacon
+	_p_rack = theme.deco_rack
+	_p_valve = theme.deco_valve
+	_p_grave = theme.deco_grave
+	_p_candles = theme.deco_candles
+	_p_incense = theme.deco_incense
+	_p_wreath = theme.deco_wreath
+	_dark = theme.dark > 0.0
+	if not _dark:
+		lights.resize(0)
 	if _mat != null:
 		_mat.set_shader_parameter("glow_cell", GLOW if _p_glow > 0.0 else -1)
 		var mask := 0
@@ -176,6 +219,20 @@ func apply(buf: PackedFloat32Array, area: Rect2) -> void:
 	if not buf.is_empty():
 		mm.buffer = buf
 	mm.custom_aabb = AABB(Vector3(area.position.x, area.position.y, -1.0), Vector3(area.size.x, area.size.y, 2.0))
+	if _dark:
+		_collect_lights(buf)
+
+
+## Luzes das peças que brilham no buffer da janela (fatia K6): uma passada pelo buffer, só quando a janela muda.
+func _collect_lights(buf: PackedFloat32Array) -> void:
+	lights.resize(0)
+	var n := buf.size() / INSTANCE_FLOATS
+	for i in n:
+		var o := i * INSTANCE_FLOATS
+		var k := LIGHT_CELLS.find(int(buf[o + 8]))
+		if k >= 0:
+			lights.append(Vector4(buf[o + 10], buf[o + 11] - LIGHT_LIFT, LIGHT_R[k], LIGHT_TONE[k]))
+	lights_version += 1
 
 
 ## Peças de um grupo de tiles (de tile()) no buffer do MultiMesh, de cima para baixo: quem está mais embaixo desenha
@@ -267,6 +324,47 @@ func tile(tx: int, ty: int, spots: Array[Vector3]) -> void:
 	# Cinnabar: fumarola nas rachas do derrame de lava (o campo de terra do estilo 8).
 	if dirt and _p_fumarole > 0.0 and PmdHash.unit(tx, ty, 1017) < _p_fumarole:
 		_add(tx, ty, 33, FUMAROLE, spots)
+		return
+	# Monte Lua (fatia K6): cristal e estalagmite (mais junto da parede), cogumelos luminosos e a pedra da lua (0 fora dele).
+	if _p_crystal > 0.0 and PmdHash.unit(tx, ty, 1025) < _p_crystal * (2.5 if wall_north else 1.0):
+		_add(tx, ty, 41, CRYSTAL, spots)
+		return
+	if _p_stalag > 0.0 and PmdHash.unit(tx, ty, 1027) < _p_stalag * (2.0 if wall_north else 1.0):
+		_add(tx, ty, 43, STALAG, spots)
+		return
+	if _p_glowcap > 0.0 and PmdHash.unit(tx, ty, 1026) < _p_glowcap:
+		_add(tx, ty, 42, GLOWCAP, spots)
+		return
+	if _p_moonrock > 0.0 and PmdHash.unit(tx, ty, 1028) < _p_moonrock:
+		_add(tx, ty, 44, MOONROCK, spots)
+		return
+	# Esconderijo Rocket (fatia K6): painel e rack junto da parede (×3), giroflex e válvula soltos (0 fora dele).
+	if _p_console > 0.0 and PmdHash.unit(tx, ty, 1029) < _p_console * (3.0 if wall_north else 1.0):
+		_add(tx, ty, 45, CONSOLE, spots)
+		return
+	if _p_rack > 0.0 and PmdHash.unit(tx, ty, 1031) < _p_rack * (3.0 if wall_north else 1.0):
+		_add(tx, ty, 47, RACK, spots)
+		return
+	if _p_beacon > 0.0 and PmdHash.unit(tx, ty, 1030) < _p_beacon:
+		_add(tx, ty, 46, BEACON, spots)
+		return
+	if _p_valve > 0.0 and PmdHash.unit(tx, ty, 1032) < _p_valve:
+		_add(tx, ty, 48, VALVE, spots)
+		return
+	# Torre Pokémon (fatia K6): lápides e coroas fora do caminho de lajotas; velas e incensário em qualquer chão (0 fora dela).
+	if _p_grave > 0.0 and not dirt and PmdHash.unit(tx, ty, 1033) < _p_grave:
+		_add(tx, ty, 49, GRAVE, spots)
+		if _p_candles > 0.0 and PmdHash.unit(tx, ty, 1037) < 0.3:
+			_add(tx, ty, 53, CANDLES, spots)
+		return
+	if _p_candles > 0.0 and PmdHash.unit(tx, ty, 1034) < _p_candles:
+		_add(tx, ty, 50, CANDLES, spots)
+		return
+	if _p_incense > 0.0 and PmdHash.unit(tx, ty, 1035) < _p_incense:
+		_add(tx, ty, 51, INCENSE, spots)
+		return
+	if _p_wreath > 0.0 and not dirt and PmdHash.unit(tx, ty, 1036) < _p_wreath:
+		_add(tx, ty, 52, WREATH, spots)
 		return
 	if dirt or wall_north:
 		if h < 0.07 * _p_pebbles:
@@ -512,6 +610,30 @@ func _paint_atlas() -> Image:
 				_barrier()
 			RCRATE:
 				_rcrate()
+			CRYSTAL:
+				_crystal()
+			GLOWCAP:
+				_glowcap()
+			STALAG:
+				_stalag()
+			MOONROCK:
+				_moonrock()
+			CONSOLE:
+				_console()
+			BEACON:
+				_beacon()
+			RACK:
+				_rack()
+			VALVE:
+				_valve()
+			GRAVE:
+				_grave()
+			CANDLES:
+				_candles()
+			INCENSE:
+				_incense()
+			WREATH:
+				_wreath()
 	return _atlas
 
 
@@ -1402,3 +1524,256 @@ func _rcrate() -> void:
 			if glyph[gy][gx] == "#":
 				_dot(7 + gx, 9 + gy, WORK_C[3])
 	_edge(INK_QUARRY)
+
+
+# ---------------- Monte Lua, Esconderijo Rocket e Torre Pokémon (plano kanto, K6)
+
+const CRYSTAL_C: Array[Color] = [Color("#1b3a5c"), Color("#3c7fc0"), Color("#8fd6ff"), Color("#e8fbff")]
+const CRYSTAL_GLOW := Color(0.62, 0.9, 1.0, LAMP_A)
+const CAVE_ROCK: Array[Color] = [Color("#141824"), Color("#232a3a"), Color("#343d52"), Color("#4b5670")]
+const SHROOM_C: Array[Color] = [Color("#1d2c48"), Color("#2f6fb4"), Color("#62c4ff"), Color("#d4f4ff")]
+const MOON_C: Array[Color] = [Color("#5f5a7a"), Color("#a59fc4"), Color("#e6e0ff")]
+const INK_CAVE := Color("#04050a")
+const ROCKET_STEEL: Array[Color] = [Color("#121419"), Color("#262b35"), Color("#3c4352"), Color("#5f6a7e")]
+const SCREEN_C: Array[Color] = [Color(0.25, 1.0, 0.6, LAMP_A), Color(1.0, 0.25, 0.22, LAMP_A)]
+const BEACON_RED := Color(1.0, 0.18, 0.12, LAMP_A)
+const R_RED := Color("#c8202b")
+const INK_ROCKET := Color("#050608")
+const GRAVE_C: Array[Color] = [Color("#2f2a38"), Color("#4c4558"), Color("#6f6880"), Color("#9a92aa")]
+const WAX_C: Array[Color] = [Color("#b9ad9a"), Color("#e8dfcc"), Color("#fff6e0")]
+const FLAME_C := Color(1.0, 0.72, 0.3, LAMP_A)
+const BRONZE_C: Array[Color] = [Color("#3a2a1c"), Color("#6a4c2a"), Color("#a07840")]
+const WREATH_C: Array[Color] = [Color("#1c2a1c"), Color("#34503a"), Color("#7a4fb8"), Color("#c9a6ff")]
+const INK_TOWER := Color("#08060c")
+
+
+## Cristal da caverna: três prismas de pontas de alturas diferentes, a face clara à esquerda e o miolo que brilha (pulsa
+## no shader, EMBER_CELLS); a base de rocha escura.
+func _crystal() -> void:
+	for spec: Vector3i in [Vector3i(5, 15, 9), Vector3i(9, 15, 12), Vector3i(12, 15, 6)]:
+		var cx := spec.x
+		var h := spec.z
+		for y in range(spec.y - h, spec.y + 1):
+			var k := y - (spec.y - h)
+			var half := 0 if k < 2 else (1 if k < h - 1 else 2)
+			for x in range(cx - half, cx + half + 1):
+				var c: Color = CRYSTAL_C[2] if x < cx else (CRYSTAL_C[1] if x == cx else CRYSTAL_C[0])
+				if k == 0:
+					c = CRYSTAL_C[3]
+				_dot(x, y, c)
+		_dot(cx, spec.y - h + 3, CRYSTAL_GLOW)
+		_dot(cx, spec.y - h + 4, CRYSTAL_GLOW)
+	for x in range(2, 15):
+		_dot(x, 15, CAVE_ROCK[1] if x % 3 != 0 else CAVE_ROCK[2])
+	_edge(INK_CAVE)
+
+
+## Cogumelos luminosos azuis: quatro chapéus redondos em talos de alturas diferentes, as pintas claras acesas (pulsam).
+func _glowcap() -> void:
+	for spec: Vector3i in [Vector3i(4, 15, 4), Vector3i(8, 15, 7), Vector3i(12, 15, 3), Vector3i(10, 15, 2)]:
+		var cx := spec.x
+		var top := spec.y - spec.z
+		for y in range(top, spec.y + 1):
+			_dot(cx, y, SHROOM_C[0])
+		var r := 2 if spec.z > 3 else 1
+		for x in range(cx - r, cx + r + 1):
+			_dot(x, top - 1, SHROOM_C[1])
+			if absi(x - cx) < r:
+				_dot(x, top - 2, SHROOM_C[2])
+		_dot(cx, top - 2, Color(SHROOM_C[3], LAMP_A))
+		if r > 1:
+			_dot(cx - 1, top - 1, Color(SHROOM_C[2], LAMP_A))
+	_edge(INK_CAVE)
+
+
+## Estalagmite: uma ponta de rocha que sobe do chão, com os anéis de escorrimento e a gota brilhando na ponta.
+func _stalag() -> void:
+	for y in range(2, 16):
+		var half := float(y - 2) * 0.36 + 0.4
+		for x in 16:
+			var dx := float(x) + 0.5 - 8.0
+			if absf(dx) > half:
+				continue
+			var c: Color = CAVE_ROCK[3] if dx < -half * 0.4 else (CAVE_ROCK[2] if dx < half * 0.3 else CAVE_ROCK[1])
+			if y % 4 == 1 and absf(dx) < half - 0.5:
+				c = CAVE_ROCK[0] # anel de escorrimento
+			_dot(x, y, c)
+	_dot(8, 2, CRYSTAL_C[3])
+	_edge(INK_CAVE)
+
+
+## Pedra da lua: uma rocha lilás clara com a lua crescente gravada que cintila (pulsa) e o pó brilhando em volta.
+func _moonrock() -> void:
+	for y in range(6, 16):
+		for x in range(2, 14):
+			var nx := (float(x) - 7.5) / 5.8
+			var ny := (float(y) - 11.0) / 4.8
+			if nx * nx + ny * ny > 1.0:
+				continue
+			var lit := -nx * 0.6 - ny * 0.8
+			var c: Color = MOON_C[2] if lit > 0.55 else (MOON_C[1] if lit > -0.3 else MOON_C[0])
+			_dot(x, y, c)
+	for p: Vector2i in [Vector2i(6, 9), Vector2i(6, 10), Vector2i(6, 11), Vector2i(7, 12), Vector2i(8, 12), Vector2i(7, 8), Vector2i(8, 8)]:
+		_dot(p.x, p.y, Color(1.0, 0.98, 0.8, LAMP_A))
+	_dot(2, 4, MOON_C[2])
+	_dot(13, 3, MOON_C[1])
+	_dot(11, 5, MOON_C[2])
+	_edge(INK_CAVE)
+
+
+## Painel da Equipe Rocket: um console de aço com o teclado inclinado e duas telas (verde e vermelha) que piscam.
+func _console() -> void:
+	for y in range(3, 16):
+		for x in range(2, 14):
+			var c: Color = ROCKET_STEEL[2] if x < 4 else ROCKET_STEEL[1]
+			if y == 15:
+				c = ROCKET_STEEL[0]
+			_dot(x, y, c)
+	for y in range(4, 8):
+		for x in range(4, 8):
+			_dot(x, y, SCREEN_C[0] if (y + x) % 3 != 0 else Color("#0d2a1c"))
+		for x in range(9, 13):
+			_dot(x, y, SCREEN_C[1] if y != 6 else Color("#2a0d0d"))
+	for x in range(3, 13):
+		_dot(x, 10, ROCKET_STEEL[3])
+		if x % 2 == 0:
+			_dot(x, 11, ROCKET_STEEL[0])
+	_dot(7, 13, R_RED)
+	_dot(8, 13, R_RED)
+	_edge(INK_ROCKET)
+
+
+## Giroflex de alerta num poste: a cúpula vermelha (pulsa como luz que gira) com a grade e a base de aço.
+func _beacon() -> void:
+	for y in range(6, 15):
+		_dot(7, y, ROCKET_STEEL[2])
+		_dot(8, y, ROCKET_STEEL[1])
+	for x in range(5, 11):
+		_dot(x, 15, ROCKET_STEEL[1])
+		_dot(x, 14, ROCKET_STEEL[2] if x < 7 else ROCKET_STEEL[1])
+	for y in range(1, 6):
+		for x in range(5, 11):
+			if y == 1 and (x == 5 or x == 10):
+				continue
+			_dot(x, y, BEACON_RED if x % 2 == 1 or y == 2 else Color("#7a1010"))
+	for x in range(5, 11):
+		_dot(x, 6, ROCKET_STEEL[3])
+	_edge(INK_ROCKET)
+
+
+## Rack de servidores: o gabinete alto com as gavetas e as fileiras de LEDs verdes e âmbar (piscam).
+func _rack() -> void:
+	for y in range(0, 16):
+		for x in range(3, 13):
+			var c: Color = ROCKET_STEEL[1] if x > 3 else ROCKET_STEEL[2]
+			if y % 3 == 2:
+				c = ROCKET_STEEL[0]
+			if y == 15:
+				c = ROCKET_STEEL[0]
+			_dot(x, y, c)
+		if y % 3 == 0 and y < 15:
+			_dot(5, y, Color(0.3, 1.0, 0.45, LAMP_A))
+			_dot(7, y, Color(1.0, 0.7, 0.2, LAMP_A) if y % 2 == 0 else ROCKET_STEEL[3])
+			_dot(11, y, ROCKET_STEEL[3])
+	_edge(INK_ROCKET)
+
+
+## Cano com válvula: o cano que sai do chão e faz a curva, o volante vermelho de raios e a placa de pressão.
+func _valve() -> void:
+	for y in range(8, 16):
+		_dot(4, y, ROCKET_STEEL[3])
+		_dot(5, y, ROCKET_STEEL[2])
+		_dot(6, y, ROCKET_STEEL[1])
+	for x in range(4, 14):
+		_dot(x, 6, ROCKET_STEEL[3])
+		_dot(x, 7, ROCKET_STEEL[2])
+		_dot(x, 8, ROCKET_STEEL[1])
+	for a in 12:
+		var ang := float(a) / 12.0 * TAU
+		_dot(9 + roundi(cos(ang) * 3.2), 3 + roundi(sin(ang) * 2.4), R_RED)
+	_dot(9, 3, ROCKET_STEEL[3])
+	_dot(9, 4, ROCKET_STEEL[2])
+	_dot(9, 5, ROCKET_STEEL[2])
+	for y in range(10, 14):
+		for x in range(9, 13):
+			_dot(x, y, Color("#e8e2d0") if y > 10 else Color("#b4ad9a"))
+	_dot(10, 12, R_RED)
+	_edge(INK_ROCKET)
+
+
+## Lápide: pedra de topo arredondado, gasta, com a cruz gravada, o musgo roxo no pé e a rachadura.
+func _grave() -> void:
+	for y in range(2, 15):
+		for x in range(3, 13):
+			if y < 5:
+				var dx := float(x) + 0.5 - 8.0
+				if dx * dx + float(5 - y) * float(5 - y) * 2.2 > 22.0:
+					continue
+			var c: Color = GRAVE_C[3] if x < 5 else (GRAVE_C[2] if x < 11 else GRAVE_C[1])
+			_dot(x, y, c)
+	for y in range(5, 11):
+		_dot(8, y, GRAVE_C[0])
+	for x in range(6, 11):
+		_dot(x, 7, GRAVE_C[0])
+	_dot(10, 11, GRAVE_C[0])
+	_dot(11, 12, GRAVE_C[0])
+	for x in range(2, 14):
+		_dot(x, 15, Color("#3a2e48") if x % 3 else Color("#5a4878"))
+		_dot(x, 14, GRAVE_C[1] if x > 3 and x < 12 else Color("#3a2e48"))
+	_edge(INK_TOWER)
+
+
+## Velas acesas: três velas de alturas diferentes com a cera escorrida e a chama (tremula no shader).
+func _candles() -> void:
+	for spec: Vector2i in [Vector2i(5, 6), Vector2i(8, 9), Vector2i(11, 4)]:
+		var x := spec.x
+		var top := 15 - spec.y
+		for y in range(top, 16):
+			_dot(x, y, WAX_C[1])
+			_dot(x + 1, y, WAX_C[0])
+		_dot(x, top, WAX_C[2])
+		_dot(x + 1, top + 2, WAX_C[2]) # cera escorrida
+		_dot(x, top - 1, Color("#222018"))
+		_dot(x, top - 2, FLAME_C)
+		_dot(x, top - 3, Color(1.0, 0.95, 0.7, LAMP_A))
+	for x in range(3, 14):
+		_dot(x, 15, WAX_C[0])
+	_edge(INK_TOWER)
+
+
+## Incensário de bronze: o pote com as alças e a brasa acesa no alto (pulsa), e o fio de fumaça que sobe.
+func _incense() -> void:
+	for y in range(8, 15):
+		var half := 4 if y < 13 else 3
+		for x in range(8 - half, 8 + half):
+			var c: Color = BRONZE_C[2] if x < 7 else (BRONZE_C[1] if x < 10 else BRONZE_C[0])
+			_dot(x, y, c)
+	for x in range(5, 11):
+		_dot(x, 15, BRONZE_C[0])
+	_dot(3, 9, BRONZE_C[1])
+	_dot(12, 9, BRONZE_C[0])
+	for x in range(5, 11):
+		_dot(x, 7, Color(1.0, 0.45, 0.2, LAMP_A) if x % 2 == 0 else Color("#3a1a10"))
+	for y in range(1, 7):
+		_dot(8 + (1 if (y / 2) % 2 == 0 else 0), y, Color(0.85, 0.82, 0.92, 0.45))
+	_edge(INK_TOWER)
+
+
+## Coroa de flores: a guirlanda de folhas escuras num tripé, com as flores roxas e o laço.
+func _wreath() -> void:
+	for a in 20:
+		var ang := float(a) / 20.0 * TAU
+		var x := 8 + roundi(cos(ang) * 5.0)
+		var y := 7 + roundi(sin(ang) * 5.0)
+		_dot(x, y, WREATH_C[1])
+		_dot(x, y + 1, WREATH_C[0])
+		if a % 3 == 0:
+			_dot(x, y, WREATH_C[3])
+			_dot(x + 1, y, WREATH_C[2])
+	for y in range(12, 16):
+		_dot(5 + (y - 12) / 2, y, BRONZE_C[0])
+		_dot(11 - (y - 12) / 2, y, BRONZE_C[0])
+	_dot(7, 12, WREATH_C[2])
+	_dot(9, 12, WREATH_C[2])
+	_dot(8, 11, WREATH_C[3])
+	_edge(INK_TOWER)

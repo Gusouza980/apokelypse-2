@@ -2157,6 +2157,7 @@ func attack_mul(cat: int, type: String = "") -> float:
 	# ignora o teto); vale para o jogador e para os companheiros (estes também em RunAlly.attack_factor).
 	if type != "":
 		m *= Regions.badge_mul(type)
+		m *= SiteBoon.mul(type) # bênção de evento de local (Dança da Lua, Marowak fantasma; plano kanto K6)
 	return m
 
 

@@ -27,3 +27,14 @@ Retratos dos líderes Misty, Lt. Surge, Erika, Koga, Sabrina, Blaine e Giovanni 
 lt-surge.png, erika.png, koga.png, sabrina.png, blaine.png e giovanni.png; painel de insígnias, fatia K4)
 Copiados sem alteração de assets/trainers/ do Apokelypse (jogo web). Mesma origem e licença do retrato do Brock
 (arte de personagem da franquia Pokémon; uso de fã, sem fins comerciais).
+
+Recrutas da Equipe Rocket (assets/trainers/rocket_grunt_m e rocket_grunt_f: Idle.png, Walk.png e meta.json; Esconderijo
+Rocket, plano kanto, fatia K6)
+Pixel art original, desenhada em código por tools/gen_grunt_sprites.py (só PIL, sem referência baixada nem copiada): o
+uniforme preto com o R vermelho, o boné e as luvas e botas claras, inspirados no visual da Equipe Rocket da franquia Pokémon
+(uso de fã, sem fins comerciais). Folhas no formato SpriteCollab que o PmdSprite desenha (8 direções; as diagonais saem das
+vistas de frente, lado e costas, e a esquerda é o espelho da direita).
+
+Ambientes do Monte Lua, do Esconderijo Rocket e da Torre Pokémon (assets/audio/ambient/cave_drips.wav, hideout_hum.wav e
+tower_wind.wav; fatia K6)
+Síntese própria, sem amostras: tools/audio/gen_site_ambience.py (só a biblioteca padrão do Python, seeds fixas).

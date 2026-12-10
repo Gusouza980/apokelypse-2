@@ -44,6 +44,13 @@ var affixes: Array[String] = []
 var stun_t := 0.0
 ## Parado de propósito (grito de entrada do elite, plano 2026-12-08-elites E3): não anda nem fere pelo toque, mas toma dano.
 var hold_t := 0.0
+## Ladrão (Meowth do Esconderijo Rocket, plano kanto K6; web enemy.js behavior 'thief'): foge em zigue-zague enquanto
+## flee_t > 0 (longe do jogador, além de flee_r px, anda a flee_slow da velocidade). harmless: não fere pelo toque.
+var flee_t := 0.0
+var flee_r := 300.0
+var flee_slow := 0.35
+var harmless := false
+var _zig := 0.0
 var _stun_fx_t := 0.0
 const Parts := preload("res://scripts/fx_particles.gd")
 const Fx := preload("res://scripts/fire_fx.gd")
@@ -1008,6 +1015,25 @@ func _process(delta: float) -> void:
 			_sprite.modulate = Color(1, 1, 1) if _flash <= 0.0 else FLASH_TINT
 		queue_redraw()
 		return
+	if flee_t > 0.0:
+		# Ladrão: foge do jogador em zigue-zague (enemy.js: atan2(-dy, -dx) + sin(zig × 2,2) × 0,7; bateu, muda o rumo).
+		flee_t -= delta
+		_zig += delta
+		var off := global_position - _player.global_position
+		var ang := off.angle() + sin(_zig * 2.2) * 0.7
+		var k := 1.0 if off.length_squared() < flee_r * flee_r else flee_slow
+		var run_step := _free_step(Vector2.from_angle(ang), delta) * k
+		if run_step != Vector2.ZERO:
+			global_position += run_step
+		else:
+			_zig += 1.4
+		if _sprite:
+			_sprite.facing = PmdSprite.dir_from_angle(ang)
+			_sprite.loop("Walk", 1.4)
+			_sprite.advance(delta)
+			_sprite.modulate = Color(1, 1, 1) if _flash <= 0.0 else FLASH_TINT
+		queue_redraw()
+		return
 	if _fear_left > 0.0:
 		# Medo: foge do jogador e não fere.
 		_fear_left -= delta
@@ -1051,7 +1077,7 @@ func _process(delta: float) -> void:
 			moving = true
 			wish = step.normalized()
 		aim = wish * dist
-	elif _touch_cd <= 0.0 and _player.has_method("hurt") and not bool(_player.get("down")):
+	elif not harmless and _touch_cd <= 0.0 and _player.has_method("hurt") and not bool(_player.get("down")):
 		_player.hurt(touch * weak_mul(), mon_name, side)
 		_touch_cd = Balance.touch_cooldown
 		# Emblema do Espelho (combat.js bounce): devolve parte do toque que entrou.

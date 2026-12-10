@@ -6,6 +6,8 @@ extends Node
 ## `RunCast.swarm_sid`) e os ferrões são tiros inimigos em lote (EnemyShots). Dois usos, mesmo cérebro:
 ## - Colmeia (evento do local, HiveEvent): o rei é um elite sem afixos e vai embora depois de `secs` s (`timed`).
 ## - Final da Floresta (RunDirector): o rei grande do grupo "finale", sem limite de tempo, mais bravo abaixo de `rage_at`.
+## - Finais dos outros locais especiais (fatia K6: Clefable do Monte Lua, Weezing do Esconderijo Rocket, Gengar da Torre): o
+##   mesmo cérebro, com a espécie do séquito e o tipo/cor dos tiros (`sting.type`, `sting.color`) no bloco do final.
 ## Números de data/site_themes.json (events.hive e finales.hive_king), lidos uma vez em `setup` para variáveis tipadas.
 
 ## O rei saiu da árvore: `killed` = derrubado (o corpo caiu com vida 0); senão foi embora no fim do tempo.
@@ -46,7 +48,7 @@ var _rage_at := 0.0
 var _rage_k := 1.0
 var _swarm_t := 1.0
 var _sting_t := 1.2
-var _bug := -1
+var _shot_type := -1 ## tipo dos tiros (índice em Journal.types; `sting.type`, Inseto na Colmeia)
 var _minions := PackedInt32Array()
 
 
@@ -87,7 +89,7 @@ func setup(hive: Dictionary, over: Dictionary, sid: int, hp_mul: float, dmg_mul:
 	_sting_t = _sting_every * 0.5
 	var journal := get_node_or_null("/root/Journal")
 	if journal != null:
-		_bug = (journal.get("types") as Array).find("bug")
+		_shot_type = (journal.get("types") as Array).find(str(st.get("type", "bug")))
 
 
 func _exit_tree() -> void:
@@ -167,7 +169,7 @@ func _sting() -> void:
 	var side := int(body.get("side"))
 	for k in _sting_n:
 		var off := (float(k) - float(_sting_n - 1) * 0.5) * _sting_spread
-		_horde.shots.add(from, Vector2.from_angle(base + off), _sting_dmg, _sting_color, side, _bug)
+		_horde.shots.add(from, Vector2.from_angle(base + off), _sting_dmg, _sting_color, side, _shot_type)
 		stung += 1
 
 

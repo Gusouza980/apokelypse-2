@@ -36,6 +36,10 @@ const LAYERS := {
 	"camp_fire": ["ambient", &"Ambience", 1.0], # o arquivo tem RMS −28,8 (picos dos estalos seguram o nível)
 	"camp_water": ["ambient", &"Ambience", -2.0],
 	"forest_insects": ["ambient", &"Ambience", -1.0], # Floresta de Viridian (plano kanto K2; SiteTheme.sound_layers)
+	# Monte Lua, Esconderijo Rocket e Torre Pokémon (plano kanto K6; tools/audio/gen_site_ambience.py).
+	"cave_drips": ["ambient", &"Ambience", -1.0],
+	"hideout_hum": ["ambient", &"Ambience", -2.0],
+	"tower_wind": ["ambient", &"Ambience", -1.0],
 	"rain_light": ["weather", &"Ambience", 0.0],
 	"rain_heavy": ["weather", &"Ambience", -1.0],
 	"wind": ["weather", &"Ambience", -2.0],

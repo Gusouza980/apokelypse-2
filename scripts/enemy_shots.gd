@@ -17,6 +17,8 @@ var shot_speed := 190.0
 var shot_radius := 7.0
 var shot_life := 2.4
 
+## z na caverna escura: acima da Atmosphere (z 4).
+const DARK_Z := 5
 var count := 0
 var pos := PackedVector2Array()
 var vel := PackedVector2Array()
@@ -45,8 +47,9 @@ func _ready() -> void:
 	side.resize(CAPACITY)
 	kind.resize(CAPACITY)
 	cleared.resize(CAPACITY)
-	# Acima da horda: o tiro sai do corpo e voa sobre os Pokémon.
-	z_index = 1
+	# Acima da horda: o tiro sai do corpo e voa sobre os Pokémon. Na caverna escura (Monte Lua, plano kanto K6) fica também
+	# acima da escuridão (Atmosphere, z 4): o tiro brilha e o jogador sempre o vê.
+	z_index = DARK_Z if SiteTheme.current().dark > 0.0 else 1
 	_mm = MultiMesh.new()
 	_mm.transform_format = MultiMesh.TRANSFORM_2D
 	_mm.use_colors = true

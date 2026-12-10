@@ -39,6 +39,9 @@ const WORLD_AABB := 4.0e7
 ## item 1): sem desenho extra. Antes era uma bolha fixa num MultiMesh à parte, deslocada em espécies grandes ou pequenas.
 const SIGN_PACKED := 0.25
 const SIGN_SHIELD := 0.5
+## Fantasma da Torre Pokémon (plano kanto, K6; SiteTheme.phantom_near/far): só aparece perto do jogador (o shader dissolve o
+## corpo pela distância). 1/8 no alfa, abaixo dos outros dois sinais.
+const SIGN_PHANTOM := 0.125
 ## Medo (golpes-sombrio, T6): o inimigo assustado treme 1 px para os lados (a cada 2 quadros) e a tinta puxa para o lilás.
 const FEAR_SHAKE := 1.0
 const FEAR_TINT := Color(1.0, 0.8, 1.0)
@@ -72,6 +75,11 @@ var _sheet_ox := PackedFloat32Array()
 var _sheet_oy := PackedFloat32Array()
 var _material: ShaderMaterial
 var _depth_linked := false
+## Fantasmas que só aparecem perto (Torre Pokémon): espécie -> 1 se é do tipo Fantasma (do elenco da run), raios e jogador.
+var _phantom_sp := PackedByteArray()
+var _phantom_near := 0.0
+var _phantom_far := 0.0
+var _player: Node2D
 
 
 func setup(horde: HordeSystem) -> void:
@@ -139,6 +147,10 @@ func _process(_delta: float) -> void:
 ## Profundidade com as árvores: o mapa entrega a textura e atualiza o veil (plano visual-cenario, 8).
 func _link_depth() -> void:
 	_depth_linked = true
+	var theme := SiteTheme.current()
+	_phantom_near = theme.phantom_near
+	_phantom_far = theme.phantom_far
+	_link_phantom()
 	var map := get_tree().get_first_node_in_group("clearing_map")
 	if map and map.has_method("use_tree_depth"):
 		map.call("use_tree_depth", _material)
@@ -188,6 +200,16 @@ func _fill() -> void:
 	var fog_on := WeatherMap.fog > 0.5
 	var fog_c := WeatherMap.fog_center
 	var fog_r2 := WeatherMap.fog_far * WeatherMap.fog_far
+	# Fantasmas da Torre: o centro da revelação é o jogador (o shader dissolve pela distância).
+	var ph_on := not _phantom_sp.is_empty()
+	var ph_c := Vector2.ZERO
+	var ph_r2 := _phantom_far * _phantom_far
+	var ph_n := _phantom_sp.size()
+	if ph_on:
+		if _player == null or not is_instance_valid(_player):
+			_player = get_tree().get_first_node_in_group("player") as Node2D
+		ph_c = _player.global_position if _player != null else Vector2.ZERO
+		_material.set_shader_parameter("phantom", Vector4(ph_c.x, ph_c.y, _phantom_near, _phantom_far))
 	for i in n:
 		if (flags[i] & dead) != 0:
 			_keys[i] = KEY_EMPTY
@@ -237,15 +259,16 @@ func _fill() -> void:
 		_buf[b + 8] = at.y
 		_buf[b + 9] = tint_g if flashing else (FEAR_TINT.g if afraid else 1.0)
 		_buf[b + 10] = tint_b if flashing else (FEAR_TINT.b if afraid else 1.0)
-		var signs := (SIGN_PACKED if (flags[i] & packed) != 0 else 0.0) + (SIGN_SHIELD if shield[i] > 0.0 else 0.0)
-		_buf[b + 11] = 1.0 - signs # contorno dourado e aura do escudo no shader
+		var phantom := ph_on and species[i] < ph_n and _phantom_sp[species[i]] == 1
+		var signs := (SIGN_PACKED if (flags[i] & packed) != 0 else 0.0) + (SIGN_SHIELD if shield[i] > 0.0 else 0.0) + (SIGN_PHANTOM if phantom else 0.0)
+		_buf[b + 11] = 1.0 - signs # contorno dourado, aura do escudo e fantasma no shader
 		_buf[b + 12] = _sheet_ox[sheet] + float(col) * w
 		_buf[b + 13] = _sheet_oy[sheet] + float(row) * fh
 		_buf[b + 14] = w
 		_buf[b + 15] = fh
 		visible += 1
 		var kd := kind[i]
-		if (kd == HordeSystem.KIND_SHIELDER or kd == HordeSystem.KIND_SUMMONER) and not (fog_on and at.distance_squared_to(fog_c) > fog_r2):
+		if (kd == HordeSystem.KIND_SHIELDER or kd == HordeSystem.KIND_SUMMONER) and not (fog_on and at.distance_squared_to(fog_c) > fog_r2) and not (phantom and at.distance_squared_to(ph_c) > ph_r2):
 			# Losango acima da cabeça, pela altura real do sprite da espécie.
 			var o := ov * MARK_STRIDE
 			var head := floorf(sy - ky * (_species_top[species[i]] * ART + MARK_GAP) + 0.5)
@@ -276,12 +299,17 @@ func _draw() -> void:
 	var fog_on := WeatherMap.fog > 0.5 # névoa: barra só de quem está à vista
 	var fog_c := WeatherMap.fog_center
 	var fog_r2 := WeatherMap.fog_far * WeatherMap.fog_far
+	var ph_n := _phantom_sp.size() # Fantasma longe (Torre): sem barra
+	var ph_c := _player.global_position if ph_n > 0 and _player != null and is_instance_valid(_player) else Vector2.ZERO
+	var ph_r2 := _phantom_far * _phantom_far
 	for i in h.count:
 		if (h.flags[i] & HordeSystem.FLAG_DEAD) != 0:
 			continue
 		if h.hp[i] >= h.max_hp[i]:
 			continue
 		if fog_on and h.pos[i].distance_squared_to(fog_c) > fog_r2:
+			continue
+		if ph_n > 0 and h.species[i] < ph_n and _phantom_sp[h.species[i]] == 1 and h.pos[i].distance_squared_to(ph_c) > ph_r2:
 			continue
 		# Origem do inimigo no pixel em que o nó wild_enemy cairia (mesma regra do _fill).
 		var p := h.pos[i]
@@ -295,6 +323,19 @@ func _draw() -> void:
 ## Elenco novo (HordeSystem.set_cast): refaz o atlas e a origem das folhas. Sem inimigos vivos.
 func rebuild_atlas() -> void:
 	_sprites.texture = _build_atlas()
+	_link_phantom()
+
+
+## Quais espécies do elenco são Fantasma (só com o tema que esconde os Fantasmas; uma vez por elenco).
+func _link_phantom() -> void:
+	_phantom_sp.resize(0)
+	if _phantom_far <= 0.0 or _horde == null or _horde.run_cast == null:
+		_material.set_shader_parameter("phantom", Vector4(0.0, 0.0, 0.0, 0.0))
+		return
+	var defs := _horde.run_cast.defs
+	_phantom_sp.resize(defs.size())
+	for sid in defs.size():
+		_phantom_sp[sid] = 1 if (defs[sid].get("types", []) as Array).has("ghost") else 0
 
 
 ## Junta as folhas Idle/Walk de cada espécie num atlas (prateleiras de ATLAS_WIDTH px).

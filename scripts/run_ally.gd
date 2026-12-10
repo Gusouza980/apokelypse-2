@@ -280,6 +280,7 @@ func attack_factor(cat: int, type: String) -> float:
 	# Insígnia do tipo (plano kanto, K3; decisão do dono): o mesmo fator separado do jogador, por último.
 	if type != "":
 		m *= Regions.badge_mul(type)
+		m *= SiteBoon.mul(type) # bênção de evento de local (Dança da Lua, Marowak fantasma; plano kanto K6)
 	return m
 
 

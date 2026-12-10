@@ -465,6 +465,8 @@ func _paint_rewards(payout: Dictionary) -> void:
 			_badge("MT %s na Mochila" % str(site["tm_name"]))
 		if int(site.get("coins", 0)) > 0:
 			_badge("+%d moedas do local" % int(site["coins"]))
+		if int(site.get("ticket10", 0)) > 0:
+			_badge("+%d ticket ×10 do local" % int(site["ticket10"]))
 
 
 # ---------------------------------------------------------------- animação

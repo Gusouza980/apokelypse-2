@@ -530,6 +530,9 @@ func _paint_panel() -> void:
 				lines.append("Duração: 15 min + Mewtwo")
 			if th.event_name() != "":
 				lines.append("Evento: %s" % th.event_name())
+			var hint := Regions.counter_types(s.id)
+			if not hint.is_empty():
+				lines.append("Dica: golpes de %s" % Gyms.types_text(hint))
 	lines.append("Ameaça: ×%s na vida e no dano dos selvagens" % _num(s.threat))
 	_p_info.text = "\n".join(lines)
 	var reason := Regions.lock_reason(save, s.id)

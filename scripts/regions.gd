@@ -43,6 +43,8 @@ class Site:
 	## Recompensa única da primeira vitória (fatia K2): MT (id do golpe) e moedas. Vazio/0 = só o texto `reward`.
 	var reward_tm := ""
 	var reward_coins := 0
+	## Tickets ×10 do gacha na primeira vitória (fatia K6: Esconderijo Rocket).
+	var reward_t10 := 0
 	var boss_name := ""
 	## Ginásio (vazio nos outros).
 	var leader := ""
@@ -184,6 +186,7 @@ static func _site_from(sd: Dictionary, region_id: String) -> Site:
 	var gift: Dictionary = sd.get("first_reward", {})
 	s.reward_tm = str(gift.get("tm", ""))
 	s.reward_coins = int(gift.get("coins", 0))
+	s.reward_t10 = int(gift.get("ticket10", 0))
 	s.boss_name = str(sd.get("boss_name", ""))
 	if sd.has("gym"):
 		var g: Dictionary = sd["gym"]
@@ -366,7 +369,7 @@ static func is_open(save: Dictionary, site_id: String) -> bool:
 ## Vitória no local `site_id` na dificuldade `mode`: grava a melhor dificuldade, conta a vitória, no ginásio dá a
 ## insígnia (só na primeira) e entrega a recompensa única do local (`first_reward`: MT na Mochila e moedas no save) uma
 ## vez só, marcada em `gift` no registro do local (vitórias seguintes não repetem). Não grava em disco (quem chama
-## grava). Devolve o resumo para o fim da run: {"site", "name", "first", "best_up", "badge", "tm", "tm_name", "coins"}
+## grava). Devolve o resumo para o fim da run: {"site", "name", "first", "best_up", "badge", "tm", "tm_name", "coins", "ticket10"}
 ## (`badge` = nome da insígnia nova, ou ""; `tm`/`coins` = o que a recompensa única deu agora, ou ""/0; `sets_new` = nomes
 ## dos bônus de conjunto que esta insígnia acabou de liberar, fatia K4).
 static func record_win(save: Dictionary, site_id: String, mode: String, now_ms: int) -> Dictionary:
@@ -390,11 +393,11 @@ static func record_win(save: Dictionary, site_id: String, mode: String, now_ms: 
 	if s.kind == KIND_GYM and not (rec["badges"] as Dictionary).has(s.badge_type):
 		(rec["badges"] as Dictionary)[s.badge_type] = {"at": now_ms, "mode": idx}
 		badge = s.badge_name
-	var out := {"site": site_id, "name": s.name, "first": first, "best_up": best_up, "badge": badge, "tm": "", "tm_name": "", "coins": 0,
+	var out := {"site": site_id, "name": s.name, "first": first, "best_up": best_up, "badge": badge, "tm": "", "tm_name": "", "coins": 0, "ticket10": 0,
 		"badge_type": s.badge_type if badge != "" else "", "badge_bonus": badge_bonus_text(site_id) if badge != "" else "",
 		"sets_new": sets_reached(s.region, had, badge_count(save, s.region))}
 	var entry: Dictionary = sites[site_id]
-	if (s.reward_tm != "" or s.reward_coins > 0) and not bool(entry.get("gift", false)):
+	if (s.reward_tm != "" or s.reward_coins > 0 or s.reward_t10 > 0) and not bool(entry.get("gift", false)):
 		entry["gift"] = true
 		if s.reward_tm != "":
 			KecleonShop.grant_tm(save, s.reward_tm)
@@ -403,12 +406,49 @@ static func record_win(save: Dictionary, site_id: String, mode: String, now_ms: 
 		if s.reward_coins > 0:
 			save["coins"] = int(save.get("coins", 0)) + s.reward_coins
 			out["coins"] = s.reward_coins
+		if s.reward_t10 > 0:
+			_grant_t10(save, s.reward_t10)
+			out["ticket10"] = s.reward_t10
 	return out
+
+
+## Tickets ×10 no save e no RunConfig: o commit do fim de run (SaveGame.pull_from_config) grava o contador do RunConfig
+## por cima do save, então os dois sobem juntos (com um save de teste à parte, o RunConfig ganha à toa, só em memória).
+static func _grant_t10(save: Dictionary, n: int) -> void:
+	var tickets: Dictionary = save.get("tickets", {})
+	tickets["t10"] = int(tickets.get("t10", 0)) + n
+	save["tickets"] = tickets
+	var tree := Engine.get_main_loop() as SceneTree
+	var cfg := tree.root.get_node_or_null("RunConfig") if tree != null else null
+	if cfg != null:
+		cfg.set("tickets_ten", int(cfg.get("tickets_ten")) + n)
 
 
 ## Nome do golpe da MT ("Zumbido"), ou o id se o port não o conhece.
 static func tm_name(move_id: String) -> String:
 	return str(KecleonShop.move_info(move_id).get("name", move_id))
+
+
+## Dica de tipos de um local especial (fatia K6): os tipos de golpe que acertam em cheio o elenco do local, pelos
+## `weak_to` de data/mastery.json, com peso pela ordem dos tipos do local (1; 0,8; 0,6; ...: o primeiro é o mais comum). Os
+## `n` de mais peso; empate fica na ordem em que apareceram.
+static func counter_types(site_id: String, n := 3) -> Array[String]:
+	var s := site(site_id)
+	var order: Array[String] = []
+	var score: Dictionary = {}
+	if s == null:
+		return order
+	for i in s.types.size():
+		var w := maxf(0.2, 1.0 - 0.2 * float(i))
+		for t in Gyms.counter_types(s.types[i]):
+			if not score.has(t):
+				score[t] = 0.0
+				order.append(t)
+			score[t] = float(score[t]) + w
+	var ranked := order.duplicate()
+	ranked.sort_custom(func(a: String, b: String) -> bool:
+		return float(score[a]) > float(score[b]) or (is_equal_approx(float(score[a]), float(score[b])) and order.find(a) < order.find(b)))
+	return ranked.slice(0, mini(n, ranked.size()))
 
 
 ## Texto da recompensa única para o painel: a de `first_reward` quando existe ("MT Zumbido (Inseto) e 600 moedas"),
@@ -417,7 +457,7 @@ static func reward_text(site_id: String) -> String:
 	var s := site(site_id)
 	if s == null:
 		return ""
-	if s.reward_tm == "" and s.reward_coins <= 0:
+	if s.reward_tm == "" and s.reward_coins <= 0 and s.reward_t10 <= 0:
 		return s.reward
 	var parts: Array[String] = []
 	if s.kind == KIND_GYM and s.badge_name != "":
@@ -427,6 +467,8 @@ static func reward_text(site_id: String) -> String:
 		parts.append("MT %s (%s)" % [str(info.get("name", s.reward_tm)), Mastery.type_name(str(info.get("type", "")))])
 	if s.reward_coins > 0:
 		parts.append("%d moedas" % s.reward_coins)
+	if s.reward_t10 > 0:
+		parts.append("%d ticket ×10" % s.reward_t10 if s.reward_t10 == 1 else "%d tickets ×10" % s.reward_t10)
 	if parts.size() > 2:
 		return ", ".join(parts.slice(0, parts.size() - 1)) + " e " + parts[-1]
 	return " e ".join(parts)

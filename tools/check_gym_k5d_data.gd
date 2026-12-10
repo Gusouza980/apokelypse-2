@@ -409,8 +409,8 @@ func _panel() -> void:
 	var reward := str((_map.get("_p_reward") as Label).text)
 	_check(reward.contains("Insígnia da Alma") and reward.contains("Tóxico") and reward.contains("1200 moedas"), "recompensa no painel: %s" % reward)
 	# Fatia K5g: os 8 ginásios têm luta; o aviso de prévia segue só nos locais especiais sem final próprio (Monte Lua).
-	_map.call("select_site", "mt_moon")
-	_check((_map.get("_p_note") as Label).visible and str((_map.get("_p_info") as Label).text).contains("15 min + Mewtwo"), "Monte Lua ainda com o aviso de prévia")
+	_map.call("select_site", "cerulean_cave")
+	_check((_map.get("_p_note") as Label).visible and str((_map.get("_p_info") as Label).text).contains("15 min + Mewtwo"), "Caverna Cerúlea (sem final próprio até a K7) ainda com o aviso de prévia")
 
 
 func _check(ok: bool, msg: String) -> void:

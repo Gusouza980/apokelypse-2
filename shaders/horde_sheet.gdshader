@@ -33,6 +33,10 @@ uniform vec3 veil = vec3(0.0, 0.0, -1.0); // árvores escondidas pela fenda: cen
 // raio longe (px de mundo) e alfa mínimo. Longe do jogador o inimigo comum vira vulto cinza pontilhado.
 uniform vec3 wx_fog = vec3(0.0);
 uniform vec3 wx_fog_r = vec3(210.0, 380.0, 0.1);
+// Fantasmas da Torre Pokémon (plano 2026-12-09-kanto, K6; SiteTheme.phantom_near/far): xy = jogador (mundo), z = raio em que
+// o Fantasma aparece inteiro, w = raio além do qual some (0 = desligado). Entre os dois, o corpo se desfaz em pixels
+// (pontilhado Bayer) e puxa para o violeta pálido. Só nas instâncias marcadas (sinal de 1/8 no alfa).
+uniform vec4 phantom = vec4(0.0);
 
 #include "res://shaders/mega_dither.gdshaderinc"
 
@@ -47,6 +51,7 @@ varying vec4 frame_px;
 varying vec4 tint;
 varying flat float packed_outline; // 1 = reforçado (plano horda-variada, T5): contorno dourado em volta do corpo
 varying flat float shield_aura; // 1 = com escudo: aura ciano em volta do corpo
+varying flat float phantom_on; // 1 = Fantasma que só aparece perto (Torre Pokémon)
 varying vec2 wpos;
 varying float feet;
 
@@ -54,9 +59,11 @@ void vertex() {
 	frame_px = INSTANCE_CUSTOM;
 	feet = COLOR.r;
 	// O alfa da instância leva os sinais (HordeRender._fill); a cor do quadro sempre sai opaca.
-	float signs = floor((1.0 - COLOR.a) * 4.0 + 0.5);
-	packed_outline = mod(signs, 2.0) >= 1.0 ? 1.0 : 0.0;
-	shield_aura = signs >= 2.0 ? 1.0 : 0.0;
+	// Oitavos: 1 = fantasma, 2 = reforçado, 4 = escudo (HordeRender.SIGN_*).
+	float signs = floor((1.0 - COLOR.a) * 8.0 + 0.5);
+	phantom_on = mod(signs, 2.0) >= 1.0 ? 1.0 : 0.0;
+	packed_outline = mod(floor(signs / 2.0), 2.0) >= 1.0 ? 1.0 : 0.0;
+	shield_aura = signs >= 4.0 ? 1.0 : 0.0;
 	tint = vec4(1.0, COLOR.g, COLOR.b, 1.0);
 	wpos = (MODEL_MATRIX * vec4(VERTEX, 0.0, 1.0)).xy;
 }
@@ -139,6 +146,11 @@ void fragment() {
 		// Alfa em degraus pontilhados na grade de px de arte: o vulto some em pixel art, sem rampa lisa.
 		float keep = mix(1.0, wx_fog_r.z, far);
 		c.a *= clamp(floor(keep * 4.0 + mega_bayer4(floor(wpos / 2.0))) / 4.0, wx_fog_r.z, 1.0);
+	}
+	if (phantom_on > 0.5 && phantom.w > 0.0 && c.a > 0.0) {
+		float far = smoothstep(phantom.z, phantom.w, distance(wpos, phantom.xy));
+		c.rgb = mix(c.rgb, vec3(0.72, 0.62, 0.95), far * 0.6);
+		c.a *= step(mega_bayer4(floor(wpos / 2.0)) * 0.98 + 0.01, 1.0 - far);
 	}
 	COLOR = c;
 }

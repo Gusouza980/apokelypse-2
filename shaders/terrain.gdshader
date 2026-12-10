@@ -53,6 +53,15 @@ uniform vec3 veil = vec3(0.0, 0.0, -1.0);
 // vira a cava da pedreira em bancadas (degraus com a beira clara e o talude escuro, cascalho no piso de cada bancada); a água
 // vira cava alagada de lama com manchas de óleo; o muro vira o corte da pedreira (estratos deitados, furos da perfuratriz na
 // cara, a cerca laranja de obra no alto, f_litter[2]). Sem sombra de nuvem (poeira no céu).
+// 10 = caverna do Monte Lua (K6): rocha de escorrimento em f_moss (5 tons) com veios em curvas de nível, cascalho, lascas de
+// cristal que piscam (f_litter[2]) e pó de pedra da lua (f_litter[3]); areia fina com ondulação no campo de terra (f_litter[1]);
+// a água vira lago subterrâneo com os anéis das gotas; o muro vira parede de caverna (calombos no alto, estalactites na cara e
+// veios de cristal que pulsam). 11 = Esconderijo Rocket (K6): chapas de aço escuro de 2 × 2 tiles com painel, frestas de luz
+// vermelha (f_litter[1]) nas juntas, esteiras rolantes com caixas, trilhos e setas brancas (f_litter[2]); tapete de borracha
+// no campo de terra; a água vira poço de rejeito sob a grade; o muro vira antepara com o R e a passarela no alto. 12 = Torre
+// Pokémon (K6): terra de cemitério com capim seco, lajes de sepultura rasas e pétalas roxas (f_litter[3]); caminho de lajotas
+// gastas no campo de terra (f_litter[0..2]); a água vira poço de névoa violeta; o muro vira tijolo com janelas acesas e ameias.
+// Os três sem sombra de nuvem (subterrâneo e névoa).
 uniform int ground_style = 0;
 uniform vec3 f_moss[5];
 uniform vec3 f_litter[4];
@@ -1165,6 +1174,372 @@ vec3 quarry_wall(vec3 col, ivec2 ap, ivec2 tile, ivec2 lp) {
 	return outc;
 }
 
+// Caverna do Monte Lua (ground_style 10, fatia K6): rocha lisa de escorrimento em f_moss (5 tons) com veios em curvas de
+// nível (a pedra que a água moldou), cascalho, lascas de cristal (f_litter[2]) que piscam e pó de pedra da lua (f_litter[3])
+// que cintila devagar; no campo de terra, areia fina de caverna (f_litter[1]) com marcas de ondulação. A escuridão (ar
+// `dark`) cobre tudo longe das luzes, então o detalhe é para perto do jogador e dos cristais.
+vec3 cave_ground(ivec2 ap, ivec2 tile, ivec2 lp, float t) {
+	vec2 p = vec2(ap);
+	float b = sc_bayer(ap);
+	float lvl = sc_fbm(p / 70.0, 1001) * 7.0 + sc_fbm(p / 23.0, 1002) * 0.8;
+	float tone = 1.2 + fract(lvl) * 1.6 + sc_fbm(p / 160.0, 1003) * 1.3 + (b - 0.5) * 0.6;
+	vec3 col = f_moss[clamp(int(floor(tone)), 0, 4)];
+	// Veio: a linha de cada curva de nível, escura embaixo e com a luz fria em cima.
+	float fl = fract(lvl);
+	if (fl < 0.05) {
+		col = f_moss[0];
+	} else if (fl > 0.95 && b < 0.7) {
+		col = mix(f_moss[4], f_litter[1], 0.35);
+	}
+	if (is_dirt(ap)) {
+		// Areia fina com ondulação (riscos claros e escuros que seguem a corrente antiga).
+		float rip = sin(p.y * 0.55 + sc_fbm(p / 30.0, 1004) * 9.0);
+		col = mix(f_moss[2], f_litter[1], 0.32 + 0.12 * (b - 0.5) + sc_fbm(p / 50.0, 1008) * 0.2);
+		if (rip > 0.94 && sc_hash(ap >> 1, 1009) < 0.75) {
+			col = mix(col, f_litter[3], 0.22);
+		} else if (rip < -0.95) {
+			col = mix(col, f_moss[1], 0.6);
+		}
+	}
+	// Cascalho: montinhos de 2 px com a luz fria em cima.
+	ivec2 c3 = ap >> 2;
+	ivec2 l = ap - c3 * 4;
+	if (sc_hash(c3, 1005) < 0.05 && l.x < 2 && l.y < 2) {
+		col = l.y == 0 ? f_moss[4] : f_litter[0];
+	}
+	// Lascas de cristal: 1 px que pisca forte, e o pó da pedra da lua, que acende e apaga devagar.
+	ivec2 c5 = ivec2(floor_div(ap.x, 5), floor_div(ap.y, 5));
+	float h5 = sc_hash(c5, 1006);
+	if (h5 < 0.035 && ap == c5 * 5 + ivec2(2, 2)) {
+		float tw = sin(t * 3.1 + h5 * 300.0);
+		col = mix(f_litter[1], f_litter[2], step(0.3, tw));
+		if (tw > 0.9) {
+			col = vec3(0.92, 0.98, 1.0);
+		}
+	} else if (h5 > 0.985 && (ap == c5 * 5 + ivec2(1, 3) || ap == c5 * 5 + ivec2(3, 1))) {
+		col = mix(col, f_litter[3], 0.45 + 0.4 * sin(t * 0.9 + h5 * 90.0));
+	}
+	if (kind_at(tile + ivec2(0, -1)) == WALL) {
+		if (lp.y == 0) {
+			col = f_litter[0];
+		} else if (lp.y <= 2 && ((lp.x + lp.y + tile.x) & 1) == 0) {
+			col = f_moss[0]; // o pé da parede molhado
+		}
+	}
+	float s = wall_shadow(ap, tile, lp) * 0.9;
+	return col * mix(vec3(1.0), SC_SHADE * 0.75 * f_shade, s * 0.85);
+}
+
+// Parede da caverna (ground_style 10): no alto, rocha em calombos arredondados (a luz fria em cima de cada um); na cara,
+// estalactites que descem em pontas e veios de cristal (f_litter[2]) que pulsam devagar.
+vec3 cave_wall(vec3 col, ivec2 ap, ivec2 tile, ivec2 lp, float t) {
+	bool face = kind_at(tile + ivec2(0, 1)) != WALL && lp.y >= ART - FACE_H;
+	vec2 p = vec2(ap);
+	float b = sc_bayer(ap);
+	vec3 outc;
+	if (face) {
+		int fy = lp.y - (ART - FACE_H);
+		float n = sc_fbm(vec2(p.x / 6.0, 3.0), 1011);
+		// Ponta da estalactite: cada coluna de 3 px desce até uma altura sorteada.
+		int col3 = floor_div(ap.x, 3);
+		int tip = 3 + int(sc_hash(ivec2(col3, tile.y), 1012) * 6.0);
+		outc = mix(f_moss[1], f_moss[2], step(0.5, n + (b - 0.5) * 0.3));
+		if (ap.x - col3 * 3 == 0) {
+			outc = f_moss[3]; // a luz na beira da ponta
+		}
+		if (fy > tip) {
+			outc = f_moss[0] * 0.8; // o vão escuro entre as pontas
+		}
+		if (fy == 0) {
+			outc = f_moss[4];
+		}
+	} else {
+		// Calombos de 6 px: o claro em cima-esquerda, o escuro embaixo-direita.
+		ivec2 c6 = ivec2(floor_div(ap.x + (tile.y & 1) * 3, 6), floor_div(ap.y, 6));
+		vec2 q = p - vec2(c6 * 6) - vec2(float((tile.y & 1) * -3), 0.0) - vec2(3.0);
+		float r = length(q);
+		outc = f_moss[2];
+		if (r > 3.2) {
+			outc = f_moss[0];
+		} else if (q.x + q.y < -2.0) {
+			outc = f_moss[3];
+		} else if (q.x + q.y > 2.5) {
+			outc = f_moss[1];
+		}
+	}
+	// Veio de cristal: uma linha fina e torta que atravessa a parede e pulsa.
+	float v = abs(sc_fbm(p / 18.0, 1013) - 0.5);
+	if (v < 0.018) {
+		float pulse = 0.55 + 0.45 * sin(t * 1.3 + sc_hash(tile, 1014) * 6.0);
+		outc = mix(f_litter[1], f_litter[2], pulse);
+	}
+	return outc;
+}
+
+// Esconderijo Rocket (ground_style 11, fatia K6): chapas de 2 × 2 tiles de aço escuro em f_moss (5 tons) com bisel e painel
+// recortado; frestas de luz vermelha (f_litter[1]) nas juntas a cada 4 tiles, pulsando devagar; esteiras rolantes (faixas de
+// 2 tiles) com as ripas andando e caixas passando, trilhos de aço e setas brancas pintadas (f_litter[2]) no rumo delas; no
+// campo de terra, tapete de borracha antiderrapante com pinos redondos.
+bool rk_belt(int ty) {
+	int band = floor_div(ty, 18);
+	return ty - band * 18 <= 1 && sc_hash(ivec2(band, 7), 1101) < 0.75;
+}
+
+vec3 hideout_ground(ivec2 ap, ivec2 tile, ivec2 lp, float t) {
+	vec2 p = vec2(ap);
+	float b = sc_bayer(ap);
+	ivec2 pl = ivec2(floor_div(tile.x, 2), floor_div(tile.y, 2));
+	ivec2 q = ap - pl * 32; // posição dentro da chapa de 32 px de arte
+	float tone = 1.3 + sc_hash(pl, 1102) * 1.1 + sc_fbm(p / 140.0, 1103) * 0.9 + (b - 0.5) * 0.45;
+	vec3 col = f_moss[clamp(int(floor(tone)), 0, 4)];
+	if (is_dirt(ap)) {
+		// Tapete de borracha: pinos de 2 px numa grade de 4, com o brilho em cima.
+		col = mix(f_moss[0], f_moss[1], 0.5 + 0.3 * (b - 0.5));
+		ivec2 s4 = ap - 4 * (ap >> 2);
+		if (s4.x >= 1 && s4.x <= 2 && s4.y >= 1 && s4.y <= 2) {
+			col = s4.y == 1 ? f_moss[3] : f_moss[2];
+		}
+	} else {
+		// Chapa: bisel claro em cima-esquerda, sombra embaixo-direita, um painel recortado no meio com 4 parafusos.
+		if (q.x == 0 || q.y == 0) {
+			col = f_litter[0];
+		} else if (q.x == 1 || q.y == 1) {
+			col = f_moss[4];
+		} else if (q.x == 31 || q.y == 31) {
+			col = f_moss[0];
+		}
+		ivec2 r = q - ivec2(8, 8);
+		if (r.x >= 0 && r.y >= 0 && r.x < 16 && r.y < 16) {
+			if (r.x == 0 || r.y == 0) {
+				col = f_moss[0];
+			} else if (r.x == 15 || r.y == 15) {
+				col = f_moss[3];
+			} else {
+				col = mix(col, f_moss[0], 0.25);
+				// Ranhuras do painel.
+				if ((r.y & 3) == 2 && r.x > 2 && r.x < 13) {
+					col = f_moss[0];
+				}
+			}
+			if ((r.x == 2 || r.x == 13) && (r.y == 2 || r.y == 13)) {
+				col = f_litter[3];
+			}
+		}
+		// Desgaste: risco claro raro.
+		if (sc_hash(ap >> 1, 1104) > 0.992) {
+			col = f_moss[4];
+		}
+	}
+	// Frestas de luz vermelha: as juntas a cada 6 tiles acendem por baixo (pulso lento, em onda pelo corredor), em trechos.
+	int mx = tile.x - 6 * floor_div(tile.x, 6);
+	int my = tile.y - 6 * floor_div(tile.y, 6);
+	bool run_x = mx == 0 && lp.x == 0 && sc_hash(ivec2(floor_div(tile.x, 6), floor_div(tile.y, 3)), 1108) < 0.6;
+	bool run_y = my == 0 && lp.y == 0 && sc_hash(ivec2(floor_div(tile.x, 3), floor_div(tile.y, 6)), 1109) < 0.6;
+	if (run_x || run_y) {
+		float wave = 0.5 + 0.5 * sin(t * 2.0 - float(tile.x + tile.y) * 0.35);
+		col = mix(f_litter[1] * 0.3, f_litter[1] * 0.95, wave);
+	}
+	// Esteiras rolantes (faixas de 2 tiles) com trilhos, ripas andando e caixas passando.
+	if (rk_belt(tile.y)) {
+		int by = tile.y - 18 * floor_div(tile.y, 18);
+		int yy = by * ART + lp.y; // 0..31 na faixa
+		float dir = sc_hash(ivec2(floor_div(tile.y, 18), 3), 1105) < 0.5 ? 1.0 : -1.0;
+		float run = p.x - dir * t * 24.0;
+		if (yy <= 2 || yy >= 29) {
+			col = yy == 1 || yy == 30 ? f_litter[3] * 1.45 : (yy == 0 || yy == 31 ? f_litter[0] : f_litter[3] * 0.8); // trilho de aço
+			if (mod(p.x, 8.0) < 1.0 && (yy == 1 || yy == 30)) {
+				col = f_litter[0]; // rolete
+			}
+		} else {
+			col = mix(f_moss[0], f_moss[1], 0.55);
+			if (mod(run, 6.0) < 1.0) {
+				col = f_moss[3]; // ripa da esteira
+			}
+			// Seta pintada na lona, andando com ela.
+			float ax = mod(run, 64.0) - 40.0;
+			float ay = abs(float(yy) - 15.5);
+			float u = dir > 0.0 ? ax : -ax;
+			if (ay <= 5.0 && u >= ay * 0.9 - 1.0 && u <= ay * 0.9 + 2.0) {
+				col = f_litter[2] * 0.8;
+			}
+			// Caixa passando: um bloco de 12 × 14 px a cada ~70 px da esteira.
+			float cell = floor(run / 70.0);
+			float cx = mod(run, 70.0);
+			if (sc_hash(ivec2(int(cell), floor_div(tile.y, 18)), 1106) < 0.55 && cx > 20.0 && cx < 32.0 && yy > 8 && yy < 23) {
+				vec3 box = vec3(0.44, 0.33, 0.22);
+				col = (yy == 9 || cx < 21.0) ? box * 1.3 : (yy == 22 || cx > 31.0 ? box * 0.6 : box);
+				if (yy == 15 && cx > 22.0 && cx < 30.0) {
+					col = f_litter[1]; // fita vermelha da caixa
+				}
+			}
+		}
+	} else if (rk_belt(tile.y - 2)) {
+		// Faixa de passagem pintada ao lado da esteira: duas linhas brancas gastas e, a cada 8 tiles, a seta grande no rumo dela.
+		int band = floor_div(tile.y - 2, 18);
+		float dir = sc_hash(ivec2(band, 3), 1105) < 0.5 ? 1.0 : -1.0;
+		if ((lp.y == 1 || lp.y == 14) && sc_hash(ap >> 1, 1107) > 0.2) {
+			col = mix(col, f_litter[2], 0.7);
+		}
+		int ax = ap.x - 128 * floor_div(ap.x, 128);
+		int ay = lp.y - 8;
+		int u = dir > 0.0 ? ax - 56 : 71 - ax;
+		if (abs(ay) <= 4 && u >= abs(ay) * 2 && u <= abs(ay) * 2 + 4 && sc_hash(ap, 1107) > 0.15) {
+			col = f_litter[2] * (0.78 + 0.22 * b);
+		}
+	}
+	if (kind_at(tile + ivec2(0, -1)) == WALL && lp.y <= 1) {
+		col = f_litter[0];
+	}
+	float s = wall_shadow(ap, tile, lp) * 0.9;
+	return col * mix(vec3(1.0), SC_SHADE * 0.8 * f_shade, s * 0.85);
+}
+
+// Antepara do Esconderijo (ground_style 11): a cara de aço escuro com nervuras verticais, a faixa de luz vermelha no pé e,
+// em 1 de cada 6 trechos, o painel com o R vermelho; no alto, a passarela de grade com o corrimão.
+vec3 hideout_wall(vec3 col, ivec2 ap, ivec2 tile, ivec2 lp, float t) {
+	bool face = kind_at(tile + ivec2(0, 1)) != WALL && lp.y >= ART - FACE_H;
+	vec3 outc;
+	if (face) {
+		int fy = lp.y - (ART - FACE_H);
+		outc = (ap.x & 3) == 0 ? f_moss[3] : ((ap.x & 3) == 3 ? f_moss[0] : f_moss[1]);
+		if (fy == 0) {
+			outc = f_moss[4];
+		} else if (fy >= FACE_H - 2) {
+			float pulse = 0.6 + 0.4 * sin(t * 2.4 + float(tile.x) * 0.5);
+			outc = f_litter[1] * pulse; // faixa de luz vermelha no pé
+		}
+		// Painel com o R: um tile a cada trecho sorteado.
+		if (sc_hash(ivec2(floor_div(tile.x, 3), tile.y), 1111) < 0.18 && (tile.x - 3 * floor_div(tile.x, 3)) == 1 && fy >= 1 && fy <= FACE_H - 3) {
+			ivec2 r = ivec2(lp.x - 4, fy - 1);
+			outc = f_litter[2] * 0.85;
+			// R de 7 × 6 px: haste, barriga e perna.
+			bool stem = r.x == 1 || r.x == 2;
+			bool top = (r.y == 0 || r.y == 3) && r.x >= 1 && r.x <= 5;
+			bool belly = r.x == 6 && r.y >= 1 && r.y <= 2;
+			bool leg = r.y >= 4 && r.x == r.y + 1;
+			if (r.x >= 0 && r.x < 8 && r.y >= 0 && r.y < 6 && (stem || top || belly || leg)) {
+				outc = f_litter[1];
+			}
+		}
+	} else {
+		// Passarela de grade: barras de 1 px a cada 3 px sobre o vão escuro, e o corrimão na beira.
+		int gx = ap.x - 3 * floor_div(ap.x, 3);
+		int gy = ap.y - 3 * floor_div(ap.y, 3);
+		outc = (gx == 0 || gy == 0) ? f_moss[2] : f_litter[0];
+		bool n = kind_at(tile + ivec2(0, -1)) == WALL;
+		if (!n && lp.y <= 2) {
+			outc = lp.y == 1 ? f_litter[3] * 1.2 : f_moss[0];
+		}
+	}
+	return outc;
+}
+
+// Torre Pokémon (ground_style 12, fatia K6): terra de cemitério roxo-acinzentada em f_moss (5 tons) com capim seco sem cor,
+// lajes de sepultura rasas em fileiras (a cruz gravada em algumas) e pétalas roxas caídas (f_litter[3]); no campo de terra,
+// o caminho de lajotas gastas da Torre (f_litter[1..2]) com as frestas escuras.
+vec3 tower_ground(ivec2 ap, ivec2 tile, ivec2 lp, float t) {
+	vec2 p = vec2(ap);
+	float b = sc_bayer(ap);
+	float tone = 1.1 + sc_fbm(p / 90.0, 1201) * 2.2 + (b - 0.5) * 0.7 + (sc_hash(ap, 1202) - 0.5) * 0.5;
+	vec3 col = f_moss[clamp(int(floor(tone)), 0, 4)];
+	if (is_dirt(ap)) {
+		// Caminho de terra pisada (mais escura) com pedras de pisar arredondadas, uma por célula de 14 × 11 px, gastas no
+		// meio e com a borda de baixo escura.
+		col = mix(f_litter[0], f_moss[1], 0.55 + 0.25 * (b - 0.5));
+		ivec2 cc = ivec2(floor_div(ap.x, 14), floor_div(ap.y, 11));
+		float h = sc_hash(cc, 1203);
+		vec2 sc = vec2(cc) * vec2(14.0, 11.0) + vec2(7.0 + (h - 0.5) * 4.0, 5.5 + (sc_hash(cc, 1209) - 0.5) * 3.0);
+		vec2 q = (p + 0.5 - sc) / vec2(5.5, 4.0);
+		float r = dot(q, q);
+		if (h < 0.8 && r < 1.0) {
+			col = mix(f_litter[1], f_litter[2], step(0.5, h + (b - 0.5) * 0.4));
+			if (q.y > 0.55) {
+				col = f_litter[0]; // a borda de baixo, na sombra
+			} else if (q.y < -0.5 && r > 0.45) {
+				col = mix(f_litter[2], vec3(0.72, 0.7, 0.78), 0.35);
+			}
+			if (h > 0.7 && abs(q.x - q.y * 0.6) < 0.08) {
+				col = f_litter[0]; // pedra trincada
+			}
+		}
+	} else {
+		// Capim seco: tufos cinza de 3 px em pé.
+		int off = int(sc_hash(ivec2(ap.x, 9), 1204) * 4.0);
+		int cy = floor_div(ap.y + off, 5);
+		int r = ap.y + off - cy * 5;
+		if (sc_hash(ivec2(ap.x, cy), 1205) < 0.12 && r <= 1) {
+			col = r == 0 ? vec3(0.42, 0.4, 0.38) : vec3(0.3, 0.28, 0.3);
+		}
+		// Lajes de sepultura rasas: fileiras de 3 tiles de passo, laje de 10 × 6 px no meio do tile, gasta.
+		int gx = tile.x - 3 * floor_div(tile.x, 3);
+		int gy = tile.y - 3 * floor_div(tile.y, 3);
+		if (gx == 1 && gy == 1 && sc_hash(tile, 1206) < 0.6) {
+			ivec2 q = lp - ivec2(3, 5);
+			if (q.x >= 0 && q.x < 10 && q.y >= 0 && q.y < 6) {
+				col = mix(f_litter[1], f_litter[2], 0.4) * (0.85 + 0.15 * b);
+				if (q.y == 0) {
+					col = f_litter[2];
+				} else if (q.y == 5 || q.x == 9) {
+					col = f_litter[0];
+				}
+				if (sc_hash(tile, 1207) < 0.5 && ((q.x == 4 && q.y >= 1 && q.y <= 4) || (q.y == 2 && q.x >= 3 && q.x <= 5))) {
+					col = f_litter[0] * 1.4; // a cruz gravada
+				}
+			}
+		}
+	}
+	// Pétalas roxas caídas (das coroas): pontinhos soltos.
+	if (sc_hash(ap >> 1, 1208) > 0.9975) {
+		col = f_litter[3] * (0.7 + 0.3 * b);
+	}
+	if (kind_at(tile + ivec2(0, -1)) == WALL) {
+		if (lp.y == 0) {
+			col = f_litter[0];
+		} else if (lp.y == 1 && ((lp.x + tile.y) & 1) == 0) {
+			col = f_moss[0];
+		}
+	}
+	float s = wall_shadow(ap, tile, lp) * 0.9;
+	return col * mix(vec3(1.0), SC_SHADE * 0.82 * f_shade, s * 0.85);
+}
+
+// Muro da Torre (ground_style 12): tijolos escuros roxo-acinzentados na cara com as frestas de janela em arco acesas em
+// violeta (pulsam devagar, cada uma na sua fase); no alto, ameias de pedra.
+vec3 tower_wall(vec3 col, ivec2 ap, ivec2 tile, ivec2 lp, float t) {
+	bool face = kind_at(tile + ivec2(0, 1)) != WALL && lp.y >= ART - FACE_H;
+	vec3 outc;
+	if (face) {
+		int fy = lp.y - (ART - FACE_H);
+		int row = fy / 3;
+		int sh = (row & 1) * 3;
+		int bx = ap.x + sh - 6 * floor_div(ap.x + sh, 6);
+		outc = (fy - row * 3 == 2 || bx == 5) ? f_litter[0] : mix(f_moss[2], f_moss[3], sc_hash(ivec2(floor_div(ap.x + sh, 6), row + tile.y * 4), 1211));
+		if (fy == 0) {
+			outc = f_moss[4];
+		}
+		// Janela em arco de 4 × 6 px no meio de 1 em cada 4 tiles, com a luz violeta.
+		if (sc_hash(tile, 1212) < 0.25) {
+			ivec2 w = ivec2(lp.x - 6, fy - 1);
+			bool arch = w.y == 0 ? (w.x >= 1 && w.x <= 2) : (w.x >= 0 && w.x <= 3);
+			if (w.x >= 0 && w.x <= 3 && w.y >= 0 && w.y <= 5 && arch) {
+				float glow = 0.55 + 0.45 * sin(t * 1.1 + sc_hash(tile, 1213) * 6.28);
+				outc = mix(f_litter[0], f_litter[3], glow);
+			}
+		}
+	} else {
+		// Ameias: merlões de 4 px com o vão escuro; pedra do alto em blocos.
+		bool n = kind_at(tile + ivec2(0, -1)) == WALL;
+		outc = mix(f_moss[3], f_moss[4], step(0.6, sc_hash(ap >> 2, 1214)));
+		if ((ap.y & 3) == 3 || (ap.x & 7) == 7) {
+			outc = f_moss[1];
+		}
+		if (!n && lp.y <= 3 && (ap.x & 7) >= 5) {
+			outc = f_litter[0]; // o vão entre as ameias
+		}
+	}
+	return outc;
+}
+
 vec3 wall(ivec2 ap, ivec2 tile, ivec2 lp, out bool hole) {
 	hole = false;
 	bool n = kind_at(tile + ivec2(0, -1)) == WALL;
@@ -1466,6 +1841,65 @@ vec3 water(ivec2 ap, ivec2 tile, ivec2 lp, float t, out bool hole) {
 		}
 		return pc;
 	}
+	if (ground_style == 10) {
+		// Lago subterrâneo: margem de rocha molhada, água quase preta e anéis de luz fria das gotas que caem do teto.
+		if (d < 2.0) {
+			return f_moss[1];
+		}
+		float b = sc_bayer(ap);
+		vec2 p = vec2(ap);
+		float n = sc_fbm(p / 30.0 + vec2(t * 0.02, t * 0.015), 1021) + (b - 0.5) * 0.2;
+		vec3 pc = n > 0.6 ? vec3(0.05, 0.08, 0.14) : vec3(0.02, 0.04, 0.08);
+		// Gota: anel que abre e some, um por célula de 10 px, cada um no seu ritmo.
+		ivec2 dc = ivec2(floor_div(ap.x, 10), floor_div(ap.y, 10));
+		float ph = fract(t * (0.25 + sc_hash(dc, 1022) * 0.3) + sc_hash(dc, 1023));
+		vec2 dp = vec2(dc * 10) + vec2(3.0 + sc_hash(dc, 1024) * 4.0, 3.0 + sc_hash(dc, 1025) * 4.0);
+		float rr = ph * 5.0;
+		if (sc_hash(dc, 1026) < 0.5 && d > 3.0 && abs(length(p + 0.5 - dp) - rr) < 0.6) {
+			pc = mix(pc, f_litter[2], (1.0 - ph) * 0.8);
+		}
+		if (((ap.x & 3) == 1) && ((ap.y & 3) == 2) && sin(t * 1.7 + sc_hash(ap >> 2, 1027) * 60.0) > 0.99) {
+			pc = f_litter[3];
+		}
+		return pc;
+	}
+	if (ground_style == 11) {
+		// Poço de rejeito sob a grade: barras de 1 px a cada 3 px por cima do líquido escuro, bolhas e o reflexo vermelho.
+		if (d < 2.0) {
+			return f_litter[0];
+		}
+		int gx = ap.x - 3 * floor_div(ap.x, 3);
+		int gy = ap.y - 3 * floor_div(ap.y, 3);
+		if (gx == 0 || gy == 0) {
+			return gx == 0 && gy == 0 ? f_moss[3] : f_moss[2];
+		}
+		vec2 p = vec2(ap);
+		float n = sc_fbm(p / 20.0 + vec2(t * 0.04, -t * 0.03), 1121);
+		vec3 pc = mix(vec3(0.05, 0.1, 0.09), vec3(0.09, 0.17, 0.14), step(0.55, n));
+		float pulse = 0.5 + 0.5 * sin(t * 2.0 - float(tile.x + tile.y) * 0.35);
+		if (n > 0.66) {
+			pc = mix(pc, f_litter[1], 0.25 * pulse);
+		}
+		return pc;
+	}
+	if (ground_style == 12) {
+		// Poço de névoa: margem de pedra, líquido violeta escuro que gira devagar e vultos claros que passam por baixo.
+		if (d < 2.5) {
+			return f_litter[0];
+		}
+		vec2 p = vec2(ap);
+		float b = sc_bayer(ap);
+		vec2 c = vec2(tile * ART) + vec2(8.0);
+		vec2 q = p - c;
+		float a = atan(q.y, q.x) + t * 0.25;
+		float sw = sc_fbm(vec2(a * 3.0, length(q) / 9.0 - t * 0.2), 1221) + (b - 0.5) * 0.2;
+		vec3 pc = sw > 0.58 ? f_moss[3] * 0.9 : (sw > 0.4 ? f_moss[1] : f_moss[0] * 0.7);
+		float ghost = sc_fbm(p / 16.0 + vec2(t * 0.12, t * 0.05), 1222);
+		if (ghost > 0.7) {
+			pc = mix(pc, f_litter[3], (ghost - 0.7) * 2.2);
+		}
+		return pc;
+	}
 	if (ground_style == 4) {
 		// Tanque de resfriamento: borda de faixa de segurança (3 px) e lábio de aço; água escura, ondas lentas e
 		// faíscas azuis que estalam na superfície.
@@ -1566,6 +2000,9 @@ void fragment() {
 	bool city = ground_style == 7;
 	bool volcano = ground_style == 8;
 	bool quarry = ground_style == 9;
+	bool cave = ground_style == 10;
+	bool hideout = ground_style == 11;
+	bool tower = ground_style == 12;
 	if (wet) {
 		col *= water_tint;
 	} else if (kind == WALL && pooly && !hole) {
@@ -1582,6 +2019,12 @@ void fragment() {
 		col = volcano_wall(col, ap, tile, lp, t);
 	} else if (kind == WALL && quarry && !hole) {
 		col = quarry_wall(col, ap, tile, lp);
+	} else if (kind == WALL && cave && !hole) {
+		col = cave_wall(col, ap, tile, lp, t);
+	} else if (kind == WALL && hideout && !hole) {
+		col = hideout_wall(col, ap, tile, lp, t);
+	} else if (kind == WALL && tower && !hole) {
+		col = tower_wall(col, ap, tile, lp, t);
 	} else if (kind == WALL && forest) {
 		col *= vec3(0.64, 0.72, 0.66); // pedra à sombra da mata
 	} else if (kind == WALL && rocky && !hole) {
@@ -1590,14 +2033,14 @@ void fragment() {
 		col = mix(vec3(lum) * vec3(1.12, 1.04, 0.92), col, 0.18);
 	}
 	if (kind == FLOOR || hole) {
-		col = forest ? forest_ground(ap, tile, lp, t) : (rocky ? rock_ground(ap, tile, lp) : (pooly ? pool_ground(ap, tile, lp, t) : (steel ? steel_ground(ap, tile, lp, t) : (garden ? garden_ground(ap, tile, lp, t) : (swamp ? swamp_ground(ap, tile, lp, t) : (city ? city_ground(ap, tile, lp, t) : (volcano ? volcano_ground(ap, tile, lp, t) : (quarry ? quarry_ground(ap, tile, lp, t) : ground(ap, tile, lp, kind, t)))))))));
+		col = forest ? forest_ground(ap, tile, lp, t) : (rocky ? rock_ground(ap, tile, lp) : (pooly ? pool_ground(ap, tile, lp, t) : (steel ? steel_ground(ap, tile, lp, t) : (garden ? garden_ground(ap, tile, lp, t) : (swamp ? swamp_ground(ap, tile, lp, t) : (city ? city_ground(ap, tile, lp, t) : (volcano ? volcano_ground(ap, tile, lp, t) : (quarry ? quarry_ground(ap, tile, lp, t) : (cave ? cave_ground(ap, tile, lp, t) : (hideout ? hideout_ground(ap, tile, lp, t) : (tower ? tower_ground(ap, tile, lp, t) : ground(ap, tile, lp, kind, t))))))))))));
 	}
 	// Clima no mapa (neve, seca, areia, molhado): só em terra e muro; a água fica como está.
 	if (!wet) {
 		col = sc_weather(col, ap, kind == WALL ? 0.35 : 0.0, true, t);
 	}
 	// Sombra de nuvem em terra (na água vira reflexo, acima). Na mata a copa já cobre o céu.
-	if (!wet && !forest && !pooly && !steel && !garden && !swamp && !city && !volcano && !quarry && sc_cloud(vec2(ap) * SC_PX, t) > sc_bayer(ap + ivec2(2, 1))) {
+	if (!wet && !forest && !pooly && !steel && !garden && !swamp && !city && !volcano && !quarry && !cave && !hideout && !tower && sc_cloud(vec2(ap) * SC_PX, t) > sc_bayer(ap + ivec2(2, 1))) {
 		col *= CLOUD_SHADE;
 	}
 	COLOR = vec4(col, 1.0);

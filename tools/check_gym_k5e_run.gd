@@ -139,7 +139,7 @@ func _process(_delta: float) -> bool:
 			var fired: PackedInt32Array = _battle.get("brain").get("fired")
 			_check(fired.size() == 2 and fired[0] > 0 and fired[1] > 0, "Kadabra: leque e anel %s" % [fired])
 			_hud_checks("KADABRA", "SABRINA 1/4")
-			(_battle.get("body") as Node).call("hurt", 1.0e9, "check")
+			_kill_gym(_battle.get("body"))
 			_step = 7
 			_wait = 0
 		7:
@@ -170,7 +170,7 @@ func _process(_delta: float) -> bool:
 				return false
 			var b := _battle.get("body") as Node2D
 			_check(_blink_to >= 0 and b.global_position.distance_to(_mech().call("portal_at", _blink_to)) < 40.0, "o Mr. Mime devia aparecer no portal")
-			b.call("hurt", 1.0e9, "check")
+			_kill_gym(b)
 			_step = 9
 			_wait = 0
 		9:
@@ -201,7 +201,7 @@ func _process(_delta: float) -> bool:
 			_check(int(_mech().get("crashes")) == 1, "o objeto parou antes do jogador: quebras %d" % int(_mech().get("crashes")))
 			_player.set("dev_god", true)
 			_mech().call("quiet", 60.0)
-			b.call("hurt", 1.0e9, "check")
+			_kill_gym(b)
 			_step = 11
 			_wait = 0
 		11:
@@ -215,7 +215,7 @@ func _process(_delta: float) -> bool:
 			var rage: PackedInt32Array = _battle.get("brain").get("fired")
 			_check(rage[2] == 0, "o anel da fúria saiu antes: %s" % [rage])
 			var b: Variant = _battle.get("body")
-			b.call("hurt", float(b.get("max_hp")) * 0.52, "check")
+			_hurt_gym_to_rage(b)
 			_step = 12
 			_wait = 0
 		12:
@@ -233,7 +233,7 @@ func _process(_delta: float) -> bool:
 				% [int(mech.get("shifts")), int(mech.get("blinks")), int(mech.get("lifts"))])
 			var fired: PackedInt32Array = _battle.get("brain").get("fired")
 			_check(fired.size() == 3 and fired[2] > 0, "o anel da fúria não saiu: %s" % [fired])
-			(_battle.get("body") as Node).call("hurt", 1.0e12, "check")
+			_kill_gym(_battle.get("body"))
 			_step = 14
 			_wait = 0
 		14:
@@ -430,3 +430,19 @@ func _finish() -> bool:
 		push_error(_fail)
 		quit(1)
 	return true
+
+func _kill_gym(b: Variant) -> void:
+	var n := b as Node
+	for _k in 140:
+		if n == null or not is_instance_valid(n) or float(n.get("hp")) <= 0.0:
+			break
+		n.call("hurt", 1.0e9, "check")
+
+
+func _hurt_gym_to_rage(b: Variant) -> void:
+	var n := b as Node
+	var cap := float(n.get("max_hp")) * 0.48
+	for _k in 80:
+		if n == null or not is_instance_valid(n) or float(n.get("hp")) <= cap:
+			break
+		n.call("hurt", 1.0e9, "check")

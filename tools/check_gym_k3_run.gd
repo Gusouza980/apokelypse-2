@@ -102,7 +102,7 @@ func _process(_delta: float) -> bool:
 				return false
 			_check(_battle.get("brain") != null and int(_battle.get("brain").get("shots")) > 0, "Geodude não atirou")
 			_hud_checks("GEODUDE", "BROCK 1/3")
-			(_battle.get("body") as Node).call("hurt", 1.0e9, "check")
+			_kill_gym(_battle.get("body"))
 			_step = 6
 			_wait = 0
 		6:
@@ -123,7 +123,7 @@ func _process(_delta: float) -> bool:
 			var on := _battle.get("body") as Node2D
 			var pl := _scene.get_node("Charmander") as Node2D
 			_check(int(_battle.get("brain").get("shots")) > 0, "Onix não atirou: dist %.0f, hold %s, timers %s, %s" % [on.global_position.distance_to(pl.global_position), on.get("hold_t"), _battle.get("brain").get("_timers"), on.global_position - (_battle.get("arena") as Node2D).get("center")])
-			(_battle.get("body") as Node).call("hurt", 1.0e9, "check")
+			_kill_gym(_battle.get("body"))
 			_step = 8
 			_wait = 0
 		8:
@@ -134,9 +134,14 @@ func _process(_delta: float) -> bool:
 				return false
 			_member_checks(2)
 			_arena_checks_before_rage()
-			# Metade da vida menos um pouco: fúria.
+			# Teto de 1% da vida máxima por golpe e depois metade da vida menos um pouco: fúria.
 			var b: Variant = _battle.get("body")
-			b.call("hurt", float(b.get("max_hp")) * 0.52, "check")
+			var hp_before := float(b.get("hp"))
+			var mhp := float(b.get("max_hp"))
+			b.call("hurt", 1.0e9, "check")
+			var one_hit := hp_before - float(b.get("hp"))
+			_check(one_hit <= mhp * 0.01 + 0.01, "dano em Pokémon de ginásio excedeu 1%% da vida máxima: %.1f / %.1f" % [one_hit, mhp])
+			_hurt_gym_to_rage(b)
 			_step = 9
 			_wait = 0
 		9:
@@ -150,7 +155,7 @@ func _process(_delta: float) -> bool:
 			if _wait < 900:
 				return false
 			_arena_checks()
-			(_battle.get("body") as Node).call("hurt", 1.0e12, "check")
+			_kill_gym(_battle.get("body"))
 			_step = 11
 			_wait = 0
 		11:
@@ -383,3 +388,19 @@ func _finish() -> bool:
 		push_error(_fail)
 		quit(1)
 	return true
+
+func _kill_gym(b: Variant) -> void:
+	var n := b as Node
+	for _k in 140:
+		if n == null or not is_instance_valid(n) or float(n.get("hp")) <= 0.0:
+			break
+		n.call("hurt", 1.0e9, "check")
+
+
+func _hurt_gym_to_rage(b: Variant) -> void:
+	var n := b as Node
+	var cap := float(n.get("max_hp")) * 0.48
+	for _k in 80:
+		if n == null or not is_instance_valid(n) or float(n.get("hp")) <= cap:
+			break
+		n.call("hurt", 1.0e9, "check")

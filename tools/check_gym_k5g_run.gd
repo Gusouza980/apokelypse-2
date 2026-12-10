@@ -141,7 +141,7 @@ func _process(_delta: float) -> bool:
 			var fired: PackedInt32Array = _battle.get("brain").get("fired")
 			_check(fired.size() == 3 and fired[0] > 0 and fired[1] > 0 and fired[2] > 0, "Rhyhorn: investida, anel e leque %s" % [fired])
 			_mech().call("quiet", 60.0)
-			(_battle.get("body") as Node).call("hurt", 1.0e9, "check")
+			_kill_gym(_battle.get("body"))
 			_step = 7
 			_wait = 0
 		7:
@@ -180,7 +180,7 @@ func _process(_delta: float) -> bool:
 			_check(body.visible and _battle.get("brain").is_physics_processing() and int(_battle.get("brain").get("shots")) >= _shots0 + 12,
 				"o Dugtrio devia sair com o anel: %s %s %d→%d" % [body.visible, _battle.get("brain").is_physics_processing(), _shots0, int(_battle.get("brain").get("shots"))])
 			mech.call("quiet", 60.0)
-			body.call("hurt", 1.0e9, "check")
+			_kill_gym(body)
 			_step = 9
 			_wait = 0
 		9:
@@ -208,7 +208,7 @@ func _process(_delta: float) -> bool:
 				if fi >= 0:
 					_horde.call("hurt", fi, 1.0e12, "check")
 			mech.call("quiet", 60.0)
-			(_battle.get("body") as Node).call("hurt", 1.0e9, "check")
+			_kill_gym(_battle.get("body"))
 			_step = 11
 			_wait = 0
 		11:
@@ -219,7 +219,7 @@ func _process(_delta: float) -> bool:
 				return false
 			_member_checks(3)
 			_hud_checks("NIDOKING", "GIOVANNI 4/5")
-			(_battle.get("body") as Node).call("hurt", 1.0e9, "check")
+			_kill_gym(_battle.get("body"))
 			_step = 12
 			_wait = 0
 		12:
@@ -233,7 +233,7 @@ func _process(_delta: float) -> bool:
 			var rage: PackedInt32Array = _battle.get("brain").get("fired")
 			_check(rage[3] == 0, "o anel da fúria saiu antes: %s" % [rage])
 			var b: Variant = _battle.get("body")
-			b.call("hurt", float(b.get("max_hp")) * 0.52, "check")
+			_hurt_gym_to_rage(b)
 			_step = 13
 			_wait = 0
 		13:
@@ -257,7 +257,7 @@ func _process(_delta: float) -> bool:
 			_check(int(mech.get("quakes")) >= 1 and _max_open == 2, "salão em fúria: tremores %d, zonas abertas juntas %d" % [int(mech.get("quakes")), _max_open])
 			var fired: PackedInt32Array = _battle.get("brain").get("fired")
 			_check(fired.size() == 4 and fired[3] > 0, "o anel da fúria não saiu: %s" % [fired])
-			(_battle.get("body") as Node).call("hurt", 1.0e12, "check")
+			_kill_gym(_battle.get("body"))
 			_step = 15
 			_wait = 0
 		15:
@@ -480,3 +480,19 @@ func _finish() -> bool:
 		push_error(_fail)
 		quit(1)
 	return true
+
+func _kill_gym(b: Variant) -> void:
+	var n := b as Node
+	for _k in 140:
+		if n == null or not is_instance_valid(n) or float(n.get("hp")) <= 0.0:
+			break
+		n.call("hurt", 1.0e9, "check")
+
+
+func _hurt_gym_to_rage(b: Variant) -> void:
+	var n := b as Node
+	var cap := float(n.get("max_hp")) * 0.48
+	for _k in 80:
+		if n == null or not is_instance_valid(n) or float(n.get("hp")) <= cap:
+			break
+		n.call("hurt", 1.0e9, "check")

@@ -118,7 +118,7 @@ func _process(_delta: float) -> bool:
 			var brain: Node = _battle.get("brain")
 			_check(int(brain.get("shots")) > 0 and int(brain.get("dashes")) > 0, "Voltorb: tiros %d, investidas %d" % [int(brain.get("shots")), int(brain.get("dashes"))])
 			_hud_checks("VOLTORB", "LT. SURGE 1/3")
-			(_battle.get("body") as Node).call("hurt", 1.0e9, "check")
+			_kill_gym(_battle.get("body"))
 			_step = 6
 			_wait = 0
 		6:
@@ -137,7 +137,7 @@ func _process(_delta: float) -> bool:
 				return false
 			var fired: PackedInt32Array = _battle.get("brain").get("fired")
 			_check(fired.size() == 3 and fired[0] > 0 and fired[1] > 0, "Pikachu: leques %s" % [fired])
-			(_battle.get("body") as Node).call("hurt", 1.0e9, "check")
+			_kill_gym(_battle.get("body"))
 			_step = 8
 			_wait = 0
 		8:
@@ -196,7 +196,7 @@ func _process(_delta: float) -> bool:
 			# Metade da vida menos um pouco: fúria.
 			_waves0 = int(_mech().get("waves"))
 			var b: Variant = _battle.get("body")
-			b.call("hurt", float(b.get("max_hp")) * 0.52, "check")
+			_hurt_gym_to_rage(b)
 			_step = 12
 			_wait = 0
 		12:
@@ -214,7 +214,7 @@ func _process(_delta: float) -> bool:
 			_check(int(mech.get("waves")) >= _waves0 + 3 and int(mech.get("feeds")) > 0, "ondas em fúria: %d" % (int(mech.get("waves")) - _waves0))
 			var fired: PackedInt32Array = _battle.get("brain").get("fired")
 			_check(fired.size() == 3 and fired[2] > 0, "o Trovão não saiu na fúria: %s" % [fired])
-			(_battle.get("body") as Node).call("hurt", 1.0e12, "check")
+			_kill_gym(_battle.get("body"))
 			_step = 15
 			_wait = 0
 		15:
@@ -446,3 +446,19 @@ func _finish() -> bool:
 		push_error(_fail)
 		quit(1)
 	return true
+
+func _kill_gym(b: Variant) -> void:
+	var n := b as Node
+	for _k in 140:
+		if n == null or not is_instance_valid(n) or float(n.get("hp")) <= 0.0:
+			break
+		n.call("hurt", 1.0e9, "check")
+
+
+func _hurt_gym_to_rage(b: Variant) -> void:
+	var n := b as Node
+	var cap := float(n.get("max_hp")) * 0.48
+	for _k in 80:
+		if n == null or not is_instance_valid(n) or float(n.get("hp")) <= cap:
+			break
+		n.call("hurt", 1.0e9, "check")

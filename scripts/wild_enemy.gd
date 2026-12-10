@@ -773,6 +773,10 @@ func hurt(amount: float, nome: String = "", echo: bool = false) -> void:
 		dealt_f = (get_node("Affix") as EliteAffix).on_hurt(dealt_f, nome, crit)
 	if is_in_group("legend") and legend_phase > 0:
 		dealt_f = _legend_hit(amount)
+	if is_in_group("gym_member") and max_hp > 0.0:
+		Gyms.ensure()
+		if Gyms.hit_cap_pct > 0.0:
+			dealt_f = minf(dealt_f, maxf(1.0, max_hp * Gyms.hit_cap_pct))
 	if dealt_f < 1.0:
 		return
 	var dealt := maxi(1, int(dealt_f))

@@ -127,6 +127,7 @@ static var rage_at := 0.5
 static var rage_cd_k := 0.6
 static var rage_spd_k := 1.25
 static var rage_extra := 2
+static var hit_cap_pct := 0.01
 static var _shot_color: Dictionary = {}
 static var _gyms: Dictionary = {}
 static var _loaded := false
@@ -153,6 +154,7 @@ static func ensure() -> void:
 	rage_cd_k = float(ace["cd_k"])
 	rage_spd_k = float(ace["spd_k"])
 	rage_extra = int(ace["extra"])
+	hit_cap_pct = float(f.get("hit_cap_pct", 0.01))
 	_shot_color = f["shot_color"]
 	var arenas: Dictionary = d.get("arenas", {})
 	var leaders: Dictionary = d.get("leaders", {})

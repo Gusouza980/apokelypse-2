@@ -575,6 +575,18 @@ func _show_end() -> void:
 			if won and cfg and str(cfg.site) != "":
 				site = Regions.record_win(save.call("data"), str(cfg.site), str(cfg.mode), int(Time.get_unix_time_from_system() * 1000.0))
 			_payout = save.call("record_run", time, level, kills, bosses, pickup_coins, _ally_coin_mul())
+			if won:
+				var chest_rng := RandomNumberGenerator.new()
+				chest_rng.randomize()
+				var chest_mode := str(cfg.mode) if cfg else "easy"
+				var tcg_chest := TcgCollection.roll_victory_chest(save.call("data"), chest_mode, chest_rng)
+				if not tcg_chest.is_empty():
+					var bonus_coins := int(tcg_chest.get("total_bonus_coins", 0))
+					if bonus_coins > 0:
+						save.call("add_coins", bonus_coins)
+					save.call("commit", "tcg_chest")
+					_payout["total_coins"] = int(save.call("coins"))
+					_payout["tcg_chest"] = tcg_chest
 			if not site.is_empty():
 				_payout["site"] = site
 			if not mastery.is_empty():

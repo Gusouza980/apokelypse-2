@@ -92,6 +92,7 @@ static func new_save() -> Dictionary:
 		"tmbuy": {},  # {"AAAAMMDD": [golpes]}: MTs compradas no dia (limite de 1 por MT por dia; só o dia da última compra)
 		"regions": {},  # região -> {sites: {local: {best, wins, at}}, badges: {tipo: {at, mode}}, done?: {at, mode}} (Regions; plano kanto, K0 e K7)
 		"legend_legacy": false,  # captura de lendários herdada do Difícil vencido antes da K7 (Regions.freeze_legacy; save novo: não)
+		"tcg": {"cards": {}, "chests_opened": 0},  # álbum TCG (plano 2026-12-09-album-tcg)
 		"stats": {"runs": 0, "bestTime": 0, "bestLevel": 0, "totalKills": 0, "pulls": 0, "coinsEarned": 0, "shinies": 0},
 	}
 
@@ -124,6 +125,7 @@ static func migrate(save: Dictionary) -> Dictionary:
 	Mastery.sanitize(save)
 	Traits.sanitize(save)
 	Regions.sanitize(save)
+	TcgCollection.sanitize(save)
 	save["v"] = VERSION
 	return save
 

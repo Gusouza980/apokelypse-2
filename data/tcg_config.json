@@ -1,0 +1,68 @@
+{
+  "_doc": "Balanceamento do Álbum TCG e do Baú de Vitória. Pesos decrescentes por raridade e prêmios por dificuldade.",
+  "tier_order": ["common", "uncommon", "rare", "holo", "ultra", "secret"],
+  "tiers": {
+    "common": {
+      "label": "Comum",
+      "shader_tier": 0,
+      "color": "#b4b8c4",
+      "weight": 46.0,
+      "dup_coins": 25
+    },
+    "uncommon": {
+      "label": "Incomum",
+      "shader_tier": 1,
+      "color": "#6fcf7c",
+      "weight": 28.0,
+      "dup_coins": 45
+    },
+    "rare": {
+      "label": "Rara",
+      "shader_tier": 2,
+      "color": "#5ab4ff",
+      "weight": 14.0,
+      "dup_coins": 90
+    },
+    "holo": {
+      "label": "Holo",
+      "shader_tier": 3,
+      "color": "#c678ff",
+      "weight": 7.2,
+      "dup_coins": 180
+    },
+    "ultra": {
+      "label": "Ultra Rara",
+      "shader_tier": 4,
+      "color": "#ff73b9",
+      "weight": 3.6,
+      "dup_coins": 350
+    },
+    "secret": {
+      "label": "Secreta",
+      "shader_tier": 5,
+      "color": "#ffd23f",
+      "weight": 1.2,
+      "dup_coins": 700
+    }
+  },
+  "victory_chest": {
+    "easy": {
+      "rolls": 3,
+      "card_chance": 0.60,
+      "coin_range": [80, 160],
+      "rare_boost": 1.0
+    },
+    "normal": {
+      "rolls": 3,
+      "card_chance": 0.68,
+      "coin_range": [150, 280],
+      "rare_boost": 1.25
+    },
+    "hard": {
+      "rolls": 4,
+      "card_chance": 0.75,
+      "coin_range": [260, 450],
+      "rare_boost": 1.6
+    }
+  }
+}

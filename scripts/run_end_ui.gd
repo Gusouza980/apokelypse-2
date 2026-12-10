@@ -56,6 +56,7 @@ var _stat_names: Array[Label] = []
 var _moves_head: Label
 var _moves_box: VBoxContainer
 var _reward_panel: PanelContainer
+var _tcg_chest: TcgVictoryChest
 var _coins: Label
 var _total: Label
 var _parts: Label
@@ -251,6 +252,10 @@ func _build() -> void:
 	_badges.add_theme_constant_override("h_separation", 6)
 	_badges.add_theme_constant_override("v_separation", 4)
 	rbox.add_child(_badges)
+	# Baú de Vitória TCG (plano 2026-12-09-album-tcg): só aparece na vitória.
+	_tcg_chest = TcgVictoryChest.new()
+	_tcg_chest.name = "BauVitoriaTCG"
+	column.add_child(_tcg_chest)
 	# Maestria do Pokémon jogado (entre as recompensas e a megaevolução).
 	_build_mastery()
 	# Megaevolução e megapedras (entre as recompensas e os capturados).
@@ -304,6 +309,11 @@ func show_result(victory: bool, clock: String, rank: int, kills: int, payout: Di
 		_stat_values[i].text = values[i]
 	_paint_damage()
 	_paint_rewards(payout)
+	if _tcg_chest != null:
+		if victory and payout.has("tcg_chest"):
+			_tcg_chest.setup(payout.get("tcg_chest", {}) as Dictionary)
+		else:
+			_tcg_chest.setup({})
 	_paint_mastery(payout.get("mastery", {}) as Dictionary)
 	_paint_mega()
 	_paint_allies(payout.get("allies", []) as Array if payout.has("allies") else [])
@@ -567,6 +577,10 @@ func is_open() -> bool:
 	return visible
 
 
+func tcg_chest() -> TcgVictoryChest:
+	return _tcg_chest
+
+
 # ---------------------------------------------------------------- entrada
 
 func _guarded() -> bool:
@@ -589,6 +603,19 @@ func _input(event: InputEvent) -> void:
 func _unhandled_input(event: InputEvent) -> void:
 	if not visible:
 		return
+	if _tcg_chest != null and _tcg_chest.is_pending_open():
+		var k_open := false
+		var key := event as InputEventKey
+		if key and key.pressed and not key.echo and key.keycode == KEY_F:
+			k_open = true
+		var pad := event as InputEventJoypadButton
+		if pad and pad.pressed and pad.button_index == JOY_BUTTON_Y:
+			k_open = true
+		if k_open:
+			get_viewport().set_input_as_handled()
+			if not _guarded():
+				_tcg_chest.open_chest()
+			return
 	var choice := -1
 	if event.is_action_pressed("ui_left") or event.is_action_pressed("ui_right"):
 		if _focus < _buttons.size():

@@ -23,6 +23,7 @@ var _upgrades: Control
 var _mastery: Control
 var _shop: Control
 var _traits: Control
+var _tcg_album: Control
 var _map: Control
 ## Quem abriu a tela de Traits ("dex" = a ficha da Pokédex, que volta a abrir ao fechar).
 var _traits_from := ""
@@ -54,6 +55,7 @@ func _ready() -> void:
 	_menu.dex_requested.connect(open_dex)
 	_menu.gacha_requested.connect(open_gacha)
 	_menu.traits_requested.connect(open_traits)
+	_menu.tcg_requested.connect(open_tcg)
 	_menu.upgrades_requested.connect(open_upgrades)
 	_menu.mastery_requested.connect(open_mastery)
 	_menu.shop_requested.connect(open_shop)
@@ -107,6 +109,10 @@ func _ready() -> void:
 	_traits.closed.connect(_close_traits)
 	host.add_child(_traits)
 	_dex.connect("traits_requested", func(dex: int) -> void: open_traits(dex, "dex"))
+	# Álbum TCG (plano 2026-12-09-album-tcg): mora na Coleção.
+	_tcg_album = (load("res://scripts/tcg_album_ui.gd") as Script).new()
+	_tcg_album.closed.connect(back_to_title)
+	host.add_child(_tcg_album)
 	# Mapa-múndi e mapa regional: tela de 1280 px (fora da moldura de 1056), por cima do escurecimento.
 	_map = (load("res://scripts/region_map_ui.gd") as Script).new()
 	_map.name = "Mapa"
@@ -129,6 +135,8 @@ func _unhandled_input(event: InputEvent) -> void:
 			_close_traits()
 		elif _open_screen == "map":
 			_map.call("back")
+		elif _open_screen == "tcg":
+			_tcg_album.call("back")
 		else:
 			back_to_title()
 		get_viewport().set_input_as_handled()
@@ -205,12 +213,17 @@ func open_gacha() -> void:
 	_show_screen("gacha")
 
 
+func open_tcg() -> void:
+	_menu.select("collection")
+	_show_screen("tcg")
+
+
 ## Fecha Pokédex/Gacha e volta para o acampamento, com o foco no que abriu a tela.
 func back_to_title() -> void:
 	var was := _open_screen
 	_show_screen("")
 	_refresh_partner()
-	_menu.refocus({"dex": "Pokedex", "gacha": "Gacha", "upgrades": "Tenda", "mastery": "Maestria", "shop": "Loja", "traits": "Traits", "map": "Partir"}.get(was, ""))
+	_menu.refocus({"dex": "Pokedex", "gacha": "Gacha", "upgrades": "Tenda", "mastery": "Maestria", "shop": "Loja", "traits": "Traits", "tcg": "AlbumTCG", "map": "Partir"}.get(was, ""))
 
 
 ## "Partir": escurece a tela e entra na run. A entrada fica travada durante o fade.
@@ -276,10 +289,14 @@ func _show_screen(which: String) -> void:
 	_mastery.visible = which == "mastery"
 	_shop.visible = which == "shop"
 	_traits.visible = which == "traits"
+	_tcg_album.visible = which == "tcg"
 	_map.visible = which == "map"
 	_picker.visible = false
 	if which == "gacha" and _gacha.has_method("refresh"):
 		_gacha.call("refresh")
+	if which == "tcg":
+		_tcg_album.call("open")
+		_tcg_album.call("focus_default")
 	# Teclado/controle: a tela aberta já chega com foco.
 	if which == "upgrades":
 		_upgrades.call("open")
@@ -302,7 +319,9 @@ func _refresh_partner() -> void:
 		_menu.set_collection((cfg.owned as Array).size(), _dex_rows.size(), int(cfg.tickets), int(cfg.tickets_ten))
 	var save_t := get_node_or_null("/root/SaveGame")
 	if save_t:
-		_menu.set_traits_count(Traits.owned_total(save_t.call("data")))
+		var sdata: Dictionary = save_t.call("data")
+		_menu.set_traits_count(Traits.owned_total(sdata))
+		_menu.set_tcg_count(TcgCollection.owned_total(sdata), TcgCollection.total_cards())
 	var save := get_node_or_null("/root/SaveGame")
 	if save:
 		_menu.set_coins(int(save.call("coins")))

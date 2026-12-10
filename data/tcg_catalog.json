@@ -1,0 +1,3939 @@
+{
+  "sets": [
+    {
+      "id": "base1",
+      "name": "Base",
+      "series": "Base",
+      "ptcgo_code": "BS",
+      "printed_total": 102,
+      "release_date": "1999/01/09",
+      "total": 102,
+      "symbol": "res://assets/tcg/base1/symbol.png",
+      "logo": "res://assets/tcg/base1/logo.png",
+      "cards": [
+        {
+          "id": "base1-1",
+          "number": "1",
+          "name": "Alakazam",
+          "rarity": "Rare Holo",
+          "tier": "holo",
+          "artist": "Ken Sugimori",
+          "types": [
+            "Psychic"
+          ],
+          "hp": "80",
+          "image": "res://assets/tcg/base1/base1-1.png"
+        },
+        {
+          "id": "base1-2",
+          "number": "2",
+          "name": "Blastoise",
+          "rarity": "Rare Holo",
+          "tier": "holo",
+          "artist": "Ken Sugimori",
+          "types": [
+            "Water"
+          ],
+          "hp": "100",
+          "image": "res://assets/tcg/base1/base1-2.png"
+        },
+        {
+          "id": "base1-3",
+          "number": "3",
+          "name": "Chansey",
+          "rarity": "Rare Holo",
+          "tier": "holo",
+          "artist": "Ken Sugimori",
+          "types": [
+            "Colorless"
+          ],
+          "hp": "120",
+          "image": "res://assets/tcg/base1/base1-3.png"
+        },
+        {
+          "id": "base1-4",
+          "number": "4",
+          "name": "Charizard",
+          "rarity": "Rare Holo",
+          "tier": "holo",
+          "artist": "Mitsuhiro Arita",
+          "types": [
+            "Fire"
+          ],
+          "hp": "120",
+          "image": "res://assets/tcg/base1/base1-4.png"
+        },
+        {
+          "id": "base1-5",
+          "number": "5",
+          "name": "Clefairy",
+          "rarity": "Rare Holo",
+          "tier": "holo",
+          "artist": "Ken Sugimori",
+          "types": [
+            "Colorless"
+          ],
+          "hp": "40",
+          "image": "res://assets/tcg/base1/base1-5.png"
+        },
+        {
+          "id": "base1-6",
+          "number": "6",
+          "name": "Gyarados",
+          "rarity": "Rare Holo",
+          "tier": "holo",
+          "artist": "Mitsuhiro Arita",
+          "types": [
+            "Water"
+          ],
+          "hp": "100",
+          "image": "res://assets/tcg/base1/base1-6.png"
+        },
+        {
+          "id": "base1-7",
+          "number": "7",
+          "name": "Hitmonchan",
+          "rarity": "Rare Holo",
+          "tier": "holo",
+          "artist": "Ken Sugimori",
+          "types": [
+            "Fighting"
+          ],
+          "hp": "70",
+          "image": "res://assets/tcg/base1/base1-7.png"
+        },
+        {
+          "id": "base1-8",
+          "number": "8",
+          "name": "Machamp",
+          "rarity": "Rare Holo",
+          "tier": "holo",
+          "artist": "Ken Sugimori",
+          "types": [
+            "Fighting"
+          ],
+          "hp": "100",
+          "image": "res://assets/tcg/base1/base1-8.png"
+        },
+        {
+          "id": "base1-9",
+          "number": "9",
+          "name": "Magneton",
+          "rarity": "Rare Holo",
+          "tier": "holo",
+          "artist": "Keiji Kinebuchi",
+          "types": [
+            "Lightning"
+          ],
+          "hp": "60",
+          "image": "res://assets/tcg/base1/base1-9.png"
+        },
+        {
+          "id": "base1-10",
+          "number": "10",
+          "name": "Mewtwo",
+          "rarity": "Rare Holo",
+          "tier": "holo",
+          "artist": "Ken Sugimori",
+          "types": [
+            "Psychic"
+          ],
+          "hp": "60",
+          "image": "res://assets/tcg/base1/base1-10.png"
+        },
+        {
+          "id": "base1-11",
+          "number": "11",
+          "name": "Nidoking",
+          "rarity": "Rare Holo",
+          "tier": "holo",
+          "artist": "Ken Sugimori",
+          "types": [
+            "Grass"
+          ],
+          "hp": "90",
+          "image": "res://assets/tcg/base1/base1-11.png"
+        },
+        {
+          "id": "base1-12",
+          "number": "12",
+          "name": "Ninetales",
+          "rarity": "Rare Holo",
+          "tier": "holo",
+          "artist": "Ken Sugimori",
+          "types": [
+            "Fire"
+          ],
+          "hp": "80",
+          "image": "res://assets/tcg/base1/base1-12.png"
+        },
+        {
+          "id": "base1-13",
+          "number": "13",
+          "name": "Poliwrath",
+          "rarity": "Rare Holo",
+          "tier": "holo",
+          "artist": "Ken Sugimori",
+          "types": [
+            "Water"
+          ],
+          "hp": "90",
+          "image": "res://assets/tcg/base1/base1-13.png"
+        },
+        {
+          "id": "base1-14",
+          "number": "14",
+          "name": "Raichu",
+          "rarity": "Rare Holo",
+          "tier": "holo",
+          "artist": "Ken Sugimori",
+          "types": [
+            "Lightning"
+          ],
+          "hp": "80",
+          "image": "res://assets/tcg/base1/base1-14.png"
+        },
+        {
+          "id": "base1-15",
+          "number": "15",
+          "name": "Venusaur",
+          "rarity": "Rare Holo",
+          "tier": "holo",
+          "artist": "Mitsuhiro Arita",
+          "types": [
+            "Grass"
+          ],
+          "hp": "100",
+          "image": "res://assets/tcg/base1/base1-15.png"
+        },
+        {
+          "id": "base1-16",
+          "number": "16",
+          "name": "Zapdos",
+          "rarity": "Rare Holo",
+          "tier": "holo",
+          "artist": "Ken Sugimori",
+          "types": [
+            "Lightning"
+          ],
+          "hp": "90",
+          "image": "res://assets/tcg/base1/base1-16.png"
+        },
+        {
+          "id": "base1-17",
+          "number": "17",
+          "name": "Beedrill",
+          "rarity": "Rare",
+          "tier": "rare",
+          "artist": "Ken Sugimori",
+          "types": [
+            "Grass"
+          ],
+          "hp": "80",
+          "image": "res://assets/tcg/base1/base1-17.png"
+        },
+        {
+          "id": "base1-18",
+          "number": "18",
+          "name": "Dragonair",
+          "rarity": "Rare",
+          "tier": "rare",
+          "artist": "Mitsuhiro Arita",
+          "types": [
+            "Colorless"
+          ],
+          "hp": "80",
+          "image": "res://assets/tcg/base1/base1-18.png"
+        },
+        {
+          "id": "base1-19",
+          "number": "19",
+          "name": "Dugtrio",
+          "rarity": "Rare",
+          "tier": "rare",
+          "artist": "Keiji Kinebuchi",
+          "types": [
+            "Fighting"
+          ],
+          "hp": "70",
+          "image": "res://assets/tcg/base1/base1-19.png"
+        },
+        {
+          "id": "base1-20",
+          "number": "20",
+          "name": "Electabuzz",
+          "rarity": "Rare",
+          "tier": "rare",
+          "artist": "Ken Sugimori",
+          "types": [
+            "Lightning"
+          ],
+          "hp": "70",
+          "image": "res://assets/tcg/base1/base1-20.png"
+        },
+        {
+          "id": "base1-21",
+          "number": "21",
+          "name": "Electrode",
+          "rarity": "Rare",
+          "tier": "rare",
+          "artist": "Keiji Kinebuchi",
+          "types": [
+            "Lightning"
+          ],
+          "hp": "80",
+          "image": "res://assets/tcg/base1/base1-21.png"
+        },
+        {
+          "id": "base1-22",
+          "number": "22",
+          "name": "Pidgeotto",
+          "rarity": "Rare",
+          "tier": "rare",
+          "artist": "Ken Sugimori",
+          "types": [
+            "Colorless"
+          ],
+          "hp": "60",
+          "image": "res://assets/tcg/base1/base1-22.png"
+        },
+        {
+          "id": "base1-23",
+          "number": "23",
+          "name": "Arcanine",
+          "rarity": "Uncommon",
+          "tier": "uncommon",
+          "artist": "Ken Sugimori",
+          "types": [
+            "Fire"
+          ],
+          "hp": "100",
+          "image": "res://assets/tcg/base1/base1-23.png"
+        },
+        {
+          "id": "base1-24",
+          "number": "24",
+          "name": "Charmeleon",
+          "rarity": "Uncommon",
+          "tier": "uncommon",
+          "artist": "Mitsuhiro Arita",
+          "types": [
+            "Fire"
+          ],
+          "hp": "80",
+          "image": "res://assets/tcg/base1/base1-24.png"
+        },
+        {
+          "id": "base1-25",
+          "number": "25",
+          "name": "Dewgong",
+          "rarity": "Uncommon",
+          "tier": "uncommon",
+          "artist": "Mitsuhiro Arita",
+          "types": [
+            "Water"
+          ],
+          "hp": "80",
+          "image": "res://assets/tcg/base1/base1-25.png"
+        },
+        {
+          "id": "base1-26",
+          "number": "26",
+          "name": "Dratini",
+          "rarity": "Uncommon",
+          "tier": "uncommon",
+          "artist": "Ken Sugimori",
+          "types": [
+            "Colorless"
+          ],
+          "hp": "40",
+          "image": "res://assets/tcg/base1/base1-26.png"
+        },
+        {
+          "id": "base1-27",
+          "number": "27",
+          "name": "Farfetch'd",
+          "rarity": "Uncommon",
+          "tier": "uncommon",
+          "artist": "Ken Sugimori",
+          "types": [
+            "Colorless"
+          ],
+          "hp": "50",
+          "image": "res://assets/tcg/base1/base1-27.png"
+        },
+        {
+          "id": "base1-28",
+          "number": "28",
+          "name": "Growlithe",
+          "rarity": "Uncommon",
+          "tier": "uncommon",
+          "artist": "Ken Sugimori",
+          "types": [
+            "Fire"
+          ],
+          "hp": "60",
+          "image": "res://assets/tcg/base1/base1-28.png"
+        },
+        {
+          "id": "base1-29",
+          "number": "29",
+          "name": "Haunter",
+          "rarity": "Uncommon",
+          "tier": "uncommon",
+          "artist": "Keiji Kinebuchi",
+          "types": [
+            "Psychic"
+          ],
+          "hp": "60",
+          "image": "res://assets/tcg/base1/base1-29.png"
+        },
+        {
+          "id": "base1-30",
+          "number": "30",
+          "name": "Ivysaur",
+          "rarity": "Uncommon",
+          "tier": "uncommon",
+          "artist": "Ken Sugimori",
+          "types": [
+            "Grass"
+          ],
+          "hp": "60",
+          "image": "res://assets/tcg/base1/base1-30.png"
+        },
+        {
+          "id": "base1-31",
+          "number": "31",
+          "name": "Jynx",
+          "rarity": "Uncommon",
+          "tier": "uncommon",
+          "artist": "Ken Sugimori",
+          "types": [
+            "Psychic"
+          ],
+          "hp": "70",
+          "image": "res://assets/tcg/base1/base1-31.png"
+        },
+        {
+          "id": "base1-32",
+          "number": "32",
+          "name": "Kadabra",
+          "rarity": "Uncommon",
+          "tier": "uncommon",
+          "artist": "Ken Sugimori",
+          "types": [
+            "Psychic"
+          ],
+          "hp": "60",
+          "image": "res://assets/tcg/base1/base1-32.png"
+        },
+        {
+          "id": "base1-33",
+          "number": "33",
+          "name": "Kakuna",
+          "rarity": "Uncommon",
+          "tier": "uncommon",
+          "artist": "Keiji Kinebuchi",
+          "types": [
+            "Grass"
+          ],
+          "hp": "80",
+          "image": "res://assets/tcg/base1/base1-33.png"
+        },
+        {
+          "id": "base1-34",
+          "number": "34",
+          "name": "Machoke",
+          "rarity": "Uncommon",
+          "tier": "uncommon",
+          "artist": "Ken Sugimori",
+          "types": [
+            "Fighting"
+          ],
+          "hp": "80",
+          "image": "res://assets/tcg/base1/base1-34.png"
+        },
+        {
+          "id": "base1-35",
+          "number": "35",
+          "name": "Magikarp",
+          "rarity": "Uncommon",
+          "tier": "uncommon",
+          "artist": "Mitsuhiro Arita",
+          "types": [
+            "Water"
+          ],
+          "hp": "30",
+          "image": "res://assets/tcg/base1/base1-35.png"
+        },
+        {
+          "id": "base1-36",
+          "number": "36",
+          "name": "Magmar",
+          "rarity": "Uncommon",
+          "tier": "uncommon",
+          "artist": "Ken Sugimori",
+          "types": [
+            "Fire"
+          ],
+          "hp": "50",
+          "image": "res://assets/tcg/base1/base1-36.png"
+        },
+        {
+          "id": "base1-37",
+          "number": "37",
+          "name": "Nidorino",
+          "rarity": "Uncommon",
+          "tier": "uncommon",
+          "artist": "Mitsuhiro Arita",
+          "types": [
+            "Grass"
+          ],
+          "hp": "60",
+          "image": "res://assets/tcg/base1/base1-37.png"
+        },
+        {
+          "id": "base1-38",
+          "number": "38",
+          "name": "Poliwhirl",
+          "rarity": "Uncommon",
+          "tier": "uncommon",
+          "artist": "Ken Sugimori",
+          "types": [
+            "Water"
+          ],
+          "hp": "60",
+          "image": "res://assets/tcg/base1/base1-38.png"
+        },
+        {
+          "id": "base1-39",
+          "number": "39",
+          "name": "Porygon",
+          "rarity": "Uncommon",
+          "tier": "uncommon",
+          "artist": "Tomoaki Imakuni",
+          "types": [
+            "Colorless"
+          ],
+          "hp": "30",
+          "image": "res://assets/tcg/base1/base1-39.png"
+        },
+        {
+          "id": "base1-40",
+          "number": "40",
+          "name": "Raticate",
+          "rarity": "Uncommon",
+          "tier": "uncommon",
+          "artist": "Ken Sugimori",
+          "types": [
+            "Colorless"
+          ],
+          "hp": "60",
+          "image": "res://assets/tcg/base1/base1-40.png"
+        },
+        {
+          "id": "base1-41",
+          "number": "41",
+          "name": "Seel",
+          "rarity": "Uncommon",
+          "tier": "uncommon",
+          "artist": "Ken Sugimori",
+          "types": [
+            "Water"
+          ],
+          "hp": "60",
+          "image": "res://assets/tcg/base1/base1-41.png"
+        },
+        {
+          "id": "base1-42",
+          "number": "42",
+          "name": "Wartortle",
+          "rarity": "Uncommon",
+          "tier": "uncommon",
+          "artist": "Ken Sugimori",
+          "types": [
+            "Water"
+          ],
+          "hp": "70",
+          "image": "res://assets/tcg/base1/base1-42.png"
+        },
+        {
+          "id": "base1-43",
+          "number": "43",
+          "name": "Abra",
+          "rarity": "Common",
+          "tier": "common",
+          "artist": "Mitsuhiro Arita",
+          "types": [
+            "Psychic"
+          ],
+          "hp": "30",
+          "image": "res://assets/tcg/base1/base1-43.png"
+        },
+        {
+          "id": "base1-44",
+          "number": "44",
+          "name": "Bulbasaur",
+          "rarity": "Common",
+          "tier": "common",
+          "artist": "Mitsuhiro Arita",
+          "types": [
+            "Grass"
+          ],
+          "hp": "40",
+          "image": "res://assets/tcg/base1/base1-44.png"
+        },
+        {
+          "id": "base1-45",
+          "number": "45",
+          "name": "Caterpie",
+          "rarity": "Common",
+          "tier": "common",
+          "artist": "Ken Sugimori",
+          "types": [
+            "Grass"
+          ],
+          "hp": "40",
+          "image": "res://assets/tcg/base1/base1-45.png"
+        },
+        {
+          "id": "base1-46",
+          "number": "46",
+          "name": "Charmander",
+          "rarity": "Common",
+          "tier": "common",
+          "artist": "Mitsuhiro Arita",
+          "types": [
+            "Fire"
+          ],
+          "hp": "50",
+          "image": "res://assets/tcg/base1/base1-46.png"
+        },
+        {
+          "id": "base1-47",
+          "number": "47",
+          "name": "Diglett",
+          "rarity": "Common",
+          "tier": "common",
+          "artist": "Keiji Kinebuchi",
+          "types": [
+            "Fighting"
+          ],
+          "hp": "30",
+          "image": "res://assets/tcg/base1/base1-47.png"
+        },
+        {
+          "id": "base1-48",
+          "number": "48",
+          "name": "Doduo",
+          "rarity": "Common",
+          "tier": "common",
+          "artist": "Mitsuhiro Arita",
+          "types": [
+            "Colorless"
+          ],
+          "hp": "50",
+          "image": "res://assets/tcg/base1/base1-48.png"
+        },
+        {
+          "id": "base1-49",
+          "number": "49",
+          "name": "Drowzee",
+          "rarity": "Common",
+          "tier": "common",
+          "artist": "Ken Sugimori",
+          "types": [
+            "Psychic"
+          ],
+          "hp": "50",
+          "image": "res://assets/tcg/base1/base1-49.png"
+        },
+        {
+          "id": "base1-50",
+          "number": "50",
+          "name": "Gastly",
+          "rarity": "Common",
+          "tier": "common",
+          "artist": "Keiji Kinebuchi",
+          "types": [
+            "Psychic"
+          ],
+          "hp": "30",
+          "image": "res://assets/tcg/base1/base1-50.png"
+        },
+        {
+          "id": "base1-51",
+          "number": "51",
+          "name": "Koffing",
+          "rarity": "Common",
+          "tier": "common",
+          "artist": "Mitsuhiro Arita",
+          "types": [
+            "Grass"
+          ],
+          "hp": "50",
+          "image": "res://assets/tcg/base1/base1-51.png"
+        },
+        {
+          "id": "base1-52",
+          "number": "52",
+          "name": "Machop",
+          "rarity": "Common",
+          "tier": "common",
+          "artist": "Mitsuhiro Arita",
+          "types": [
+            "Fighting"
+          ],
+          "hp": "50",
+          "image": "res://assets/tcg/base1/base1-52.png"
+        },
+        {
+          "id": "base1-53",
+          "number": "53",
+          "name": "Magnemite",
+          "rarity": "Common",
+          "tier": "common",
+          "artist": "Keiji Kinebuchi",
+          "types": [
+            "Lightning"
+          ],
+          "hp": "40",
+          "image": "res://assets/tcg/base1/base1-53.png"
+        },
+        {
+          "id": "base1-54",
+          "number": "54",
+          "name": "Metapod",
+          "rarity": "Common",
+          "tier": "common",
+          "artist": "Ken Sugimori",
+          "types": [
+            "Grass"
+          ],
+          "hp": "70",
+          "image": "res://assets/tcg/base1/base1-54.png"
+        },
+        {
+          "id": "base1-55",
+          "number": "55",
+          "name": "Nidoran ♂",
+          "rarity": "Common",
+          "tier": "common",
+          "artist": "Ken Sugimori",
+          "types": [
+            "Grass"
+          ],
+          "hp": "40",
+          "image": "res://assets/tcg/base1/base1-55.png"
+        },
+        {
+          "id": "base1-56",
+          "number": "56",
+          "name": "Onix",
+          "rarity": "Common",
+          "tier": "common",
+          "artist": "Ken Sugimori",
+          "types": [
+            "Fighting"
+          ],
+          "hp": "90",
+          "image": "res://assets/tcg/base1/base1-56.png"
+        },
+        {
+          "id": "base1-57",
+          "number": "57",
+          "name": "Pidgey",
+          "rarity": "Common",
+          "tier": "common",
+          "artist": "Ken Sugimori",
+          "types": [
+            "Colorless"
+          ],
+          "hp": "40",
+          "image": "res://assets/tcg/base1/base1-57.png"
+        },
+        {
+          "id": "base1-58",
+          "number": "58",
+          "name": "Pikachu",
+          "rarity": "Common",
+          "tier": "common",
+          "artist": "Mitsuhiro Arita",
+          "types": [
+            "Lightning"
+          ],
+          "hp": "40",
+          "image": "res://assets/tcg/base1/base1-58.png"
+        },
+        {
+          "id": "base1-59",
+          "number": "59",
+          "name": "Poliwag",
+          "rarity": "Common",
+          "tier": "common",
+          "artist": "Ken Sugimori",
+          "types": [
+            "Water"
+          ],
+          "hp": "40",
+          "image": "res://assets/tcg/base1/base1-59.png"
+        },
+        {
+          "id": "base1-60",
+          "number": "60",
+          "name": "Ponyta",
+          "rarity": "Common",
+          "tier": "common",
+          "artist": "Ken Sugimori",
+          "types": [
+            "Fire"
+          ],
+          "hp": "40",
+          "image": "res://assets/tcg/base1/base1-60.png"
+        },
+        {
+          "id": "base1-61",
+          "number": "61",
+          "name": "Rattata",
+          "rarity": "Common",
+          "tier": "common",
+          "artist": "Mitsuhiro Arita",
+          "types": [
+            "Colorless"
+          ],
+          "hp": "30",
+          "image": "res://assets/tcg/base1/base1-61.png"
+        },
+        {
+          "id": "base1-62",
+          "number": "62",
+          "name": "Sandshrew",
+          "rarity": "Common",
+          "tier": "common",
+          "artist": "Ken Sugimori",
+          "types": [
+            "Fighting"
+          ],
+          "hp": "40",
+          "image": "res://assets/tcg/base1/base1-62.png"
+        },
+        {
+          "id": "base1-63",
+          "number": "63",
+          "name": "Squirtle",
+          "rarity": "Common",
+          "tier": "common",
+          "artist": "Mitsuhiro Arita",
+          "types": [
+            "Water"
+          ],
+          "hp": "40",
+          "image": "res://assets/tcg/base1/base1-63.png"
+        },
+        {
+          "id": "base1-64",
+          "number": "64",
+          "name": "Starmie",
+          "rarity": "Common",
+          "tier": "common",
+          "artist": "Keiji Kinebuchi",
+          "types": [
+            "Water"
+          ],
+          "hp": "60",
+          "image": "res://assets/tcg/base1/base1-64.png"
+        },
+        {
+          "id": "base1-65",
+          "number": "65",
+          "name": "Staryu",
+          "rarity": "Common",
+          "tier": "common",
+          "artist": "Keiji Kinebuchi",
+          "types": [
+            "Water"
+          ],
+          "hp": "40",
+          "image": "res://assets/tcg/base1/base1-65.png"
+        },
+        {
+          "id": "base1-66",
+          "number": "66",
+          "name": "Tangela",
+          "rarity": "Common",
+          "tier": "common",
+          "artist": "Mitsuhiro Arita",
+          "types": [
+            "Grass"
+          ],
+          "hp": "50",
+          "image": "res://assets/tcg/base1/base1-66.png"
+        },
+        {
+          "id": "base1-67",
+          "number": "67",
+          "name": "Voltorb",
+          "rarity": "Common",
+          "tier": "common",
+          "artist": "Keiji Kinebuchi",
+          "types": [
+            "Lightning"
+          ],
+          "hp": "40",
+          "image": "res://assets/tcg/base1/base1-67.png"
+        },
+        {
+          "id": "base1-68",
+          "number": "68",
+          "name": "Vulpix",
+          "rarity": "Common",
+          "tier": "common",
+          "artist": "Ken Sugimori",
+          "types": [
+            "Fire"
+          ],
+          "hp": "50",
+          "image": "res://assets/tcg/base1/base1-68.png"
+        },
+        {
+          "id": "base1-69",
+          "number": "69",
+          "name": "Weedle",
+          "rarity": "Common",
+          "tier": "common",
+          "artist": "Mitsuhiro Arita",
+          "types": [
+            "Grass"
+          ],
+          "hp": "40",
+          "image": "res://assets/tcg/base1/base1-69.png"
+        },
+        {
+          "id": "base1-70",
+          "number": "70",
+          "name": "Clefairy Doll",
+          "rarity": "Rare",
+          "tier": "rare",
+          "artist": "Keiji Kinebuchi",
+          "types": [],
+          "hp": "10",
+          "image": "res://assets/tcg/base1/base1-70.png"
+        },
+        {
+          "id": "base1-71",
+          "number": "71",
+          "name": "Computer Search",
+          "rarity": "Rare",
+          "tier": "rare",
+          "artist": "Keiji Kinebuchi",
+          "types": [],
+          "hp": "",
+          "image": "res://assets/tcg/base1/base1-71.png"
+        },
+        {
+          "id": "base1-72",
+          "number": "72",
+          "name": "Devolution Spray",
+          "rarity": "Rare",
+          "tier": "rare",
+          "artist": "Keiji Kinebuchi",
+          "types": [],
+          "hp": "",
+          "image": "res://assets/tcg/base1/base1-72.png"
+        },
+        {
+          "id": "base1-73",
+          "number": "73",
+          "name": "Impostor Professor Oak",
+          "rarity": "Rare",
+          "tier": "rare",
+          "artist": "Ken Sugimori",
+          "types": [],
+          "hp": "",
+          "image": "res://assets/tcg/base1/base1-73.png"
+        },
+        {
+          "id": "base1-74",
+          "number": "74",
+          "name": "Item Finder",
+          "rarity": "Rare",
+          "tier": "rare",
+          "artist": "Keiji Kinebuchi",
+          "types": [],
+          "hp": "",
+          "image": "res://assets/tcg/base1/base1-74.png"
+        },
+        {
+          "id": "base1-75",
+          "number": "75",
+          "name": "Lass",
+          "rarity": "Rare",
+          "tier": "rare",
+          "artist": "Ken Sugimori",
+          "types": [],
+          "hp": "",
+          "image": "res://assets/tcg/base1/base1-75.png"
+        },
+        {
+          "id": "base1-76",
+          "number": "76",
+          "name": "Pokémon Breeder",
+          "rarity": "Rare",
+          "tier": "rare",
+          "artist": "Ken Sugimori",
+          "types": [],
+          "hp": "",
+          "image": "res://assets/tcg/base1/base1-76.png"
+        },
+        {
+          "id": "base1-77",
+          "number": "77",
+          "name": "Pokémon Trader",
+          "rarity": "Rare",
+          "tier": "rare",
+          "artist": "Ken Sugimori",
+          "types": [],
+          "hp": "",
+          "image": "res://assets/tcg/base1/base1-77.png"
+        },
+        {
+          "id": "base1-78",
+          "number": "78",
+          "name": "Scoop Up",
+          "rarity": "Rare",
+          "tier": "rare",
+          "artist": "Keiji Kinebuchi",
+          "types": [],
+          "hp": "",
+          "image": "res://assets/tcg/base1/base1-78.png"
+        },
+        {
+          "id": "base1-79",
+          "number": "79",
+          "name": "Super Energy Removal",
+          "rarity": "Rare",
+          "tier": "rare",
+          "artist": "Keiji Kinebuchi",
+          "types": [],
+          "hp": "",
+          "image": "res://assets/tcg/base1/base1-79.png"
+        },
+        {
+          "id": "base1-80",
+          "number": "80",
+          "name": "Defender",
+          "rarity": "Uncommon",
+          "tier": "uncommon",
+          "artist": "Keiji Kinebuchi",
+          "types": [],
+          "hp": "",
+          "image": "res://assets/tcg/base1/base1-80.png"
+        },
+        {
+          "id": "base1-81",
+          "number": "81",
+          "name": "Energy Retrieval",
+          "rarity": "Uncommon",
+          "tier": "uncommon",
+          "artist": "Keiji Kinebuchi",
+          "types": [],
+          "hp": "",
+          "image": "res://assets/tcg/base1/base1-81.png"
+        },
+        {
+          "id": "base1-82",
+          "number": "82",
+          "name": "Full Heal",
+          "rarity": "Uncommon",
+          "tier": "uncommon",
+          "artist": "Keiji Kinebuchi",
+          "types": [],
+          "hp": "",
+          "image": "res://assets/tcg/base1/base1-82.png"
+        },
+        {
+          "id": "base1-83",
+          "number": "83",
+          "name": "Maintenance",
+          "rarity": "Uncommon",
+          "tier": "uncommon",
+          "artist": "Keiji Kinebuchi",
+          "types": [],
+          "hp": "",
+          "image": "res://assets/tcg/base1/base1-83.png"
+        },
+        {
+          "id": "base1-84",
+          "number": "84",
+          "name": "PlusPower",
+          "rarity": "Uncommon",
+          "tier": "uncommon",
+          "artist": "Keiji Kinebuchi",
+          "types": [],
+          "hp": "",
+          "image": "res://assets/tcg/base1/base1-84.png"
+        },
+        {
+          "id": "base1-85",
+          "number": "85",
+          "name": "Pokémon Center",
+          "rarity": "Uncommon",
+          "tier": "uncommon",
+          "artist": "Keiji Kinebuchi",
+          "types": [],
+          "hp": "",
+          "image": "res://assets/tcg/base1/base1-85.png"
+        },
+        {
+          "id": "base1-86",
+          "number": "86",
+          "name": "Pokémon Flute",
+          "rarity": "Uncommon",
+          "tier": "uncommon",
+          "artist": "Keiji Kinebuchi",
+          "types": [],
+          "hp": "",
+          "image": "res://assets/tcg/base1/base1-86.png"
+        },
+        {
+          "id": "base1-87",
+          "number": "87",
+          "name": "Pokédex",
+          "rarity": "Uncommon",
+          "tier": "uncommon",
+          "artist": "Keiji Kinebuchi",
+          "types": [],
+          "hp": "",
+          "image": "res://assets/tcg/base1/base1-87.png"
+        },
+        {
+          "id": "base1-88",
+          "number": "88",
+          "name": "Professor Oak",
+          "rarity": "Uncommon",
+          "tier": "uncommon",
+          "artist": "Ken Sugimori",
+          "types": [],
+          "hp": "",
+          "image": "res://assets/tcg/base1/base1-88.png"
+        },
+        {
+          "id": "base1-89",
+          "number": "89",
+          "name": "Revive",
+          "rarity": "Uncommon",
+          "tier": "uncommon",
+          "artist": "Keiji Kinebuchi",
+          "types": [],
+          "hp": "",
+          "image": "res://assets/tcg/base1/base1-89.png"
+        },
+        {
+          "id": "base1-90",
+          "number": "90",
+          "name": "Super Potion",
+          "rarity": "Uncommon",
+          "tier": "uncommon",
+          "artist": "Keiji Kinebuchi",
+          "types": [],
+          "hp": "",
+          "image": "res://assets/tcg/base1/base1-90.png"
+        },
+        {
+          "id": "base1-91",
+          "number": "91",
+          "name": "Bill",
+          "rarity": "Common",
+          "tier": "common",
+          "artist": "Ken Sugimori",
+          "types": [],
+          "hp": "",
+          "image": "res://assets/tcg/base1/base1-91.png"
+        },
+        {
+          "id": "base1-92",
+          "number": "92",
+          "name": "Energy Removal",
+          "rarity": "Common",
+          "tier": "common",
+          "artist": "Keiji Kinebuchi",
+          "types": [],
+          "hp": "",
+          "image": "res://assets/tcg/base1/base1-92.png"
+        },
+        {
+          "id": "base1-93",
+          "number": "93",
+          "name": "Gust of Wind",
+          "rarity": "Common",
+          "tier": "common",
+          "artist": "Keiji Kinebuchi",
+          "types": [],
+          "hp": "",
+          "image": "res://assets/tcg/base1/base1-93.png"
+        },
+        {
+          "id": "base1-94",
+          "number": "94",
+          "name": "Potion",
+          "rarity": "Common",
+          "tier": "common",
+          "artist": "Keiji Kinebuchi",
+          "types": [],
+          "hp": "",
+          "image": "res://assets/tcg/base1/base1-94.png"
+        },
+        {
+          "id": "base1-95",
+          "number": "95",
+          "name": "Switch",
+          "rarity": "Common",
+          "tier": "common",
+          "artist": "Keiji Kinebuchi",
+          "types": [],
+          "hp": "",
+          "image": "res://assets/tcg/base1/base1-95.png"
+        },
+        {
+          "id": "base1-96",
+          "number": "96",
+          "name": "Double Colorless Energy",
+          "rarity": "Uncommon",
+          "tier": "uncommon",
+          "artist": "Keiji Kinebuchi",
+          "types": [],
+          "hp": "",
+          "image": "res://assets/tcg/base1/base1-96.png"
+        },
+        {
+          "id": "base1-97",
+          "number": "97",
+          "name": "Fighting Energy",
+          "rarity": "Common",
+          "tier": "common",
+          "artist": "Keiji Kinebuchi",
+          "types": [],
+          "hp": "",
+          "image": "res://assets/tcg/base1/base1-97.png"
+        },
+        {
+          "id": "base1-98",
+          "number": "98",
+          "name": "Fire Energy",
+          "rarity": "Common",
+          "tier": "common",
+          "artist": "Keiji Kinebuchi",
+          "types": [],
+          "hp": "",
+          "image": "res://assets/tcg/base1/base1-98.png"
+        },
+        {
+          "id": "base1-99",
+          "number": "99",
+          "name": "Grass Energy",
+          "rarity": "Common",
+          "tier": "common",
+          "artist": "Keiji Kinebuchi",
+          "types": [],
+          "hp": "",
+          "image": "res://assets/tcg/base1/base1-99.png"
+        },
+        {
+          "id": "base1-100",
+          "number": "100",
+          "name": "Lightning Energy",
+          "rarity": "Common",
+          "tier": "common",
+          "artist": "Keiji Kinebuchi",
+          "types": [],
+          "hp": "",
+          "image": "res://assets/tcg/base1/base1-100.png"
+        },
+        {
+          "id": "base1-101",
+          "number": "101",
+          "name": "Psychic Energy",
+          "rarity": "Common",
+          "tier": "common",
+          "artist": "Keiji Kinebuchi",
+          "types": [],
+          "hp": "",
+          "image": "res://assets/tcg/base1/base1-101.png"
+        },
+        {
+          "id": "base1-102",
+          "number": "102",
+          "name": "Water Energy",
+          "rarity": "Common",
+          "tier": "common",
+          "artist": "Keiji Kinebuchi",
+          "types": [],
+          "hp": "",
+          "image": "res://assets/tcg/base1/base1-102.png"
+        }
+      ]
+    },
+    {
+      "id": "sv3pt5",
+      "name": "151",
+      "series": "Scarlet & Violet",
+      "ptcgo_code": "MEW",
+      "printed_total": 165,
+      "release_date": "2023/09/22",
+      "total": 207,
+      "symbol": "res://assets/tcg/sv3pt5/symbol.png",
+      "logo": "res://assets/tcg/sv3pt5/logo.png",
+      "cards": [
+        {
+          "id": "sv3pt5-1",
+          "number": "1",
+          "name": "Bulbasaur",
+          "rarity": "Common",
+          "tier": "common",
+          "artist": "Yuu Nishida",
+          "types": [
+            "Grass"
+          ],
+          "hp": "70",
+          "image": "res://assets/tcg/sv3pt5/sv3pt5-1.png"
+        },
+        {
+          "id": "sv3pt5-2",
+          "number": "2",
+          "name": "Ivysaur",
+          "rarity": "Uncommon",
+          "tier": "uncommon",
+          "artist": "Yuu Nishida",
+          "types": [
+            "Grass"
+          ],
+          "hp": "100",
+          "image": "res://assets/tcg/sv3pt5/sv3pt5-2.png"
+        },
+        {
+          "id": "sv3pt5-3",
+          "number": "3",
+          "name": "Venusaur ex",
+          "rarity": "Double Rare",
+          "tier": "holo",
+          "artist": "5ban Graphics",
+          "types": [
+            "Grass"
+          ],
+          "hp": "340",
+          "image": "res://assets/tcg/sv3pt5/sv3pt5-3.png"
+        },
+        {
+          "id": "sv3pt5-4",
+          "number": "4",
+          "name": "Charmander",
+          "rarity": "Common",
+          "tier": "common",
+          "artist": "GIDORA",
+          "types": [
+            "Fire"
+          ],
+          "hp": "70",
+          "image": "res://assets/tcg/sv3pt5/sv3pt5-4.png"
+        },
+        {
+          "id": "sv3pt5-5",
+          "number": "5",
+          "name": "Charmeleon",
+          "rarity": "Uncommon",
+          "tier": "uncommon",
+          "artist": "GIDORA",
+          "types": [
+            "Fire"
+          ],
+          "hp": "100",
+          "image": "res://assets/tcg/sv3pt5/sv3pt5-5.png"
+        },
+        {
+          "id": "sv3pt5-6",
+          "number": "6",
+          "name": "Charizard ex",
+          "rarity": "Double Rare",
+          "tier": "holo",
+          "artist": "PLANETA Mochizuki",
+          "types": [
+            "Fire"
+          ],
+          "hp": "330",
+          "image": "res://assets/tcg/sv3pt5/sv3pt5-6.png"
+        },
+        {
+          "id": "sv3pt5-7",
+          "number": "7",
+          "name": "Squirtle",
+          "rarity": "Common",
+          "tier": "common",
+          "artist": "kantaro",
+          "types": [
+            "Water"
+          ],
+          "hp": "60",
+          "image": "res://assets/tcg/sv3pt5/sv3pt5-7.png"
+        },
+        {
+          "id": "sv3pt5-8",
+          "number": "8",
+          "name": "Wartortle",
+          "rarity": "Uncommon",
+          "tier": "uncommon",
+          "artist": "kantaro",
+          "types": [
+            "Water"
+          ],
+          "hp": "100",
+          "image": "res://assets/tcg/sv3pt5/sv3pt5-8.png"
+        },
+        {
+          "id": "sv3pt5-9",
+          "number": "9",
+          "name": "Blastoise ex",
+          "rarity": "Double Rare",
+          "tier": "holo",
+          "artist": "PLANETA Yamashita",
+          "types": [
+            "Water"
+          ],
+          "hp": "330",
+          "image": "res://assets/tcg/sv3pt5/sv3pt5-9.png"
+        },
+        {
+          "id": "sv3pt5-10",
+          "number": "10",
+          "name": "Caterpie",
+          "rarity": "Common",
+          "tier": "common",
+          "artist": "Tika Matsuno",
+          "types": [
+            "Grass"
+          ],
+          "hp": "50",
+          "image": "res://assets/tcg/sv3pt5/sv3pt5-10.png"
+        },
+        {
+          "id": "sv3pt5-11",
+          "number": "11",
+          "name": "Metapod",
+          "rarity": "Common",
+          "tier": "common",
+          "artist": "Tika Matsuno",
+          "types": [
+            "Grass"
+          ],
+          "hp": "90",
+          "image": "res://assets/tcg/sv3pt5/sv3pt5-11.png"
+        },
+        {
+          "id": "sv3pt5-12",
+          "number": "12",
+          "name": "Butterfree",
+          "rarity": "Uncommon",
+          "tier": "uncommon",
+          "artist": "Tika Matsuno",
+          "types": [
+            "Grass"
+          ],
+          "hp": "130",
+          "image": "res://assets/tcg/sv3pt5/sv3pt5-12.png"
+        },
+        {
+          "id": "sv3pt5-13",
+          "number": "13",
+          "name": "Weedle",
+          "rarity": "Common",
+          "tier": "common",
+          "artist": "nisimono",
+          "types": [
+            "Grass"
+          ],
+          "hp": "50",
+          "image": "res://assets/tcg/sv3pt5/sv3pt5-13.png"
+        },
+        {
+          "id": "sv3pt5-14",
+          "number": "14",
+          "name": "Kakuna",
+          "rarity": "Common",
+          "tier": "common",
+          "artist": "nisimono",
+          "types": [
+            "Grass"
+          ],
+          "hp": "80",
+          "image": "res://assets/tcg/sv3pt5/sv3pt5-14.png"
+        },
+        {
+          "id": "sv3pt5-15",
+          "number": "15",
+          "name": "Beedrill",
+          "rarity": "Rare",
+          "tier": "rare",
+          "artist": "nisimono",
+          "types": [
+            "Grass"
+          ],
+          "hp": "130",
+          "image": "res://assets/tcg/sv3pt5/sv3pt5-15.png"
+        },
+        {
+          "id": "sv3pt5-16",
+          "number": "16",
+          "name": "Pidgey",
+          "rarity": "Common",
+          "tier": "common",
+          "artist": "Oswaldo KATO",
+          "types": [
+            "Colorless"
+          ],
+          "hp": "50",
+          "image": "res://assets/tcg/sv3pt5/sv3pt5-16.png"
+        },
+        {
+          "id": "sv3pt5-17",
+          "number": "17",
+          "name": "Pidgeotto",
+          "rarity": "Common",
+          "tier": "common",
+          "artist": "Oswaldo KATO",
+          "types": [
+            "Colorless"
+          ],
+          "hp": "80",
+          "image": "res://assets/tcg/sv3pt5/sv3pt5-17.png"
+        },
+        {
+          "id": "sv3pt5-18",
+          "number": "18",
+          "name": "Pidgeot",
+          "rarity": "Uncommon",
+          "tier": "uncommon",
+          "artist": "Oswaldo KATO",
+          "types": [
+            "Colorless"
+          ],
+          "hp": "130",
+          "image": "res://assets/tcg/sv3pt5/sv3pt5-18.png"
+        },
+        {
+          "id": "sv3pt5-19",
+          "number": "19",
+          "name": "Rattata",
+          "rarity": "Common",
+          "tier": "common",
+          "artist": "sowsow",
+          "types": [
+            "Colorless"
+          ],
+          "hp": "40",
+          "image": "res://assets/tcg/sv3pt5/sv3pt5-19.png"
+        },
+        {
+          "id": "sv3pt5-20",
+          "number": "20",
+          "name": "Raticate",
+          "rarity": "Uncommon",
+          "tier": "uncommon",
+          "artist": "sowsow",
+          "types": [
+            "Colorless"
+          ],
+          "hp": "70",
+          "image": "res://assets/tcg/sv3pt5/sv3pt5-20.png"
+        },
+        {
+          "id": "sv3pt5-21",
+          "number": "21",
+          "name": "Spearow",
+          "rarity": "Common",
+          "tier": "common",
+          "artist": "Gemi",
+          "types": [
+            "Colorless"
+          ],
+          "hp": "50",
+          "image": "res://assets/tcg/sv3pt5/sv3pt5-21.png"
+        },
+        {
+          "id": "sv3pt5-22",
+          "number": "22",
+          "name": "Fearow",
+          "rarity": "Uncommon",
+          "tier": "uncommon",
+          "artist": "Gemi",
+          "types": [
+            "Colorless"
+          ],
+          "hp": "90",
+          "image": "res://assets/tcg/sv3pt5/sv3pt5-22.png"
+        },
+        {
+          "id": "sv3pt5-23",
+          "number": "23",
+          "name": "Ekans",
+          "rarity": "Common",
+          "tier": "common",
+          "artist": "Kedamahadaitai Yawarakai",
+          "types": [
+            "Darkness"
+          ],
+          "hp": "70",
+          "image": "res://assets/tcg/sv3pt5/sv3pt5-23.png"
+        },
+        {
+          "id": "sv3pt5-24",
+          "number": "24",
+          "name": "Arbok ex",
+          "rarity": "Double Rare",
+          "tier": "holo",
+          "artist": "Eske Yoshinob",
+          "types": [
+            "Darkness"
+          ],
+          "hp": "270",
+          "image": "res://assets/tcg/sv3pt5/sv3pt5-24.png"
+        },
+        {
+          "id": "sv3pt5-25",
+          "number": "25",
+          "name": "Pikachu",
+          "rarity": "Common",
+          "tier": "common",
+          "artist": "Naoyo Kimura",
+          "types": [
+            "Lightning"
+          ],
+          "hp": "60",
+          "image": "res://assets/tcg/sv3pt5/sv3pt5-25.png"
+        },
+        {
+          "id": "sv3pt5-26",
+          "number": "26",
+          "name": "Raichu",
+          "rarity": "Rare",
+          "tier": "rare",
+          "artist": "Naoyo Kimura",
+          "types": [
+            "Lightning"
+          ],
+          "hp": "120",
+          "image": "res://assets/tcg/sv3pt5/sv3pt5-26.png"
+        },
+        {
+          "id": "sv3pt5-27",
+          "number": "27",
+          "name": "Sandshrew",
+          "rarity": "Common",
+          "tier": "common",
+          "artist": "kodama",
+          "types": [
+            "Fighting"
+          ],
+          "hp": "60",
+          "image": "res://assets/tcg/sv3pt5/sv3pt5-27.png"
+        },
+        {
+          "id": "sv3pt5-28",
+          "number": "28",
+          "name": "Sandslash",
+          "rarity": "Uncommon",
+          "tier": "uncommon",
+          "artist": "kodama",
+          "types": [
+            "Fighting"
+          ],
+          "hp": "120",
+          "image": "res://assets/tcg/sv3pt5/sv3pt5-28.png"
+        },
+        {
+          "id": "sv3pt5-29",
+          "number": "29",
+          "name": "Nidoran ♀",
+          "rarity": "Common",
+          "tier": "common",
+          "artist": "Teeziro",
+          "types": [
+            "Darkness"
+          ],
+          "hp": "60",
+          "image": "res://assets/tcg/sv3pt5/sv3pt5-29.png"
+        },
+        {
+          "id": "sv3pt5-30",
+          "number": "30",
+          "name": "Nidorina",
+          "rarity": "Uncommon",
+          "tier": "uncommon",
+          "artist": "Teeziro",
+          "types": [
+            "Darkness"
+          ],
+          "hp": "90",
+          "image": "res://assets/tcg/sv3pt5/sv3pt5-30.png"
+        },
+        {
+          "id": "sv3pt5-31",
+          "number": "31",
+          "name": "Nidoqueen",
+          "rarity": "Uncommon",
+          "tier": "uncommon",
+          "artist": "Teeziro",
+          "types": [
+            "Darkness"
+          ],
+          "hp": "170",
+          "image": "res://assets/tcg/sv3pt5/sv3pt5-31.png"
+        },
+        {
+          "id": "sv3pt5-32",
+          "number": "32",
+          "name": "Nidoran ♂",
+          "rarity": "Common",
+          "tier": "common",
+          "artist": "Shiburingaru",
+          "types": [
+            "Darkness"
+          ],
+          "hp": "60",
+          "image": "res://assets/tcg/sv3pt5/sv3pt5-32.png"
+        },
+        {
+          "id": "sv3pt5-33",
+          "number": "33",
+          "name": "Nidorino",
+          "rarity": "Uncommon",
+          "tier": "uncommon",
+          "artist": "Shiburingaru",
+          "types": [
+            "Darkness"
+          ],
+          "hp": "90",
+          "image": "res://assets/tcg/sv3pt5/sv3pt5-33.png"
+        },
+        {
+          "id": "sv3pt5-34",
+          "number": "34",
+          "name": "Nidoking",
+          "rarity": "Rare",
+          "tier": "rare",
+          "artist": "Shiburingaru",
+          "types": [
+            "Darkness"
+          ],
+          "hp": "170",
+          "image": "res://assets/tcg/sv3pt5/sv3pt5-34.png"
+        },
+        {
+          "id": "sv3pt5-35",
+          "number": "35",
+          "name": "Clefairy",
+          "rarity": "Common",
+          "tier": "common",
+          "artist": "ryoma uratsuka",
+          "types": [
+            "Psychic"
+          ],
+          "hp": "60",
+          "image": "res://assets/tcg/sv3pt5/sv3pt5-35.png"
+        },
+        {
+          "id": "sv3pt5-36",
+          "number": "36",
+          "name": "Clefable",
+          "rarity": "Uncommon",
+          "tier": "uncommon",
+          "artist": "ryoma uratsuka",
+          "types": [
+            "Psychic"
+          ],
+          "hp": "100",
+          "image": "res://assets/tcg/sv3pt5/sv3pt5-36.png"
+        },
+        {
+          "id": "sv3pt5-37",
+          "number": "37",
+          "name": "Vulpix",
+          "rarity": "Common",
+          "tier": "common",
+          "artist": "kawayoo",
+          "types": [
+            "Fire"
+          ],
+          "hp": "70",
+          "image": "res://assets/tcg/sv3pt5/sv3pt5-37.png"
+        },
+        {
+          "id": "sv3pt5-38",
+          "number": "38",
+          "name": "Ninetales ex",
+          "rarity": "Double Rare",
+          "tier": "holo",
+          "artist": "kawayoo",
+          "types": [
+            "Fire"
+          ],
+          "hp": "260",
+          "image": "res://assets/tcg/sv3pt5/sv3pt5-38.png"
+        },
+        {
+          "id": "sv3pt5-39",
+          "number": "39",
+          "name": "Jigglypuff",
+          "rarity": "Common",
+          "tier": "common",
+          "artist": "saino misaki",
+          "types": [
+            "Colorless"
+          ],
+          "hp": "70",
+          "image": "res://assets/tcg/sv3pt5/sv3pt5-39.png"
+        },
+        {
+          "id": "sv3pt5-40",
+          "number": "40",
+          "name": "Wigglytuff ex",
+          "rarity": "Double Rare",
+          "tier": "holo",
+          "artist": "Saki Hayashiro",
+          "types": [
+            "Colorless"
+          ],
+          "hp": "250",
+          "image": "res://assets/tcg/sv3pt5/sv3pt5-40.png"
+        },
+        {
+          "id": "sv3pt5-41",
+          "number": "41",
+          "name": "Zubat",
+          "rarity": "Common",
+          "tier": "common",
+          "artist": "Scav",
+          "types": [
+            "Darkness"
+          ],
+          "hp": "40",
+          "image": "res://assets/tcg/sv3pt5/sv3pt5-41.png"
+        },
+        {
+          "id": "sv3pt5-42",
+          "number": "42",
+          "name": "Golbat",
+          "rarity": "Uncommon",
+          "tier": "uncommon",
+          "artist": "Scav",
+          "types": [
+            "Darkness"
+          ],
+          "hp": "80",
+          "image": "res://assets/tcg/sv3pt5/sv3pt5-42.png"
+        },
+        {
+          "id": "sv3pt5-43",
+          "number": "43",
+          "name": "Oddish",
+          "rarity": "Common",
+          "tier": "common",
+          "artist": "Sekio",
+          "types": [
+            "Grass"
+          ],
+          "hp": "60",
+          "image": "res://assets/tcg/sv3pt5/sv3pt5-43.png"
+        },
+        {
+          "id": "sv3pt5-44",
+          "number": "44",
+          "name": "Gloom",
+          "rarity": "Uncommon",
+          "tier": "uncommon",
+          "artist": "Sekio",
+          "types": [
+            "Grass"
+          ],
+          "hp": "70",
+          "image": "res://assets/tcg/sv3pt5/sv3pt5-44.png"
+        },
+        {
+          "id": "sv3pt5-45",
+          "number": "45",
+          "name": "Vileplume",
+          "rarity": "Rare",
+          "tier": "rare",
+          "artist": "Sekio",
+          "types": [
+            "Grass"
+          ],
+          "hp": "140",
+          "image": "res://assets/tcg/sv3pt5/sv3pt5-45.png"
+        },
+        {
+          "id": "sv3pt5-46",
+          "number": "46",
+          "name": "Paras",
+          "rarity": "Common",
+          "tier": "common",
+          "artist": "Yoriyuki Ikegami",
+          "types": [
+            "Grass"
+          ],
+          "hp": "70",
+          "image": "res://assets/tcg/sv3pt5/sv3pt5-46.png"
+        },
+        {
+          "id": "sv3pt5-47",
+          "number": "47",
+          "name": "Parasect",
+          "rarity": "Uncommon",
+          "tier": "uncommon",
+          "artist": "Yoriyuki Ikegami",
+          "types": [
+            "Grass"
+          ],
+          "hp": "120",
+          "image": "res://assets/tcg/sv3pt5/sv3pt5-47.png"
+        },
+        {
+          "id": "sv3pt5-48",
+          "number": "48",
+          "name": "Venonat",
+          "rarity": "Common",
+          "tier": "common",
+          "artist": "Kagemaru Himeno",
+          "types": [
+            "Grass"
+          ],
+          "hp": "70",
+          "image": "res://assets/tcg/sv3pt5/sv3pt5-48.png"
+        },
+        {
+          "id": "sv3pt5-49",
+          "number": "49",
+          "name": "Venomoth",
+          "rarity": "Uncommon",
+          "tier": "uncommon",
+          "artist": "Kagemaru Himeno",
+          "types": [
+            "Grass"
+          ],
+          "hp": "90",
+          "image": "res://assets/tcg/sv3pt5/sv3pt5-49.png"
+        },
+        {
+          "id": "sv3pt5-50",
+          "number": "50",
+          "name": "Diglett",
+          "rarity": "Common",
+          "tier": "common",
+          "artist": "Miki Tanaka",
+          "types": [
+            "Fighting"
+          ],
+          "hp": "50",
+          "image": "res://assets/tcg/sv3pt5/sv3pt5-50.png"
+        },
+        {
+          "id": "sv3pt5-51",
+          "number": "51",
+          "name": "Dugtrio",
+          "rarity": "Uncommon",
+          "tier": "uncommon",
+          "artist": "Miki Tanaka",
+          "types": [
+            "Fighting"
+          ],
+          "hp": "90",
+          "image": "res://assets/tcg/sv3pt5/sv3pt5-51.png"
+        },
+        {
+          "id": "sv3pt5-52",
+          "number": "52",
+          "name": "Meowth",
+          "rarity": "Common",
+          "tier": "common",
+          "artist": "Naoki Saito",
+          "types": [
+            "Colorless"
+          ],
+          "hp": "70",
+          "image": "res://assets/tcg/sv3pt5/sv3pt5-52.png"
+        },
+        {
+          "id": "sv3pt5-53",
+          "number": "53",
+          "name": "Persian",
+          "rarity": "Uncommon",
+          "tier": "uncommon",
+          "artist": "Naoki Saito",
+          "types": [
+            "Colorless"
+          ],
+          "hp": "110",
+          "image": "res://assets/tcg/sv3pt5/sv3pt5-53.png"
+        },
+        {
+          "id": "sv3pt5-54",
+          "number": "54",
+          "name": "Psyduck",
+          "rarity": "Common",
+          "tier": "common",
+          "artist": "Taira Akitsu",
+          "types": [
+            "Water"
+          ],
+          "hp": "70",
+          "image": "res://assets/tcg/sv3pt5/sv3pt5-54.png"
+        },
+        {
+          "id": "sv3pt5-55",
+          "number": "55",
+          "name": "Golduck",
+          "rarity": "Uncommon",
+          "tier": "uncommon",
+          "artist": "Taira Akitsu",
+          "types": [
+            "Water"
+          ],
+          "hp": "110",
+          "image": "res://assets/tcg/sv3pt5/sv3pt5-55.png"
+        },
+        {
+          "id": "sv3pt5-56",
+          "number": "56",
+          "name": "Mankey",
+          "rarity": "Common",
+          "tier": "common",
+          "artist": "Mina Nakai",
+          "types": [
+            "Fighting"
+          ],
+          "hp": "60",
+          "image": "res://assets/tcg/sv3pt5/sv3pt5-56.png"
+        },
+        {
+          "id": "sv3pt5-57",
+          "number": "57",
+          "name": "Primeape",
+          "rarity": "Uncommon",
+          "tier": "uncommon",
+          "artist": "Mina Nakai",
+          "types": [
+            "Fighting"
+          ],
+          "hp": "120",
+          "image": "res://assets/tcg/sv3pt5/sv3pt5-57.png"
+        },
+        {
+          "id": "sv3pt5-58",
+          "number": "58",
+          "name": "Growlithe",
+          "rarity": "Common",
+          "tier": "common",
+          "artist": "Atsushi Furusawa",
+          "types": [
+            "Fire"
+          ],
+          "hp": "80",
+          "image": "res://assets/tcg/sv3pt5/sv3pt5-58.png"
+        },
+        {
+          "id": "sv3pt5-59",
+          "number": "59",
+          "name": "Arcanine",
+          "rarity": "Uncommon",
+          "tier": "uncommon",
+          "artist": "Atsushi Furusawa",
+          "types": [
+            "Fire"
+          ],
+          "hp": "150",
+          "image": "res://assets/tcg/sv3pt5/sv3pt5-59.png"
+        },
+        {
+          "id": "sv3pt5-60",
+          "number": "60",
+          "name": "Poliwag",
+          "rarity": "Common",
+          "tier": "common",
+          "artist": "Kurata So",
+          "types": [
+            "Water"
+          ],
+          "hp": "60",
+          "image": "res://assets/tcg/sv3pt5/sv3pt5-60.png"
+        },
+        {
+          "id": "sv3pt5-61",
+          "number": "61",
+          "name": "Poliwhirl",
+          "rarity": "Common",
+          "tier": "common",
+          "artist": "Kurata So",
+          "types": [
+            "Water"
+          ],
+          "hp": "90",
+          "image": "res://assets/tcg/sv3pt5/sv3pt5-61.png"
+        },
+        {
+          "id": "sv3pt5-62",
+          "number": "62",
+          "name": "Poliwrath",
+          "rarity": "Uncommon",
+          "tier": "uncommon",
+          "artist": "Kurata So",
+          "types": [
+            "Water"
+          ],
+          "hp": "160",
+          "image": "res://assets/tcg/sv3pt5/sv3pt5-62.png"
+        },
+        {
+          "id": "sv3pt5-63",
+          "number": "63",
+          "name": "Abra",
+          "rarity": "Common",
+          "tier": "common",
+          "artist": "Mitsuhiro Arita",
+          "types": [
+            "Psychic"
+          ],
+          "hp": "50",
+          "image": "res://assets/tcg/sv3pt5/sv3pt5-63.png"
+        },
+        {
+          "id": "sv3pt5-64",
+          "number": "64",
+          "name": "Kadabra",
+          "rarity": "Uncommon",
+          "tier": "uncommon",
+          "artist": "Mitsuhiro Arita",
+          "types": [
+            "Psychic"
+          ],
+          "hp": "80",
+          "image": "res://assets/tcg/sv3pt5/sv3pt5-64.png"
+        },
+        {
+          "id": "sv3pt5-65",
+          "number": "65",
+          "name": "Alakazam ex",
+          "rarity": "Double Rare",
+          "tier": "holo",
+          "artist": "Mitsuhiro Arita",
+          "types": [
+            "Psychic"
+          ],
+          "hp": "310",
+          "image": "res://assets/tcg/sv3pt5/sv3pt5-65.png"
+        },
+        {
+          "id": "sv3pt5-66",
+          "number": "66",
+          "name": "Machop",
+          "rarity": "Common",
+          "tier": "common",
+          "artist": "Ryuta Fuse",
+          "types": [
+            "Fighting"
+          ],
+          "hp": "70",
+          "image": "res://assets/tcg/sv3pt5/sv3pt5-66.png"
+        },
+        {
+          "id": "sv3pt5-67",
+          "number": "67",
+          "name": "Machoke",
+          "rarity": "Uncommon",
+          "tier": "uncommon",
+          "artist": "Ryuta Fuse",
+          "types": [
+            "Fighting"
+          ],
+          "hp": "100",
+          "image": "res://assets/tcg/sv3pt5/sv3pt5-67.png"
+        },
+        {
+          "id": "sv3pt5-68",
+          "number": "68",
+          "name": "Machamp",
+          "rarity": "Rare",
+          "tier": "rare",
+          "artist": "Ryuta Fuse",
+          "types": [
+            "Fighting"
+          ],
+          "hp": "180",
+          "image": "res://assets/tcg/sv3pt5/sv3pt5-68.png"
+        },
+        {
+          "id": "sv3pt5-69",
+          "number": "69",
+          "name": "Bellsprout",
+          "rarity": "Common",
+          "tier": "common",
+          "artist": "Jerky",
+          "types": [
+            "Grass"
+          ],
+          "hp": "60",
+          "image": "res://assets/tcg/sv3pt5/sv3pt5-69.png"
+        },
+        {
+          "id": "sv3pt5-70",
+          "number": "70",
+          "name": "Weepinbell",
+          "rarity": "Common",
+          "tier": "common",
+          "artist": "Jerky",
+          "types": [
+            "Grass"
+          ],
+          "hp": "90",
+          "image": "res://assets/tcg/sv3pt5/sv3pt5-70.png"
+        },
+        {
+          "id": "sv3pt5-71",
+          "number": "71",
+          "name": "Victreebel",
+          "rarity": "Uncommon",
+          "tier": "uncommon",
+          "artist": "Jerky",
+          "types": [
+            "Grass"
+          ],
+          "hp": "150",
+          "image": "res://assets/tcg/sv3pt5/sv3pt5-71.png"
+        },
+        {
+          "id": "sv3pt5-72",
+          "number": "72",
+          "name": "Tentacool",
+          "rarity": "Common",
+          "tier": "common",
+          "artist": "miki kudo",
+          "types": [
+            "Water"
+          ],
+          "hp": "60",
+          "image": "res://assets/tcg/sv3pt5/sv3pt5-72.png"
+        },
+        {
+          "id": "sv3pt5-73",
+          "number": "73",
+          "name": "Tentacruel",
+          "rarity": "Uncommon",
+          "tier": "uncommon",
+          "artist": "miki kudo",
+          "types": [
+            "Water"
+          ],
+          "hp": "120",
+          "image": "res://assets/tcg/sv3pt5/sv3pt5-73.png"
+        },
+        {
+          "id": "sv3pt5-74",
+          "number": "74",
+          "name": "Geodude",
+          "rarity": "Common",
+          "tier": "common",
+          "artist": "Uta",
+          "types": [
+            "Fighting"
+          ],
+          "hp": "80",
+          "image": "res://assets/tcg/sv3pt5/sv3pt5-74.png"
+        },
+        {
+          "id": "sv3pt5-75",
+          "number": "75",
+          "name": "Graveler",
+          "rarity": "Uncommon",
+          "tier": "uncommon",
+          "artist": "Uta",
+          "types": [
+            "Fighting"
+          ],
+          "hp": "110",
+          "image": "res://assets/tcg/sv3pt5/sv3pt5-75.png"
+        },
+        {
+          "id": "sv3pt5-76",
+          "number": "76",
+          "name": "Golem ex",
+          "rarity": "Double Rare",
+          "tier": "holo",
+          "artist": "Uta",
+          "types": [
+            "Fighting"
+          ],
+          "hp": "330",
+          "image": "res://assets/tcg/sv3pt5/sv3pt5-76.png"
+        },
+        {
+          "id": "sv3pt5-77",
+          "number": "77",
+          "name": "Ponyta",
+          "rarity": "Common",
+          "tier": "common",
+          "artist": "Nurikabe",
+          "types": [
+            "Fire"
+          ],
+          "hp": "70",
+          "image": "res://assets/tcg/sv3pt5/sv3pt5-77.png"
+        },
+        {
+          "id": "sv3pt5-78",
+          "number": "78",
+          "name": "Rapidash",
+          "rarity": "Uncommon",
+          "tier": "uncommon",
+          "artist": "Nurikabe",
+          "types": [
+            "Fire"
+          ],
+          "hp": "100",
+          "image": "res://assets/tcg/sv3pt5/sv3pt5-78.png"
+        },
+        {
+          "id": "sv3pt5-79",
+          "number": "79",
+          "name": "Slowpoke",
+          "rarity": "Common",
+          "tier": "common",
+          "artist": "OKACHEKE",
+          "types": [
+            "Psychic"
+          ],
+          "hp": "80",
+          "image": "res://assets/tcg/sv3pt5/sv3pt5-79.png"
+        },
+        {
+          "id": "sv3pt5-80",
+          "number": "80",
+          "name": "Slowbro",
+          "rarity": "Uncommon",
+          "tier": "uncommon",
+          "artist": "OKACHEKE",
+          "types": [
+            "Psychic"
+          ],
+          "hp": "130",
+          "image": "res://assets/tcg/sv3pt5/sv3pt5-80.png"
+        },
+        {
+          "id": "sv3pt5-81",
+          "number": "81",
+          "name": "Magnemite",
+          "rarity": "Common",
+          "tier": "common",
+          "artist": "Yuka Morii",
+          "types": [
+            "Lightning"
+          ],
+          "hp": "60",
+          "image": "res://assets/tcg/sv3pt5/sv3pt5-81.png"
+        },
+        {
+          "id": "sv3pt5-82",
+          "number": "82",
+          "name": "Magneton",
+          "rarity": "Uncommon",
+          "tier": "uncommon",
+          "artist": "Yuka Morii",
+          "types": [
+            "Lightning"
+          ],
+          "hp": "90",
+          "image": "res://assets/tcg/sv3pt5/sv3pt5-82.png"
+        },
+        {
+          "id": "sv3pt5-83",
+          "number": "83",
+          "name": "Farfetch'd",
+          "rarity": "Common",
+          "tier": "common",
+          "artist": "KG-2000",
+          "types": [
+            "Colorless"
+          ],
+          "hp": "90",
+          "image": "res://assets/tcg/sv3pt5/sv3pt5-83.png"
+        },
+        {
+          "id": "sv3pt5-84",
+          "number": "84",
+          "name": "Doduo",
+          "rarity": "Common",
+          "tier": "common",
+          "artist": "Anesaki Dynamic",
+          "types": [
+            "Colorless"
+          ],
+          "hp": "70",
+          "image": "res://assets/tcg/sv3pt5/sv3pt5-84.png"
+        },
+        {
+          "id": "sv3pt5-85",
+          "number": "85",
+          "name": "Dodrio",
+          "rarity": "Rare",
+          "tier": "rare",
+          "artist": "Anesaki Dynamic",
+          "types": [
+            "Colorless"
+          ],
+          "hp": "100",
+          "image": "res://assets/tcg/sv3pt5/sv3pt5-85.png"
+        },
+        {
+          "id": "sv3pt5-86",
+          "number": "86",
+          "name": "Seel",
+          "rarity": "Common",
+          "tier": "common",
+          "artist": "aoki",
+          "types": [
+            "Water"
+          ],
+          "hp": "80",
+          "image": "res://assets/tcg/sv3pt5/sv3pt5-86.png"
+        },
+        {
+          "id": "sv3pt5-87",
+          "number": "87",
+          "name": "Dewgong",
+          "rarity": "Uncommon",
+          "tier": "uncommon",
+          "artist": "aoki",
+          "types": [
+            "Water"
+          ],
+          "hp": "130",
+          "image": "res://assets/tcg/sv3pt5/sv3pt5-87.png"
+        },
+        {
+          "id": "sv3pt5-88",
+          "number": "88",
+          "name": "Grimer",
+          "rarity": "Common",
+          "tier": "common",
+          "artist": "Nisota Niso",
+          "types": [
+            "Darkness"
+          ],
+          "hp": "80",
+          "image": "res://assets/tcg/sv3pt5/sv3pt5-88.png"
+        },
+        {
+          "id": "sv3pt5-89",
+          "number": "89",
+          "name": "Muk",
+          "rarity": "Uncommon",
+          "tier": "uncommon",
+          "artist": "Nisota Niso",
+          "types": [
+            "Darkness"
+          ],
+          "hp": "150",
+          "image": "res://assets/tcg/sv3pt5/sv3pt5-89.png"
+        },
+        {
+          "id": "sv3pt5-90",
+          "number": "90",
+          "name": "Shellder",
+          "rarity": "Common",
+          "tier": "common",
+          "artist": "Nelnal",
+          "types": [
+            "Water"
+          ],
+          "hp": "70",
+          "image": "res://assets/tcg/sv3pt5/sv3pt5-90.png"
+        },
+        {
+          "id": "sv3pt5-91",
+          "number": "91",
+          "name": "Cloyster",
+          "rarity": "Uncommon",
+          "tier": "uncommon",
+          "artist": "Nelnal",
+          "types": [
+            "Water"
+          ],
+          "hp": "130",
+          "image": "res://assets/tcg/sv3pt5/sv3pt5-91.png"
+        },
+        {
+          "id": "sv3pt5-92",
+          "number": "92",
+          "name": "Gastly",
+          "rarity": "Common",
+          "tier": "common",
+          "artist": "Tomokazu Komiya",
+          "types": [
+            "Psychic"
+          ],
+          "hp": "50",
+          "image": "res://assets/tcg/sv3pt5/sv3pt5-92.png"
+        },
+        {
+          "id": "sv3pt5-93",
+          "number": "93",
+          "name": "Haunter",
+          "rarity": "Uncommon",
+          "tier": "uncommon",
+          "artist": "Tomokazu Komiya",
+          "types": [
+            "Psychic"
+          ],
+          "hp": "80",
+          "image": "res://assets/tcg/sv3pt5/sv3pt5-93.png"
+        },
+        {
+          "id": "sv3pt5-94",
+          "number": "94",
+          "name": "Gengar",
+          "rarity": "Rare",
+          "tier": "rare",
+          "artist": "Tomokazu Komiya",
+          "types": [
+            "Psychic"
+          ],
+          "hp": "130",
+          "image": "res://assets/tcg/sv3pt5/sv3pt5-94.png"
+        },
+        {
+          "id": "sv3pt5-95",
+          "number": "95",
+          "name": "Onix",
+          "rarity": "Uncommon",
+          "tier": "uncommon",
+          "artist": "Shin Nagasawa",
+          "types": [
+            "Fighting"
+          ],
+          "hp": "120",
+          "image": "res://assets/tcg/sv3pt5/sv3pt5-95.png"
+        },
+        {
+          "id": "sv3pt5-96",
+          "number": "96",
+          "name": "Drowzee",
+          "rarity": "Common",
+          "tier": "common",
+          "artist": "Mousho",
+          "types": [
+            "Psychic"
+          ],
+          "hp": "80",
+          "image": "res://assets/tcg/sv3pt5/sv3pt5-96.png"
+        },
+        {
+          "id": "sv3pt5-97",
+          "number": "97",
+          "name": "Hypno",
+          "rarity": "Uncommon",
+          "tier": "uncommon",
+          "artist": "Mousho",
+          "types": [
+            "Psychic"
+          ],
+          "hp": "110",
+          "image": "res://assets/tcg/sv3pt5/sv3pt5-97.png"
+        },
+        {
+          "id": "sv3pt5-98",
+          "number": "98",
+          "name": "Krabby",
+          "rarity": "Common",
+          "tier": "common",
+          "artist": "Yukiko Baba",
+          "types": [
+            "Water"
+          ],
+          "hp": "70",
+          "image": "res://assets/tcg/sv3pt5/sv3pt5-98.png"
+        },
+        {
+          "id": "sv3pt5-99",
+          "number": "99",
+          "name": "Kingler",
+          "rarity": "Uncommon",
+          "tier": "uncommon",
+          "artist": "Yukiko Baba",
+          "types": [
+            "Water"
+          ],
+          "hp": "140",
+          "image": "res://assets/tcg/sv3pt5/sv3pt5-99.png"
+        },
+        {
+          "id": "sv3pt5-100",
+          "number": "100",
+          "name": "Voltorb",
+          "rarity": "Common",
+          "tier": "common",
+          "artist": "nagimiso",
+          "types": [
+            "Lightning"
+          ],
+          "hp": "60",
+          "image": "res://assets/tcg/sv3pt5/sv3pt5-100.png"
+        },
+        {
+          "id": "sv3pt5-101",
+          "number": "101",
+          "name": "Electrode",
+          "rarity": "Rare",
+          "tier": "rare",
+          "artist": "nagimiso",
+          "types": [
+            "Lightning"
+          ],
+          "hp": "90",
+          "image": "res://assets/tcg/sv3pt5/sv3pt5-101.png"
+        },
+        {
+          "id": "sv3pt5-102",
+          "number": "102",
+          "name": "Exeggcute",
+          "rarity": "Common",
+          "tier": "common",
+          "artist": "Shigenori Negishi",
+          "types": [
+            "Grass"
+          ],
+          "hp": "60",
+          "image": "res://assets/tcg/sv3pt5/sv3pt5-102.png"
+        },
+        {
+          "id": "sv3pt5-103",
+          "number": "103",
+          "name": "Exeggutor",
+          "rarity": "Uncommon",
+          "tier": "uncommon",
+          "artist": "Shigenori Negishi",
+          "types": [
+            "Grass"
+          ],
+          "hp": "140",
+          "image": "res://assets/tcg/sv3pt5/sv3pt5-103.png"
+        },
+        {
+          "id": "sv3pt5-104",
+          "number": "104",
+          "name": "Cubone",
+          "rarity": "Common",
+          "tier": "common",
+          "artist": "Shinya Komatsu",
+          "types": [
+            "Fighting"
+          ],
+          "hp": "70",
+          "image": "res://assets/tcg/sv3pt5/sv3pt5-104.png"
+        },
+        {
+          "id": "sv3pt5-105",
+          "number": "105",
+          "name": "Marowak",
+          "rarity": "Rare",
+          "tier": "rare",
+          "artist": "Shinya Komatsu",
+          "types": [
+            "Fighting"
+          ],
+          "hp": "120",
+          "image": "res://assets/tcg/sv3pt5/sv3pt5-105.png"
+        },
+        {
+          "id": "sv3pt5-106",
+          "number": "106",
+          "name": "Hitmonlee",
+          "rarity": "Uncommon",
+          "tier": "uncommon",
+          "artist": "Hitoshi Ariga",
+          "types": [
+            "Fighting"
+          ],
+          "hp": "120",
+          "image": "res://assets/tcg/sv3pt5/sv3pt5-106.png"
+        },
+        {
+          "id": "sv3pt5-107",
+          "number": "107",
+          "name": "Hitmonchan",
+          "rarity": "Uncommon",
+          "tier": "uncommon",
+          "artist": "DOM",
+          "types": [
+            "Fighting"
+          ],
+          "hp": "120",
+          "image": "res://assets/tcg/sv3pt5/sv3pt5-107.png"
+        },
+        {
+          "id": "sv3pt5-108",
+          "number": "108",
+          "name": "Lickitung",
+          "rarity": "Common",
+          "tier": "common",
+          "artist": "Saya Tsuruta",
+          "types": [
+            "Colorless"
+          ],
+          "hp": "100",
+          "image": "res://assets/tcg/sv3pt5/sv3pt5-108.png"
+        },
+        {
+          "id": "sv3pt5-109",
+          "number": "109",
+          "name": "Koffing",
+          "rarity": "Common",
+          "tier": "common",
+          "artist": "Shibuzoh.",
+          "types": [
+            "Darkness"
+          ],
+          "hp": "60",
+          "image": "res://assets/tcg/sv3pt5/sv3pt5-109.png"
+        },
+        {
+          "id": "sv3pt5-110",
+          "number": "110",
+          "name": "Weezing",
+          "rarity": "Rare",
+          "tier": "rare",
+          "artist": "Shibuzoh.",
+          "types": [
+            "Darkness"
+          ],
+          "hp": "110",
+          "image": "res://assets/tcg/sv3pt5/sv3pt5-110.png"
+        },
+        {
+          "id": "sv3pt5-111",
+          "number": "111",
+          "name": "Rhyhorn",
+          "rarity": "Common",
+          "tier": "common",
+          "artist": "GOSSAN",
+          "types": [
+            "Fighting"
+          ],
+          "hp": "100",
+          "image": "res://assets/tcg/sv3pt5/sv3pt5-111.png"
+        },
+        {
+          "id": "sv3pt5-112",
+          "number": "112",
+          "name": "Rhydon",
+          "rarity": "Uncommon",
+          "tier": "uncommon",
+          "artist": "GOSSAN",
+          "types": [
+            "Fighting"
+          ],
+          "hp": "120",
+          "image": "res://assets/tcg/sv3pt5/sv3pt5-112.png"
+        },
+        {
+          "id": "sv3pt5-113",
+          "number": "113",
+          "name": "Chansey",
+          "rarity": "Rare",
+          "tier": "rare",
+          "artist": "Taiga Kayama",
+          "types": [
+            "Colorless"
+          ],
+          "hp": "110",
+          "image": "res://assets/tcg/sv3pt5/sv3pt5-113.png"
+        },
+        {
+          "id": "sv3pt5-114",
+          "number": "114",
+          "name": "Tangela",
+          "rarity": "Common",
+          "tier": "common",
+          "artist": "Aya Kusube",
+          "types": [
+            "Grass"
+          ],
+          "hp": "80",
+          "image": "res://assets/tcg/sv3pt5/sv3pt5-114.png"
+        },
+        {
+          "id": "sv3pt5-115",
+          "number": "115",
+          "name": "Kangaskhan ex",
+          "rarity": "Double Rare",
+          "tier": "holo",
+          "artist": "N-DESIGN Inc.",
+          "types": [
+            "Colorless"
+          ],
+          "hp": "230",
+          "image": "res://assets/tcg/sv3pt5/sv3pt5-115.png"
+        },
+        {
+          "id": "sv3pt5-116",
+          "number": "116",
+          "name": "Horsea",
+          "rarity": "Common",
+          "tier": "common",
+          "artist": "aspara",
+          "types": [
+            "Water"
+          ],
+          "hp": "60",
+          "image": "res://assets/tcg/sv3pt5/sv3pt5-116.png"
+        },
+        {
+          "id": "sv3pt5-117",
+          "number": "117",
+          "name": "Seadra",
+          "rarity": "Uncommon",
+          "tier": "uncommon",
+          "artist": "aspara",
+          "types": [
+            "Water"
+          ],
+          "hp": "80",
+          "image": "res://assets/tcg/sv3pt5/sv3pt5-117.png"
+        },
+        {
+          "id": "sv3pt5-118",
+          "number": "118",
+          "name": "Goldeen",
+          "rarity": "Common",
+          "tier": "common",
+          "artist": "SIE NANAHARA",
+          "types": [
+            "Water"
+          ],
+          "hp": "70",
+          "image": "res://assets/tcg/sv3pt5/sv3pt5-118.png"
+        },
+        {
+          "id": "sv3pt5-119",
+          "number": "119",
+          "name": "Seaking",
+          "rarity": "Uncommon",
+          "tier": "uncommon",
+          "artist": "SIE NANAHARA",
+          "types": [
+            "Water"
+          ],
+          "hp": "110",
+          "image": "res://assets/tcg/sv3pt5/sv3pt5-119.png"
+        },
+        {
+          "id": "sv3pt5-120",
+          "number": "120",
+          "name": "Staryu",
+          "rarity": "Common",
+          "tier": "common",
+          "artist": "Arai Kiriko",
+          "types": [
+            "Water"
+          ],
+          "hp": "60",
+          "image": "res://assets/tcg/sv3pt5/sv3pt5-120.png"
+        },
+        {
+          "id": "sv3pt5-121",
+          "number": "121",
+          "name": "Starmie",
+          "rarity": "Rare",
+          "tier": "rare",
+          "artist": "Arai Kiriko",
+          "types": [
+            "Water"
+          ],
+          "hp": "90",
+          "image": "res://assets/tcg/sv3pt5/sv3pt5-121.png"
+        },
+        {
+          "id": "sv3pt5-122",
+          "number": "122",
+          "name": "Mr. Mime",
+          "rarity": "Rare",
+          "tier": "rare",
+          "artist": "OOYAMA",
+          "types": [
+            "Psychic"
+          ],
+          "hp": "90",
+          "image": "res://assets/tcg/sv3pt5/sv3pt5-122.png"
+        },
+        {
+          "id": "sv3pt5-123",
+          "number": "123",
+          "name": "Scyther",
+          "rarity": "Uncommon",
+          "tier": "uncommon",
+          "artist": "Hideki Ishikawa",
+          "types": [
+            "Grass"
+          ],
+          "hp": "70",
+          "image": "res://assets/tcg/sv3pt5/sv3pt5-123.png"
+        },
+        {
+          "id": "sv3pt5-124",
+          "number": "124",
+          "name": "Jynx ex",
+          "rarity": "Double Rare",
+          "tier": "holo",
+          "artist": "Ayaka Yoshida",
+          "types": [
+            "Water"
+          ],
+          "hp": "200",
+          "image": "res://assets/tcg/sv3pt5/sv3pt5-124.png"
+        },
+        {
+          "id": "sv3pt5-125",
+          "number": "125",
+          "name": "Electabuzz",
+          "rarity": "Common",
+          "tier": "common",
+          "artist": "NC Empire",
+          "types": [
+            "Lightning"
+          ],
+          "hp": "90",
+          "image": "res://assets/tcg/sv3pt5/sv3pt5-125.png"
+        },
+        {
+          "id": "sv3pt5-126",
+          "number": "126",
+          "name": "Magmar",
+          "rarity": "Common",
+          "tier": "common",
+          "artist": "Toshinao Aoki",
+          "types": [
+            "Fire"
+          ],
+          "hp": "90",
+          "image": "res://assets/tcg/sv3pt5/sv3pt5-126.png"
+        },
+        {
+          "id": "sv3pt5-127",
+          "number": "127",
+          "name": "Pinsir",
+          "rarity": "Uncommon",
+          "tier": "uncommon",
+          "artist": "Yuya Oka",
+          "types": [
+            "Grass"
+          ],
+          "hp": "120",
+          "image": "res://assets/tcg/sv3pt5/sv3pt5-127.png"
+        },
+        {
+          "id": "sv3pt5-128",
+          "number": "128",
+          "name": "Tauros",
+          "rarity": "Uncommon",
+          "tier": "uncommon",
+          "artist": "Takeshi Nakamura",
+          "types": [
+            "Colorless"
+          ],
+          "hp": "120",
+          "image": "res://assets/tcg/sv3pt5/sv3pt5-128.png"
+        },
+        {
+          "id": "sv3pt5-129",
+          "number": "129",
+          "name": "Magikarp",
+          "rarity": "Common",
+          "tier": "common",
+          "artist": "Kouki Saitou",
+          "types": [
+            "Water"
+          ],
+          "hp": "30",
+          "image": "res://assets/tcg/sv3pt5/sv3pt5-129.png"
+        },
+        {
+          "id": "sv3pt5-130",
+          "number": "130",
+          "name": "Gyarados",
+          "rarity": "Rare",
+          "tier": "rare",
+          "artist": "Kouki Saitou",
+          "types": [
+            "Water"
+          ],
+          "hp": "190",
+          "image": "res://assets/tcg/sv3pt5/sv3pt5-130.png"
+        },
+        {
+          "id": "sv3pt5-131",
+          "number": "131",
+          "name": "Lapras",
+          "rarity": "Uncommon",
+          "tier": "uncommon",
+          "artist": "LINNE",
+          "types": [
+            "Water"
+          ],
+          "hp": "110",
+          "image": "res://assets/tcg/sv3pt5/sv3pt5-131.png"
+        },
+        {
+          "id": "sv3pt5-132",
+          "number": "132",
+          "name": "Ditto",
+          "rarity": "Rare",
+          "tier": "rare",
+          "artist": "KIYOTAKA OSHIYAMA",
+          "types": [
+            "Colorless"
+          ],
+          "hp": "60",
+          "image": "res://assets/tcg/sv3pt5/sv3pt5-132.png"
+        },
+        {
+          "id": "sv3pt5-133",
+          "number": "133",
+          "name": "Eevee",
+          "rarity": "Common",
+          "tier": "common",
+          "artist": "Narumi Sato",
+          "types": [
+            "Colorless"
+          ],
+          "hp": "70",
+          "image": "res://assets/tcg/sv3pt5/sv3pt5-133.png"
+        },
+        {
+          "id": "sv3pt5-134",
+          "number": "134",
+          "name": "Vaporeon",
+          "rarity": "Rare",
+          "tier": "rare",
+          "artist": "kirisAki",
+          "types": [
+            "Water"
+          ],
+          "hp": "130",
+          "image": "res://assets/tcg/sv3pt5/sv3pt5-134.png"
+        },
+        {
+          "id": "sv3pt5-135",
+          "number": "135",
+          "name": "Jolteon",
+          "rarity": "Rare",
+          "tier": "rare",
+          "artist": "sui",
+          "types": [
+            "Lightning"
+          ],
+          "hp": "110",
+          "image": "res://assets/tcg/sv3pt5/sv3pt5-135.png"
+        },
+        {
+          "id": "sv3pt5-136",
+          "number": "136",
+          "name": "Flareon",
+          "rarity": "Rare",
+          "tier": "rare",
+          "artist": "Ryota Murayama",
+          "types": [
+            "Fire"
+          ],
+          "hp": "130",
+          "image": "res://assets/tcg/sv3pt5/sv3pt5-136.png"
+        },
+        {
+          "id": "sv3pt5-137",
+          "number": "137",
+          "name": "Porygon",
+          "rarity": "Common",
+          "tier": "common",
+          "artist": "5ban Graphics",
+          "types": [
+            "Colorless"
+          ],
+          "hp": "60",
+          "image": "res://assets/tcg/sv3pt5/sv3pt5-137.png"
+        },
+        {
+          "id": "sv3pt5-138",
+          "number": "138",
+          "name": "Omanyte",
+          "rarity": "Uncommon",
+          "tier": "uncommon",
+          "artist": "Akira Komayama",
+          "types": [
+            "Water"
+          ],
+          "hp": "100",
+          "image": "res://assets/tcg/sv3pt5/sv3pt5-138.png"
+        },
+        {
+          "id": "sv3pt5-139",
+          "number": "139",
+          "name": "Omastar",
+          "rarity": "Rare",
+          "tier": "rare",
+          "artist": "Akira Komayama",
+          "types": [
+            "Water"
+          ],
+          "hp": "150",
+          "image": "res://assets/tcg/sv3pt5/sv3pt5-139.png"
+        },
+        {
+          "id": "sv3pt5-140",
+          "number": "140",
+          "name": "Kabuto",
+          "rarity": "Uncommon",
+          "tier": "uncommon",
+          "artist": "Souichirou Gunjima",
+          "types": [
+            "Fighting"
+          ],
+          "hp": "90",
+          "image": "res://assets/tcg/sv3pt5/sv3pt5-140.png"
+        },
+        {
+          "id": "sv3pt5-141",
+          "number": "141",
+          "name": "Kabutops",
+          "rarity": "Rare",
+          "tier": "rare",
+          "artist": "Souichirou Gunjima",
+          "types": [
+            "Fighting"
+          ],
+          "hp": "160",
+          "image": "res://assets/tcg/sv3pt5/sv3pt5-141.png"
+        },
+        {
+          "id": "sv3pt5-142",
+          "number": "142",
+          "name": "Aerodactyl",
+          "rarity": "Rare",
+          "tier": "rare",
+          "artist": "Shinji Kanda",
+          "types": [
+            "Colorless"
+          ],
+          "hp": "130",
+          "image": "res://assets/tcg/sv3pt5/sv3pt5-142.png"
+        },
+        {
+          "id": "sv3pt5-143",
+          "number": "143",
+          "name": "Snorlax",
+          "rarity": "Uncommon",
+          "tier": "uncommon",
+          "artist": "HYOGONOSUKE",
+          "types": [
+            "Colorless"
+          ],
+          "hp": "150",
+          "image": "res://assets/tcg/sv3pt5/sv3pt5-143.png"
+        },
+        {
+          "id": "sv3pt5-144",
+          "number": "144",
+          "name": "Articuno",
+          "rarity": "Rare",
+          "tier": "rare",
+          "artist": "chibi",
+          "types": [
+            "Water"
+          ],
+          "hp": "120",
+          "image": "res://assets/tcg/sv3pt5/sv3pt5-144.png"
+        },
+        {
+          "id": "sv3pt5-145",
+          "number": "145",
+          "name": "Zapdos ex",
+          "rarity": "Double Rare",
+          "tier": "holo",
+          "artist": "takuyoa",
+          "types": [
+            "Lightning"
+          ],
+          "hp": "200",
+          "image": "res://assets/tcg/sv3pt5/sv3pt5-145.png"
+        },
+        {
+          "id": "sv3pt5-146",
+          "number": "146",
+          "name": "Moltres",
+          "rarity": "Rare",
+          "tier": "rare",
+          "artist": "KEIICHIRO ITO",
+          "types": [
+            "Fire"
+          ],
+          "hp": "120",
+          "image": "res://assets/tcg/sv3pt5/sv3pt5-146.png"
+        },
+        {
+          "id": "sv3pt5-147",
+          "number": "147",
+          "name": "Dratini",
+          "rarity": "Common",
+          "tier": "common",
+          "artist": "Sanosuke Sakuma",
+          "types": [
+            "Dragon"
+          ],
+          "hp": "60",
+          "image": "res://assets/tcg/sv3pt5/sv3pt5-147.png"
+        },
+        {
+          "id": "sv3pt5-148",
+          "number": "148",
+          "name": "Dragonair",
+          "rarity": "Uncommon",
+          "tier": "uncommon",
+          "artist": "Sanosuke Sakuma",
+          "types": [
+            "Dragon"
+          ],
+          "hp": "100",
+          "image": "res://assets/tcg/sv3pt5/sv3pt5-148.png"
+        },
+        {
+          "id": "sv3pt5-149",
+          "number": "149",
+          "name": "Dragonite",
+          "rarity": "Rare",
+          "tier": "rare",
+          "artist": "Sanosuke Sakuma",
+          "types": [
+            "Dragon"
+          ],
+          "hp": "180",
+          "image": "res://assets/tcg/sv3pt5/sv3pt5-149.png"
+        },
+        {
+          "id": "sv3pt5-150",
+          "number": "150",
+          "name": "Mewtwo",
+          "rarity": "Rare",
+          "tier": "rare",
+          "artist": "AKIRA EGAWA",
+          "types": [
+            "Psychic"
+          ],
+          "hp": "130",
+          "image": "res://assets/tcg/sv3pt5/sv3pt5-150.png"
+        },
+        {
+          "id": "sv3pt5-151",
+          "number": "151",
+          "name": "Mew ex",
+          "rarity": "Double Rare",
+          "tier": "holo",
+          "artist": "aky CG Works",
+          "types": [
+            "Psychic"
+          ],
+          "hp": "180",
+          "image": "res://assets/tcg/sv3pt5/sv3pt5-151.png"
+        },
+        {
+          "id": "sv3pt5-152",
+          "number": "152",
+          "name": "Antique Dome Fossil",
+          "rarity": "Common",
+          "tier": "common",
+          "artist": "AYUMI ODASHIMA",
+          "types": [],
+          "hp": "60",
+          "image": "res://assets/tcg/sv3pt5/sv3pt5-152.png"
+        },
+        {
+          "id": "sv3pt5-153",
+          "number": "153",
+          "name": "Antique Helix Fossil",
+          "rarity": "Common",
+          "tier": "common",
+          "artist": "AYUMI ODASHIMA",
+          "types": [],
+          "hp": "60",
+          "image": "res://assets/tcg/sv3pt5/sv3pt5-153.png"
+        },
+        {
+          "id": "sv3pt5-154",
+          "number": "154",
+          "name": "Antique Old Amber",
+          "rarity": "Common",
+          "tier": "common",
+          "artist": "AYUMI ODASHIMA",
+          "types": [],
+          "hp": "60",
+          "image": "res://assets/tcg/sv3pt5/sv3pt5-154.png"
+        },
+        {
+          "id": "sv3pt5-155",
+          "number": "155",
+          "name": "Big Air Balloon",
+          "rarity": "Uncommon",
+          "tier": "uncommon",
+          "artist": "Toyste Beach",
+          "types": [],
+          "hp": "",
+          "image": "res://assets/tcg/sv3pt5/sv3pt5-155.png"
+        },
+        {
+          "id": "sv3pt5-156",
+          "number": "156",
+          "name": "Bill's Transfer",
+          "rarity": "Uncommon",
+          "tier": "uncommon",
+          "artist": "GIDORA",
+          "types": [],
+          "hp": "",
+          "image": "res://assets/tcg/sv3pt5/sv3pt5-156.png"
+        },
+        {
+          "id": "sv3pt5-157",
+          "number": "157",
+          "name": "Cycling Road",
+          "rarity": "Uncommon",
+          "tier": "uncommon",
+          "artist": "Oswaldo KATO",
+          "types": [],
+          "hp": "",
+          "image": "res://assets/tcg/sv3pt5/sv3pt5-157.png"
+        },
+        {
+          "id": "sv3pt5-158",
+          "number": "158",
+          "name": "Daisy's Help",
+          "rarity": "Uncommon",
+          "tier": "uncommon",
+          "artist": "Tomomi Kaneko",
+          "types": [],
+          "hp": "",
+          "image": "res://assets/tcg/sv3pt5/sv3pt5-158.png"
+        },
+        {
+          "id": "sv3pt5-159",
+          "number": "159",
+          "name": "Energy Sticker",
+          "rarity": "Uncommon",
+          "tier": "uncommon",
+          "artist": "Ayaka Yoshida",
+          "types": [],
+          "hp": "",
+          "image": "res://assets/tcg/sv3pt5/sv3pt5-159.png"
+        },
+        {
+          "id": "sv3pt5-160",
+          "number": "160",
+          "name": "Erika's Invitation",
+          "rarity": "Uncommon",
+          "tier": "uncommon",
+          "artist": "saino misaki",
+          "types": [],
+          "hp": "",
+          "image": "res://assets/tcg/sv3pt5/sv3pt5-160.png"
+        },
+        {
+          "id": "sv3pt5-161",
+          "number": "161",
+          "name": "Giovanni's Charisma",
+          "rarity": "Uncommon",
+          "tier": "uncommon",
+          "artist": "hncl",
+          "types": [],
+          "hp": "",
+          "image": "res://assets/tcg/sv3pt5/sv3pt5-161.png"
+        },
+        {
+          "id": "sv3pt5-162",
+          "number": "162",
+          "name": "Grabber",
+          "rarity": "Uncommon",
+          "tier": "uncommon",
+          "artist": "inose yukie",
+          "types": [],
+          "hp": "",
+          "image": "res://assets/tcg/sv3pt5/sv3pt5-162.png"
+        },
+        {
+          "id": "sv3pt5-163",
+          "number": "163",
+          "name": "Leftovers",
+          "rarity": "Uncommon",
+          "tier": "uncommon",
+          "artist": "Studio Bora Inc.",
+          "types": [],
+          "hp": "",
+          "image": "res://assets/tcg/sv3pt5/sv3pt5-163.png"
+        },
+        {
+          "id": "sv3pt5-164",
+          "number": "164",
+          "name": "Protective Goggles",
+          "rarity": "Uncommon",
+          "tier": "uncommon",
+          "artist": "Toyste Beach",
+          "types": [],
+          "hp": "",
+          "image": "res://assets/tcg/sv3pt5/sv3pt5-164.png"
+        },
+        {
+          "id": "sv3pt5-165",
+          "number": "165",
+          "name": "Rigid Band",
+          "rarity": "Uncommon",
+          "tier": "uncommon",
+          "artist": "Toyste Beach",
+          "types": [],
+          "hp": "",
+          "image": "res://assets/tcg/sv3pt5/sv3pt5-165.png"
+        },
+        {
+          "id": "sv3pt5-166",
+          "number": "166",
+          "name": "Bulbasaur",
+          "rarity": "Illustration Rare",
+          "tier": "ultra",
+          "artist": "Yoriyuki Ikegami",
+          "types": [
+            "Grass"
+          ],
+          "hp": "70",
+          "image": "res://assets/tcg/sv3pt5/sv3pt5-166.png"
+        },
+        {
+          "id": "sv3pt5-167",
+          "number": "167",
+          "name": "Ivysaur",
+          "rarity": "Illustration Rare",
+          "tier": "ultra",
+          "artist": "Yoriyuki Ikegami",
+          "types": [
+            "Grass"
+          ],
+          "hp": "100",
+          "image": "res://assets/tcg/sv3pt5/sv3pt5-167.png"
+        },
+        {
+          "id": "sv3pt5-168",
+          "number": "168",
+          "name": "Charmander",
+          "rarity": "Illustration Rare",
+          "tier": "ultra",
+          "artist": "miki kudo",
+          "types": [
+            "Fire"
+          ],
+          "hp": "70",
+          "image": "res://assets/tcg/sv3pt5/sv3pt5-168.png"
+        },
+        {
+          "id": "sv3pt5-169",
+          "number": "169",
+          "name": "Charmeleon",
+          "rarity": "Illustration Rare",
+          "tier": "ultra",
+          "artist": "miki kudo",
+          "types": [
+            "Fire"
+          ],
+          "hp": "100",
+          "image": "res://assets/tcg/sv3pt5/sv3pt5-169.png"
+        },
+        {
+          "id": "sv3pt5-170",
+          "number": "170",
+          "name": "Squirtle",
+          "rarity": "Illustration Rare",
+          "tier": "ultra",
+          "artist": "Mitsuhiro Arita",
+          "types": [
+            "Water"
+          ],
+          "hp": "60",
+          "image": "res://assets/tcg/sv3pt5/sv3pt5-170.png"
+        },
+        {
+          "id": "sv3pt5-171",
+          "number": "171",
+          "name": "Wartortle",
+          "rarity": "Illustration Rare",
+          "tier": "ultra",
+          "artist": "Mitsuhiro Arita",
+          "types": [
+            "Water"
+          ],
+          "hp": "100",
+          "image": "res://assets/tcg/sv3pt5/sv3pt5-171.png"
+        },
+        {
+          "id": "sv3pt5-172",
+          "number": "172",
+          "name": "Caterpie",
+          "rarity": "Illustration Rare",
+          "tier": "ultra",
+          "artist": "Teeziro",
+          "types": [
+            "Grass"
+          ],
+          "hp": "50",
+          "image": "res://assets/tcg/sv3pt5/sv3pt5-172.png"
+        },
+        {
+          "id": "sv3pt5-173",
+          "number": "173",
+          "name": "Pikachu",
+          "rarity": "Illustration Rare",
+          "tier": "ultra",
+          "artist": "Hiroyuki Yamamoto",
+          "types": [
+            "Lightning"
+          ],
+          "hp": "60",
+          "image": "res://assets/tcg/sv3pt5/sv3pt5-173.png"
+        },
+        {
+          "id": "sv3pt5-174",
+          "number": "174",
+          "name": "Nidoking",
+          "rarity": "Illustration Rare",
+          "tier": "ultra",
+          "artist": "Misaki Hashimoto",
+          "types": [
+            "Darkness"
+          ],
+          "hp": "170",
+          "image": "res://assets/tcg/sv3pt5/sv3pt5-174.png"
+        },
+        {
+          "id": "sv3pt5-175",
+          "number": "175",
+          "name": "Psyduck",
+          "rarity": "Illustration Rare",
+          "tier": "ultra",
+          "artist": "Whisker",
+          "types": [
+            "Water"
+          ],
+          "hp": "70",
+          "image": "res://assets/tcg/sv3pt5/sv3pt5-175.png"
+        },
+        {
+          "id": "sv3pt5-176",
+          "number": "176",
+          "name": "Poliwhirl",
+          "rarity": "Illustration Rare",
+          "tier": "ultra",
+          "artist": "Gemi",
+          "types": [
+            "Water"
+          ],
+          "hp": "90",
+          "image": "res://assets/tcg/sv3pt5/sv3pt5-176.png"
+        },
+        {
+          "id": "sv3pt5-177",
+          "number": "177",
+          "name": "Machoke",
+          "rarity": "Illustration Rare",
+          "tier": "ultra",
+          "artist": "Tetsu Kayama",
+          "types": [
+            "Fighting"
+          ],
+          "hp": "100",
+          "image": "res://assets/tcg/sv3pt5/sv3pt5-177.png"
+        },
+        {
+          "id": "sv3pt5-178",
+          "number": "178",
+          "name": "Tangela",
+          "rarity": "Illustration Rare",
+          "tier": "ultra",
+          "artist": "Oswaldo KATO",
+          "types": [
+            "Grass"
+          ],
+          "hp": "80",
+          "image": "res://assets/tcg/sv3pt5/sv3pt5-178.png"
+        },
+        {
+          "id": "sv3pt5-179",
+          "number": "179",
+          "name": "Mr. Mime",
+          "rarity": "Illustration Rare",
+          "tier": "ultra",
+          "artist": "OKACHEKE",
+          "types": [
+            "Psychic"
+          ],
+          "hp": "90",
+          "image": "res://assets/tcg/sv3pt5/sv3pt5-179.png"
+        },
+        {
+          "id": "sv3pt5-180",
+          "number": "180",
+          "name": "Omanyte",
+          "rarity": "Illustration Rare",
+          "tier": "ultra",
+          "artist": "Yano Keiji",
+          "types": [
+            "Water"
+          ],
+          "hp": "100",
+          "image": "res://assets/tcg/sv3pt5/sv3pt5-180.png"
+        },
+        {
+          "id": "sv3pt5-181",
+          "number": "181",
+          "name": "Dragonair",
+          "rarity": "Illustration Rare",
+          "tier": "ultra",
+          "artist": "rika",
+          "types": [
+            "Dragon"
+          ],
+          "hp": "100",
+          "image": "res://assets/tcg/sv3pt5/sv3pt5-181.png"
+        },
+        {
+          "id": "sv3pt5-182",
+          "number": "182",
+          "name": "Venusaur ex",
+          "rarity": "Ultra Rare",
+          "tier": "ultra",
+          "artist": "PLANETA Yamashita",
+          "types": [
+            "Grass"
+          ],
+          "hp": "340",
+          "image": "res://assets/tcg/sv3pt5/sv3pt5-182.png"
+        },
+        {
+          "id": "sv3pt5-183",
+          "number": "183",
+          "name": "Charizard ex",
+          "rarity": "Ultra Rare",
+          "tier": "ultra",
+          "artist": "PLANETA Mochizuki",
+          "types": [
+            "Fire"
+          ],
+          "hp": "330",
+          "image": "res://assets/tcg/sv3pt5/sv3pt5-183.png"
+        },
+        {
+          "id": "sv3pt5-184",
+          "number": "184",
+          "name": "Blastoise ex",
+          "rarity": "Ultra Rare",
+          "tier": "ultra",
+          "artist": "PLANETA Yamashita",
+          "types": [
+            "Water"
+          ],
+          "hp": "330",
+          "image": "res://assets/tcg/sv3pt5/sv3pt5-184.png"
+        },
+        {
+          "id": "sv3pt5-185",
+          "number": "185",
+          "name": "Arbok ex",
+          "rarity": "Ultra Rare",
+          "tier": "ultra",
+          "artist": "Eske Yoshinob",
+          "types": [
+            "Darkness"
+          ],
+          "hp": "270",
+          "image": "res://assets/tcg/sv3pt5/sv3pt5-185.png"
+        },
+        {
+          "id": "sv3pt5-186",
+          "number": "186",
+          "name": "Ninetales ex",
+          "rarity": "Ultra Rare",
+          "tier": "ultra",
+          "artist": "PLANETA Tsuji",
+          "types": [
+            "Fire"
+          ],
+          "hp": "260",
+          "image": "res://assets/tcg/sv3pt5/sv3pt5-186.png"
+        },
+        {
+          "id": "sv3pt5-187",
+          "number": "187",
+          "name": "Wigglytuff ex",
+          "rarity": "Ultra Rare",
+          "tier": "ultra",
+          "artist": "Saki Hayashiro",
+          "types": [
+            "Colorless"
+          ],
+          "hp": "250",
+          "image": "res://assets/tcg/sv3pt5/sv3pt5-187.png"
+        },
+        {
+          "id": "sv3pt5-188",
+          "number": "188",
+          "name": "Alakazam ex",
+          "rarity": "Ultra Rare",
+          "tier": "ultra",
+          "artist": "PLANETA Tsuji",
+          "types": [
+            "Psychic"
+          ],
+          "hp": "310",
+          "image": "res://assets/tcg/sv3pt5/sv3pt5-188.png"
+        },
+        {
+          "id": "sv3pt5-189",
+          "number": "189",
+          "name": "Golem ex",
+          "rarity": "Ultra Rare",
+          "tier": "ultra",
+          "artist": "PLANETA Igarashi",
+          "types": [
+            "Fighting"
+          ],
+          "hp": "330",
+          "image": "res://assets/tcg/sv3pt5/sv3pt5-189.png"
+        },
+        {
+          "id": "sv3pt5-190",
+          "number": "190",
+          "name": "Kangaskhan ex",
+          "rarity": "Ultra Rare",
+          "tier": "ultra",
+          "artist": "N-DESIGN Inc.",
+          "types": [
+            "Colorless"
+          ],
+          "hp": "230",
+          "image": "res://assets/tcg/sv3pt5/sv3pt5-190.png"
+        },
+        {
+          "id": "sv3pt5-191",
+          "number": "191",
+          "name": "Jynx ex",
+          "rarity": "Ultra Rare",
+          "tier": "ultra",
+          "artist": "Ayaka Yoshida",
+          "types": [
+            "Water"
+          ],
+          "hp": "200",
+          "image": "res://assets/tcg/sv3pt5/sv3pt5-191.png"
+        },
+        {
+          "id": "sv3pt5-192",
+          "number": "192",
+          "name": "Zapdos ex",
+          "rarity": "Ultra Rare",
+          "tier": "ultra",
+          "artist": "takuyoa",
+          "types": [
+            "Lightning"
+          ],
+          "hp": "200",
+          "image": "res://assets/tcg/sv3pt5/sv3pt5-192.png"
+        },
+        {
+          "id": "sv3pt5-193",
+          "number": "193",
+          "name": "Mew ex",
+          "rarity": "Ultra Rare",
+          "tier": "ultra",
+          "artist": "aky CG Works",
+          "types": [
+            "Psychic"
+          ],
+          "hp": "180",
+          "image": "res://assets/tcg/sv3pt5/sv3pt5-193.png"
+        },
+        {
+          "id": "sv3pt5-194",
+          "number": "194",
+          "name": "Bill's Transfer",
+          "rarity": "Ultra Rare",
+          "tier": "ultra",
+          "artist": "GIDORA",
+          "types": [],
+          "hp": "",
+          "image": "res://assets/tcg/sv3pt5/sv3pt5-194.png"
+        },
+        {
+          "id": "sv3pt5-195",
+          "number": "195",
+          "name": "Daisy's Help",
+          "rarity": "Ultra Rare",
+          "tier": "ultra",
+          "artist": "Fumie Kittaka",
+          "types": [],
+          "hp": "",
+          "image": "res://assets/tcg/sv3pt5/sv3pt5-195.png"
+        },
+        {
+          "id": "sv3pt5-196",
+          "number": "196",
+          "name": "Erika's Invitation",
+          "rarity": "Ultra Rare",
+          "tier": "ultra",
+          "artist": "saino misaki",
+          "types": [],
+          "hp": "",
+          "image": "res://assets/tcg/sv3pt5/sv3pt5-196.png"
+        },
+        {
+          "id": "sv3pt5-197",
+          "number": "197",
+          "name": "Giovanni's Charisma",
+          "rarity": "Ultra Rare",
+          "tier": "ultra",
+          "artist": "hncl",
+          "types": [],
+          "hp": "",
+          "image": "res://assets/tcg/sv3pt5/sv3pt5-197.png"
+        },
+        {
+          "id": "sv3pt5-198",
+          "number": "198",
+          "name": "Venusaur ex",
+          "rarity": "Special Illustration Rare",
+          "tier": "secret",
+          "artist": "Yoriyuki Ikegami",
+          "types": [
+            "Grass"
+          ],
+          "hp": "340",
+          "image": "res://assets/tcg/sv3pt5/sv3pt5-198.png"
+        },
+        {
+          "id": "sv3pt5-199",
+          "number": "199",
+          "name": "Charizard ex",
+          "rarity": "Special Illustration Rare",
+          "tier": "secret",
+          "artist": "miki kudo",
+          "types": [
+            "Fire"
+          ],
+          "hp": "330",
+          "image": "res://assets/tcg/sv3pt5/sv3pt5-199.png"
+        },
+        {
+          "id": "sv3pt5-200",
+          "number": "200",
+          "name": "Blastoise ex",
+          "rarity": "Special Illustration Rare",
+          "tier": "secret",
+          "artist": "Mitsuhiro Arita",
+          "types": [
+            "Water"
+          ],
+          "hp": "330",
+          "image": "res://assets/tcg/sv3pt5/sv3pt5-200.png"
+        },
+        {
+          "id": "sv3pt5-201",
+          "number": "201",
+          "name": "Alakazam ex",
+          "rarity": "Special Illustration Rare",
+          "tier": "secret",
+          "artist": "Shinya Komatsu",
+          "types": [
+            "Psychic"
+          ],
+          "hp": "310",
+          "image": "res://assets/tcg/sv3pt5/sv3pt5-201.png"
+        },
+        {
+          "id": "sv3pt5-202",
+          "number": "202",
+          "name": "Zapdos ex",
+          "rarity": "Special Illustration Rare",
+          "tier": "secret",
+          "artist": "Shiburingaru",
+          "types": [
+            "Lightning"
+          ],
+          "hp": "200",
+          "image": "res://assets/tcg/sv3pt5/sv3pt5-202.png"
+        },
+        {
+          "id": "sv3pt5-203",
+          "number": "203",
+          "name": "Erika's Invitation",
+          "rarity": "Special Illustration Rare",
+          "tier": "secret",
+          "artist": "Cona Nitanda",
+          "types": [],
+          "hp": "",
+          "image": "res://assets/tcg/sv3pt5/sv3pt5-203.png"
+        },
+        {
+          "id": "sv3pt5-204",
+          "number": "204",
+          "name": "Giovanni's Charisma",
+          "rarity": "Special Illustration Rare",
+          "tier": "secret",
+          "artist": "Hideki Ishikawa",
+          "types": [],
+          "hp": "",
+          "image": "res://assets/tcg/sv3pt5/sv3pt5-204.png"
+        },
+        {
+          "id": "sv3pt5-205",
+          "number": "205",
+          "name": "Mew ex",
+          "rarity": "Hyper Rare",
+          "tier": "secret",
+          "artist": "aky CG Works",
+          "types": [
+            "Psychic"
+          ],
+          "hp": "180",
+          "image": "res://assets/tcg/sv3pt5/sv3pt5-205.png"
+        },
+        {
+          "id": "sv3pt5-206",
+          "number": "206",
+          "name": "Switch",
+          "rarity": "Hyper Rare",
+          "tier": "secret",
+          "artist": "Studio Bora Inc.",
+          "types": [],
+          "hp": "",
+          "image": "res://assets/tcg/sv3pt5/sv3pt5-206.png"
+        },
+        {
+          "id": "sv3pt5-207",
+          "number": "207",
+          "name": "Basic Psychic Energy",
+          "rarity": "Hyper Rare",
+          "tier": "secret",
+          "artist": "",
+          "types": [
+            "Psychic"
+          ],
+          "hp": "",
+          "image": "res://assets/tcg/sv3pt5/sv3pt5-207.png"
+        }
+      ]
+    }
+  ]
+}

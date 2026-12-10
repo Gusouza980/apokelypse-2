@@ -11,6 +11,8 @@ signal dex_requested
 signal gacha_requested
 ## Abrir a tela de Traits (plano 2026-12-09-traits).
 signal traits_requested
+## Abrir a tela de Álbum TCG (plano 2026-12-09-album-tcg).
+signal tcg_requested
 ## Abrir a Tenda de Pesquisa (a tela das melhorias; plano hud-melhorias).
 signal upgrades_requested
 ## Abrir a tela de Maestria (plano maestria).
@@ -762,6 +764,11 @@ func _build_collection() -> void:
 	traits.name = "Traits"
 	traits.pressed.connect(func() -> void: traits_requested.emit())
 	col.add_child(traits)
+	var tcg := _option("Álbum TCG", "Veja suas cartas colecionáveis por set.")
+	tcg.add_child(_count_label("ContagemTcg"))
+	tcg.name = "AlbumTCG"
+	tcg.pressed.connect(func() -> void: tcg_requested.emit())
+	col.add_child(tcg)
 
 
 ## Volumes (plano 2026-12-08-som) entram numa linha só, Música e Efeitos lado a lado. Para caber acima do rodapé em
@@ -1015,6 +1022,14 @@ func set_collection(owned: int, total: int, tickets: int, tickets_ten: int) -> v
 func set_traits_count(n: int) -> void:
 	var panel := _panels["collection"] as Control
 	(panel.find_child("ContagemTraits", true, false) as Label).text = str(n)
+
+
+## Cartas TCG únicas obtidas no álbum / total do catálogo.
+func set_tcg_count(owned: int, total: int) -> void:
+	var panel := _panels["collection"] as Control
+	var lbl := panel.find_child("ContagemTcg", true, false) as Label
+	if lbl:
+		lbl.text = "%d / %d" % [owned, total]
 
 
 ## Devolve o foco para a opção que abriu a tela (ou a padrão da aba).

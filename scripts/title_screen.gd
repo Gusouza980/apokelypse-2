@@ -36,6 +36,8 @@ var _dex_rows: Dictionary = {}
 var _curtain: ColorRect
 var _open_screen := ""
 var _badges: Control
+var _updater: Node
+var _update_modal: Control
 var _leaving := false
 
 
@@ -132,11 +134,44 @@ func _ready() -> void:
 	_curtain.set_anchors_preset(Control.PRESET_FULL_RECT)
 	_curtain.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	top.add_child(_curtain)
+	# Auto-updater (plano 2026-12-10-auto-updater): checa GitHub Releases fora do editor e exibe modal acima das telas.
+	var upd_layer := CanvasLayer.new()
+	upd_layer.name = "Atualizacao"
+	upd_layer.layer = 3
+	add_child(upd_layer)
+	_update_modal = (load("res://scripts/update_modal_ui.gd") as Script).new()
+	_update_modal.name = "ModalAtualizacao"
+	upd_layer.add_child(_update_modal)
+	_updater = (load("res://scripts/auto_updater.gd") as Script).new()
+	_updater.name = "AutoUpdater"
+	add_child(_updater)
+	_updater.connect("update_available", _on_update_available)
+	_updater.connect("progress_changed", func(dl: int, tot: int, spd: float, stg: String) -> void:
+		_update_modal.call("set_progress", dl, tot, spd, stg))
+	_updater.connect("update_failed", func(msg: String, url: String) -> void:
+		_update_modal.call("show_error", msg, url))
+	_updater.connect("update_ready_to_restart", func(_exe: String) -> void:
+		_update_modal.call("show_restarting"))
+	_update_modal.connect("update_confirmed", func(info: Dictionary) -> void:
+		_updater.call("start_download", info))
+	_update_modal.connect("update_cancelled", func() -> void:
+		_updater.call("cancel_download"))
 	_show_screen("")
 	_refresh_partner()
+	_updater.call("start_check")
+
+
+func _on_update_available(info: Dictionary) -> void:
+	if _leaving or _update_modal == null:
+		return
+	_update_modal.call("show_available", info)
 
 
 func _unhandled_input(event: InputEvent) -> void:
+	if _update_modal != null and _update_modal.visible and event.is_action_pressed("ui_cancel"):
+		if bool(_update_modal.call("handle_cancel")):
+			get_viewport().set_input_as_handled()
+			return
 	if _screens.visible and event.is_action_pressed("ui_cancel"):
 		if _open_screen == "traits":
 			_close_traits()

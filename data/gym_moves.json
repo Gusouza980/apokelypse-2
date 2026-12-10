@@ -1,0 +1,970 @@
+{
+ "_doc": "Golpes dos Pokémon dos líderes de ginásio (plano 2026-12-10-ataques-dos-lideres). `types.<tipo>`: golpes do tipo (id do moves.json) com o padrão do perigo, `tele` = aviso em s no nível 3, `k` = dano relativo ao dano-base do Pokémon (gyms.json `moves.dmg`). Parâmetros do padrão: n (quantidade), r (raio), w (largura), len (comprimento), spread (rad), life (s). Normal só sai para Pokémon do tipo Normal (o sorteio usa só os tipos do Pokémon).",
+ "levels": {
+  "dmg": [
+   0.8,
+   1.0,
+   1.2,
+   1.4,
+   1.6
+  ],
+  "n_add": [
+   0,
+   0,
+   1,
+   1,
+   2
+  ],
+  "size": [
+   0.9,
+   1.0,
+   1.1,
+   1.2,
+   1.3
+  ],
+  "tele": [
+   1.15,
+   1.05,
+   1.0,
+   0.95,
+   0.9
+  ]
+ },
+ "member_levels": {
+  "first": [
+   1,
+   3
+  ],
+  "ace": [
+   3,
+   5
+  ]
+ },
+ "tele_min": 0.35,
+ "types": {
+  "bug": [
+   {
+    "id": "pin-missile",
+    "pattern": "fan",
+    "tele": 0.6,
+    "k": 0.45,
+    "n": 5,
+    "spread": 0.16,
+    "w": 16,
+    "len": 420
+   },
+   {
+    "id": "signal-beam",
+    "pattern": "beam",
+    "tele": 0.7,
+    "k": 0.8
+   },
+   {
+    "id": "silver-wind",
+    "pattern": "cone",
+    "tele": 0.6,
+    "k": 0.8
+   },
+   {
+    "id": "string-shot",
+    "pattern": "mines",
+    "tele": 0.55,
+    "k": 0.5,
+    "n": 3,
+    "r": 34,
+    "life": 3.2
+   },
+   {
+    "id": "u-turn",
+    "pattern": "dash",
+    "tele": 0.65,
+    "k": 2.0
+   },
+   {
+    "id": "bug-buzz",
+    "pattern": "pulse",
+    "tele": 0.6,
+    "k": 0.9,
+    "r": 105
+   }
+  ],
+  "dark": [
+   {
+    "id": "dark-pulse",
+    "pattern": "nova",
+    "tele": 0.7,
+    "k": 0.9
+   },
+   {
+    "id": "snarl",
+    "pattern": "cone",
+    "tele": 0.55,
+    "k": 0.8
+   },
+   {
+    "id": "sucker-punch",
+    "pattern": "homing",
+    "tele": 0.6,
+    "k": 0.9,
+    "n": 2
+   },
+   {
+    "id": "night-slash",
+    "pattern": "spin",
+    "tele": 0.7,
+    "k": 0.6,
+    "n": 2
+   },
+   {
+    "id": "pursuit",
+    "pattern": "dash",
+    "tele": 0.6,
+    "k": 2.0
+   },
+   {
+    "id": "night-shade",
+    "pattern": "pulse",
+    "tele": 0.55,
+    "k": 0.9,
+    "r": 105
+   }
+  ],
+  "dragon": [
+   {
+    "id": "dragon-breath",
+    "pattern": "cone",
+    "tele": 0.65,
+    "k": 0.9
+   },
+   {
+    "id": "dragon-rage",
+    "pattern": "beam",
+    "tele": 0.75,
+    "k": 0.9
+   },
+   {
+    "id": "draco-meteor",
+    "pattern": "rain",
+    "tele": 0.75,
+    "k": 0.9,
+    "n": 6
+   },
+   {
+    "id": "dragon-pulse",
+    "pattern": "homing",
+    "tele": 0.65,
+    "k": 1.0,
+    "n": 2
+   },
+   {
+    "id": "outrage",
+    "pattern": "spin",
+    "tele": 0.7,
+    "k": 0.6,
+    "n": 3
+   },
+   {
+    "id": "scale-shot",
+    "pattern": "fan",
+    "tele": 0.6,
+    "k": 0.45,
+    "n": 5,
+    "spread": 0.15,
+    "w": 16,
+    "len": 430
+   }
+  ],
+  "electric": [
+   {
+    "id": "thunder-shock",
+    "pattern": "fan",
+    "tele": 0.55,
+    "k": 0.5,
+    "n": 4,
+    "spread": 0.2,
+    "w": 18,
+    "len": 440
+   },
+   {
+    "id": "discharge",
+    "pattern": "pulse",
+    "tele": 0.55,
+    "k": 0.9,
+    "r": 110
+   },
+   {
+    "id": "thunderbolt",
+    "pattern": "quake",
+    "tele": 0.5,
+    "k": 0.7,
+    "n": 6
+   },
+   {
+    "id": "electro-ball",
+    "pattern": "homing",
+    "tele": 0.6,
+    "k": 0.9,
+    "n": 2
+   },
+   {
+    "id": "thunder-wave",
+    "pattern": "nova",
+    "tele": 0.65,
+    "k": 0.8
+   }
+  ],
+  "fairy": [
+   {
+    "id": "fairy-wind",
+    "pattern": "nova",
+    "tele": 0.65,
+    "k": 0.8
+   },
+   {
+    "id": "dazzling-gleam",
+    "pattern": "pulse",
+    "tele": 0.6,
+    "k": 0.9,
+    "r": 110
+   },
+   {
+    "id": "moonblast",
+    "pattern": "rain",
+    "tele": 0.7,
+    "k": 0.9,
+    "n": 5
+   },
+   {
+    "id": "draining-kiss",
+    "pattern": "homing",
+    "tele": 0.6,
+    "k": 0.9,
+    "n": 2
+   },
+   {
+    "id": "misty-terrain",
+    "pattern": "vortex",
+    "tele": 0.6,
+    "k": 0.5
+   },
+   {
+    "id": "fairy-lock",
+    "pattern": "mines",
+    "tele": 0.55,
+    "k": 0.5,
+    "n": 3,
+    "r": 34,
+    "life": 3.2
+   }
+  ],
+  "fighting": [
+   {
+    "id": "aura-sphere",
+    "pattern": "fan",
+    "tele": 0.55,
+    "k": 0.55,
+    "n": 3,
+    "spread": 0.2,
+    "w": 20,
+    "len": 440
+   },
+   {
+    "id": "close-combat",
+    "pattern": "cone",
+    "tele": 0.55,
+    "k": 0.9
+   },
+   {
+    "id": "rolling-kick",
+    "pattern": "spin",
+    "tele": 0.7,
+    "k": 0.6,
+    "n": 2
+   },
+   {
+    "id": "vacuum-wave",
+    "pattern": "nova",
+    "tele": 0.65,
+    "k": 0.8
+   },
+   {
+    "id": "mach-punch",
+    "pattern": "dash",
+    "tele": 0.55,
+    "k": 1.9
+   },
+   {
+    "id": "focus-blast",
+    "pattern": "burst",
+    "tele": 0.75,
+    "k": 1.1,
+    "n": 1,
+    "r": 62
+   }
+  ],
+  "fire": [
+   {
+    "id": "ember",
+    "pattern": "fan",
+    "tele": 0.55,
+    "k": 0.45,
+    "n": 5,
+    "spread": 0.17,
+    "w": 16,
+    "len": 420
+   },
+   {
+    "id": "flamethrower",
+    "pattern": "cone",
+    "tele": 0.6,
+    "k": 0.9
+   },
+   {
+    "id": "fire-spin",
+    "pattern": "vortex",
+    "tele": 0.6,
+    "k": 0.5
+   },
+   {
+    "id": "heat-wave",
+    "pattern": "nova",
+    "tele": 0.7,
+    "k": 0.9
+   },
+   {
+    "id": "will-o-wisp",
+    "pattern": "homing",
+    "tele": 0.6,
+    "k": 0.9,
+    "n": 2
+   },
+   {
+    "id": "eruption",
+    "pattern": "rain",
+    "tele": 0.75,
+    "k": 0.9,
+    "n": 6
+   },
+   {
+    "id": "flame-charge",
+    "pattern": "dash",
+    "tele": 0.6,
+    "k": 2.0
+   }
+  ],
+  "flying": [
+   {
+    "id": "gust",
+    "pattern": "spin",
+    "tele": 0.7,
+    "k": 0.6,
+    "n": 2
+   },
+   {
+    "id": "air-slash",
+    "pattern": "fan",
+    "tele": 0.55,
+    "k": 0.5,
+    "n": 3,
+    "spread": 0.22,
+    "w": 18,
+    "len": 440
+   },
+   {
+    "id": "hurricane",
+    "pattern": "vortex",
+    "tele": 0.65,
+    "k": 0.5
+   },
+   {
+    "id": "air-cutter",
+    "pattern": "cone",
+    "tele": 0.55,
+    "k": 0.8
+   },
+   {
+    "id": "aerial-ace",
+    "pattern": "dash",
+    "tele": 0.55,
+    "k": 1.9
+   },
+   {
+    "id": "brave-bird",
+    "pattern": "dash",
+    "tele": 0.65,
+    "k": 2.2
+   }
+  ],
+  "ghost": [
+   {
+    "id": "shadow-ball",
+    "pattern": "homing",
+    "tele": 0.6,
+    "k": 0.9,
+    "n": 2
+   },
+   {
+    "id": "hex",
+    "pattern": "quake",
+    "tele": 0.55,
+    "k": 0.7,
+    "n": 6
+   },
+   {
+    "id": "ominous-wind",
+    "pattern": "vortex",
+    "tele": 0.6,
+    "k": 0.5
+   },
+   {
+    "id": "last-respects",
+    "pattern": "mines",
+    "tele": 0.55,
+    "k": 0.5,
+    "n": 3,
+    "r": 34,
+    "life": 3.2
+   },
+   {
+    "id": "shadow-bone",
+    "pattern": "fan",
+    "tele": 0.6,
+    "k": 0.5,
+    "n": 4,
+    "spread": 0.18,
+    "w": 18,
+    "len": 430
+   },
+   {
+    "id": "spectral-thief",
+    "pattern": "dash",
+    "tele": 0.6,
+    "k": 2.0
+   }
+  ],
+  "grass": [
+   {
+    "id": "razor-leaf",
+    "pattern": "fan",
+    "tele": 0.55,
+    "k": 0.45,
+    "n": 5,
+    "spread": 0.16,
+    "w": 16,
+    "len": 420
+   },
+   {
+    "id": "leaf-storm",
+    "pattern": "pulse",
+    "tele": 0.6,
+    "k": 0.9,
+    "r": 105
+   },
+   {
+    "id": "seed-bomb",
+    "pattern": "burst",
+    "tele": 0.7,
+    "k": 1.0,
+    "n": 2,
+    "r": 50
+   },
+   {
+    "id": "energy-ball",
+    "pattern": "homing",
+    "tele": 0.6,
+    "k": 0.9,
+    "n": 2
+   },
+   {
+    "id": "solar-beam",
+    "pattern": "beam",
+    "tele": 0.8,
+    "k": 1.0
+   },
+   {
+    "id": "bullet-seed",
+    "pattern": "rain",
+    "tele": 0.65,
+    "k": 0.7,
+    "n": 7
+   },
+   {
+    "id": "trailblaze",
+    "pattern": "dash",
+    "tele": 0.6,
+    "k": 1.9
+   }
+  ],
+  "ground": [
+   {
+    "id": "mud-shot",
+    "pattern": "nova",
+    "tele": 0.65,
+    "k": 0.8
+   },
+   {
+    "id": "bulldoze",
+    "pattern": "pulse",
+    "tele": 0.6,
+    "k": 0.9,
+    "r": 115
+   },
+   {
+    "id": "magnitude",
+    "pattern": "quake",
+    "tele": 0.55,
+    "k": 0.7,
+    "n": 6
+   },
+   {
+    "id": "spikes",
+    "pattern": "mines",
+    "tele": 0.55,
+    "k": 0.5,
+    "n": 3,
+    "r": 34,
+    "life": 3.2
+   },
+   {
+    "id": "sand-tomb",
+    "pattern": "vortex",
+    "tele": 0.6,
+    "k": 0.5
+   },
+   {
+    "id": "dig",
+    "pattern": "dash",
+    "tele": 0.65,
+    "k": 2.0
+   },
+   {
+    "id": "thousand-arrows",
+    "pattern": "rain",
+    "tele": 0.7,
+    "k": 0.8,
+    "n": 6
+   },
+   {
+    "id": "drill-run",
+    "pattern": "beam",
+    "tele": 0.7,
+    "k": 0.85
+   },
+   {
+    "id": "mud-bomb",
+    "pattern": "burst",
+    "tele": 0.7,
+    "k": 1.0,
+    "n": 2,
+    "r": 50
+   }
+  ],
+  "ice": [
+   {
+    "id": "ice-beam",
+    "pattern": "beam",
+    "tele": 0.7,
+    "k": 0.85
+   },
+   {
+    "id": "powder-snow",
+    "pattern": "pulse",
+    "tele": 0.6,
+    "k": 0.9,
+    "r": 105
+   },
+   {
+    "id": "hail",
+    "pattern": "rain",
+    "tele": 0.7,
+    "k": 0.8,
+    "n": 6
+   },
+   {
+    "id": "ice-shard",
+    "pattern": "fan",
+    "tele": 0.55,
+    "k": 0.5,
+    "n": 3,
+    "spread": 0.2,
+    "w": 18,
+    "len": 440
+   },
+   {
+    "id": "blizzard",
+    "pattern": "nova",
+    "tele": 0.7,
+    "k": 0.9
+   },
+   {
+    "id": "frost-breath",
+    "pattern": "cone",
+    "tele": 0.6,
+    "k": 0.85
+   },
+   {
+    "id": "icicle-spear",
+    "pattern": "fan",
+    "tele": 0.6,
+    "k": 0.45,
+    "n": 5,
+    "spread": 0.15,
+    "w": 16,
+    "len": 430
+   }
+  ],
+  "normal": [
+   {
+    "id": "hyper-voice",
+    "pattern": "nova",
+    "tele": 0.65,
+    "k": 0.85
+   },
+   {
+    "id": "hyper-beam",
+    "pattern": "beam",
+    "tele": 0.85,
+    "k": 1.1
+   },
+   {
+    "id": "swift",
+    "pattern": "homing",
+    "tele": 0.55,
+    "k": 0.8,
+    "n": 3
+   },
+   {
+    "id": "tri-attack",
+    "pattern": "fan",
+    "tele": 0.6,
+    "k": 0.55,
+    "n": 3,
+    "spread": 0.24,
+    "w": 20,
+    "len": 440
+   },
+   {
+    "id": "explosion",
+    "pattern": "pulse",
+    "tele": 0.7,
+    "k": 1.2,
+    "r": 125
+   },
+   {
+    "id": "quick-attack",
+    "pattern": "dash",
+    "tele": 0.5,
+    "k": 1.8
+   },
+   {
+    "id": "rapid-spin",
+    "pattern": "spin",
+    "tele": 0.7,
+    "k": 0.6,
+    "n": 2
+   },
+   {
+    "id": "tackle",
+    "pattern": "dash",
+    "tele": 0.55,
+    "k": 1.8
+   }
+  ],
+  "poison": [
+   {
+    "id": "sludge",
+    "pattern": "burst",
+    "tele": 0.7,
+    "k": 1.0,
+    "n": 2,
+    "r": 50
+   },
+   {
+    "id": "poison-sting",
+    "pattern": "fan",
+    "tele": 0.55,
+    "k": 0.45,
+    "n": 5,
+    "spread": 0.16,
+    "w": 16,
+    "len": 420
+   },
+   {
+    "id": "toxic",
+    "pattern": "mines",
+    "tele": 0.55,
+    "k": 0.5,
+    "n": 3,
+    "r": 34,
+    "life": 3.2
+   },
+   {
+    "id": "toxic-spikes",
+    "pattern": "mines",
+    "tele": 0.55,
+    "k": 0.5,
+    "n": 4,
+    "r": 30,
+    "life": 3.2
+   },
+   {
+    "id": "acid-spray",
+    "pattern": "rain",
+    "tele": 0.65,
+    "k": 0.7,
+    "n": 6
+   },
+   {
+    "id": "sludge-wave",
+    "pattern": "nova",
+    "tele": 0.7,
+    "k": 0.9
+   },
+   {
+    "id": "venoshock",
+    "pattern": "homing",
+    "tele": 0.6,
+    "k": 0.9,
+    "n": 2
+   }
+  ],
+  "psychic": [
+   {
+    "id": "confusion",
+    "pattern": "burst",
+    "tele": 0.65,
+    "k": 0.9,
+    "n": 2,
+    "r": 48
+   },
+   {
+    "id": "psybeam",
+    "pattern": "beam",
+    "tele": 0.7,
+    "k": 0.85
+   },
+   {
+    "id": "psychic",
+    "pattern": "nova",
+    "tele": 0.7,
+    "k": 0.9
+   },
+   {
+    "id": "psycho-cut",
+    "pattern": "fan",
+    "tele": 0.55,
+    "k": 0.5,
+    "n": 3,
+    "spread": 0.22,
+    "w": 18,
+    "len": 440
+   },
+   {
+    "id": "mist-ball",
+    "pattern": "homing",
+    "tele": 0.6,
+    "k": 0.9,
+    "n": 2
+   },
+   {
+    "id": "psyshock",
+    "pattern": "quake",
+    "tele": 0.55,
+    "k": 0.7,
+    "n": 6
+   },
+   {
+    "id": "future-sight",
+    "pattern": "rain",
+    "tele": 0.8,
+    "k": 1.0,
+    "n": 5
+   },
+   {
+    "id": "trick-room",
+    "pattern": "vortex",
+    "tele": 0.6,
+    "k": 0.5
+   },
+   {
+    "id": "stored-power",
+    "pattern": "spin",
+    "tele": 0.7,
+    "k": 0.6,
+    "n": 2
+   }
+  ],
+  "rock": [
+   {
+    "id": "rock-throw",
+    "pattern": "burst",
+    "tele": 0.65,
+    "k": 0.95,
+    "n": 2,
+    "r": 50
+   },
+   {
+    "id": "rock-slide",
+    "pattern": "rain",
+    "tele": 0.7,
+    "k": 0.9,
+    "n": 6
+   },
+   {
+    "id": "ancient-power",
+    "pattern": "spin",
+    "tele": 0.7,
+    "k": 0.6,
+    "n": 2
+   },
+   {
+    "id": "power-gem",
+    "pattern": "homing",
+    "tele": 0.6,
+    "k": 0.9,
+    "n": 2
+   },
+   {
+    "id": "rock-blast",
+    "pattern": "fan",
+    "tele": 0.55,
+    "k": 0.45,
+    "n": 5,
+    "spread": 0.16,
+    "w": 16,
+    "len": 420
+   },
+   {
+    "id": "stone-edge",
+    "pattern": "quake",
+    "tele": 0.55,
+    "k": 0.8,
+    "n": 6
+   },
+   {
+    "id": "stealth-rock",
+    "pattern": "mines",
+    "tele": 0.55,
+    "k": 0.5,
+    "n": 3,
+    "r": 34,
+    "life": 3.2
+   },
+   {
+    "id": "rollout",
+    "pattern": "dash",
+    "tele": 0.6,
+    "k": 1.9
+   }
+  ],
+  "steel": [
+   {
+    "id": "flash-cannon",
+    "pattern": "beam",
+    "tele": 0.75,
+    "k": 0.95
+   },
+   {
+    "id": "meteor-mash",
+    "pattern": "rain",
+    "tele": 0.7,
+    "k": 0.9,
+    "n": 5
+   },
+   {
+    "id": "mirror-shot",
+    "pattern": "fan",
+    "tele": 0.55,
+    "k": 0.5,
+    "n": 3,
+    "spread": 0.2,
+    "w": 18,
+    "len": 440
+   },
+   {
+    "id": "gyro-ball",
+    "pattern": "spin",
+    "tele": 0.7,
+    "k": 0.6,
+    "n": 2
+   },
+   {
+    "id": "steel-spikes",
+    "pattern": "mines",
+    "tele": 0.55,
+    "k": 0.5,
+    "n": 3,
+    "r": 34,
+    "life": 3.2
+   },
+   {
+    "id": "iron-head",
+    "pattern": "dash",
+    "tele": 0.6,
+    "k": 2.0
+   },
+   {
+    "id": "magnet-bomb",
+    "pattern": "homing",
+    "tele": 0.6,
+    "k": 0.9,
+    "n": 2
+   }
+  ],
+  "water": [
+   {
+    "id": "water-gun",
+    "pattern": "fan",
+    "tele": 0.55,
+    "k": 0.5,
+    "n": 4,
+    "spread": 0.18,
+    "w": 18,
+    "len": 430
+   },
+   {
+    "id": "bubble",
+    "pattern": "nova",
+    "tele": 0.65,
+    "k": 0.8
+   },
+   {
+    "id": "hydro-pump",
+    "pattern": "burst",
+    "tele": 0.7,
+    "k": 1.2,
+    "n": 1,
+    "r": 78
+   },
+   {
+    "id": "bubble-beam",
+    "pattern": "cone",
+    "tele": 0.6,
+    "k": 0.85
+   },
+   {
+    "id": "whirlpool",
+    "pattern": "vortex",
+    "tele": 0.6,
+    "k": 0.5
+   },
+   {
+    "id": "water-shuriken",
+    "pattern": "fan",
+    "tele": 0.55,
+    "k": 0.45,
+    "n": 5,
+    "spread": 0.16,
+    "w": 16,
+    "len": 420
+   },
+   {
+    "id": "bouncy-bubble",
+    "pattern": "homing",
+    "tele": 0.6,
+    "k": 0.9,
+    "n": 2
+   }
+  ]
+ }
+}

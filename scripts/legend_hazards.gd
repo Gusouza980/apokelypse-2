@@ -18,12 +18,15 @@ const F_AIM := 8 ## durante o aviso, a direção segue o jogador (cone/linha)
 const F_HOME := 16 ## a bola faz curva atrás do jogador (HOME_TURN rad/s)
 const F_TRAIL := 32 ## a bola deixa poças de fogo pelo caminho (TRAIL_EVERY s)
 
-## Visual de cada ataque (o passo visual desenha cada um do seu jeito). 0 = básico.
+## Visual de cada ataque (o passo visual desenha cada um do seu jeito). 0 = básico. SK_GYM0 + índice do tipo em
+## Journal.types (18 tipos): golpes dos Pokémon dos líderes (GymMon._mark), família de shader shaders/gym_hazard.
 enum { SK_BASIC, SK_BLIZZARD, SK_SHARD, SK_TWISTER, SK_SPIKE, SK_POLAR, SK_FREEZE,
 	SK_SHOCK, SK_DRILL, SK_THUNDER, SK_ORB, SK_ARC, SK_VOLT,
 	SK_FLARE, SK_FIRE_TWISTER, SK_FISSURE, SK_TRACK, SK_FEATHER, SK_EMBER_TRAIL, SK_BLAZE, SK_EMBER, SK_PUDDLE,
 	SK_FAN, SK_TWIN, SK_CRYSTAL_SHOT, SK_DECOY, SK_PSY_RING, SK_RUPTURE, SK_PSY_DASH,
-	SK_SHADOW_BALL, SK_PSYCHIC, SK_BARRIER, SK_MIND_WAVE, SK_CONFUSE, SK_SIEGE, SK_CLONE, SK_PULSE, SK_SHATTER, SK_STORM }
+	SK_SHADOW_BALL, SK_PSYCHIC, SK_BARRIER, SK_MIND_WAVE, SK_CONFUSE, SK_SIEGE, SK_CLONE, SK_PULSE, SK_SHATTER, SK_STORM,
+	SK_GYM0 }
+const GYM_TYPES := 18 ## skins SK_GYM0 .. SK_GYM0 + GYM_TYPES - 1
 
 const CAP := 160
 const PLAYER_R := 12.0
@@ -62,6 +65,7 @@ var tint := PackedColorArray()
 var skin := PackedInt32Array()
 var cat := Stats.SPECIAL
 var type_a := -1
+var src := "Lendário" ## nome de quem causa o dano (o Pokémon do líder, no ginásio)
 
 ## Bloqueadores: x, y, raio. Raio 0 = quebrado.
 var blockers := PackedVector3Array()
@@ -334,7 +338,7 @@ func _step(i: int, delta: float, p: Vector2) -> void:
 	hit[i] = 1
 	if dmg[i] > 0.0 and _player.has_method("hurt"):
 		hits_taken += 1
-		_player.call("hurt", dmg[i], "Lendário", cat)
+		_player.call("hurt", dmg[i], src, cat, type_a)
 	if k == BOLT:
 		t[i] = tele[i] + act[i]
 

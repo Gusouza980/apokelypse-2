@@ -7,20 +7,39 @@ extends RefCounted
 ## o cartão de apresentação (GymIntro) e o mapa regional (texto do painel). Nada aqui roda por quadro.
 
 const PATH := "res://data/gyms.json"
+const MOVES_PATH := "res://data/gym_moves.json"
 
 
-## Um ataque de um Pokémon do líder (EnemyShots em lote ou investida do corpo).
-class Attack:
-	var kind := "" ## "fan" (leque mirado), "ring" (anel em volta) ou "dash" (investida)
-	var every := 2.0
+## Um golpe sorteado para um Pokémon do líder (data/gym_moves.json): padrão do perigo com aviso (GymMon lança).
+class Move:
+	var id := ""
+	var name := ""
+	var type := "" ## tipo do golpe
+	var pattern := "" ## fan, beam, cone, burst, rain, nova, pulse, mines, vortex, quake, spin, homing ou dash
+	var tele := 0.6 ## aviso em s no nível 3
+	var k := 1.0 ## dano relativo ao dano-base do Pokémon
 	var n := 1
+	var r := 0.0
+	var w := 0.0
+	var len := 0.0
 	var spread := 0.0
-	var dmg := 10.0
-	var range_px := 400.0
-	var windup := 0.0
-	var speed := 0.0
-	var time := 0.0
-	var rage_only := false ## só com o ás em fúria (fatia K5: o Surfar do Gyarados)
+	var life := 0.0
+	var rage_only := false ## só com o ás em fúria (o último golpe do ás)
+
+	func copy_from(o: Move) -> void:
+		id = o.id
+		name = o.name
+		type = o.type
+		pattern = o.pattern
+		tele = o.tele
+		k = o.k
+		n = o.n
+		r = o.r
+		w = o.w
+		len = o.len
+		spread = o.spread
+		life = o.life
+		rage_only = o.rage_only
 
 
 ## Peça fixa própria da arena (fatia K5b, `arena.pieces`): o caractere do layout, o desenho (ArenaBlock) e a altura.
@@ -49,7 +68,10 @@ class Member:
 	var scale := 1.0
 	var radius_k := 1.0
 	var ace := false
-	var attacks: Array[Attack] = []
+	var slots := 3 ## golpes sorteados ao entrar
+	var every := 1.7 ## pausa entre golpes, em s
+	var dmg := 12.0 ## dano-base dos golpes
+	var types: Array[String] = [] ## tipos do Pokémon (data/pokedex.json)
 
 
 class Gym:
@@ -128,6 +150,15 @@ static var rage_cd_k := 0.6
 static var rage_spd_k := 1.25
 static var rage_extra := 2
 static var hit_cap_pct := 0.01
+## Golpes por tipo e níveis (data/gym_moves.json).
+static var move_pool: Dictionary = {} ## tipo -> Array[Move]
+static var lvl_dmg := PackedFloat32Array()
+static var lvl_n_add := PackedInt32Array()
+static var lvl_size := PackedFloat32Array()
+static var lvl_tele := PackedFloat32Array()
+static var tele_min := 0.35
+static var lvl_first := Vector2i(1, 3)
+static var lvl_ace := Vector2i(3, 5)
 static var _shot_color: Dictionary = {}
 static var _gyms: Dictionary = {}
 static var _loaded := false
@@ -156,6 +187,7 @@ static func ensure() -> void:
 	rage_extra = int(ace["extra"])
 	hit_cap_pct = float(f.get("hit_cap_pct", 0.01))
 	_shot_color = f["shot_color"]
+	_load_moves()
 	var arenas: Dictionary = d.get("arenas", {})
 	var leaders: Dictionary = d.get("leaders", {})
 	for site_id: String in leaders.keys():
@@ -211,21 +243,64 @@ static func _gym_from(site_id: String, ld: Dictionary, arenas: Dictionary) -> Gy
 		m.scale = float(md.get("scale", 1.0))
 		m.radius_k = float(md.get("radius_k", 1.0))
 		m.ace = i == rows.size() - 1
-		for ad: Dictionary in md["attacks"]:
-			var a := Attack.new()
-			a.kind = str(ad["kind"])
-			a.every = float(ad["every"])
-			a.n = int(ad.get("n", 1))
-			a.spread = float(ad.get("spread", 0.0))
-			a.dmg = float(ad["dmg"])
-			a.range_px = float(ad.get("range", 400.0))
-			a.windup = float(ad.get("windup", 0.0))
-			a.speed = float(ad.get("speed", 0.0))
-			a.time = float(ad.get("time", 0.0))
-			a.rage_only = bool(ad.get("rage_only", false))
-			m.attacks.append(a)
+		var mv: Dictionary = md["moves"]
+		m.slots = int(mv["slots"])
+		m.every = float(mv["every"])
+		m.dmg = float(mv["dmg"])
+		for t: Variant in Stats.mon_of(m.dex).get("types", []):
+			m.types.append(str(t))
 		g.team.append(m)
 	return g
+
+
+static func _load_moves() -> void:
+	var parsed: Variant = JSON.parse_string(FileAccess.get_file_as_string(MOVES_PATH))
+	if not (parsed is Dictionary):
+		push_error("gym_moves.json ilegível")
+		return
+	var d: Dictionary = parsed
+	var names: Variant = JSON.parse_string(FileAccess.get_file_as_string("res://data/moves.json"))
+	var lv: Dictionary = d["levels"]
+	lvl_dmg = PackedFloat32Array(lv["dmg"])
+	lvl_size = PackedFloat32Array(lv["size"])
+	lvl_tele = PackedFloat32Array(lv["tele"])
+	lvl_n_add.clear()
+	for v: Variant in lv["n_add"]:
+		lvl_n_add.append(int(v))
+	tele_min = float(d["tele_min"])
+	var ml: Dictionary = d["member_levels"]
+	lvl_first = Vector2i(int(ml["first"][0]), int(ml["first"][1]))
+	lvl_ace = Vector2i(int(ml["ace"][0]), int(ml["ace"][1]))
+	var types: Dictionary = d["types"]
+	for t: String in types.keys():
+		var arr: Array[Move] = []
+		for md: Dictionary in types[t]:
+			var m := Move.new()
+			m.id = str(md["id"])
+			m.name = str((names as Dictionary).get(m.id, {}).get("name", m.id))
+			m.type = t
+			m.pattern = str(md["pattern"])
+			m.tele = float(md["tele"])
+			m.k = float(md["k"])
+			m.n = int(md.get("n", 1))
+			m.r = float(md.get("r", 0.0))
+			m.w = float(md.get("w", 0.0))
+			m.len = float(md.get("len", 0.0))
+			m.spread = float(md.get("spread", 0.0))
+			m.life = float(md.get("life", 0.0))
+			arr.append(m)
+		move_pool[t] = arr
+
+
+## Golpes que o Pokémon `m` pode sortear: só dos tipos dele (Normal só entra para quem tem o tipo Normal).
+static func pool_of(m: Member) -> Array[Move]:
+	ensure()
+	var out: Array[Move] = []
+	for t in m.types:
+		var arr: Array = move_pool.get(t, [])
+		for mv: Move in arr:
+			out.append(mv)
+	return out
 
 
 ## Luta do líder do local (null: local sem luta própria, que segue com o Mewtwo de 15:00 até a fatia dele).

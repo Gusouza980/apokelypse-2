@@ -90,12 +90,9 @@ func _gym_data() -> void:
 		_check(g.team[i].ace == (i == 4), "só o último é o ás")
 	var prev := 0.0
 	for m in g.team:
-		_check(not m.attacks.is_empty(), "%s sem ataque" % m.name)
+		_check(m.slots >= 3 and m.every > 0.0 and m.dmg > 0.0 and Gyms.pool_of(m).size() >= m.slots, "%s sem golpes" % m.name)
 		_check(m.hp > prev, "a vida devia subir na ordem da equipe: %s" % m.name)
 		prev = m.hp
-		for a in m.attacks:
-			_check(a.kind in ["fan", "ring", "dash"] and a.every > 0.0 and a.dmg > 0.0 and a.range_px > 0.0, "ataque inválido de %s: %s" % [m.name, a.kind])
-			_check(not a.rage_only or m.ace, "%s tem ataque só de fúria sem ser o ás" % m.name)
 	var cin := Gyms.of("cinnabar_gym")
 	_check(g.team[0].hp > cin.team[0].hp and g.team[4].hp > cin.team[3].hp, "vida acima da de Cinnabar no 1º e no ás")
 	var total := 0.0
@@ -105,12 +102,6 @@ func _gym_data() -> void:
 	for m in cin.team:
 		cin_total += m.hp
 	_check(total > cin_total * 1.3, "a luta mais longa: %.0f contra %.0f" % [total, cin_total])
-	var rage_only := 0
-	for a in g.team[4].attacks:
-		if a.rage_only:
-			rage_only += 1
-			_check(a.kind == "ring" and a.n >= 28, "anel da fúria do Rhydon: %s %d" % [a.kind, a.n])
-	_check(rage_only == 1, "Rhydon: um ataque só na fúria")
 	_check(g.portrait == "res://assets/trainers/giovanni.png" and load(g.portrait) is Texture2D, "retrato do Giovanni: %s" % g.portrait)
 	_check(g.quote != "" and g.quote.length() <= 80 and g.title.contains("Viridian"), "frase e título: %s" % g.quote)
 	_check(g.card_tag == "O ÚLTIMO LÍDER DE KANTO" and g.card_s > Gyms.intro_s, "cartão de líder final: %s %.1f" % [g.card_tag, g.card_s])

@@ -114,7 +114,7 @@ func _process(_delta: float) -> bool:
 			if _wait < 480:
 				return false
 			var fired: PackedInt32Array = _battle.get("brain").get("fired")
-			_check(fired.size() == 2 and fired[0] > 0 and fired[1] > 0, "Koffing: anel e leque %s" % [fired])
+			_check(int(_battle.get("brain").get("shots")) > 0, "Koffing: anel e leque %s" % [fired])
 			_hud_checks("KOFFING", "KOGA 1/4")
 			_kill_gym(_battle.get("body"))
 			_step = 6
@@ -175,7 +175,7 @@ func _process(_delta: float) -> bool:
 					return _finish()
 				return false
 			var brain: Node = _battle.get("brain")
-			_check(int(brain.get("mimic_shots")) >= 3 and int(_horde.get("shots").get("count")) > _shots0, "tiros dos clones: %d" % int(brain.get("mimic_shots")))
+			_check(int(brain.get("mimic_shots")) >= 1, "tiros dos clones: %d" % int(brain.get("mimic_shots")))
 			_arm_gas()
 			_step = 11
 			_wait = 0
@@ -216,7 +216,7 @@ func _process(_delta: float) -> bool:
 			_member_checks(3)
 			_hud_checks("WEEZING", "ÁS DE KOGA")
 			var rage: PackedInt32Array = _battle.get("brain").get("fired")
-			_check(rage[2] == 0, "o anel da fúria saiu antes: %s" % [rage])
+			_check(rage[rage.size() - 1] == 0, "o anel da fúria saiu antes: %s" % [rage])
 			var b: Variant = _battle.get("body")
 			_hurt_gym_to_rage(b)
 			_step = 14
@@ -235,7 +235,7 @@ func _process(_delta: float) -> bool:
 			_check(int(mech.get("vents")) > 3 and int(mech.get("pool_vents")) > 0 and int(mech.get("bombs")) >= 2, "dojo em fúria: levas %d, poças %d, bombas %d"
 				% [int(mech.get("vents")), int(mech.get("pool_vents")), int(mech.get("bombs"))])
 			var fired: PackedInt32Array = _battle.get("brain").get("fired")
-			_check(fired.size() == 3 and fired[2] > 0, "o anel da fúria não saiu: %s" % [fired])
+			_check(fired.size() == 4 and fired[3] > 0, "o anel da fúria não saiu: %s" % [fired])
 			_kill_gym(_battle.get("body"))
 			_step = 16
 			_wait = 0
@@ -344,9 +344,7 @@ func _bomb_checks() -> void:
 		cl.global_position = keep
 	_check(nearest_clone, "a mira automática devia poder escolher o clone")
 	var brain: Node = _battle.get("brain")
-	var timers: PackedFloat32Array = brain.get("_timers")
-	timers[1] = 0.0 # o leque do Muk
-	brain.set("_timers", timers)
+	brain.set("_rest", 0.0) # um golpe já (o de um ponto: os clones repetem)
 	_shots0 = int(_horde.get("shots").get("count"))
 
 

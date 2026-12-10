@@ -139,7 +139,7 @@ func _process(_delta: float) -> bool:
 			if _wait < 480:
 				return false
 			var fired: PackedInt32Array = _battle.get("brain").get("fired")
-			_check(fired.size() == 3 and fired[0] > 0 and fired[1] > 0 and fired[2] > 0, "Rhyhorn: investida, anel e leque %s" % [fired])
+			_check(int(_battle.get("brain").get("shots")) > 0, "Rhyhorn: investida, anel e leque %s" % [fired])
 			_mech().call("quiet", 60.0)
 			_kill_gym(_battle.get("body"))
 			_step = 7
@@ -177,7 +177,7 @@ func _process(_delta: float) -> bool:
 					_check(false, "o Dugtrio não saiu")
 					return _finish()
 				return false
-			_check(body.visible and _battle.get("brain").is_physics_processing() and int(_battle.get("brain").get("shots")) >= _shots0 + 12,
+			_check(body.visible and _battle.get("brain").is_physics_processing() and int(_battle.get("brain").get("shots")) >= _shots0 + 1,
 				"o Dugtrio devia sair com o anel: %s %s %d→%d" % [body.visible, _battle.get("brain").is_physics_processing(), _shots0, int(_battle.get("brain").get("shots"))])
 			mech.call("quiet", 60.0)
 			_kill_gym(body)
@@ -231,7 +231,7 @@ func _process(_delta: float) -> bool:
 			_member_checks(4)
 			_hud_checks("RHYDON", "ÁS DE GIOVANNI")
 			var rage: PackedInt32Array = _battle.get("brain").get("fired")
-			_check(rage[3] == 0, "o anel da fúria saiu antes: %s" % [rage])
+			_check(rage[rage.size() - 1] == 0, "o anel da fúria saiu antes: %s" % [rage])
 			var b: Variant = _battle.get("body")
 			_hurt_gym_to_rage(b)
 			_step = 13

@@ -89,20 +89,11 @@ func _gym_data() -> void:
 	var ace := g.team[3]
 	var prev := 0.0
 	for m in g.team:
-		_check(not m.attacks.is_empty(), "%s sem ataque" % m.name)
+		_check(m.slots >= 3 and m.every > 0.0 and m.dmg > 0.0 and Gyms.pool_of(m).size() >= m.slots, "%s sem golpes" % m.name)
 		_check(m.hp > prev, "a vida devia subir na ordem da equipe: %s" % m.name)
 		prev = m.hp
-		for a in m.attacks:
-			_check(a.kind in ["fan", "ring", "dash"] and a.every > 0.0 and a.dmg > 0.0 and a.range_px > 0.0, "ataque inválido de %s: %s" % [m.name, a.kind])
-			_check(not a.rage_only or m.ace, "%s tem ataque só de fúria sem ser o ás" % m.name)
 	var saf := Gyms.of("saffron_gym")
 	_check(g.team[0].hp > saf.team[0].hp and ace.hp > saf.team[3].hp, "vida acima da de Saffron no 1º e no ás")
-	var rage_only := 0
-	for a in ace.attacks:
-		if a.rage_only:
-			rage_only += 1
-			_check(a.kind == "ring" and a.n >= 26, "anel da fúria do Arcanine: %s %d" % [a.kind, a.n])
-	_check(rage_only == 1, "Arcanine: um ataque só na fúria")
 	_check(g.team_text() == "Growlithe, Ponyta, Rapidash e Arcanine (ás)", "texto da equipe: %s" % g.team_text())
 	_check(g.portrait == "res://assets/trainers/blaine.png" and load(g.portrait) is Texture2D, "retrato do Blaine: %s" % g.portrait)
 	_check(g.quote != "" and g.title.contains("Cinnabar"), "frase e título")

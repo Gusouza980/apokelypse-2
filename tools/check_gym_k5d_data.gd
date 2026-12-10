@@ -79,25 +79,11 @@ func _gym_data() -> void:
 	var ace := g.team[3]
 	var prev := 0.0
 	for m in g.team:
-		_check(not m.attacks.is_empty(), "%s sem ataque" % m.name)
+		_check(m.slots >= 3 and m.every > 0.0 and m.dmg > 0.0 and Gyms.pool_of(m).size() >= m.slots, "%s sem golpes" % m.name)
 		_check(m.hp > prev, "a vida devia subir na ordem da equipe: %s" % m.name)
 		prev = m.hp
-		var fans := 0
-		for a in m.attacks:
-			_check(a.kind in ["fan", "ring", "dash"] and a.every > 0.0 and a.dmg > 0.0 and a.range_px > 0.0, "ataque inválido de %s: %s" % [m.name, a.kind])
-			_check(not a.rage_only or m.ace, "%s tem ataque só de fúria sem ser o ás" % m.name)
-			if a.kind == "fan":
-				fans += 1
-		# Todo Pokémon do Koga tem leque: é o que os clones repetem.
-		_check(fans > 0, "%s sem leque para os clones repetirem" % m.name)
 	var cel := Gyms.of("celadon_gym")
 	_check(g.team[0].hp > cel.team[0].hp and ace.hp > cel.team[2].hp, "vida acima da de Celadon no 1º e no ás")
-	var rage_only := 0
-	for a in ace.attacks:
-		if a.rage_only:
-			rage_only += 1
-			_check(a.kind == "ring" and a.n >= 24, "anel da fúria do Weezing: %s %d" % [a.kind, a.n])
-	_check(rage_only == 1, "Weezing: um ataque só na fúria")
 	_check(g.team_text() == "Koffing, Venomoth, Muk e Weezing (ás)", "texto da equipe: %s" % g.team_text())
 	_check(g.portrait == "res://assets/trainers/koga.png" and load(g.portrait) is Texture2D, "retrato do Koga: %s" % g.portrait)
 	_check(g.quote != "" and g.title.contains("Fuchsia"), "frase e título")

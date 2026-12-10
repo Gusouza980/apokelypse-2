@@ -86,8 +86,11 @@ func _process(_delta: float) -> bool:
 			# Cabe na tela do aparelho sem rolar.
 			# O bloco aparece sem rolar (a aba já rolava um pouco antes, no fim do Estilo).
 			var scroll := body.get_parent() as ScrollContainer
-			if scroll and block.position.y + block.size.y > scroll.size.y + 0.5:
-				return _fail("bloco da natureza abaixo da tela de dados: %s + %s > %s" % [block.position.y, block.size.y, scroll.size.y])
+			# A Menta ganhou linha própria (a aba rola na vertical): o nome e as setas precisam ficar à vista; o resto rola.
+			if scroll and block.position.y + 24.0 > scroll.size.y + 0.5:
+				return _fail("natureza abaixo da tela de dados: %s > %s" % [block.position.y, scroll.size.y])
+			if scroll and block.size.x > scroll.size.x + 0.5:
+				return _fail("bloco da natureza estoura à direita: %s > %s" % [block.size.x, scroll.size.x])
 			var r := block.get_global_rect()
 			if not Rect2(Vector2.ZERO, Vector2(root.size)).encloses(r):
 				return _fail("bloco fora da tela: %s" % r)

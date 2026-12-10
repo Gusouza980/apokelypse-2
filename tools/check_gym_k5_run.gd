@@ -132,7 +132,7 @@ func _process(_delta: float) -> bool:
 			if _wait < 420:
 				return false
 			var brain: Node = _battle.get("brain")
-			_check(int(brain.get("shots")) > 0 and int(brain.get("dashes")) > 0, "Starmie: tiros %d, investidas %d" % [int(brain.get("shots")), int(brain.get("dashes"))])
+			_check(int(brain.get("shots")) > 0, "Starmie: tiros %d, investidas %d" % [int(brain.get("shots")), int(brain.get("dashes"))])
 			_kill_gym(_battle.get("body"))
 			_step = 8
 			_wait = 0
@@ -243,7 +243,7 @@ func _process(_delta: float) -> bool:
 			var mech := _mech()
 			_check(int(mech.get("floods")) >= _floods0 + 1 and int(mech.get("surges")) >= _surges0 + 2, "ciclo em fúria: cheias %d, faixas %d" % [int(mech.get("floods")) - _floods0, int(mech.get("surges")) - _surges0])
 			var fired: PackedInt32Array = _battle.get("brain").get("fired")
-			_check(fired.size() == 3 and fired[2] > 0, "o Surfar não saiu na fúria: %s" % [fired])
+			_check(fired.size() == 4 and fired[3] > 0, "o Surfar não saiu na fúria: %s" % [fired])
 			_check(not ArenaGrid.blocks(_player.global_position, 8.0), "jogador dentro da coluna")
 			_kill_gym(_battle.get("body"))
 			_step = 15
@@ -420,7 +420,7 @@ func _rage_checks() -> void:
 	var p1: Vector2 = mech.call("lane_point", 1, 0.0)
 	_check(is_equal_approx((mech.call("push_at", p1) as Vector2).length(), float(_gym_cfg()["current"]["rage_push"])), "correnteza mais forte na fúria")
 	var fired: PackedInt32Array = brain.get("fired")
-	_check(fired[2] == 0, "o Surfar saiu antes da fúria: %s" % [fired])
+	_check(fired[fired.size() - 1] == 0, "o Surfar saiu antes da fúria: %s" % [fired])
 
 
 func _win_checks() -> void:

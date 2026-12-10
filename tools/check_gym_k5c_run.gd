@@ -113,7 +113,7 @@ func _process(_delta: float) -> bool:
 			if _wait < 480:
 				return false
 			var fired: PackedInt32Array = _battle.get("brain").get("fired")
-			_check(fired.size() == 2 and fired[0] > 0 and fired[1] > 0, "Tangela: chicotes %s" % [fired])
+			_check(int(_battle.get("brain").get("shots")) > 0, "Tangela: chicotes %s" % [fired])
 			_hud_checks("TANGELA", "ERIKA 1/3")
 			_kill_gym(_battle.get("body"))
 			_step = 6
@@ -214,7 +214,7 @@ func _process(_delta: float) -> bool:
 			_horde.call("clear")
 			_player.set("dev_god", true)
 			var spores: PackedInt32Array = _battle.get("brain").get("fired")
-			_check(spores[2] == 0, "os esporos saíram antes da fúria: %s" % [spores])
+			_check(spores[spores.size() - 1] == 0, "os esporos saíram antes da fúria: %s" % [spores])
 			var b: Variant = _battle.get("body")
 			_hurt_gym_to_rage(b)
 			_step = 15
@@ -233,7 +233,7 @@ func _process(_delta: float) -> bool:
 			_check(int(mech.get("ace_puffs")) > 0 and int(mech.get("vines_cast")) > 3 and int(mech.get("puffs")) > 3, "jardim em fúria: ás %d, trepadeiras %d, sopros %d"
 				% [int(mech.get("ace_puffs")), int(mech.get("vines_cast")), int(mech.get("puffs"))])
 			var fired: PackedInt32Array = _battle.get("brain").get("fired")
-			_check(fired.size() == 3 and fired[2] > 0, "os esporos não saíram na fúria: %s" % [fired])
+			_check(fired.size() == 4 and fired[3] > 0, "os esporos não saíram na fúria: %s" % [fired])
 			_kill_gym(_battle.get("body"))
 			_step = 17
 			_wait = 0

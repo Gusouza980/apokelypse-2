@@ -55,20 +55,9 @@ func _gym_data() -> void:
 	_check(not g.team[0].ace and not g.team[1].ace and g.team[2].ace, "só o último é o ás")
 	var ace := g.team[2]
 	for m in g.team:
-		_check(not m.attacks.is_empty(), "%s sem ataque" % m.name)
-		for a in m.attacks:
-			_check(a.kind in ["fan", "ring", "dash"] and a.every > 0.0 and a.dmg > 0.0 and a.range_px > 0.0, "ataque inválido de %s: %s" % [m.name, a.kind])
-			_check(not a.rage_only or m.ace, "%s tem ataque só de fúria sem ser o ás" % m.name)
+		_check(m.slots >= 3 and m.every > 0.0 and m.dmg > 0.0 and Gyms.pool_of(m).size() >= m.slots, "%s sem golpes" % m.name)
 		if not m.ace:
 			_check(m.hp < ace.hp, "o ás devia ter mais vida: %s" % m.name)
-	_check(_kinds(g.team[0]) == ["dash", "ring"], "Voltorb: investida e anel de faíscas: %s" % [_kinds(g.team[0])])
-	_check(_kinds(g.team[1]).count("fan") == 2, "Pikachu: leque e raios: %s" % [_kinds(g.team[1])])
-	var rage_only := 0
-	for a in ace.attacks:
-		if a.rage_only:
-			rage_only += 1
-			_check(a.kind == "ring" and a.n >= 16, "Trovão do Raichu: %s %d" % [a.kind, a.n])
-	_check(rage_only == 1 and ace.attacks.size() == 3, "Raichu: 2 ataques e o Trovão só na fúria")
 	_check(g.team_text() == "Voltorb, Pikachu e Raichu (ás)", "texto da equipe: %s" % g.team_text())
 	_check(g.portrait == "res://assets/trainers/lt-surge.png" and load(g.portrait) is Texture2D, "retrato do Surge: %s" % g.portrait)
 	_check(g.quote != "" and g.title.contains("Vermilion"), "frase e título")
@@ -104,11 +93,6 @@ func _gym_data() -> void:
 		_check(Gyms.has_fight(site_id) and SiteTheme.of(site_id).own_finale(), "%s sem luta" % site_id)
 
 
-func _kinds(m: Gyms.Member) -> Array[String]:
-	var out: Array[String] = []
-	for a in m.attacks:
-		out.append(a.kind)
-	return out
 
 
 func _theme() -> void:

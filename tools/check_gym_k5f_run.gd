@@ -128,7 +128,7 @@ func _process(_delta: float) -> bool:
 			if _wait < 600:
 				return false
 			var fired: PackedInt32Array = _battle.get("brain").get("fired")
-			_check(fired.size() == 2 and fired[0] > 0 and fired[1] > 0, "Growlithe: leque e investida %s" % [fired])
+			_check(int(_battle.get("brain").get("shots")) > 0, "Growlithe: leque e investida %s" % [fired])
 			_hud_checks("GROWLITHE", "BLAINE 1/4")
 			_kill_gym(_battle.get("body"))
 			_step = 7
@@ -205,7 +205,7 @@ func _process(_delta: float) -> bool:
 			_member_checks(3)
 			_hud_checks("ARCANINE", "ÁS DE BLAINE")
 			var rage: PackedInt32Array = _battle.get("brain").get("fired")
-			_check(rage[3] == 0, "o anel da fúria saiu antes: %s" % [rage])
+			_check(rage[rage.size() - 1] == 0, "o anel da fúria saiu antes: %s" % [rage])
 			var b: Variant = _battle.get("body")
 			_hurt_gym_to_rage(b)
 			_step = 12

@@ -2,15 +2,11 @@ class_name LegendBrain
 extends Node
 
 ## Cérebro dos lendários da fenda (plano docs/plans/2026-12-10-ataques-dos-lendarios.md). Filho "Brain" do corpo
-## (WildEnemy, peça única: nó permitido, CLAUDE.md 1.1). Alterna: tiro simples a cada `gap` · ataque especial (o corpo pára
+## (WildEnemy, peça única: nó permitido, CLAUDE.md 1.1). Alterna: ataque especial (o corpo pára
 ## em Idle durante o aviso) · pausa `rest`. Os ataques liberados dependem de `legend_phase` do corpo (1, 2, 3) e vêm de
 ## data/legend_attacks.json (carregado uma vez). O dano é `power × k` do ataque; `power` sobe por fase em
 ## wild_enemy._legend_advance (×1,12, ×1,2). A pausa e o aviso encurtam por fase (phases[].rest, tele_k).
 ## Cada ataque só solta perigos em LegendHazards; o aviso vem sempre antes do golpe.
-
-const Shot := preload("res://scripts/boss_shot.gd")
-const SHOT_RANGE := 260.0
-const FILLER_K := 1.0
 
 static var _book: Dictionary = {}
 
@@ -29,7 +25,6 @@ var phases: Array[Dictionary] = []
 var _rng := RandomNumberGenerator.new()
 var _body: Node2D
 var _player: Node2D
-var _cd_shot := 1.0
 var _rest := 1.6
 var _busy := false
 var _center := Vector2.ZERO
@@ -69,7 +64,6 @@ func setup(wait: float, amount: float, dex_id := 0, tint := Color(0.7, 0.85, 1.0
 	dex = dex_id
 	_tint = tint
 	cat = side
-	_cd_shot = wait
 	if hazards != null:
 		hazards.cat = side
 	_body = get_parent() as Node2D
@@ -156,11 +150,6 @@ func _process(delta: float) -> void:
 			_rest = _pick_rest()
 		return
 	_rest -= delta
-	_cd_shot -= delta
-	if _cd_shot <= 0.0:
-		_cd_shot = _phase_num("gap", gap)
-		if _rest > 0.45:
-			_filler()
 	if _rest <= 0.0 and not attacks.is_empty():
 		start(_pick())
 
@@ -290,18 +279,6 @@ func start(a: Dictionary) -> void:
 			_cast_storm(p, wait, dmg)
 		_:
 			_busy = false
-
-
-func _filler() -> void:
-	if _body.global_position.distance_to(_player.global_position) > SHOT_RANGE:
-		return
-	var host := get_tree().get_first_node_in_group("world")
-	if host == null:
-		return
-	var shot := Node2D.new()
-	shot.set_script(Shot)
-	host.add_child(shot)
-	shot.launch(_body.global_position, _player.global_position - _body.global_position, power * FILLER_K, int(_body.get("side")))
 
 
 func _skin(i: int, sk: int) -> void:

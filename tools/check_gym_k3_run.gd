@@ -122,7 +122,7 @@ func _process(_delta: float) -> bool:
 				return false
 			var on := _battle.get("body") as Node2D
 			var pl := _scene.get_node("Charmander") as Node2D
-			_check(int(_battle.get("brain").get("shots")) > 0, "Onix não atirou: dist %.0f, hold %s, timers %s, %s" % [on.global_position.distance_to(pl.global_position), on.get("hold_t"), _battle.get("brain").get("_timers"), on.global_position - (_battle.get("arena") as Node2D).get("center")])
+			_check(int(_battle.get("brain").get("shots")) > 0, "Onix não atirou: dist %.0f, hold %s, timers %s, %s" % [on.global_position.distance_to(pl.global_position), on.get("hold_t"), _battle.get("brain").get("_rest"), on.global_position - (_battle.get("arena") as Node2D).get("center")])
 			_kill_gym(_battle.get("body"))
 			_step = 8
 			_wait = 0

@@ -51,22 +51,10 @@ func _gym_data() -> void:
 	_check(g.team[0].name == "Psyduck" and g.team[1].name == "Starmie" and g.team[2].name == "Gyarados", "nomes da equipe")
 	_check(not g.team[0].ace and not g.team[1].ace and g.team[2].ace, "só o último é o ás")
 	var ace := g.team[2]
-	var kinds := {}
 	for m in g.team:
-		_check(not m.attacks.is_empty(), "%s sem ataque" % m.name)
-		for a in m.attacks:
-			_check(a.kind in ["fan", "ring", "dash"] and a.every > 0.0 and a.dmg > 0.0 and a.range_px > 0.0, "ataque inválido de %s: %s" % [m.name, a.kind])
-			kinds[a.kind] = true
-			_check(not a.rage_only or m.ace, "%s tem ataque só de fúria sem ser o ás" % m.name)
+		_check(m.slots >= 3 and m.every > 0.0 and m.dmg > 0.0 and Gyms.pool_of(m).size() >= m.slots, "%s sem golpes" % m.name)
 		if not m.ace:
 			_check(m.hp < ace.hp, "o ás devia ter mais vida: %s" % m.name)
-	_check(kinds.size() == 3, "os três padrões de tiro (leque, anel, investida): %s" % [kinds.keys()])
-	var rage_only := 0
-	for a in ace.attacks:
-		if a.rage_only:
-			rage_only += 1
-			_check(a.kind == "ring" and a.n >= 16, "Surfar do Gyarados: %s %d" % [a.kind, a.n])
-	_check(rage_only == 1 and ace.attacks.size() == 3, "Gyarados: 2 ataques e o Surfar só na fúria")
 	_check(g.team_text() == "Psyduck, Starmie e Gyarados (ás)", "texto da equipe: %s" % g.team_text())
 	_check(g.portrait == "res://assets/trainers/misty.png" and load(g.portrait) is Texture2D, "retrato da Misty: %s" % g.portrait)
 	_check(g.quote != "" and g.title.contains("Cerulean"), "frase e título")

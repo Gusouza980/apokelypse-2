@@ -9,7 +9,7 @@ extends Node
 ##   leva também faz uma poça ferver e soltar gás.
 ## - Fumaça (ninja): de tempos em tempos o Pokémon do líder se prepara (a fumaça junta em volta dele, fica parado), some
 ##   numa bomba de fumaça e volta num círculo em volta do jogador junto com clones de fumaça, todos à mesma distância. Os
-##   clones andam como ele, repetem os leques dele (GymMon.mimic, dano × `dmg_k`), são alvos comuns (a mira automática pode
+##   clones andam como ele, repetem os golpes dele (GymMon.mimic, dano × `dmg_k`), são alvos comuns (a mira automática pode
 ##   escolhê-los) e somem com qualquer golpe. O verdadeiro é o de cores cheias e com a barra de vida; o clone é fumaça
 ##   translúcida, sem barra (shaders/gym_smoke_clone.gdshader).
 ## Os Pokémon do líder são imunes ao gás (não são consultados). Fúria do ás: gás mais frequente, maior e das poças também;
@@ -884,8 +884,8 @@ func _copy_frame(k: int) -> void:
 
 
 ## O verdadeiro atacou: cada clone ativo repete o leque de onde está.
-func _on_attacked(a: Gyms.Attack) -> void:
-	if _brain == null or a.kind != "fan":
+func _on_attacked(a: Gyms.Move) -> void:
+	if _brain == null or a.pattern == "dash":
 		return
 	for k in MAX_CLONES:
 		if _cl_on[k] == 0 or _cl_pop[k] > 0.0:

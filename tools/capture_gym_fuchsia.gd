@@ -117,12 +117,9 @@ func _process(delta: float) -> bool:
 					_next()
 				return false
 			if _t > 0.9 and _t < 0.95:
-				# O leque sai agora para os clones repetirem.
+				# O golpe sai agora para os clones repetirem.
 				var brain: Node = _battle.get("brain")
-				var timers: PackedFloat32Array = brain.get("_timers")
-				for i in timers.size():
-					timers[i] = 0.0 if (_battle.get("gym").get("team")[int(_battle.get("index"))].attacks[i].kind == "fan") else 9.0
-				brain.set("_timers", timers)
+				brain.set("_rest", 0.0)
 			if _t < 1.25:
 				return false
 			_shot("clones")

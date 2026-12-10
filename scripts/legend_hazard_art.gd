@@ -7,6 +7,8 @@ extends RefCounted
 ## guardam os bloqueadores). O shader da família lê o slot pelo UV.x, refaz a forma exata da área que fere (mesma conta
 ## de LegendHazards._overlaps) numa grade de mundo de PX = 2 (pixel de arte) e pinta o aviso e o golpe de cada skin em
 ## pixel art (paleta curta do tipo, contorno escuro, pontilhado ordenado).
+## Os golpes dos Pokémon dos líderes (skins SK_GYM0 + tipo, GymMon._mark) vão para a família de ginásio
+## (shaders/gym_hazard.gdshader, um estilo por tipo; T1.x leva o estilo em GYM_STYLES e não a skin).
 ## Uma família de shader por tipo (gelo/básico, elétrico, fogo, psíquico), cada uma num canvas item filho do
 ## LegendHazards com o seu material: os quads de uma família se juntam num lote só. Zero alocação por perigo: os arrays
 ## do quad e a imagem são pré-alocados.
@@ -19,7 +21,12 @@ const SHADERS: Array[Shader] = [
 	preload("res://shaders/legend_fire.gdshader"), # 2: Moltres
 	preload("res://shaders/legend_psy.gdshader"), # 3: Mew
 	preload("res://shaders/legend_mewtwo.gdshader"), # 4: Mewtwo
+	preload("res://shaders/gym_hazard.gdshader"), # 5: golpes dos líderes de ginásio (um estilo por tipo)
 ]
+const GYM_FAMILY := 5
+## Ordem dos estilos em shaders/gym_hazard.gdshader (TY_*); o índice de Journal.types é convertido por nome.
+const GYM_STYLES: Array[String] = ["normal", "fire", "water", "grass", "electric", "ice", "fighting", "poison", "ground",
+	"flying", "psychic", "bug", "rock", "ghost", "dragon", "dark", "steel", "fairy"]
 const SLOTS := 64 ## perigos desenhados ao mesmo tempo (o cérebro põe no máximo ~40); = SLOTS do shader
 const TEXELS := 5
 const BLOCK_ROWS := 3 ## linhas extras da textura para os bloqueadores (TEXELS por linha)
@@ -53,6 +60,7 @@ var _warm := 0 ## quadros de aquecimento já desenhados
 var _warm_family := -1
 var _warm_tries := 0
 var _parented := false
+var _gym_style := PackedInt32Array() ## índice em Journal.types -> estilo do shader de ginásio (GYM_STYLES)
 # Cristais temporários: instante em que apareceram e quebraram (s do relógio de física), raio original.
 var _blk_born := PackedFloat32Array()
 var _blk_gone := PackedFloat32Array()
@@ -71,6 +79,7 @@ func _init() -> void:
 		RenderingServer.canvas_item_set_material(it, m.get_rid())
 		_items.append(it)
 	material = _mats[0]
+	_mats[GYM_FAMILY].set_shader_parameter("type_col", _gym_colors())
 	_used.resize(SHADERS.size())
 	_quad.resize(4)
 	_uv.resize(4)
@@ -85,6 +94,8 @@ func _notification(what: int) -> void:
 
 
 static func family_of(sk: int) -> int:
+	if sk >= LegendHazards.SK_GYM0:
+		return GYM_FAMILY
 	if sk >= LegendHazards.SK_SHADOW_BALL:
 		return 4
 	if sk >= LegendHazards.SK_FAN:
@@ -94,6 +105,27 @@ static func family_of(sk: int) -> int:
 	if sk >= LegendHazards.SK_SHOCK:
 		return 1
 	return 0
+
+
+## Cor base de cada estilo de ginásio (data/type_color.json), na ordem de GYM_STYLES.
+func _gym_colors() -> PackedVector3Array:
+	var out := PackedVector3Array()
+	out.resize(GYM_STYLES.size())
+	var d: Variant = JSON.parse_string(FileAccess.get_file_as_string("res://data/type_color.json"))
+	for k in GYM_STYLES.size():
+		var c := Color.from_string(str((d as Dictionary).get(GYM_STYLES[k], "#b0a99f")) if d is Dictionary else "#b0a99f", Color.GRAY)
+		out[k] = Vector3(c.r, c.g, c.b)
+	return out
+
+
+## Tabela Journal.types -> estilo (feita uma vez, no 1º desenho). Sem o diário, a ordem de GYM_STYLES.
+func _gym_styles(hz: Node) -> void:
+	_gym_style.resize(LegendHazards.GYM_TYPES)
+	var journal := hz.get_node_or_null("/root/Journal")
+	var names: Array = journal.get("types") if journal != null else []
+	for j in LegendHazards.GYM_TYPES:
+		var k := GYM_STYLES.find(str(names[j])) if j < names.size() else -1
+		_gym_style[j] = k if k >= 0 else j
 
 
 static func _family_of_dex(dex: int) -> int:
@@ -117,6 +149,7 @@ func draw(hz: LegendHazards) -> void:
 	var t0 := Time.get_ticks_usec()
 	if not _parented:
 		_parented = true
+		_gym_styles(hz)
 		for it in _items:
 			RenderingServer.canvas_item_set_parent(it, hz.get_canvas_item())
 	for f in _items.size():
@@ -172,7 +205,9 @@ func draw(hz: LegendHazards) -> void:
 				x1 = hz.rad[i] + PAD
 				x0 = -x1
 				hy = x1
-				if sk == LegendHazards.SK_THUNDER or sk == LegendHazards.SK_EMBER or sk == LegendHazards.SK_STORM:
+				if sk >= LegendHazards.SK_GYM0:
+					flag = float(hz.flags[i]) # zona (minas) e puxão (vórtice) mudam o desenho
+				elif sk == LegendHazards.SK_THUNDER or sk == LegendHazards.SK_EMBER or sk == LegendHazards.SK_STORM:
 					y0 = -SKY
 				elif sk == LegendHazards.SK_DECOY:
 					y0 = -maxf(hy, GHOST_UP)
@@ -192,7 +227,7 @@ func draw(hz: LegendHazards) -> void:
 				flag = hz.gap_h[i]
 				var big := len
 				if sk == LegendHazards.SK_PSY_RING or sk == LegendHazards.SK_RUPTURE or sk == LegendHazards.SK_MIND_WAVE \
-						or sk == LegendHazards.SK_PULSE:
+						or sk == LegendHazards.SK_PULSE or sk >= LegendHazards.SK_GYM0:
 					big = maxf(len, hz.reach[i]) # o corredor seguro e as sombras vão até o raio final
 				if sk == LegendHazards.SK_RUPTURE:
 					flag = float(_write_blockers(hz))
@@ -210,7 +245,8 @@ func draw(hz: LegendHazards) -> void:
 			y0 = -hy
 		var c: Color = hz.tint[i]
 		_img.set_pixel(0, n, Color(at.x, at.y, ax.x, ax.y))
-		_img.set_pixel(1, n, Color(float(sk), float(k), signf(hz.spin[i]), tm))
+		var sk_out := float(sk) if sk < LegendHazards.SK_GYM0 else float(_gym_style[sk - LegendHazards.SK_GYM0])
+		_img.set_pixel(1, n, Color(sk_out, float(k), signf(hz.spin[i]), tm))
 		_img.set_pixel(2, n, Color(hz.rad[i], hz.reach[i], hz.thick[i], len))
 		_img.set_pixel(3, n, Color(c.r, c.g, c.b, flag))
 		# Semente estável enquanto o perigo vive (o índice muda no swap-remove): o rumo da bola e do tornado, a posição do
@@ -328,6 +364,8 @@ func _draw_crystals(hz: LegendHazards, n: int) -> int:
 ## shader descarta tudo), no material da família deste lendário, por 2 quadros — o shader compila (ou sai do cache) na
 ## entrada da luta, não no meio do 1º aviso. Só roda nos primeiros quadros, fora do laço quente.
 func _warm_up(hz: LegendHazards, n: int) -> void:
+	if _warm_family < 0 and String(hz.name).begins_with("GymHazards"): # GymMon (irmãos viram GymHazards2...)
+		_warm_family = GYM_FAMILY
 	if _warm_family < 0:
 		var dex := _owner_dex(hz)
 		if dex == 0 and n == 0 and _warm_tries < 30:
@@ -355,7 +393,7 @@ func _owner_dex(hz: LegendHazards) -> int:
 	for g in [&"legend", &"finale"]:
 		for b in hz.get_tree().get_nodes_in_group(g):
 			for c in (b as Node).get_children():
-				if c.get("hazards") == hz:
+				if c.get("hazards") == hz and c.get("dex") != null:
 					return int(c.get("dex"))
 	return 0
 

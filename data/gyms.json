@@ -1,930 +1,1933 @@
 {
-	"_doc": "Luta do líder nos locais de ginásio (plano docs/plans/2026-12-09-kanto.md, fatias K3, K5, K5b, K5c, K5d, K5e e K5f). No `arena` do líder: `text` (painel e cartão) e `rage_text` (faixa quando o ás entra em fúria: o que a arena passa a fazer). Ataque com `rage_only` só sai com o ás em fúria (K5). Peças da arena (`arena.pieces`, K5b): `style`, `height`; K5c: `shots: false` (o tiro passa por cima) e `flat: true` (sem bloco; o chão desenha); K5f: `mark: true` (marca de chão: não bloqueia nada nem monta bloco; a mecânica e o shader leem o caractere). No `floor` de cada arena: `shader` (caminho do shader do chão; sem ele, o de pedra) e as cores/números que o shader declara como uniform. Lido uma vez por scripts/gyms.gd (class Gyms). O local, o líder, o tipo e o nome da insígnia, a equipe (dex, o ás por último) e a duração da horda (`duration_s`, 480 s) ficam em data/regions.json; aqui ficam os números da luta. `frame`: a moldura comum a todo ginásio (anúncio, ondas, ás, arena). `leaders.<local>`: o líder (retrato, frase), o `arena` (id da mecânica de tipo, que carrega scripts/arena_<id>.gd, e o layout da arena) e um bloco por Pokémon da equipe, na ordem da equipe de regions.json. `arenas.<id>`: os números de cada mecânica de tipo. Vida, toque e dano dos tiros são do Normal e da ameaça 1: a luta multiplica pela dificuldade (RunConfig.boss_hp_mul/boss_dmg_mul/boss_spd_mul/boss_cd_mul) e pela ameaça do local (regions.json `threat`). Tempos em s, distâncias em px de mundo (tile = 32 px), ângulos em rad. Números de design do port (sem origem no web, que não tem essa luta), a calibrar em K8.",
-	"frame": {
-		"_doc": "intro_s: cartão de apresentação (o jogo para). gap_s: pausa entre um Pokémon e o próximo (o líder chama o próximo). arena_tiles: raio do disco da arena em tiles (o anel de muro fica nos últimos 28 px). enter: tile (relativo ao centro do layout) onde cada Pokémon entra; player: tile onde o jogador fica. ace: o último da equipe — fúria abaixo de rage_at da vida: recarga dos ataques × cd_k, velocidade × spd_k, tiros +extra por leque e a mecânica da arena acelera. xp: XP de cada Pokémon do líder. shot_color: cor dos tiros por tipo do líder.",
-		"intro_s": 3.8,
-		"gap_s": 2.2,
-		"arena_tiles": 13,
-		"enter": [0, -10],
-		"player": [0, 10],
-		"xp": 240,
-		"hit_cap_pct": 0.01,
-		"ace": {"rage_at": 0.5, "cd_k": 0.6, "spd_k": 1.25, "extra": 2},
-		"shot_color": {"rock": "#c9ad78", "water": "#6fb7ff", "electric": "#ffe45a", "grass": "#86d45a", "poison": "#c36be0", "psychic": "#ff7ab8", "fire": "#ff8a3d", "ground": "#d2a35a"}
-	},
-	"leaders": {
-		"pewter_gym": {
-			"leader": "Brock",
-			"title": "Líder do Ginásio de Pewter",
-			"portrait": "res://assets/trainers/brock.png",
-			"quote": "Minha defesa é dura como pedra!",
-			"arena": {
-				"mechanic": "rock",
-				"text": "Pedregulhos caem do teto (a sombra avisa onde) e muros de pedra fecham os corredores da sala central, um lado de cada vez.",
-				"rage_text": "As pedras caem mais rápido",
-				"layout": [
-					"...........................",
-					"...........................",
-					"...........................",
-					"...........................",
-					".....##.............##.....",
-					"...........................",
-					"...........................",
-					".......##AAAAAAAAA##.......",
-					".......##AAAAAAAAA##.......",
-					".......BB.........BB.......",
-					".......BB.........BB.......",
-					".......BB.........BB.......",
-					".......BB.........BB.......",
-					"...#...BB.........BB...#...",
-					".......BB.........BB.......",
-					".......BB.........BB.......",
-					".......BB.........BB.......",
-					".......BB.........BB.......",
-					".......##AAAAAAAAA##.......",
-					".......##AAAAAAAAA##.......",
-					"...........................",
-					"...........................",
-					".....##.............##.....",
-					"...........................",
-					"...........................",
-					"...........................",
-					"..........................."
-				]
-			},
-			"team": [
-				{
-					"dex": 74, "hp": 13000, "spd": 70, "touch": 16, "scale": 1.7, "radius_k": 1.5,
-					"attacks": [
-						{"kind": "fan", "every": 2.4, "n": 3, "spread": 0.3, "dmg": 13, "range": 460}
-					]
-				},
-				{
-					"dex": 95, "hp": 22000, "spd": 66, "touch": 20, "scale": 1.3, "radius_k": 1.8,
-					"attacks": [
-						{"kind": "ring", "every": 3.4, "n": 12, "dmg": 12, "range": 640},
-						{"kind": "fan", "every": 2.6, "n": 2, "spread": 0.18, "dmg": 14, "range": 520}
-					]
-				},
-				{
-					"dex": 141, "hp": 35000, "spd": 88, "touch": 22, "scale": 1.75, "radius_k": 1.6,
-					"attacks": [
-						{"kind": "dash", "every": 3.8, "windup": 0.6, "speed": 520, "time": 0.38, "dmg": 26, "range": 460},
-						{"kind": "fan", "every": 2.0, "n": 5, "spread": 0.2, "dmg": 12, "range": 480}
-					]
-				}
-			]
-		},
-		"cerulean_gym": {
-			"leader": "Misty",
-			"title": "Líder do Ginásio de Cerulean",
-			"portrait": "res://assets/trainers/misty.png",
-			"quote": "Minha política é um ataque total com Pokémon de Água!",
-			"arena": {
-				"mechanic": "water",
-				"text": "A maré sobe e desce: poças que deixam você lento se espalham e recuam, e faixas de correnteza (setas no chão) empurram para um lado.",
-				"rage_text": "A maré vem mais rápido e a correnteza fica mais forte",
-				"layout": [
-					"...........................",
-					"...........................",
-					"...........................",
-					"...........................",
-					"...........................",
-					".....##.............##.....",
-					".....##.............##.....",
-					"...........................",
-					"...........................",
-					"...........................",
-					"...........................",
-					"...........................",
-					"...........................",
-					"...........................",
-					"...........................",
-					"...........................",
-					"...........................",
-					"...........................",
-					"...........................",
-					"...........................",
-					".....##.............##.....",
-					".....##.............##.....",
-					"...........................",
-					"...........................",
-					"...........................",
-					"...........................",
-					"..........................."
-				]
-			},
-			"team": [
-				{
-					"dex": 54, "hp": 14000, "spd": 64, "touch": 15, "scale": 1.7, "radius_k": 1.5,
-					"attacks": [
-						{"kind": "fan", "every": 2.3, "n": 3, "spread": 0.26, "dmg": 13, "range": 460},
-						{"kind": "ring", "every": 4.0, "n": 10, "dmg": 10, "range": 520}
-					]
-				},
-				{
-					"dex": 121, "hp": 23000, "spd": 80, "touch": 18, "scale": 1.5, "radius_k": 1.5,
-					"attacks": [
-						{"kind": "dash", "every": 3.6, "windup": 0.5, "speed": 560, "time": 0.36, "dmg": 22, "range": 440},
-						{"kind": "ring", "every": 3.0, "n": 14, "dmg": 11, "range": 600}
-					]
-				},
-				{
-					"dex": 130, "hp": 37500, "spd": 84, "touch": 24, "scale": 1.6, "radius_k": 1.8,
-					"attacks": [
-						{"kind": "fan", "every": 2.2, "n": 5, "spread": 0.18, "dmg": 13, "range": 500},
-						{"kind": "dash", "every": 4.2, "windup": 0.65, "speed": 540, "time": 0.42, "dmg": 28, "range": 480},
-						{"kind": "ring", "every": 3.2, "n": 18, "dmg": 12, "range": 700, "rage_only": true}
-					]
-				}
-			]
-		},
-		"vermilion_gym": {
-			"leader": "Lt. Surge",
-			"title": "Líder do Ginásio de Vermilion",
-			"portrait": "res://assets/trainers/lt-surge.png",
-			"quote": "Eletricidade é poder, garoto! Vamos ver se você aguenta o choque!",
-			"arena": {
-				"mechanic": "electric",
-				"text": "Bobinas e transformadores energizam as placas do piso: elas acendem em sequência (amarelo, depois branco) e dão um choque que atordoa quem está em cima.",
-				"rage_text": "As placas carregam mais rápido e mudam de padrão",
-				"pieces": {
-					"T": {"style": "coil", "height": 78},
-					"G": {"style": "machine", "height": 40},
-					"c": {"style": "can", "height": 24}
-				},
-				"layout": [
-					"...........................",
-					"...........................",
-					"...........................",
-					"...........................",
-					".......GG.........GG.......",
-					".......GG.........GG.......",
-					"...........................",
-					"...........................",
-					".......c..c..c..c..c.......",
-					"...........................",
-					"...........................",
-					"...........................",
-					".TT.....................TT.",
-					".TT....c..c..c..c..c....TT.",
-					".TT.....................TT.",
-					"...........................",
-					"...........................",
-					"...........................",
-					".......c..c..c..c..c.......",
-					"...........................",
-					"...........................",
-					".......GG.........GG.......",
-					".......GG.........GG.......",
-					"...........................",
-					"...........................",
-					"...........................",
-					"..........................."
-				]
-			},
-			"team": [
-				{
-					"dex": 100, "hp": 14500, "spd": 90, "touch": 16, "scale": 2.0, "radius_k": 1.5,
-					"attacks": [
-						{"kind": "dash", "every": 3.0, "windup": 0.45, "speed": 600, "time": 0.4, "dmg": 20, "range": 460},
-						{"kind": "ring", "every": 3.6, "n": 14, "dmg": 11, "range": 560}
-					]
-				},
-				{
-					"dex": 25, "hp": 23500, "spd": 86, "touch": 16, "scale": 1.9, "radius_k": 1.4,
-					"attacks": [
-						{"kind": "fan", "every": 1.9, "n": 3, "spread": 0.24, "dmg": 12, "range": 480},
-						{"kind": "fan", "every": 3.0, "n": 2, "spread": 0.07, "dmg": 16, "range": 640},
-						{"kind": "ring", "every": 4.6, "n": 8, "dmg": 10, "range": 420}
-					]
-				},
-				{
-					"dex": 26, "hp": 39000, "spd": 88, "touch": 24, "scale": 1.65, "radius_k": 1.7,
-					"attacks": [
-						{"kind": "fan", "every": 2.0, "n": 5, "spread": 0.17, "dmg": 13, "range": 520},
-						{"kind": "dash", "every": 4.0, "windup": 0.55, "speed": 620, "time": 0.42, "dmg": 28, "range": 500},
-						{"kind": "ring", "every": 2.8, "n": 20, "dmg": 12, "range": 720, "rage_only": true}
-					]
-				}
-			]
-		},
-		"celadon_gym": {
-			"leader": "Erika",
-			"title": "Líder do Ginásio de Celadon",
-			"portrait": "res://assets/trainers/erika.png",
-			"quote": "Que tempo agradável... Meus Pokémon de Planta não vão perder.",
-			"arena": {
-				"mechanic": "grass",
-				"text": "Flores gigantes soltam nuvens de pólen (dentro delas os comandos se invertem) e trepadeiras saem dos canteiros e prendem quem estiver no círculo.",
-				"rage_text": "As flores soltam mais pólen e as trepadeiras crescem mais rápido",
-				"pieces": {
-					"F": {"style": "bloom", "height": 46},
-					"B": {"style": "bed", "height": 14, "shots": false},
-					"w": {"style": "pond", "flat": true, "shots": false}
-				},
-				"layout": [
-					"...........................",
-					"...........................",
-					"...........................",
-					"...........................",
-					"...........................",
-					"......FF...........FF......",
-					"......FF...........FF......",
-					"...........................",
-					"........BBB.....BBB........",
-					"...........................",
-					"..........ww...ww..........",
-					"........wwww...wwww........",
-					"...B...wwwww...wwwww...B...",
-					"...B..wwwwww...wwwwww..B...",
-					"...B...wwwww...wwwww...B...",
-					"........wwww...wwww........",
-					"..........ww...ww..........",
-					"...........................",
-					"........BBB.....BBB........",
-					"...........................",
-					"......FF...........FF......",
-					"......FF...........FF......",
-					"...........................",
-					"...........................",
-					"...........................",
-					"...........................",
-					"..........................."
-				]
-			},
-			"team": [
-				{
-					"dex": 114, "hp": 15000, "spd": 70, "touch": 16, "scale": 1.8, "radius_k": 1.5,
-					"attacks": [
-						{"kind": "fan", "every": 2.2, "n": 5, "spread": 0.3, "dmg": 12, "range": 420},
-						{"kind": "fan", "every": 3.2, "n": 2, "spread": 0.08, "dmg": 15, "range": 620}
-					]
-				},
-				{
-					"dex": 71, "hp": 24500, "spd": 78, "touch": 18, "scale": 1.6, "radius_k": 1.6,
-					"attacks": [
-						{"kind": "fan", "every": 2.0, "n": 3, "spread": 0.22, "dmg": 13, "range": 500},
-						{"kind": "ring", "every": 3.4, "n": 16, "dmg": 11, "range": 600},
-						{"kind": "dash", "every": 4.2, "windup": 0.55, "speed": 540, "time": 0.4, "dmg": 24, "range": 460}
-					]
-				},
-				{
-					"dex": 45, "hp": 40500, "spd": 72, "touch": 24, "scale": 1.8, "radius_k": 1.7,
-					"attacks": [
-						{"kind": "ring", "every": 3.0, "n": 18, "dmg": 12, "range": 640},
-						{"kind": "fan", "every": 2.1, "n": 5, "spread": 0.18, "dmg": 13, "range": 520},
-						{"kind": "ring", "every": 2.6, "n": 24, "dmg": 12, "range": 720, "rage_only": true}
-					]
-				}
-			]
-		},
-		"fuchsia_gym": {
-			"leader": "Koga",
-			"title": "Líder do Ginásio de Fuchsia",
-			"portrait": "res://assets/trainers/koga.png",
-			"quote": "Fwahahaha! Um ninja não luta às claras.",
-			"arena": {
-				"mechanic": "poison",
-				"text": "Barris de veneno soltam gás que fere e fecha a visão; o Pokémon some numa bomba de fumaça e volta com clones: o verdadeiro tem a barra de vida e a sombra.",
-				"rage_text": "Os barris e as poças soltam mais gás e os clones se multiplicam",
-				"pieces": {
-					"S": {"style": "screen", "height": 40},
-					"K": {"style": "barrel", "height": 30},
-					"p": {"style": "ooze", "flat": true, "shots": false}
-				},
-				"layout": [
-					"...........................",
-					"...........................",
-					"...........................",
-					"...........................",
-					"...........................",
-					".......KK.........KK.......",
-					"...........................",
-					"...........SSSSS...........",
-					"...........................",
-					"....SSS.............SSS....",
-					"...........................",
-					"......pp...........pp......",
-					".....pppp.........pppp.....",
-					".....pppp.........pppp.....",
-					"......pp...........pp......",
-					"...........................",
-					"....SSS.............SSS....",
-					"...........................",
-					"...........SSSSS...........",
-					"...........................",
-					"...........................",
-					".......KK.........KK.......",
-					"...........................",
-					"...........................",
-					"...........................",
-					"...........................",
-					"..........................."
-				]
-			},
-			"team": [
-				{
-					"dex": 109, "hp": 16000, "spd": 60, "touch": 16, "scale": 1.7, "radius_k": 1.5,
-					"attacks": [
-						{"kind": "ring", "every": 2.8, "n": 12, "dmg": 11, "range": 560},
-						{"kind": "fan", "every": 2.3, "n": 3, "spread": 0.2, "dmg": 12, "range": 480}
-					]
-				},
-				{
-					"dex": 49, "hp": 23500, "spd": 86, "touch": 16, "scale": 1.6, "radius_k": 1.5,
-					"attacks": [
-						{"kind": "fan", "every": 2.0, "n": 5, "spread": 0.16, "dmg": 12, "range": 520},
-						{"kind": "fan", "every": 3.0, "n": 2, "spread": 0.06, "dmg": 15, "range": 640},
-						{"kind": "dash", "every": 4.4, "windup": 0.5, "speed": 600, "time": 0.35, "dmg": 22, "range": 440}
-					]
-				},
-				{
-					"dex": 89, "hp": 31500, "spd": 58, "touch": 22, "scale": 1.8, "radius_k": 1.7,
-					"attacks": [
-						{"kind": "ring", "every": 3.0, "n": 18, "dmg": 12, "range": 600},
-						{"kind": "fan", "every": 2.4, "n": 3, "spread": 0.25, "dmg": 14, "range": 500},
-						{"kind": "dash", "every": 4.8, "windup": 0.7, "speed": 420, "time": 0.5, "dmg": 26, "range": 420}
-					]
-				},
-				{
-					"dex": 110, "hp": 43000, "spd": 66, "touch": 24, "scale": 1.9, "radius_k": 1.7,
-					"attacks": [
-						{"kind": "ring", "every": 2.8, "n": 20, "dmg": 12, "range": 660},
-						{"kind": "fan", "every": 2.1, "n": 5, "spread": 0.18, "dmg": 13, "range": 540},
-						{"kind": "ring", "every": 2.4, "n": 26, "dmg": 12, "range": 760, "rage_only": true}
-					]
-				}
-			]
-		},
-		"saffron_gym": {
-			"leader": "Sabrina",
-			"title": "Líder do Ginásio de Saffron",
-			"portrait": "res://assets/trainers/sabrina.png",
-			"quote": "Eu vi esta luta antes de você chegar. Já sei como ela termina.",
-			"arena": {
-				"mechanic": "psychic",
-				"text": "Portais da mesma cor levam você e os tiros de um ao outro (os pares trocam de cor); objetos da sala levitam e voam pela linha rosa do chão.",
-				"rage_text": "Os portais trocam mais rápido e voam mais objetos",
-				"pieces": {
-					"E": {"style": "shelf", "height": 50},
-					"Q": {"style": "crystal", "height": 40},
-					"U": {"style": "spoon", "height": 96}
-				},
-				"layout": [
-						"...........................",
-						"...........................",
-						"...........................",
-						"...........................",
-						"...........................",
-						"......EEE.........EEE......",
-						"...........................",
-						"...........................",
-						"...........................",
-						".........Q.......Q.........",
-						"...........................",
-						"...........................",
-						"...UU.................UU...",
-						"...UU.................UU...",
-						"...........................",
-						"...........................",
-						"...........................",
-						".........Q.......Q.........",
-						"...........................",
-						"...........................",
-						"...........................",
-						"......EEE.........EEE......",
-						"...........................",
-						"...........................",
-						"...........................",
-						"...........................",
-						"..........................."
-				]
-			},
-			"team": [
-				{
-					"dex": 64, "hp": 17000, "spd": 74, "touch": 16, "scale": 1.6, "radius_k": 1.5,
-					"attacks": [
-						{"kind": "fan", "every": 2.0, "n": 3, "spread": 0.22, "dmg": 12, "range": 500},
-						{"kind": "ring", "every": 3.4, "n": 14, "dmg": 11, "range": 580}
-					]
-				},
-				{
-					"dex": 122, "hp": 24500, "spd": 70, "touch": 18, "scale": 1.6, "radius_k": 1.5,
-					"attacks": [
-						{"kind": "ring", "every": 3.0, "n": 16, "dmg": 11, "range": 600},
-						{"kind": "fan", "every": 2.4, "n": 5, "spread": 0.2, "dmg": 12, "range": 480}
-					]
-				},
-				{
-					"dex": 49, "hp": 32000, "spd": 88, "touch": 16, "scale": 1.6, "radius_k": 1.5,
-					"attacks": [
-						{"kind": "fan", "every": 2.0, "n": 5, "spread": 0.16, "dmg": 12, "range": 520},
-						{"kind": "fan", "every": 3.0, "n": 2, "spread": 0.06, "dmg": 15, "range": 640},
-						{"kind": "dash", "every": 4.4, "windup": 0.5, "speed": 600, "time": 0.35, "dmg": 24, "range": 440}
-					]
-				},
-				{
-					"dex": 65, "hp": 45000, "spd": 76, "touch": 24, "scale": 1.75, "radius_k": 1.7,
-					"attacks": [
-						{"kind": "fan", "every": 2.0, "n": 5, "spread": 0.17, "dmg": 13, "range": 560},
-						{"kind": "ring", "every": 2.8, "n": 20, "dmg": 12, "range": 680},
-						{"kind": "ring", "every": 2.4, "n": 28, "dmg": 12, "range": 780, "rage_only": true}
-					]
-				}
-			]
-		},
-		"cinnabar_gym": {
-			"leader": "Blaine",
-			"title": "Líder do Ginásio de Cinnabar",
-			"portrait": "res://assets/trainers/blaine.png",
-			"quote": "Hah! Trouxe Antiqueimadura? Aqui até o chão luta do meu lado!",
-			"arena": {
-				"mechanic": "fire",
-				"text": "A lava sobe dos rios de magma e recua; o chão aceso avisa antes. Basalto alto e pontes não queimam; o gêiser esfria a lava.",
-				"rage_text": "A lava sobe mais alto e mais vezes, e os gêiseres não param",
-				"pieces": {
-					"~": {"style": "magma", "flat": true, "shots": false},
-					"b": {"style": "isle", "mark": true},
-					"=": {"style": "bridge", "mark": true},
-					"M": {"style": "ruin", "height": 46},
-					"O": {"style": "obsidian", "height": 56},
-					"G": {"style": "geyser", "height": 22, "shots": false}
-				},
-				"layout": [
-						"...........................",
-						"...........................",
-						"...........................",
-						"...........................",
-						"........MMM.....MMM........",
-						"........M..................",
-						"..................~~~......",
-						"....O......................",
-						"...........................",
-						"......G.bb.....O...........",
-						"........bb..............bb.",
-						"~~~===~.............G...bb.",
-						"~~~===~~~~~~==.............",
-						"......~~~~~~===~~~~~~===~~~",
-						".bb..........==~~~~~~===~~~",
-						".bb.......G......G.........",
-						".................bb........",
-						"...........O.....bb........",
-						"...........................",
-						"......................O....",
-						"......~~~..................",
-						"..................M........",
-						"........MMM.....MMM........",
-						"...........................",
-						"...........................",
-						"...........................",
-						"..........................."
-				]
-			},
-			"team": [
-				{
-					"dex": 58, "hp": 18000, "spd": 84, "touch": 17, "scale": 1.6, "radius_k": 1.5,
-					"attacks": [
-						{"kind": "fan", "every": 1.9, "n": 3, "spread": 0.22, "dmg": 12, "range": 500},
-						{"kind": "dash", "every": 4.0, "windup": 0.5, "speed": 620, "time": 0.35, "dmg": 22, "range": 420}
-					]
-				},
-				{
-					"dex": 77, "hp": 26000, "spd": 92, "touch": 18, "scale": 1.6, "radius_k": 1.5,
-					"attacks": [
-						{"kind": "ring", "every": 3.0, "n": 16, "dmg": 12, "range": 600},
-						{"kind": "dash", "every": 3.8, "windup": 0.45, "speed": 680, "time": 0.4, "dmg": 24, "range": 440},
-						{"kind": "fan", "every": 2.6, "n": 3, "spread": 0.2, "dmg": 12, "range": 480}
-					]
-				},
-				{
-					"dex": 78, "hp": 34000, "spd": 100, "touch": 18, "scale": 1.7, "radius_k": 1.55,
-					"attacks": [
-						{"kind": "fan", "every": 2.0, "n": 5, "spread": 0.17, "dmg": 13, "range": 540},
-						{"kind": "dash", "every": 3.6, "windup": 0.4, "speed": 760, "time": 0.4, "dmg": 26, "range": 480},
-						{"kind": "ring", "every": 3.4, "n": 18, "dmg": 12, "range": 620}
-					]
-				},
-				{
-					"dex": 59, "hp": 47500, "spd": 80, "touch": 25, "scale": 1.8, "radius_k": 1.75,
-					"attacks": [
-						{"kind": "fan", "every": 1.9, "n": 5, "spread": 0.16, "dmg": 13, "range": 580},
-						{"kind": "ring", "every": 2.8, "n": 20, "dmg": 12, "range": 680},
-						{"kind": "dash", "every": 4.6, "windup": 0.5, "speed": 800, "time": 0.4, "dmg": 28, "range": 520},
-						{"kind": "ring", "every": 2.4, "n": 30, "dmg": 12, "range": 800, "rage_only": true}
-					]
-				}
-			]
-		},
-		"viridian_gym": {
-			"leader": "Giovanni",
-			"title": "Líder do Ginásio de Viridian",
-			"portrait": "res://assets/trainers/giovanni.png",
-			"quote": "Sete insígnias... Admirável. Mas aqui até o chão obedece a mim.",
-			"card": {"len": 5.6, "tag": "O ÚLTIMO LÍDER DE KANTO"},
-			"arena": {
-				"mechanic": "ground",
-				"text": "Terremotos abrem fossos na terra solta (a poeira avisa); quem cai se fere e fica tonto. O Dugtrio sai dos buracos.",
-				"rage_text": "O chão desaba em dois pontos de uma vez e os tremores não dão trégua",
-				"pieces": {
-					"1": {"style": "pit", "flat": true, "shots": false, "dynamic": true},
-					"2": {"style": "pit", "flat": true, "shots": false, "dynamic": true},
-					"3": {"style": "pit", "flat": true, "shots": false, "dynamic": true},
-					"4": {"style": "pit", "flat": true, "shots": false, "dynamic": true},
-					"5": {"style": "pit", "flat": true, "shots": false, "dynamic": true},
-					"6": {"style": "pit", "flat": true, "shots": false, "dynamic": true},
-					"r": {"style": "carpet", "mark": true},
-					"o": {"style": "burrow", "mark": true},
-					"E": {"style": "digger", "height": 52},
-					"V": {"style": "vault", "height": 40},
-					"C": {"style": "crate", "height": 34},
-					"S": {"style": "scaffold", "height": 30, "shots": false}
-				},
-				"layout": [
-					"...........................",
-					"...........................",
-					"............rrr............",
-					"........VV..rrr..VV........",
-					"........VV..rrr..VV........",
-					"..........o.rrr............",
-					".....1111...rrr.o..222.....",
-					".....1111.C.rrr...2222.....",
-					".....1111.C.rrr...2222.....",
-					"......111...rrr...2222.....",
-					".......................o...",
-					"..EE.333.........C.........",
-					"..EE.3333.o.......4444.....",
-					"..EE.3333.........4444.EE..",
-					".....3333.......o.4444.EE..",
-					"..................4444.EE..",
-					"...o.....C.................",
-					".....5555...rrr...666......",
-					".....5555...rrr.CC6666.....",
-					".....5555...rrr...6666.....",
-					".....5555.o.rrr...6666.....",
-					"............rrr.o..........",
-					"......SSS...rrr...SSS......",
-					"............rrr............",
-					"............rrr............",
-					"...........................",
-					"..........................."
-				]
-			},
-			"team": [
-				{
-					"dex": 111, "hp": 19000, "spd": 70, "touch": 20, "scale": 1.6, "radius_k": 1.5,
-					"attacks": [
-						{"kind": "dash", "every": 3.6, "windup": 0.6, "speed": 620, "time": 0.45, "dmg": 24, "range": 460},
-						{"kind": "ring", "every": 3.2, "n": 14, "dmg": 12, "range": 560},
-						{"kind": "fan", "every": 2.4, "n": 3, "spread": 0.24, "dmg": 12, "range": 480}
-					]
-				},
-				{
-					"dex": 51, "hp": 23000, "spd": 104, "touch": 17, "scale": 1.5, "radius_k": 1.4,
-					"attacks": [
-						{"kind": "fan", "every": 1.8, "n": 3, "spread": 0.2, "dmg": 11, "range": 520},
-						{"kind": "ring", "every": 3.6, "n": 14, "dmg": 11, "range": 560}
-					]
-				},
-				{
-					"dex": 31, "hp": 31500, "spd": 82, "touch": 22, "scale": 1.7, "radius_k": 1.55,
-					"attacks": [
-						{"kind": "fan", "every": 2.1, "n": 5, "spread": 0.18, "dmg": 12, "range": 540},
-						{"kind": "ring", "every": 3.3, "n": 18, "dmg": 12, "range": 620},
-						{"kind": "dash", "every": 4.4, "windup": 0.55, "speed": 660, "time": 0.4, "dmg": 26, "range": 460}
-					]
-				},
-				{
-					"dex": 34, "hp": 38000, "spd": 90, "touch": 24, "scale": 1.7, "radius_k": 1.55,
-					"attacks": [
-						{"kind": "fan", "every": 1.9, "n": 5, "spread": 0.17, "dmg": 13, "range": 560},
-						{"kind": "dash", "every": 3.8, "windup": 0.45, "speed": 740, "time": 0.4, "dmg": 27, "range": 500},
-						{"kind": "ring", "every": 3.0, "n": 20, "dmg": 12, "range": 660}
-					]
-				},
-				{
-					"dex": 112, "hp": 52500, "spd": 76, "touch": 28, "scale": 1.95, "radius_k": 1.8,
-					"attacks": [
-						{"kind": "fan", "every": 2.0, "n": 5, "spread": 0.16, "dmg": 14, "range": 600},
-						{"kind": "ring", "every": 2.9, "n": 20, "dmg": 12, "range": 680},
-						{"kind": "dash", "every": 4.8, "windup": 0.6, "speed": 780, "time": 0.42, "dmg": 30, "range": 520},
-						{"kind": "ring", "every": 2.6, "n": 32, "dmg": 12, "range": 820, "rage_only": true}
-					]
-				}
-			]
-		}
-	},
-	"arenas": {
-		"rock": {
-			"_doc": "Pedra (Brock): pedregulhos e muros. boulders: a cada `every` s (`rage_every` com o ás em fúria) caem `n`, o primeiro mirando onde o jogador estará em `lead` s e os outros sorteados no disco (a pelo menos `spread_min` px uns dos outros, longe da rocha); a sombra avisa por `warn` s, a pedra cai nos últimos `fall` s, fere em `radius` px com `dmg` (× dificuldade e ameaça) e deixa entulho por `rubble_s` s (só visual). gates: cada grupo de muro do layout fecha pela primeira vez em `first` s, fica fechado `closed` s e aberto `open` s; antes de subir o chão racha por `warn` s e o muro leva `rise` s para subir (é sólido desde o começo da subida). height: altura de desenho da rocha fixa e do muro, em px de mundo.",
-			"boulders": {"every": 3.2, "rage_every": 2.0, "n": 3, "lead": 0.45, "spread_min": 90, "warn": 1.25, "fall": 0.42, "radius": 46, "dmg": 22, "rubble_s": 1.6, "max": 24},
-			"gates": [
-				{"group": "A", "first": 6.0, "closed": 7.0, "open": 7.0},
-				{"group": "B", "first": 13.0, "closed": 7.0, "open": 7.0}
-			],
-			"warn": 1.2,
-			"rise": 0.35,
-			"height": {"rock": 44, "gate": 34},
-			"floor": {
-				"_doc": "Arte da arena de Pedra (shaders/gym_floor.gdshader e ArenaBlock): stone = 5 tons das lajes (escuro → claro), joint = junta, line = linhas pintadas do campo, rim = 4 tons dos matacões do anel, hall = salão escuro de fora, tuft = fração das juntas de laje com um matinho saindo da fresta (decisão do dono: poucos, pequenos e espaçados), tuft_col = 3 tons do matinho, block = 4 tons das peças de pedra, ink = contorno, warn = aviso do muro que vai subir, boulder = 4 tons do pedregulho que cai.",
-				"stone": ["#575046", "#665e52", "#756c5e", "#867c6b", "#9a8f7c"],
-				"joint": "#2b251e",
-				"line": "#e8dcc0",
-				"rim": ["#3a332a", "#5a5143", "#7b715e", "#a39880"],
-				"hall": "#2a241e",
-				"tuft": 0.06,
-				"tuft_col": ["#2f5a2a", "#4f8a3a", "#86b85a"],
-				"block": ["#463e33", "#685e4e", "#8d8270", "#b4a98f"],
-				"ink": "#1c1814",
-				"warn": "#ffb347",
-				"boulder": ["#4a4135", "#6e6454", "#968a74", "#c2b69b"]
-			}
-		},
-		"water": {
-			"_doc": "Água (Misty; fatia K5): maré, poças e correnteza (scripts/arena_water.gd). tide: o nível da água vai de 0 (vazante) a 1 (cheia) e volta, num ciclo de `period` s (`rage_period` com o ás em fúria), começando na vazante. pool: a piscina do meio, um retângulo de meia-largura `half` (tiles) em volta do centro, sempre com água. puddles: poças (centro `at` em tiles do centro da arena; raio máximo `r` px) que começam a encher quando o nível passa de `from` e crescem até `r` na cheia; a borda ondula `edge` px. slow: quem está na água anda × `player` (o jogador; renovado por `hold` s enquanto pisa; quem voa por cima não sente), a horda leva lentidão `foe` (HordeSystem.slow_add) e os Pokémon do líder `boss` (0: são de Água e nadam). current: faixas de correnteza; cada uma (`axis` h = faixa horizontal na linha `at` em tiles, v = vertical na coluna `at`; `dir` +1/−1 é o sentido) fica `warn` s avisando (setas apagadas que piscam), `on` s ativa (setas que correm, empurra `push` px/s; `rage_push` com o ás em fúria) e `off` s parada; a primeira avisa aos `first` s; `half` é a meia-largura da faixa em px; com o ás em fúria o tempo parado × `rage_gap_k`. A correnteza empurra o jogador e a horda, não os Pokémon do líder. Números de design do port, a calibrar em K8.",
-			"tide": {"period": 14.0, "rage_period": 9.0},
-			"pool": {"half": [4, 3]},
-			"puddles": [
-				{"at": [-7, -3], "r": 92, "from": 0.1},
-				{"at": [7, 3], "r": 92, "from": 0.1},
-				{"at": [-3, 7], "r": 80, "from": 0.3},
-				{"at": [5, -7], "r": 80, "from": 0.3},
-				{"at": [-9, 5], "r": 70, "from": 0.5},
-				{"at": [9, -4], "r": 70, "from": 0.5},
-				{"at": [0, -8], "r": 74, "from": 0.6},
-				{"at": [0, 0], "r": 230, "from": 0.62}
-			],
-			"edge": 10,
-			"slow": {"player": 0.6, "foe": 0.4, "boss": 0.0, "hold": 0.25},
-			"current": {
-				"warn": 1.6, "push": 115, "rage_push": 160, "half": 44, "rage_gap_k": 0.6,
-				"lanes": [
-					{"axis": "h", "at": -5, "dir": 1, "first": 6.0, "on": 5.0, "off": 12.0},
-					{"axis": "h", "at": 5, "dir": -1, "first": 12.0, "on": 5.0, "off": 12.0},
-					{"axis": "v", "at": -10, "dir": 1, "first": 18.0, "on": 5.0, "off": 12.0}
-				]
-			},
-			"height": {"rock": 40, "gate": 30},
-			"floor": {
-				"_doc": "Arte da arena de Água (shaders/gym_floor_water.gdshader e ArenaBlock): stone = 5 tons das lajes de cerâmica (escuro → claro), joint = rejunte, line = faixas pintadas da raia, rim = 4 tons do azulejo do muro do anel, hall = salão escuro de fora, water = 4 tons da água (fundo → raso), foam = espuma e brilho, coping = 3 tons da borda da piscina, lane = cor das setas da correnteza, block = 4 tons das colunas de azulejo, ink = contorno.",
-				"shader": "res://shaders/gym_floor_water.gdshader",
-				"stone": ["#5f7f93", "#7096a8", "#83a9ba", "#97bccb", "#b0d1dc"],
-				"joint": "#587a8d",
-				"line": "#f2f7fa",
-				"rim": ["#1d4e78", "#2f6fa3", "#e8f1f6", "#bcd6e6"],
-				"hall": "#13283a",
-				"water": ["#155c8c", "#1f78ac", "#3a9ccb", "#7fcbe6"],
-				"foam": "#e9f8ff",
-				"coping": ["#c9dbe5", "#eef5f9", "#2a6c9e"],
-				"lane": "#dff6ff",
-				"block": ["#2d5f86", "#4f8db5", "#a9cde0", "#e6f2f8"],
-				"ink": "#0f2233"
-			}
-		},
-		"electric": {
-			"_doc": "Elétrico (Lt. Surge; fatia K5b): grade de placas que carregam em sequência e dão choque (scripts/arena_electric.gd). plates: grade de `grid` × `grid` placas quadradas de `size` tiles, centrada na arena (a do meio no centro); entra só a placa que tem um pedaço a mais de `margin` px dentro do anel, e não há placa onde `skip_solid` ou mais dos tiles dela são peça fixa (bobina, transformador). feeders: quem alimenta cada onda (peças fixas do layout, `arena.pieces` do líder): `cols` = as bobinas (a varredura de colunas sai da bobina do lado em que começa), `rows` = os transformadores (a de linhas sai dos do lado dela), o xadrez = todos; antes da onda a peça fica `feed` s energizada (brilho, raios) e só então a primeira placa começa a carregar. Cada onda acende grupos de placas um depois do outro (`step` s entre grupos): a placa fica `charge` s carregando (amarelo que cresce), `hold` s carregada (branco que treme), descarrega por `zap` s (raios) e brilha `glow` s apagando. Na entrada da descarga, quem está em cima leva o choque: o jogador `player.dmg` (× dificuldade e ameaça) e fica atordoado `player.daze` s (não anda); a horda leva `foe.dmg` e `foe.stun` s; os Pokémon do líder são imunes. Padrões: `cols` (colunas uma a uma), `rows` (linhas) e `checker` (xadrez: as casas de uma cor e depois as da outra, `checker_step` s depois); cada onda alterna o sentido da varredura. A primeira onda começa em `first` s e há `gap` s de folga entre ondas. Com o ás em fúria: charge × `rage.charge_k`, step e checker_step × `rage.step_k`, gap × `rage.gap_k` e a lista de padrões passa a `rage.patterns`. Números de design do port, a calibrar em K8.",
-			"plates": {"grid": 9, "size": 3, "margin": 12, "skip_solid": 4},
-			"feeders": {"cols": "T", "rows": "G", "feed": 0.7},
-			"charge": 1.1, "hold": 0.4, "zap": 0.3, "glow": 0.5,
-			"step": 0.5, "checker_step": 1.5, "gap": 2.2, "first": 4.0,
-			"patterns": ["cols", "rows"],
-			"rage": {"charge_k": 0.7, "step_k": 0.6, "gap_k": 0.45, "patterns": ["checker", "cols", "checker", "rows"]},
-			"player": {"dmg": 18, "daze": 0.6},
-			"foe": {"dmg": 60, "stun": 0.8},
-			"floor": {
-				"_doc": "Arte da arena Elétrica (shaders/gym_floor_electric.gdshader e as ArenaBlock das peças: `coil`, `machine` e `can`): stone = 5 tons do aço do piso fora das placas (escuro → claro), joint = junta, line = faixa pintada, rim = 4 tons do muro do anel (aço escuro, aço, amarelo e preto da faixa de perigo), hall = salão escuro de fora, plate = 4 tons da placa, copper = 3 tons dos contatos de cobre, charge = amarelo da carga, hot = branco da placa carregada, arc = azul dos raios, lamp = lâmpada do anel que pisca, block = 4 tons do aço das peças + amarelo de segurança + lâmpada, ink = contorno.",
-				"shader": "res://shaders/gym_floor_electric.gdshader",
-				"stone": ["#363c43", "#444b53", "#535b64", "#646d77", "#7c8690"],
-				"joint": "#1a1d21",
-				"line": "#f2c230",
-				"rim": ["#22262b", "#3f464e", "#f2c230", "#18191b"],
-				"hall": "#121417",
-				"plate": ["#262b31", "#323840", "#3f464f", "#58616c"],
-				"copper": ["#6d3f1c", "#b56f34", "#f0b06a"],
-				"charge": "#ffd23a",
-				"hot": "#fffbe0",
-				"arc": "#a9e8ff",
-				"lamp": "#ff4b36",
-				"block": ["#2d3238", "#4b535c", "#737d88", "#a7b1bb", "#f2c230", "#ff4b36"],
-				"ink": "#0d0f12"
-			}
-		},
-		"grass": {
-			"_doc": "Planta (Erika; fatia K5c): o jardim de Celadon (scripts/arena_grass.gd). Peças do layout (`arena.pieces` da líder): `F` flor gigante (fonte do pólen; bloqueia corpo e tiro), `B` canteiro (de onde saem as trepadeiras; baixo: bloqueia corpo, o tiro passa) e `w` lago com ninfeias (chato, desenhado pelo chão; bloqueia corpo, o tiro passa); `bridge` = a ponte de madeira sobre o lago (retângulo em tiles do centro, [x0, y0, x1, y1]). pollen: a cada `every` s (`rage_every` com o ás em fúria) as flores, uma de cada vez em rodízio (`rage_per` por vez na fúria), puxam o ar por `inhale` s (a flor brilha) e soltam uma nuvem que cresce em `grow` s até o raio `r` (`rage_r`), vaga com a brisa (direção que gira `wind_turn` rad/s) a `drift` px/s (`rage_drift`) puxada `steer` (0..1) para o jogador, dura `life` s e some nos últimos `fade` s; no máximo `max` (`rage_max`) nuvens. Na fúria, o ás solta uma nuvem do corpo a cada `ace_every` s. Confusão: o jogador que fica `expose` s dentro de uma nuvem (núcleo = `core` × raio) fica confuso `secs` s (`rage_secs`): o movimento fica invertido; depois tem `grace` s sem pegar pólen de novo. A horda na nuvem leva `foe.stacks` de confusão a cada `foe.every` s. vines: a cada `every` s (`rage_every`) saem `n` (`rage_n`) trepadeiras: a primeira mira onde o jogador estará em `lead` s, as outras sorteadas no disco (a `spread_min` px umas das outras); cada uma sai do canteiro mais perto e rasteja pelo chão por `warn` s (`rage_warn`) até o círculo de raio `r` (`rage_r`), irrompe e prende quem está dentro: o jogador leva `player.dmg` (× dificuldade e ameaça) e fica preso `player.root` s (não anda; depois `player.grace` s sem ser preso de novo), a horda leva `foe.root` acúmulos de Ancorado e `foe.stun` s parada; fica `hold` s enrolada e recolhe em `retract` s. A primeira sai aos `first` s. Os Pokémon da líder são imunes ao pólen e às trepadeiras. Números de design do port, a calibrar em K8.",
-			"bridge": [-1, -3, 1, 3],
-			"pollen": {"every": 4.2, "rage_every": 2.6, "rage_per": 2, "inhale": 0.9, "grow": 1.0, "r": 74, "rage_r": 92, "drift": 26, "rage_drift": 36, "wind_turn": 0.12, "steer": 0.35, "life": 9.0, "fade": 1.5, "max": 8, "rage_max": 12, "ace_every": 5.0, "first": 2.0},
-			"confusion": {"core": 0.85, "expose": 0.35, "secs": 2.2, "rage_secs": 2.6, "grace": 2.0},
-			"foe": {"stacks": 2, "every": 0.5, "root": 3, "stun": 1.2},
-			"vines": {"every": 4.6, "rage_every": 3.0, "n": 2, "rage_n": 3, "lead": 0.45, "warn": 1.3, "rage_warn": 1.05, "r": 56, "rage_r": 66, "hold": 1.0, "retract": 0.45, "spread_min": 110, "first": 4.0, "max": 8},
-			"player": {"dmg": 10, "root": 1.0, "grace": 1.5},
-			"floor": {
-				"_doc": "Arte do jardim (shaders/gym_floor_grass.gdshader, shaders/gym_air_grass.gdshader e as ArenaBlock `bloom` e `bed`): stone = 5 tons do cascalho rastelado (escuro → claro), joint = sulco do rastelo, moss = 4 tons do musgo, path = 3 tons das pedras de pisar, rim = 4 tons da cerca de bambu (amarra, bambu escuro, bambu, nó claro), hall = folhagem escura de fora, water = 4 tons do lago (fundo → raso), pad = 3 tons da ninfeia, lotus = flor da ninfeia, koi = 2 cores das carpas, wood = 3 tons da ponte, lacquer = vermelho do corrimão, lamp = lanterna de papel da cerca, vine = 4 tons da trepadeira, pollen = 3 tons do pólen (sombra, nuvem, brilho), block = 4 tons das folhas das peças + pétala + miolo + madeira, ink = contorno.",
-				"shader": "res://shaders/gym_floor_grass.gdshader",
-				"stone": ["#a8a291", "#b9b3a1", "#c8c3b1", "#d6d1c0", "#e6e2d4"],
-				"joint": "#8f8a7a",
-				"moss": ["#2f5a24", "#3f7230", "#558c3c", "#73a64c"],
-				"path": ["#5e5a52", "#7d786d", "#a29c8e"],
-				"rim": ["#2b2a1c", "#6f7b33", "#9fae4c", "#d7d98a"],
-				"hall": "#10200f",
-				"water": ["#123c3a", "#1b524b", "#2a6b5e", "#4b8f78"],
-				"pad": ["#2f6b2a", "#4e9a3a", "#86c65a"],
-				"lotus": "#f6a8c8",
-				"koi": ["#f07a2a", "#f6f1e6"],
-				"wood": ["#5a3a22", "#7d5530", "#a3743f"],
-				"lacquer": "#c8342c",
-				"lamp": "#ffcf7a",
-				"vine": ["#1f4a1c", "#33702a", "#4f9a38", "#8fd060"],
-				"pollen": ["#c9b347", "#f2dc62", "#fff6b8"],
-				"block": ["#2a5a26", "#3f7d32", "#62a446", "#9bd06a", "#e2457a", "#ffd34e", "#7a5232"],
-				"ink": "#14200f"
-			}
-		},
-		"poison": {
-			"_doc": "Veneno (Koga; fatia K5d): o dojo ninja de Fuchsia (scripts/arena_poison.gd). Peças do layout (`arena.pieces` do líder): `S` biombo laqueado (bloqueia corpo e tiro: cobertura), `K` barris de veneno (fonte do gás; bloqueiam corpo e tiro) e `p` poça tóxica (chata, desenhada pelo chão; bloqueia o corpo, o tiro passa). gas: a cada `every` s (`rage_every` com o ás em fúria) os barris, um de cada vez em rodízio (`rage_per` por vez na fúria), chiam por `hiss` s (a tampa pula, o barril brilha: o aviso) e soltam uma nuvem na frente deles (do lado do centro) que cresce em `grow` s do raio `r0` ao `r` (`rage_r`) e fica parada (o gás é pesado: não vaga), dura `life` s e some nos últimos `fade` s; no máximo `max` (`rage_max`) nuvens. Na fúria, cada leva também faz uma poça tóxica ferver e soltar gás (as poças em rodízio). toxic: o jogador que fica `expose` s no núcleo de uma nuvem (núcleo = `core` × raio) começa a perder `dmg` de vida (× dificuldade e ameaça) a cada `tick` s enquanto fica nele; a visão se fecha em volta dele (fica só um círculo de `vision` px; fecha em `blind_in` s, abre em `blind_out` s depois de sair). A horda no núcleo leva `foe.poison` acúmulos de veneno a cada `foe.every` s. smoke: a cada `every` s (`rage_every`) o Pokémon do líder se prepara por `warn` s (fumaça junta em volta dele, fica parado), some numa bomba de fumaça e reaparece num círculo de raio `ring` px em volta do jogador junto com `n` (`rage_n`) clones de fumaça, todos a distâncias iguais (rotação sorteada; o verdadeiro num lugar sorteado). Os clones andam como ele (velocidade × `speed_k`, param a `keep` px do jogador), repetem os leques dele de onde estão (dano × `dmg_k`; o anel e a investida só o verdadeiro faz), duram `life` s (`rage_life`) e somem com qualquer golpe. O verdadeiro tem a barra de vida e a sombra; o clone é translúcido, sem barra e solta fumaça. A primeira bomba sai aos `first` s. Os Pokémon do líder são imunes ao gás. Números de design do port, a calibrar em K8.",
-			"gas": {"every": 4.2, "rage_every": 2.8, "rage_per": 2, "hiss": 1.0, "grow": 1.4, "r0": 36, "r": 82, "rage_r": 98, "life": 10.0, "fade": 1.6, "max": 6, "rage_max": 9, "first": 3.0},
-			"toxic": {"core": 0.85, "expose": 0.4, "tick": 0.7, "dmg": 6, "vision": 150, "blind_in": 0.5, "blind_out": 0.8},
-			"foe": {"poison": 2, "every": 0.5},
-			"smoke": {"every": 9.0, "rage_every": 6.0, "first": 6.0, "warn": 0.7, "n": 2, "rage_n": 3, "ring": 230, "keep": 110, "speed_k": 0.9, "dmg_k": 0.5, "life": 7.0, "rage_life": 8.5},
-			"floor": {
-				"_doc": "Arte do dojo (shaders/gym_floor_poison.gdshader, shaders/gym_air_poison.gdshader, shaders/gym_smoke_clone.gdshader e as ArenaBlock `screen` e `barrel`): tatami = 5 tons da palha dos tatames (escuro → claro), heri = 3 tons da faixa de pano da borda do tatame, stain = mancha de veneno que apodrece a palha, ooze = 5 tons da poça tóxica (fundo → brilho), slime = verde das bolhas que estouram, gas = 4 tons do gás (sombra, corpo, luz, borda), smoke = 3 tons da fumaça dos clones, rim = 4 tons da parede do dojo (viga escura, madeira, madeira clara, papel do shoji), lamp = luz atrás do shoji, banner = estandarte roxo, crest = brasão pintado no meio, hall = escuro de fora, block = laca preta, laca, madeira, madeira clara, papel, roxo do veneno, verde da gosma e ferro dos aros, ink = contorno.",
-				"shader": "res://shaders/gym_floor_poison.gdshader",
-				"tatami": ["#4f5a34", "#646f40", "#78824c", "#8d955a", "#a6aa6c"],
-				"heri": ["#140d1c", "#33204a", "#6a3f8f"],
-				"stain": "#3f2446",
-				"ooze": ["#1a0a24", "#3a1250", "#661d84", "#9c3cc4", "#d88cff"],
-				"slime": "#a8e04a",
-				"gas": ["#36174d", "#682a94", "#a457d4", "#e2b8ff"],
-				"smoke": ["#3b3548", "#6f6884", "#bdb5cf"],
-				"rim": ["#150e0b", "#36261b", "#5c4430", "#efe2bf"],
-				"lamp": "#ffcf86",
-				"banner": "#5a2a7c",
-				"crest": "#d9c4f0",
-				"hall": "#0b0710",
-				"block": ["#15101a", "#3a2a40", "#6a4a2e", "#946d45", "#eadcbc", "#8d3fbe", "#b4e65a", "#7c7a86"],
-				"ink": "#0b0710"
-			}
-		},
-		"psychic": {
-			"_doc": "Psíquico (Sabrina; fatia K5e): o salão de meditação de Saffron (scripts/arena_psychic.gd). Peças do layout (`arena.pieces` da líder): `E` estante de livros, `Q` cristais num estrado e `U` estátua da colher (todas bloqueiam corpo e tiro). portals: os portais desenhados no piso (`at` em tiles do centro, raio `r` px; o miolo que leva é `core` × raio). Pares do mesmo número de cor (método do círculo: com 4 portais, os 3 jeitos de parear em rodízio, começando pelas diagonais); a cada `shift` s (`rage_shift` com o ás em fúria; a primeira troca em `first` s) os portais fecham por `warn` s piscando a cor nova e reabrem com o par novo. O jogador que pisa no miolo de um portal aberto sai pelo par, `exit` px além da borda, na direção em que andava (parado: para o meio), e fica `grace` s sem portal; os tiros dos inimigos que entram no miolo saem pelo par com a mesma velocidade. blink: a cada `every` s (`rage_every`; o primeiro em `first` s) o Pokémon da líder para, o portal mais perto do jogador (a pelo menos `min` px dele) acende com um anel que se fecha por `warn` s e o Pokémon aparece nele. telekinesis: a cada `every` s (`rage_every`; a primeira em `first` s) levanta `n` (`rage_n`) objetos parados, sorteados entre os que estão a mais de `min` e menos de `reach` px do jogador; o objeto sobe `rise` px girando por `lift` s (`rage_lift`) com a linha de aviso no chão, que segue o jogador até `lock` s antes e trava; então voa reto a `speed` px/s (`rage_speed`) até `range` px ou o primeiro obstáculo; quem ele acerta (raio `r` px) leva `dmg` (× dificuldade e ameaça) e um tranco de `daze` s; ele se quebra e volta a se montar no lugar dele em `back` s. objects: os objetos da sala (`at` em tiles do centro; `kind` chair, books, vase ou clock). Os Pokémon da líder são imunes aos objetos. Números de design do port, a calibrar em K8.",
-			"portals": {"at": [[-7, -3], [7, -3], [-7, 3], [7, 3]], "r": 30, "core": 0.72, "shift": 11.0, "rage_shift": 7.0, "warn": 1.4, "first": 11.0, "grace": 0.9, "exit": 14},
-			"blink": {"every": 7.0, "rage_every": 4.5, "first": 5.0, "warn": 0.8, "min": 150},
-			"telekinesis": {"every": 3.6, "rage_every": 2.4, "n": 1, "rage_n": 2, "first": 3.0, "lift": 1.1, "rage_lift": 0.9, "lock": 0.35, "rise": 30, "speed": 560, "rage_speed": 660, "range": 640, "r": 16, "dmg": 16, "daze": 0.3, "back": 5.0, "min": 100, "reach": 520},
-			"objects": [
-				{"at": [-6, -6.3], "kind": "books"},
-				{"at": [6, -6.3], "kind": "books"},
-				{"at": [-6, 6.6], "kind": "books"},
-				{"at": [6, 6.6], "kind": "books"},
-				{"at": [-10, -5], "kind": "chair"},
-				{"at": [10, -5], "kind": "chair"},
-				{"at": [-10, 5], "kind": "chair"},
-				{"at": [10, 5], "kind": "chair"},
-				{"at": [-3, -10.4], "kind": "vase"},
-				{"at": [3, -10.4], "kind": "clock"},
-				{"at": [-3, 10.6], "kind": "clock"},
-				{"at": [3, 10.6], "kind": "vase"}
-			],
-			"floor": {
-				"_doc": "Arte do salão (shaders/gym_floor_psychic.gdshader, shaders/gym_air_psychic.gdshader, os objetos de scripts/arena_psychic.gd e as ArenaBlock `shelf`, `crystal` e `spoon`): stone = 5 tons das lajes polidas (escuro → claro), joint = junta, line = filete dourado (mandala, portais, marcas), seam = rosa da junta que acende e das inclusões, rim = 4 tons das cortinas (veludo escuro, veludo, veludo claro, dourado do cordão), hall = escuro de fora, portal = cor de cada par de portais, mist = névoa rosada, lane = linha de aviso dos objetos, aura = brilho dos objetos e faíscas, block = madeira escura, madeira, madeira clara, dourado, 3 capas de livro, cristal, cristal claro, mármore e mármore escuro, ink = contorno.",
-				"shader": "res://shaders/gym_floor_psychic.gdshader",
-				"stone": ["#1d1630", "#261d3d", "#30254b", "#3c2f5c", "#4b3b70"],
-				"joint": "#120d1f",
-				"line": "#e8c67a",
-				"seam": "#ff7ad1",
-				"rim": ["#2a0d22", "#561a40", "#86305e", "#d9a84e"],
-				"hall": "#0a0612",
-				"portal": ["#ff5fb8", "#5fe0ff", "#c18cff"],
-				"mist": "#f2a6d8",
-				"lane": "#ff8fd0",
-				"aura": "#ffd6f0",
-				"block": ["#2a1a24", "#4a2e3c", "#6e4658", "#d9b25a", "#c0486e", "#4f6fc0", "#5aa38a", "#ff6fc4", "#ffd0ee", "#e6dff0", "#9f93b5"],
-				"ink": "#0b0712"
-			}
-		},
-		"fire": {
-			"_doc": "Fogo (Blaine; fatia K5f): a cratera de Cinnabar, sobre as ruínas da mansão do laboratório (scripts/arena_fire.gd). Peças do layout (`arena.pieces` do líder): `~` rio de magma (chato, desenhado pelo chão; bloqueia o corpo e o caminho, o tiro passa), `b` ilha de basalto alto e `=` ponte de obsidiana (marcas de chão: andam como chão e nunca viram lava), `M` muro em ruínas da mansão e `O` agulhas de obsidiana (bloqueiam corpo e tiro) e `G` gêiser de vapor (baixo: bloqueia o corpo, o tiro passa). lava: cada tile de chão tem uma altura = distância em tiles (andando, 4 vizinhos) até o rio de magma mais perto, menos 0,35, mais um tremor por hash de 0 a `jitter` (ilhas, pontes e peças ficam em `cap`, o rio em −1); no meio do tile vale a mistura bilinear das alturas dos 4 tiles em volta (a mesma conta no script e no shader). Onde a altura fica abaixo do nível da lava é lava. O nível corre num ciclo: calmo (nível 0, só o rio) por `calm` s (`rage_calm`), aviso por `warn` s (`rage_warn`: o chão que vai virar lava racha e acende, e o gêiser não muda), subida em `rise` s (`rage_rise`) até o alvo, cheia por `hold` s (`rage_hold`), descida em `fall` s; os alvos se alternam em `levels` (`rage_levels` com o ás em fúria). O primeiro aviso sai aos `first` s. burn: o jogador que fica `expose` s na lava perde `dmg` de vida (× dificuldade e ameaça) a cada `tick` s enquanto fica nela (dano de chão sem a proteção do `hurt`: Charmander.hurt_area); ao sair, a queimadura segue por `after` s, `after_dmg` a cada `after_tick` s. Jogador de tipo Fogo: dano da lava × `fire_k` e sem queimadura. foe: a horda na lava leva `burn` acúmulos de queimadura a cada `every` s (a de Fogo é imune). geyser: a cada `every` s (`rage_every`; o primeiro em `first` s) o gêiser mais perto do jogador chia por `warn` s (o anel de aviso no chão) e explode em vapor: quem está a `r` px leva `dmg` (× dificuldade e ameaça; golpe comum, com a proteção) e a horda leva `foe_dmg`; a lava em volta (raio `cool_r`) esfria e vira crosta segura por `cool_s` s. Os Pokémon do líder (Fogo) são imunes à lava e ao vapor. Números de design do port, a calibrar em K8.",
-			"lava": {
-				"first": 4.0,
-				"calm": 4.5,
-				"rage_calm": 2.0,
-				"warn": 1.6,
-				"rage_warn": 1.3,
-				"rise": 2.2,
-				"rage_rise": 1.6,
-				"hold": 5.0,
-				"rage_hold": 6.0,
-				"fall": 2.4,
-				"levels": [2.2, 3.4],
-				"rage_levels": [3.6, 4.6],
-				"jitter": 0.7,
-				"cap": 7.0
-			},
-			"burn": {
-				"expose": 0.25,
-				"tick": 0.5,
-				"dmg": 5,
-				"fire_k": 0.5,
-				"after": 1.8,
-				"after_tick": 0.6,
-				"after_dmg": 2
-			},
-			"foe": {
-				"burn": 2,
-				"every": 0.5
-			},
-			"geyser": {
-				"first": 6.0,
-				"every": 5.5,
-				"rage_every": 3.5,
-				"warn": 1.1,
-				"r": 50,
-				"dmg": 14,
-				"foe_dmg": 40,
-				"cool_r": 76,
-				"cool_s": 6.0
-			},
-			"floor": {
-				"_doc": "Arte da cratera (shaders/gym_floor_fire.gdshader, shaders/gym_air_fire.gdshader, shaders/gym_haze_fire.gdshader e as ArenaBlock `ruin`, `obsidian` e `geyser`): stone = 5 tons do basalto em colunas hexagonais (escuro → claro), joint = fresta entre as colunas, line = brasa das frestas perto da lava, ash = cinza assentada, lava = 5 tons do magma (crosta escura, vermelho, laranja, amarelo, branco quente), crust = crosta que esfria, obsidian = 3 tons da obsidiana das pontes (escuro, meio, brilho), marble = 2 tons do piso xadrez queimado da mansão, rim = 4 tons da parede da cratera (escuro, rocha, rocha clara, fenda acesa), hall = abismo de fora, steam = vapor, warn = aviso do gêiser, block = fuligem, tijolo escuro, tijolo, tijolo claro, mármore do friso, obsidiana escura, obsidiana, brilho da obsidiana, magma, enxofre e cinza mineral, ink = contorno.",
-				"shader": "res://shaders/gym_floor_fire.gdshader",
-				"stone": ["#17131a", "#211b22", "#2c242b", "#3a3036", "#4d4147"],
-				"joint": "#0a0709",
-				"line": "#ff7a2a",
-				"ash": "#6f6660",
-				"lava": ["#3a0a05", "#8c1d07", "#e2460d", "#ff9b2b", "#ffe8a6"],
-				"crust": "#1b100e",
-				"obsidian": ["#0b0a12", "#1d1932", "#7a6fc0"],
-				"marble": ["#3e3836", "#7d746c"],
-				"rim": ["#120c0b", "#261b18", "#3d2c26", "#ff6a1e"],
-				"hall": "#160504",
-				"steam": "#ece6e0",
-				"warn": "#ffb347",
-				"block": ["#140f0e", "#3a1f18", "#5e3326", "#84503a", "#cfc6b8", "#0d0b14", "#2a2440", "#8a80c8", "#ff6a1e", "#e6c84a", "#7a7068"],
-				"ink": "#0a0607"
-			}
-		},
-		"ground": {
-			"_doc": "Terra (Giovanni; fatia K5g): o salão secreto do chefe em Viridian, meio escavado (scripts/arena_ground.gd). Peças do layout (`arena.pieces` do líder): `1`..`6` terra solta que desaba em fosso (`dynamic`: grupo que abre e fecha como os muros de Pewter, mas chato e baixo: fechado bloqueia o corpo e o caminho e o tiro passa por cima; o chão desenha), `r` tapete vermelho e `o` buraco de Dugtrio (marcas de chão: andam como chão), `E` escavadeira, `V` cofre e `C` caixotes (bloqueiam corpo e tiro) e `S` andaime baixo (bloqueia o corpo, o tiro passa). quake: o primeiro tremor sai aos `first` s; depois um ciclo calmo (`calm`, `rage_calm` com o ás em fúria) → aviso (`warn`/`rage_warn`: poeira cai do teto, a terra solta racha e o contorno pisca) → o fosso abre por `open`/`rage_open` s → o entulho enche o fosso em `refill` s (ainda fechado) e o chão volta. As zonas de cada tremor seguem `waves` em ordem (`rage_waves` na fúria: duas de uma vez, sempre opostas). `shake`: força do tremor de câmera no desabamento. fall: quem está com o pé na zona quando ela desaba cai: leva `dmg` (× dificuldade e ameaça; golpe comum, com a proteção), fica tonto (`daze` s, não anda) e é cuspido para o chão livre mais perto; quem voa não cai (só é posto na borda); a horda leva `foe_dmg`; os Pokémon do líder só vão para a borda. burrow: os Pokémon de `dex` (o Dugtrio) cavam: a cada `every` s (`rage_every`; o primeiro em `first` s) somem no chão em `dive` s (sem alvo, sem toque, sem atirar) e saem `warn` s depois no buraco `o` mais perto do jogador que esteja a pelo menos `min` px dele (o buraco racha, pula terra e o anel tracejado avisa); ao sair ferem em `r` px com `dmg` (× dificuldade e ameaça) e soltam um anel de `ring` tiros de `ring_dmg`. lamps: lâmpadas penduradas que balançam (tiles relativos ao centro em `at`; `swing` px de amplitude, `period` s; no aviso e no desabamento o balanço × `quake_k`); a luz delas é o que ilumina o salão escuro (`light_r` px). dust: partículas de poeira na luz (`motes`) e a cortina que cai sobre a zona do aviso (`fall`). Números de design do port, a calibrar em K8.",
-			"quake": {
-				"first": 5.0,
-				"calm": 5.5,
-				"rage_calm": 3.2,
-				"warn": 1.7,
-				"rage_warn": 1.4,
-				"open": 6.0,
-				"rage_open": 6.5,
-				"refill": 1.2,
-				"shake": 2.4,
-				"waves": [["1"], ["4"], ["5"], ["2"], ["3"], ["6"]],
-				"rage_waves": [["1", "6"], ["2", "5"], ["3", "4"]]
-			},
-			"fall": {
-				"dmg": 18,
-				"daze": 0.7,
-				"foe_dmg": 80
-			},
-			"burrow": {
-				"dex": [51],
-				"first": 4.5,
-				"every": 7.5,
-				"rage_every": 5.0,
-				"dive": 0.45,
-				"warn": 1.1,
-				"min": 120,
-				"r": 54,
-				"dmg": 20,
-				"ring": 12,
-				"ring_dmg": 11
-			},
-			"lamps": {
-				"at": [[-6, -7], [6, -7], [-8, 1], [8, 0], [-5, 7], [5, 7], [0, -2]],
-				"swing": 14,
-				"period": 3.6,
-				"quake_k": 2.6,
-				"light_r": 175
-			},
-			"dust": {
-				"motes": 90,
-				"fall": 160
-			},
-			"floor": {
-				"_doc": "Arte do salão (shaders/gym_floor_ground.gdshader, shaders/gym_air_ground.gdshader e as ArenaBlock `digger`, `vault`, `crate` e `scaffold`): stone = 5 tons do granito polido do salão (escuro → claro), joint = junta, steel = 3 tons do aço das faixas e do disco do emblema, emblem = vermelho do R, dirt = 5 tons da terra batida escavada, loose = 2 tons da terra solta (as zonas que desabam), carpet = 3 tons do tapete (escuro, vermelho, dourado da barra), pit = fundo do fosso, tape = amarelo e preto da fita de obra, lamp = luz das lâmpadas, alarm = luz de emergência na fúria, rim = 4 tons da parede (concreto escuro, concreto, aço, faixa), hall = escuro de fora, warn = aviso, block = 12 cores das peças (amarelo da máquina, amarelo escuro, aço escuro, aço, aço claro, madeira escura, madeira, madeira clara, vermelho Rocket, vidro, cinza, preto), ink = contorno.",
-				"shader": "res://shaders/gym_floor_ground.gdshader",
-				"stone": ["#15141a", "#1d1c23", "#26242c", "#302d36", "#3d3943"],
-				"joint": "#09080c",
-				"steel": ["#2b2f36", "#4d545e", "#8d96a3"],
-				"emblem": "#c8202b",
-				"dirt": ["#1c1510", "#271d15", "#33271c", "#413224", "#54412f"],
-				"loose": ["#3a2c1f", "#5a4632"],
-				"carpet": ["#3d0a10", "#7a1420", "#c9a24a"],
-				"pit": "#040303",
-				"tape": ["#f2c230", "#151313"],
-				"lamp": "#ffd99a",
-				"alarm": "#ff3326",
-				"rim": ["#0d0d10", "#1f1f25", "#3a3e46", "#c8202b"],
-				"hall": "#050407",
-				"warn": "#ffb347",
-				"block": ["#e2a72e", "#9a6c16", "#24272d", "#4b525c", "#8d96a3", "#3a2617", "#6b4a2c", "#9c7448", "#c8202b", "#6fa2b8", "#6d6a66", "#101014"],
-				"ink": "#07070a"
-			}
-		}
-	}
+ "_doc": "Luta do líder nos locais de ginásio (plano docs/plans/2026-12-09-kanto.md, fatias K3, K5, K5b, K5c, K5d, K5e e K5f). No `arena` do líder: `text` (painel e cartão) e `rage_text` (faixa quando o ás entra em fúria: o que a arena passa a fazer). Ataque com `rage_only` só sai com o ás em fúria (K5). Peças da arena (`arena.pieces`, K5b): `style`, `height`; K5c: `shots: false` (o tiro passa por cima) e `flat: true` (sem bloco; o chão desenha); K5f: `mark: true` (marca de chão: não bloqueia nada nem monta bloco; a mecânica e o shader leem o caractere). No `floor` de cada arena: `shader` (caminho do shader do chão; sem ele, o de pedra) e as cores/números que o shader declara como uniform. Lido uma vez por scripts/gyms.gd (class Gyms). O local, o líder, o tipo e o nome da insígnia, a equipe (dex, o ás por último) e a duração da horda (`duration_s`, 480 s) ficam em data/regions.json; aqui ficam os números da luta. `frame`: a moldura comum a todo ginásio (anúncio, ondas, ás, arena). `leaders.<local>`: o líder (retrato, frase), o `arena` (id da mecânica de tipo, que carrega scripts/arena_<id>.gd, e o layout da arena) e um bloco por Pokémon da equipe, na ordem da equipe de regions.json. `arenas.<id>`: os números de cada mecânica de tipo. Vida, toque e dano dos tiros são do Normal e da ameaça 1: a luta multiplica pela dificuldade (RunConfig.boss_hp_mul/boss_dmg_mul/boss_spd_mul/boss_cd_mul) e pela ameaça do local (regions.json `threat`). Tempos em s, distâncias em px de mundo (tile = 32 px), ângulos em rad. Números de design do port (sem origem no web, que não tem essa luta), a calibrar em K8. Ataques por Pokémon: `moves` {slots, every, dmg} — os golpes saem de data/gym_moves.json pelo(s) tipo(s) (plano 2026-12-10-ataques-dos-lideres).",
+ "frame": {
+  "_doc": "intro_s: cartão de apresentação (o jogo para). gap_s: pausa entre um Pokémon e o próximo (o líder chama o próximo). arena_tiles: raio do disco da arena em tiles (o anel de muro fica nos últimos 28 px). enter: tile (relativo ao centro do layout) onde cada Pokémon entra; player: tile onde o jogador fica. ace: o último da equipe — fúria abaixo de rage_at da vida: recarga dos ataques × cd_k, velocidade × spd_k, tiros +extra por leque e a mecânica da arena acelera. xp: XP de cada Pokémon do líder. shot_color: cor dos tiros por tipo do líder.",
+  "intro_s": 3.8,
+  "gap_s": 2.2,
+  "arena_tiles": 13,
+  "enter": [
+   0,
+   -10
+  ],
+  "player": [
+   0,
+   10
+  ],
+  "xp": 240,
+  "hit_cap_pct": 0.01,
+  "ace": {
+   "rage_at": 0.5,
+   "cd_k": 0.6,
+   "spd_k": 1.25,
+   "extra": 2
+  },
+  "shot_color": {
+   "rock": "#c9ad78",
+   "water": "#6fb7ff",
+   "electric": "#ffe45a",
+   "grass": "#86d45a",
+   "poison": "#c36be0",
+   "psychic": "#ff7ab8",
+   "fire": "#ff8a3d",
+   "ground": "#d2a35a"
+  }
+ },
+ "leaders": {
+  "pewter_gym": {
+   "leader": "Brock",
+   "title": "Líder do Ginásio de Pewter",
+   "portrait": "res://assets/trainers/brock.png",
+   "quote": "Minha defesa é dura como pedra!",
+   "arena": {
+    "mechanic": "rock",
+    "text": "Pedregulhos caem do teto (a sombra avisa onde) e muros de pedra fecham os corredores da sala central, um lado de cada vez.",
+    "rage_text": "As pedras caem mais rápido",
+    "layout": [
+     "...........................",
+     "...........................",
+     "...........................",
+     "...........................",
+     ".....##.............##.....",
+     "...........................",
+     "...........................",
+     ".......##AAAAAAAAA##.......",
+     ".......##AAAAAAAAA##.......",
+     ".......BB.........BB.......",
+     ".......BB.........BB.......",
+     ".......BB.........BB.......",
+     ".......BB.........BB.......",
+     "...#...BB.........BB...#...",
+     ".......BB.........BB.......",
+     ".......BB.........BB.......",
+     ".......BB.........BB.......",
+     ".......BB.........BB.......",
+     ".......##AAAAAAAAA##.......",
+     ".......##AAAAAAAAA##.......",
+     "...........................",
+     "...........................",
+     ".....##.............##.....",
+     "...........................",
+     "...........................",
+     "...........................",
+     "..........................."
+    ]
+   },
+   "team": [
+    {
+     "dex": 74,
+     "hp": 13000,
+     "spd": 70,
+     "touch": 16,
+     "scale": 1.7,
+     "radius_k": 1.5,
+     "moves": {
+      "slots": 3,
+      "every": 1.7,
+      "dmg": 13
+     }
+    },
+    {
+     "dex": 95,
+     "hp": 22000,
+     "spd": 66,
+     "touch": 20,
+     "scale": 1.3,
+     "radius_k": 1.8,
+     "moves": {
+      "slots": 3,
+      "every": 1.7,
+      "dmg": 13
+     }
+    },
+    {
+     "dex": 141,
+     "hp": 35000,
+     "spd": 88,
+     "touch": 22,
+     "scale": 1.75,
+     "radius_k": 1.6,
+     "moves": {
+      "slots": 4,
+      "every": 1.4,
+      "dmg": 12
+     }
+    }
+   ]
+  },
+  "cerulean_gym": {
+   "leader": "Misty",
+   "title": "Líder do Ginásio de Cerulean",
+   "portrait": "res://assets/trainers/misty.png",
+   "quote": "Minha política é um ataque total com Pokémon de Água!",
+   "arena": {
+    "mechanic": "water",
+    "text": "A maré sobe e desce: poças que deixam você lento se espalham e recuam, e faixas de correnteza (setas no chão) empurram para um lado.",
+    "rage_text": "A maré vem mais rápido e a correnteza fica mais forte",
+    "layout": [
+     "...........................",
+     "...........................",
+     "...........................",
+     "...........................",
+     "...........................",
+     ".....##.............##.....",
+     ".....##.............##.....",
+     "...........................",
+     "...........................",
+     "...........................",
+     "...........................",
+     "...........................",
+     "...........................",
+     "...........................",
+     "...........................",
+     "...........................",
+     "...........................",
+     "...........................",
+     "...........................",
+     "...........................",
+     ".....##.............##.....",
+     ".....##.............##.....",
+     "...........................",
+     "...........................",
+     "...........................",
+     "...........................",
+     "..........................."
+    ]
+   },
+   "team": [
+    {
+     "dex": 54,
+     "hp": 14000,
+     "spd": 64,
+     "touch": 15,
+     "scale": 1.7,
+     "radius_k": 1.5,
+     "moves": {
+      "slots": 3,
+      "every": 1.7,
+      "dmg": 12
+     }
+    },
+    {
+     "dex": 121,
+     "hp": 23000,
+     "spd": 80,
+     "touch": 18,
+     "scale": 1.5,
+     "radius_k": 1.5,
+     "moves": {
+      "slots": 3,
+      "every": 1.7,
+      "dmg": 11
+     }
+    },
+    {
+     "dex": 130,
+     "hp": 37500,
+     "spd": 84,
+     "touch": 24,
+     "scale": 1.6,
+     "radius_k": 1.8,
+     "moves": {
+      "slots": 4,
+      "every": 1.4,
+      "dmg": 12
+     }
+    }
+   ]
+  },
+  "vermilion_gym": {
+   "leader": "Lt. Surge",
+   "title": "Líder do Ginásio de Vermilion",
+   "portrait": "res://assets/trainers/lt-surge.png",
+   "quote": "Eletricidade é poder, garoto! Vamos ver se você aguenta o choque!",
+   "arena": {
+    "mechanic": "electric",
+    "text": "Bobinas e transformadores energizam as placas do piso: elas acendem em sequência (amarelo, depois branco) e dão um choque que atordoa quem está em cima.",
+    "rage_text": "As placas carregam mais rápido e mudam de padrão",
+    "pieces": {
+     "T": {
+      "style": "coil",
+      "height": 78
+     },
+     "G": {
+      "style": "machine",
+      "height": 40
+     },
+     "c": {
+      "style": "can",
+      "height": 24
+     }
+    },
+    "layout": [
+     "...........................",
+     "...........................",
+     "...........................",
+     "...........................",
+     ".......GG.........GG.......",
+     ".......GG.........GG.......",
+     "...........................",
+     "...........................",
+     ".......c..c..c..c..c.......",
+     "...........................",
+     "...........................",
+     "...........................",
+     ".TT.....................TT.",
+     ".TT....c..c..c..c..c....TT.",
+     ".TT.....................TT.",
+     "...........................",
+     "...........................",
+     "...........................",
+     ".......c..c..c..c..c.......",
+     "...........................",
+     "...........................",
+     ".......GG.........GG.......",
+     ".......GG.........GG.......",
+     "...........................",
+     "...........................",
+     "...........................",
+     "..........................."
+    ]
+   },
+   "team": [
+    {
+     "dex": 100,
+     "hp": 14500,
+     "spd": 90,
+     "touch": 16,
+     "scale": 2.0,
+     "radius_k": 1.5,
+     "moves": {
+      "slots": 3,
+      "every": 1.7,
+      "dmg": 11
+     }
+    },
+    {
+     "dex": 25,
+     "hp": 23500,
+     "spd": 86,
+     "touch": 16,
+     "scale": 1.9,
+     "radius_k": 1.4,
+     "moves": {
+      "slots": 3,
+      "every": 1.7,
+      "dmg": 13
+     }
+    },
+    {
+     "dex": 26,
+     "hp": 39000,
+     "spd": 88,
+     "touch": 24,
+     "scale": 1.65,
+     "radius_k": 1.7,
+     "moves": {
+      "slots": 4,
+      "every": 1.4,
+      "dmg": 12
+     }
+    }
+   ]
+  },
+  "celadon_gym": {
+   "leader": "Erika",
+   "title": "Líder do Ginásio de Celadon",
+   "portrait": "res://assets/trainers/erika.png",
+   "quote": "Que tempo agradável... Meus Pokémon de Planta não vão perder.",
+   "arena": {
+    "mechanic": "grass",
+    "text": "Flores gigantes soltam nuvens de pólen (dentro delas os comandos se invertem) e trepadeiras saem dos canteiros e prendem quem estiver no círculo.",
+    "rage_text": "As flores soltam mais pólen e as trepadeiras crescem mais rápido",
+    "pieces": {
+     "F": {
+      "style": "bloom",
+      "height": 46
+     },
+     "B": {
+      "style": "bed",
+      "height": 14,
+      "shots": false
+     },
+     "w": {
+      "style": "pond",
+      "flat": true,
+      "shots": false
+     }
+    },
+    "layout": [
+     "...........................",
+     "...........................",
+     "...........................",
+     "...........................",
+     "...........................",
+     "......FF...........FF......",
+     "......FF...........FF......",
+     "...........................",
+     "........BBB.....BBB........",
+     "...........................",
+     "..........ww...ww..........",
+     "........wwww...wwww........",
+     "...B...wwwww...wwwww...B...",
+     "...B..wwwwww...wwwwww..B...",
+     "...B...wwwww...wwwww...B...",
+     "........wwww...wwww........",
+     "..........ww...ww..........",
+     "...........................",
+     "........BBB.....BBB........",
+     "...........................",
+     "......FF...........FF......",
+     "......FF...........FF......",
+     "...........................",
+     "...........................",
+     "...........................",
+     "...........................",
+     "..........................."
+    ]
+   },
+   "team": [
+    {
+     "dex": 114,
+     "hp": 15000,
+     "spd": 70,
+     "touch": 16,
+     "scale": 1.8,
+     "radius_k": 1.5,
+     "moves": {
+      "slots": 3,
+      "every": 1.7,
+      "dmg": 14
+     }
+    },
+    {
+     "dex": 71,
+     "hp": 24500,
+     "spd": 78,
+     "touch": 18,
+     "scale": 1.6,
+     "radius_k": 1.6,
+     "moves": {
+      "slots": 3,
+      "every": 1.7,
+      "dmg": 12
+     }
+    },
+    {
+     "dex": 45,
+     "hp": 40500,
+     "spd": 72,
+     "touch": 24,
+     "scale": 1.8,
+     "radius_k": 1.7,
+     "moves": {
+      "slots": 4,
+      "every": 1.4,
+      "dmg": 12
+     }
+    }
+   ]
+  },
+  "fuchsia_gym": {
+   "leader": "Koga",
+   "title": "Líder do Ginásio de Fuchsia",
+   "portrait": "res://assets/trainers/koga.png",
+   "quote": "Fwahahaha! Um ninja não luta às claras.",
+   "arena": {
+    "mechanic": "poison",
+    "text": "Barris de veneno soltam gás que fere e fecha a visão; o Pokémon some numa bomba de fumaça e volta com clones: o verdadeiro tem a barra de vida e a sombra.",
+    "rage_text": "Os barris e as poças soltam mais gás e os clones se multiplicam",
+    "pieces": {
+     "S": {
+      "style": "screen",
+      "height": 40
+     },
+     "K": {
+      "style": "barrel",
+      "height": 30
+     },
+     "p": {
+      "style": "ooze",
+      "flat": true,
+      "shots": false
+     }
+    },
+    "layout": [
+     "...........................",
+     "...........................",
+     "...........................",
+     "...........................",
+     "...........................",
+     ".......KK.........KK.......",
+     "...........................",
+     "...........SSSSS...........",
+     "...........................",
+     "....SSS.............SSS....",
+     "...........................",
+     "......pp...........pp......",
+     ".....pppp.........pppp.....",
+     ".....pppp.........pppp.....",
+     "......pp...........pp......",
+     "...........................",
+     "....SSS.............SSS....",
+     "...........................",
+     "...........SSSSS...........",
+     "...........................",
+     "...........................",
+     ".......KK.........KK.......",
+     "...........................",
+     "...........................",
+     "...........................",
+     "...........................",
+     "..........................."
+    ]
+   },
+   "team": [
+    {
+     "dex": 109,
+     "hp": 16000,
+     "spd": 60,
+     "touch": 16,
+     "scale": 1.7,
+     "radius_k": 1.5,
+     "moves": {
+      "slots": 3,
+      "every": 1.7,
+      "dmg": 12
+     }
+    },
+    {
+     "dex": 49,
+     "hp": 23500,
+     "spd": 86,
+     "touch": 16,
+     "scale": 1.6,
+     "radius_k": 1.5,
+     "moves": {
+      "slots": 3,
+      "every": 1.7,
+      "dmg": 14
+     }
+    },
+    {
+     "dex": 89,
+     "hp": 31500,
+     "spd": 58,
+     "touch": 22,
+     "scale": 1.8,
+     "radius_k": 1.7,
+     "moves": {
+      "slots": 3,
+      "every": 1.7,
+      "dmg": 13
+     }
+    },
+    {
+     "dex": 110,
+     "hp": 43000,
+     "spd": 66,
+     "touch": 24,
+     "scale": 1.9,
+     "radius_k": 1.7,
+     "moves": {
+      "slots": 4,
+      "every": 1.4,
+      "dmg": 12
+     }
+    }
+   ]
+  },
+  "saffron_gym": {
+   "leader": "Sabrina",
+   "title": "Líder do Ginásio de Saffron",
+   "portrait": "res://assets/trainers/sabrina.png",
+   "quote": "Eu vi esta luta antes de você chegar. Já sei como ela termina.",
+   "arena": {
+    "mechanic": "psychic",
+    "text": "Portais da mesma cor levam você e os tiros de um ao outro (os pares trocam de cor); objetos da sala levitam e voam pela linha rosa do chão.",
+    "rage_text": "Os portais trocam mais rápido e voam mais objetos",
+    "pieces": {
+     "E": {
+      "style": "shelf",
+      "height": 50
+     },
+     "Q": {
+      "style": "crystal",
+      "height": 40
+     },
+     "U": {
+      "style": "spoon",
+      "height": 96
+     }
+    },
+    "layout": [
+     "...........................",
+     "...........................",
+     "...........................",
+     "...........................",
+     "...........................",
+     "......EEE.........EEE......",
+     "...........................",
+     "...........................",
+     "...........................",
+     ".........Q.......Q.........",
+     "...........................",
+     "...........................",
+     "...UU.................UU...",
+     "...UU.................UU...",
+     "...........................",
+     "...........................",
+     "...........................",
+     ".........Q.......Q.........",
+     "...........................",
+     "...........................",
+     "...........................",
+     "......EEE.........EEE......",
+     "...........................",
+     "...........................",
+     "...........................",
+     "...........................",
+     "..........................."
+    ]
+   },
+   "team": [
+    {
+     "dex": 64,
+     "hp": 17000,
+     "spd": 74,
+     "touch": 16,
+     "scale": 1.6,
+     "radius_k": 1.5,
+     "moves": {
+      "slots": 3,
+      "every": 1.7,
+      "dmg": 12
+     }
+    },
+    {
+     "dex": 122,
+     "hp": 24500,
+     "spd": 70,
+     "touch": 18,
+     "scale": 1.6,
+     "radius_k": 1.5,
+     "moves": {
+      "slots": 3,
+      "every": 1.7,
+      "dmg": 12
+     }
+    },
+    {
+     "dex": 49,
+     "hp": 32000,
+     "spd": 88,
+     "touch": 16,
+     "scale": 1.6,
+     "radius_k": 1.5,
+     "moves": {
+      "slots": 3,
+      "every": 1.7,
+      "dmg": 14
+     }
+    },
+    {
+     "dex": 65,
+     "hp": 45000,
+     "spd": 76,
+     "touch": 24,
+     "scale": 1.75,
+     "radius_k": 1.7,
+     "moves": {
+      "slots": 4,
+      "every": 1.4,
+      "dmg": 12
+     }
+    }
+   ]
+  },
+  "cinnabar_gym": {
+   "leader": "Blaine",
+   "title": "Líder do Ginásio de Cinnabar",
+   "portrait": "res://assets/trainers/blaine.png",
+   "quote": "Hah! Trouxe Antiqueimadura? Aqui até o chão luta do meu lado!",
+   "arena": {
+    "mechanic": "fire",
+    "text": "A lava sobe dos rios de magma e recua; o chão aceso avisa antes. Basalto alto e pontes não queimam; o gêiser esfria a lava.",
+    "rage_text": "A lava sobe mais alto e mais vezes, e os gêiseres não param",
+    "pieces": {
+     "~": {
+      "style": "magma",
+      "flat": true,
+      "shots": false
+     },
+     "b": {
+      "style": "isle",
+      "mark": true
+     },
+     "=": {
+      "style": "bridge",
+      "mark": true
+     },
+     "M": {
+      "style": "ruin",
+      "height": 46
+     },
+     "O": {
+      "style": "obsidian",
+      "height": 56
+     },
+     "G": {
+      "style": "geyser",
+      "height": 22,
+      "shots": false
+     }
+    },
+    "layout": [
+     "...........................",
+     "...........................",
+     "...........................",
+     "...........................",
+     "........MMM.....MMM........",
+     "........M..................",
+     "..................~~~......",
+     "....O......................",
+     "...........................",
+     "......G.bb.....O...........",
+     "........bb..............bb.",
+     "~~~===~.............G...bb.",
+     "~~~===~~~~~~==.............",
+     "......~~~~~~===~~~~~~===~~~",
+     ".bb..........==~~~~~~===~~~",
+     ".bb.......G......G.........",
+     ".................bb........",
+     "...........O.....bb........",
+     "...........................",
+     "......................O....",
+     "......~~~..................",
+     "..................M........",
+     "........MMM.....MMM........",
+     "...........................",
+     "...........................",
+     "...........................",
+     "..........................."
+    ]
+   },
+   "team": [
+    {
+     "dex": 58,
+     "hp": 18000,
+     "spd": 84,
+     "touch": 17,
+     "scale": 1.6,
+     "radius_k": 1.5,
+     "moves": {
+      "slots": 3,
+      "every": 1.7,
+      "dmg": 12
+     }
+    },
+    {
+     "dex": 77,
+     "hp": 26000,
+     "spd": 92,
+     "touch": 18,
+     "scale": 1.6,
+     "radius_k": 1.5,
+     "moves": {
+      "slots": 3,
+      "every": 1.7,
+      "dmg": 12
+     }
+    },
+    {
+     "dex": 78,
+     "hp": 34000,
+     "spd": 100,
+     "touch": 18,
+     "scale": 1.7,
+     "radius_k": 1.55,
+     "moves": {
+      "slots": 3,
+      "every": 1.7,
+      "dmg": 12
+     }
+    },
+    {
+     "dex": 59,
+     "hp": 47500,
+     "spd": 80,
+     "touch": 25,
+     "scale": 1.8,
+     "radius_k": 1.75,
+     "moves": {
+      "slots": 4,
+      "every": 1.4,
+      "dmg": 12
+     }
+    }
+   ]
+  },
+  "viridian_gym": {
+   "leader": "Giovanni",
+   "title": "Líder do Ginásio de Viridian",
+   "portrait": "res://assets/trainers/giovanni.png",
+   "quote": "Sete insígnias... Admirável. Mas aqui até o chão obedece a mim.",
+   "card": {
+    "len": 5.6,
+    "tag": "O ÚLTIMO LÍDER DE KANTO"
+   },
+   "arena": {
+    "mechanic": "ground",
+    "text": "Terremotos abrem fossos na terra solta (a poeira avisa); quem cai se fere e fica tonto. O Dugtrio sai dos buracos.",
+    "rage_text": "O chão desaba em dois pontos de uma vez e os tremores não dão trégua",
+    "pieces": {
+     "1": {
+      "style": "pit",
+      "flat": true,
+      "shots": false,
+      "dynamic": true
+     },
+     "2": {
+      "style": "pit",
+      "flat": true,
+      "shots": false,
+      "dynamic": true
+     },
+     "3": {
+      "style": "pit",
+      "flat": true,
+      "shots": false,
+      "dynamic": true
+     },
+     "4": {
+      "style": "pit",
+      "flat": true,
+      "shots": false,
+      "dynamic": true
+     },
+     "5": {
+      "style": "pit",
+      "flat": true,
+      "shots": false,
+      "dynamic": true
+     },
+     "6": {
+      "style": "pit",
+      "flat": true,
+      "shots": false,
+      "dynamic": true
+     },
+     "r": {
+      "style": "carpet",
+      "mark": true
+     },
+     "o": {
+      "style": "burrow",
+      "mark": true
+     },
+     "E": {
+      "style": "digger",
+      "height": 52
+     },
+     "V": {
+      "style": "vault",
+      "height": 40
+     },
+     "C": {
+      "style": "crate",
+      "height": 34
+     },
+     "S": {
+      "style": "scaffold",
+      "height": 30,
+      "shots": false
+     }
+    },
+    "layout": [
+     "...........................",
+     "...........................",
+     "............rrr............",
+     "........VV..rrr..VV........",
+     "........VV..rrr..VV........",
+     "..........o.rrr............",
+     ".....1111...rrr.o..222.....",
+     ".....1111.C.rrr...2222.....",
+     ".....1111.C.rrr...2222.....",
+     "......111...rrr...2222.....",
+     ".......................o...",
+     "..EE.333.........C.........",
+     "..EE.3333.o.......4444.....",
+     "..EE.3333.........4444.EE..",
+     ".....3333.......o.4444.EE..",
+     "..................4444.EE..",
+     "...o.....C.................",
+     ".....5555...rrr...666......",
+     ".....5555...rrr.CC6666.....",
+     ".....5555...rrr...6666.....",
+     ".....5555.o.rrr...6666.....",
+     "............rrr.o..........",
+     "......SSS...rrr...SSS......",
+     "............rrr............",
+     "............rrr............",
+     "...........................",
+     "..........................."
+    ]
+   },
+   "team": [
+    {
+     "dex": 111,
+     "hp": 19000,
+     "spd": 70,
+     "touch": 20,
+     "scale": 1.6,
+     "radius_k": 1.5,
+     "moves": {
+      "slots": 3,
+      "every": 1.7,
+      "dmg": 12
+     }
+    },
+    {
+     "dex": 51,
+     "hp": 23000,
+     "spd": 104,
+     "touch": 17,
+     "scale": 1.5,
+     "radius_k": 1.4,
+     "moves": {
+      "slots": 3,
+      "every": 1.7,
+      "dmg": 11
+     }
+    },
+    {
+     "dex": 31,
+     "hp": 31500,
+     "spd": 82,
+     "touch": 22,
+     "scale": 1.7,
+     "radius_k": 1.55,
+     "moves": {
+      "slots": 3,
+      "every": 1.7,
+      "dmg": 12
+     }
+    },
+    {
+     "dex": 34,
+     "hp": 38000,
+     "spd": 90,
+     "touch": 24,
+     "scale": 1.7,
+     "radius_k": 1.55,
+     "moves": {
+      "slots": 3,
+      "every": 1.7,
+      "dmg": 12
+     }
+    },
+    {
+     "dex": 112,
+     "hp": 52500,
+     "spd": 76,
+     "touch": 28,
+     "scale": 1.95,
+     "radius_k": 1.8,
+     "moves": {
+      "slots": 4,
+      "every": 1.4,
+      "dmg": 13
+     }
+    }
+   ]
+  }
+ },
+ "arenas": {
+  "rock": {
+   "_doc": "Pedra (Brock): pedregulhos e muros. boulders: a cada `every` s (`rage_every` com o ás em fúria) caem `n`, o primeiro mirando onde o jogador estará em `lead` s e os outros sorteados no disco (a pelo menos `spread_min` px uns dos outros, longe da rocha); a sombra avisa por `warn` s, a pedra cai nos últimos `fall` s, fere em `radius` px com `dmg` (× dificuldade e ameaça) e deixa entulho por `rubble_s` s (só visual). gates: cada grupo de muro do layout fecha pela primeira vez em `first` s, fica fechado `closed` s e aberto `open` s; antes de subir o chão racha por `warn` s e o muro leva `rise` s para subir (é sólido desde o começo da subida). height: altura de desenho da rocha fixa e do muro, em px de mundo.",
+   "boulders": {
+    "every": 3.2,
+    "rage_every": 2.0,
+    "n": 3,
+    "lead": 0.45,
+    "spread_min": 90,
+    "warn": 1.25,
+    "fall": 0.42,
+    "radius": 46,
+    "dmg": 22,
+    "rubble_s": 1.6,
+    "max": 24
+   },
+   "gates": [
+    {
+     "group": "A",
+     "first": 6.0,
+     "closed": 7.0,
+     "open": 7.0
+    },
+    {
+     "group": "B",
+     "first": 13.0,
+     "closed": 7.0,
+     "open": 7.0
+    }
+   ],
+   "warn": 1.2,
+   "rise": 0.35,
+   "height": {
+    "rock": 44,
+    "gate": 34
+   },
+   "floor": {
+    "_doc": "Arte da arena de Pedra (shaders/gym_floor.gdshader e ArenaBlock): stone = 5 tons das lajes (escuro → claro), joint = junta, line = linhas pintadas do campo, rim = 4 tons dos matacões do anel, hall = salão escuro de fora, tuft = fração das juntas de laje com um matinho saindo da fresta (decisão do dono: poucos, pequenos e espaçados), tuft_col = 3 tons do matinho, block = 4 tons das peças de pedra, ink = contorno, warn = aviso do muro que vai subir, boulder = 4 tons do pedregulho que cai.",
+    "stone": [
+     "#575046",
+     "#665e52",
+     "#756c5e",
+     "#867c6b",
+     "#9a8f7c"
+    ],
+    "joint": "#2b251e",
+    "line": "#e8dcc0",
+    "rim": [
+     "#3a332a",
+     "#5a5143",
+     "#7b715e",
+     "#a39880"
+    ],
+    "hall": "#2a241e",
+    "tuft": 0.06,
+    "tuft_col": [
+     "#2f5a2a",
+     "#4f8a3a",
+     "#86b85a"
+    ],
+    "block": [
+     "#463e33",
+     "#685e4e",
+     "#8d8270",
+     "#b4a98f"
+    ],
+    "ink": "#1c1814",
+    "warn": "#ffb347",
+    "boulder": [
+     "#4a4135",
+     "#6e6454",
+     "#968a74",
+     "#c2b69b"
+    ]
+   }
+  },
+  "water": {
+   "_doc": "Água (Misty; fatia K5): maré, poças e correnteza (scripts/arena_water.gd). tide: o nível da água vai de 0 (vazante) a 1 (cheia) e volta, num ciclo de `period` s (`rage_period` com o ás em fúria), começando na vazante. pool: a piscina do meio, um retângulo de meia-largura `half` (tiles) em volta do centro, sempre com água. puddles: poças (centro `at` em tiles do centro da arena; raio máximo `r` px) que começam a encher quando o nível passa de `from` e crescem até `r` na cheia; a borda ondula `edge` px. slow: quem está na água anda × `player` (o jogador; renovado por `hold` s enquanto pisa; quem voa por cima não sente), a horda leva lentidão `foe` (HordeSystem.slow_add) e os Pokémon do líder `boss` (0: são de Água e nadam). current: faixas de correnteza; cada uma (`axis` h = faixa horizontal na linha `at` em tiles, v = vertical na coluna `at`; `dir` +1/−1 é o sentido) fica `warn` s avisando (setas apagadas que piscam), `on` s ativa (setas que correm, empurra `push` px/s; `rage_push` com o ás em fúria) e `off` s parada; a primeira avisa aos `first` s; `half` é a meia-largura da faixa em px; com o ás em fúria o tempo parado × `rage_gap_k`. A correnteza empurra o jogador e a horda, não os Pokémon do líder. Números de design do port, a calibrar em K8.",
+   "tide": {
+    "period": 14.0,
+    "rage_period": 9.0
+   },
+   "pool": {
+    "half": [
+     4,
+     3
+    ]
+   },
+   "puddles": [
+    {
+     "at": [
+      -7,
+      -3
+     ],
+     "r": 92,
+     "from": 0.1
+    },
+    {
+     "at": [
+      7,
+      3
+     ],
+     "r": 92,
+     "from": 0.1
+    },
+    {
+     "at": [
+      -3,
+      7
+     ],
+     "r": 80,
+     "from": 0.3
+    },
+    {
+     "at": [
+      5,
+      -7
+     ],
+     "r": 80,
+     "from": 0.3
+    },
+    {
+     "at": [
+      -9,
+      5
+     ],
+     "r": 70,
+     "from": 0.5
+    },
+    {
+     "at": [
+      9,
+      -4
+     ],
+     "r": 70,
+     "from": 0.5
+    },
+    {
+     "at": [
+      0,
+      -8
+     ],
+     "r": 74,
+     "from": 0.6
+    },
+    {
+     "at": [
+      0,
+      0
+     ],
+     "r": 230,
+     "from": 0.62
+    }
+   ],
+   "edge": 10,
+   "slow": {
+    "player": 0.6,
+    "foe": 0.4,
+    "boss": 0.0,
+    "hold": 0.25
+   },
+   "current": {
+    "warn": 1.6,
+    "push": 115,
+    "rage_push": 160,
+    "half": 44,
+    "rage_gap_k": 0.6,
+    "lanes": [
+     {
+      "axis": "h",
+      "at": -5,
+      "dir": 1,
+      "first": 6.0,
+      "on": 5.0,
+      "off": 12.0
+     },
+     {
+      "axis": "h",
+      "at": 5,
+      "dir": -1,
+      "first": 12.0,
+      "on": 5.0,
+      "off": 12.0
+     },
+     {
+      "axis": "v",
+      "at": -10,
+      "dir": 1,
+      "first": 18.0,
+      "on": 5.0,
+      "off": 12.0
+     }
+    ]
+   },
+   "height": {
+    "rock": 40,
+    "gate": 30
+   },
+   "floor": {
+    "_doc": "Arte da arena de Água (shaders/gym_floor_water.gdshader e ArenaBlock): stone = 5 tons das lajes de cerâmica (escuro → claro), joint = rejunte, line = faixas pintadas da raia, rim = 4 tons do azulejo do muro do anel, hall = salão escuro de fora, water = 4 tons da água (fundo → raso), foam = espuma e brilho, coping = 3 tons da borda da piscina, lane = cor das setas da correnteza, block = 4 tons das colunas de azulejo, ink = contorno.",
+    "shader": "res://shaders/gym_floor_water.gdshader",
+    "stone": [
+     "#5f7f93",
+     "#7096a8",
+     "#83a9ba",
+     "#97bccb",
+     "#b0d1dc"
+    ],
+    "joint": "#587a8d",
+    "line": "#f2f7fa",
+    "rim": [
+     "#1d4e78",
+     "#2f6fa3",
+     "#e8f1f6",
+     "#bcd6e6"
+    ],
+    "hall": "#13283a",
+    "water": [
+     "#155c8c",
+     "#1f78ac",
+     "#3a9ccb",
+     "#7fcbe6"
+    ],
+    "foam": "#e9f8ff",
+    "coping": [
+     "#c9dbe5",
+     "#eef5f9",
+     "#2a6c9e"
+    ],
+    "lane": "#dff6ff",
+    "block": [
+     "#2d5f86",
+     "#4f8db5",
+     "#a9cde0",
+     "#e6f2f8"
+    ],
+    "ink": "#0f2233"
+   }
+  },
+  "electric": {
+   "_doc": "Elétrico (Lt. Surge; fatia K5b): grade de placas que carregam em sequência e dão choque (scripts/arena_electric.gd). plates: grade de `grid` × `grid` placas quadradas de `size` tiles, centrada na arena (a do meio no centro); entra só a placa que tem um pedaço a mais de `margin` px dentro do anel, e não há placa onde `skip_solid` ou mais dos tiles dela são peça fixa (bobina, transformador). feeders: quem alimenta cada onda (peças fixas do layout, `arena.pieces` do líder): `cols` = as bobinas (a varredura de colunas sai da bobina do lado em que começa), `rows` = os transformadores (a de linhas sai dos do lado dela), o xadrez = todos; antes da onda a peça fica `feed` s energizada (brilho, raios) e só então a primeira placa começa a carregar. Cada onda acende grupos de placas um depois do outro (`step` s entre grupos): a placa fica `charge` s carregando (amarelo que cresce), `hold` s carregada (branco que treme), descarrega por `zap` s (raios) e brilha `glow` s apagando. Na entrada da descarga, quem está em cima leva o choque: o jogador `player.dmg` (× dificuldade e ameaça) e fica atordoado `player.daze` s (não anda); a horda leva `foe.dmg` e `foe.stun` s; os Pokémon do líder são imunes. Padrões: `cols` (colunas uma a uma), `rows` (linhas) e `checker` (xadrez: as casas de uma cor e depois as da outra, `checker_step` s depois); cada onda alterna o sentido da varredura. A primeira onda começa em `first` s e há `gap` s de folga entre ondas. Com o ás em fúria: charge × `rage.charge_k`, step e checker_step × `rage.step_k`, gap × `rage.gap_k` e a lista de padrões passa a `rage.patterns`. Números de design do port, a calibrar em K8.",
+   "plates": {
+    "grid": 9,
+    "size": 3,
+    "margin": 12,
+    "skip_solid": 4
+   },
+   "feeders": {
+    "cols": "T",
+    "rows": "G",
+    "feed": 0.7
+   },
+   "charge": 1.1,
+   "hold": 0.4,
+   "zap": 0.3,
+   "glow": 0.5,
+   "step": 0.5,
+   "checker_step": 1.5,
+   "gap": 2.2,
+   "first": 4.0,
+   "patterns": [
+    "cols",
+    "rows"
+   ],
+   "rage": {
+    "charge_k": 0.7,
+    "step_k": 0.6,
+    "gap_k": 0.45,
+    "patterns": [
+     "checker",
+     "cols",
+     "checker",
+     "rows"
+    ]
+   },
+   "player": {
+    "dmg": 18,
+    "daze": 0.6
+   },
+   "foe": {
+    "dmg": 60,
+    "stun": 0.8
+   },
+   "floor": {
+    "_doc": "Arte da arena Elétrica (shaders/gym_floor_electric.gdshader e as ArenaBlock das peças: `coil`, `machine` e `can`): stone = 5 tons do aço do piso fora das placas (escuro → claro), joint = junta, line = faixa pintada, rim = 4 tons do muro do anel (aço escuro, aço, amarelo e preto da faixa de perigo), hall = salão escuro de fora, plate = 4 tons da placa, copper = 3 tons dos contatos de cobre, charge = amarelo da carga, hot = branco da placa carregada, arc = azul dos raios, lamp = lâmpada do anel que pisca, block = 4 tons do aço das peças + amarelo de segurança + lâmpada, ink = contorno.",
+    "shader": "res://shaders/gym_floor_electric.gdshader",
+    "stone": [
+     "#363c43",
+     "#444b53",
+     "#535b64",
+     "#646d77",
+     "#7c8690"
+    ],
+    "joint": "#1a1d21",
+    "line": "#f2c230",
+    "rim": [
+     "#22262b",
+     "#3f464e",
+     "#f2c230",
+     "#18191b"
+    ],
+    "hall": "#121417",
+    "plate": [
+     "#262b31",
+     "#323840",
+     "#3f464f",
+     "#58616c"
+    ],
+    "copper": [
+     "#6d3f1c",
+     "#b56f34",
+     "#f0b06a"
+    ],
+    "charge": "#ffd23a",
+    "hot": "#fffbe0",
+    "arc": "#a9e8ff",
+    "lamp": "#ff4b36",
+    "block": [
+     "#2d3238",
+     "#4b535c",
+     "#737d88",
+     "#a7b1bb",
+     "#f2c230",
+     "#ff4b36"
+    ],
+    "ink": "#0d0f12"
+   }
+  },
+  "grass": {
+   "_doc": "Planta (Erika; fatia K5c): o jardim de Celadon (scripts/arena_grass.gd). Peças do layout (`arena.pieces` da líder): `F` flor gigante (fonte do pólen; bloqueia corpo e tiro), `B` canteiro (de onde saem as trepadeiras; baixo: bloqueia corpo, o tiro passa) e `w` lago com ninfeias (chato, desenhado pelo chão; bloqueia corpo, o tiro passa); `bridge` = a ponte de madeira sobre o lago (retângulo em tiles do centro, [x0, y0, x1, y1]). pollen: a cada `every` s (`rage_every` com o ás em fúria) as flores, uma de cada vez em rodízio (`rage_per` por vez na fúria), puxam o ar por `inhale` s (a flor brilha) e soltam uma nuvem que cresce em `grow` s até o raio `r` (`rage_r`), vaga com a brisa (direção que gira `wind_turn` rad/s) a `drift` px/s (`rage_drift`) puxada `steer` (0..1) para o jogador, dura `life` s e some nos últimos `fade` s; no máximo `max` (`rage_max`) nuvens. Na fúria, o ás solta uma nuvem do corpo a cada `ace_every` s. Confusão: o jogador que fica `expose` s dentro de uma nuvem (núcleo = `core` × raio) fica confuso `secs` s (`rage_secs`): o movimento fica invertido; depois tem `grace` s sem pegar pólen de novo. A horda na nuvem leva `foe.stacks` de confusão a cada `foe.every` s. vines: a cada `every` s (`rage_every`) saem `n` (`rage_n`) trepadeiras: a primeira mira onde o jogador estará em `lead` s, as outras sorteadas no disco (a `spread_min` px umas das outras); cada uma sai do canteiro mais perto e rasteja pelo chão por `warn` s (`rage_warn`) até o círculo de raio `r` (`rage_r`), irrompe e prende quem está dentro: o jogador leva `player.dmg` (× dificuldade e ameaça) e fica preso `player.root` s (não anda; depois `player.grace` s sem ser preso de novo), a horda leva `foe.root` acúmulos de Ancorado e `foe.stun` s parada; fica `hold` s enrolada e recolhe em `retract` s. A primeira sai aos `first` s. Os Pokémon da líder são imunes ao pólen e às trepadeiras. Números de design do port, a calibrar em K8.",
+   "bridge": [
+    -1,
+    -3,
+    1,
+    3
+   ],
+   "pollen": {
+    "every": 4.2,
+    "rage_every": 2.6,
+    "rage_per": 2,
+    "inhale": 0.9,
+    "grow": 1.0,
+    "r": 74,
+    "rage_r": 92,
+    "drift": 26,
+    "rage_drift": 36,
+    "wind_turn": 0.12,
+    "steer": 0.35,
+    "life": 9.0,
+    "fade": 1.5,
+    "max": 8,
+    "rage_max": 12,
+    "ace_every": 5.0,
+    "first": 2.0
+   },
+   "confusion": {
+    "core": 0.85,
+    "expose": 0.35,
+    "secs": 2.2,
+    "rage_secs": 2.6,
+    "grace": 2.0
+   },
+   "foe": {
+    "stacks": 2,
+    "every": 0.5,
+    "root": 3,
+    "stun": 1.2
+   },
+   "vines": {
+    "every": 4.6,
+    "rage_every": 3.0,
+    "n": 2,
+    "rage_n": 3,
+    "lead": 0.45,
+    "warn": 1.3,
+    "rage_warn": 1.05,
+    "r": 56,
+    "rage_r": 66,
+    "hold": 1.0,
+    "retract": 0.45,
+    "spread_min": 110,
+    "first": 4.0,
+    "max": 8
+   },
+   "player": {
+    "dmg": 10,
+    "root": 1.0,
+    "grace": 1.5
+   },
+   "floor": {
+    "_doc": "Arte do jardim (shaders/gym_floor_grass.gdshader, shaders/gym_air_grass.gdshader e as ArenaBlock `bloom` e `bed`): stone = 5 tons do cascalho rastelado (escuro → claro), joint = sulco do rastelo, moss = 4 tons do musgo, path = 3 tons das pedras de pisar, rim = 4 tons da cerca de bambu (amarra, bambu escuro, bambu, nó claro), hall = folhagem escura de fora, water = 4 tons do lago (fundo → raso), pad = 3 tons da ninfeia, lotus = flor da ninfeia, koi = 2 cores das carpas, wood = 3 tons da ponte, lacquer = vermelho do corrimão, lamp = lanterna de papel da cerca, vine = 4 tons da trepadeira, pollen = 3 tons do pólen (sombra, nuvem, brilho), block = 4 tons das folhas das peças + pétala + miolo + madeira, ink = contorno.",
+    "shader": "res://shaders/gym_floor_grass.gdshader",
+    "stone": [
+     "#a8a291",
+     "#b9b3a1",
+     "#c8c3b1",
+     "#d6d1c0",
+     "#e6e2d4"
+    ],
+    "joint": "#8f8a7a",
+    "moss": [
+     "#2f5a24",
+     "#3f7230",
+     "#558c3c",
+     "#73a64c"
+    ],
+    "path": [
+     "#5e5a52",
+     "#7d786d",
+     "#a29c8e"
+    ],
+    "rim": [
+     "#2b2a1c",
+     "#6f7b33",
+     "#9fae4c",
+     "#d7d98a"
+    ],
+    "hall": "#10200f",
+    "water": [
+     "#123c3a",
+     "#1b524b",
+     "#2a6b5e",
+     "#4b8f78"
+    ],
+    "pad": [
+     "#2f6b2a",
+     "#4e9a3a",
+     "#86c65a"
+    ],
+    "lotus": "#f6a8c8",
+    "koi": [
+     "#f07a2a",
+     "#f6f1e6"
+    ],
+    "wood": [
+     "#5a3a22",
+     "#7d5530",
+     "#a3743f"
+    ],
+    "lacquer": "#c8342c",
+    "lamp": "#ffcf7a",
+    "vine": [
+     "#1f4a1c",
+     "#33702a",
+     "#4f9a38",
+     "#8fd060"
+    ],
+    "pollen": [
+     "#c9b347",
+     "#f2dc62",
+     "#fff6b8"
+    ],
+    "block": [
+     "#2a5a26",
+     "#3f7d32",
+     "#62a446",
+     "#9bd06a",
+     "#e2457a",
+     "#ffd34e",
+     "#7a5232"
+    ],
+    "ink": "#14200f"
+   }
+  },
+  "poison": {
+   "_doc": "Veneno (Koga; fatia K5d): o dojo ninja de Fuchsia (scripts/arena_poison.gd). Peças do layout (`arena.pieces` do líder): `S` biombo laqueado (bloqueia corpo e tiro: cobertura), `K` barris de veneno (fonte do gás; bloqueiam corpo e tiro) e `p` poça tóxica (chata, desenhada pelo chão; bloqueia o corpo, o tiro passa). gas: a cada `every` s (`rage_every` com o ás em fúria) os barris, um de cada vez em rodízio (`rage_per` por vez na fúria), chiam por `hiss` s (a tampa pula, o barril brilha: o aviso) e soltam uma nuvem na frente deles (do lado do centro) que cresce em `grow` s do raio `r0` ao `r` (`rage_r`) e fica parada (o gás é pesado: não vaga), dura `life` s e some nos últimos `fade` s; no máximo `max` (`rage_max`) nuvens. Na fúria, cada leva também faz uma poça tóxica ferver e soltar gás (as poças em rodízio). toxic: o jogador que fica `expose` s no núcleo de uma nuvem (núcleo = `core` × raio) começa a perder `dmg` de vida (× dificuldade e ameaça) a cada `tick` s enquanto fica nele; a visão se fecha em volta dele (fica só um círculo de `vision` px; fecha em `blind_in` s, abre em `blind_out` s depois de sair). A horda no núcleo leva `foe.poison` acúmulos de veneno a cada `foe.every` s. smoke: a cada `every` s (`rage_every`) o Pokémon do líder se prepara por `warn` s (fumaça junta em volta dele, fica parado), some numa bomba de fumaça e reaparece num círculo de raio `ring` px em volta do jogador junto com `n` (`rage_n`) clones de fumaça, todos a distâncias iguais (rotação sorteada; o verdadeiro num lugar sorteado). Os clones andam como ele (velocidade × `speed_k`, param a `keep` px do jogador), repetem os leques dele de onde estão (dano × `dmg_k`; o anel e a investida só o verdadeiro faz), duram `life` s (`rage_life`) e somem com qualquer golpe. O verdadeiro tem a barra de vida e a sombra; o clone é translúcido, sem barra e solta fumaça. A primeira bomba sai aos `first` s. Os Pokémon do líder são imunes ao gás. Números de design do port, a calibrar em K8.",
+   "gas": {
+    "every": 4.2,
+    "rage_every": 2.8,
+    "rage_per": 2,
+    "hiss": 1.0,
+    "grow": 1.4,
+    "r0": 36,
+    "r": 82,
+    "rage_r": 98,
+    "life": 10.0,
+    "fade": 1.6,
+    "max": 6,
+    "rage_max": 9,
+    "first": 3.0
+   },
+   "toxic": {
+    "core": 0.85,
+    "expose": 0.4,
+    "tick": 0.7,
+    "dmg": 6,
+    "vision": 150,
+    "blind_in": 0.5,
+    "blind_out": 0.8
+   },
+   "foe": {
+    "poison": 2,
+    "every": 0.5
+   },
+   "smoke": {
+    "every": 9.0,
+    "rage_every": 6.0,
+    "first": 6.0,
+    "warn": 0.7,
+    "n": 2,
+    "rage_n": 3,
+    "ring": 230,
+    "keep": 110,
+    "speed_k": 0.9,
+    "dmg_k": 0.5,
+    "life": 7.0,
+    "rage_life": 8.5
+   },
+   "floor": {
+    "_doc": "Arte do dojo (shaders/gym_floor_poison.gdshader, shaders/gym_air_poison.gdshader, shaders/gym_smoke_clone.gdshader e as ArenaBlock `screen` e `barrel`): tatami = 5 tons da palha dos tatames (escuro → claro), heri = 3 tons da faixa de pano da borda do tatame, stain = mancha de veneno que apodrece a palha, ooze = 5 tons da poça tóxica (fundo → brilho), slime = verde das bolhas que estouram, gas = 4 tons do gás (sombra, corpo, luz, borda), smoke = 3 tons da fumaça dos clones, rim = 4 tons da parede do dojo (viga escura, madeira, madeira clara, papel do shoji), lamp = luz atrás do shoji, banner = estandarte roxo, crest = brasão pintado no meio, hall = escuro de fora, block = laca preta, laca, madeira, madeira clara, papel, roxo do veneno, verde da gosma e ferro dos aros, ink = contorno.",
+    "shader": "res://shaders/gym_floor_poison.gdshader",
+    "tatami": [
+     "#4f5a34",
+     "#646f40",
+     "#78824c",
+     "#8d955a",
+     "#a6aa6c"
+    ],
+    "heri": [
+     "#140d1c",
+     "#33204a",
+     "#6a3f8f"
+    ],
+    "stain": "#3f2446",
+    "ooze": [
+     "#1a0a24",
+     "#3a1250",
+     "#661d84",
+     "#9c3cc4",
+     "#d88cff"
+    ],
+    "slime": "#a8e04a",
+    "gas": [
+     "#36174d",
+     "#682a94",
+     "#a457d4",
+     "#e2b8ff"
+    ],
+    "smoke": [
+     "#3b3548",
+     "#6f6884",
+     "#bdb5cf"
+    ],
+    "rim": [
+     "#150e0b",
+     "#36261b",
+     "#5c4430",
+     "#efe2bf"
+    ],
+    "lamp": "#ffcf86",
+    "banner": "#5a2a7c",
+    "crest": "#d9c4f0",
+    "hall": "#0b0710",
+    "block": [
+     "#15101a",
+     "#3a2a40",
+     "#6a4a2e",
+     "#946d45",
+     "#eadcbc",
+     "#8d3fbe",
+     "#b4e65a",
+     "#7c7a86"
+    ],
+    "ink": "#0b0710"
+   }
+  },
+  "psychic": {
+   "_doc": "Psíquico (Sabrina; fatia K5e): o salão de meditação de Saffron (scripts/arena_psychic.gd). Peças do layout (`arena.pieces` da líder): `E` estante de livros, `Q` cristais num estrado e `U` estátua da colher (todas bloqueiam corpo e tiro). portals: os portais desenhados no piso (`at` em tiles do centro, raio `r` px; o miolo que leva é `core` × raio). Pares do mesmo número de cor (método do círculo: com 4 portais, os 3 jeitos de parear em rodízio, começando pelas diagonais); a cada `shift` s (`rage_shift` com o ás em fúria; a primeira troca em `first` s) os portais fecham por `warn` s piscando a cor nova e reabrem com o par novo. O jogador que pisa no miolo de um portal aberto sai pelo par, `exit` px além da borda, na direção em que andava (parado: para o meio), e fica `grace` s sem portal; os tiros dos inimigos que entram no miolo saem pelo par com a mesma velocidade. blink: a cada `every` s (`rage_every`; o primeiro em `first` s) o Pokémon da líder para, o portal mais perto do jogador (a pelo menos `min` px dele) acende com um anel que se fecha por `warn` s e o Pokémon aparece nele. telekinesis: a cada `every` s (`rage_every`; a primeira em `first` s) levanta `n` (`rage_n`) objetos parados, sorteados entre os que estão a mais de `min` e menos de `reach` px do jogador; o objeto sobe `rise` px girando por `lift` s (`rage_lift`) com a linha de aviso no chão, que segue o jogador até `lock` s antes e trava; então voa reto a `speed` px/s (`rage_speed`) até `range` px ou o primeiro obstáculo; quem ele acerta (raio `r` px) leva `dmg` (× dificuldade e ameaça) e um tranco de `daze` s; ele se quebra e volta a se montar no lugar dele em `back` s. objects: os objetos da sala (`at` em tiles do centro; `kind` chair, books, vase ou clock). Os Pokémon da líder são imunes aos objetos. Números de design do port, a calibrar em K8.",
+   "portals": {
+    "at": [
+     [
+      -7,
+      -3
+     ],
+     [
+      7,
+      -3
+     ],
+     [
+      -7,
+      3
+     ],
+     [
+      7,
+      3
+     ]
+    ],
+    "r": 30,
+    "core": 0.72,
+    "shift": 11.0,
+    "rage_shift": 7.0,
+    "warn": 1.4,
+    "first": 11.0,
+    "grace": 0.9,
+    "exit": 14
+   },
+   "blink": {
+    "every": 7.0,
+    "rage_every": 4.5,
+    "first": 5.0,
+    "warn": 0.8,
+    "min": 150
+   },
+   "telekinesis": {
+    "every": 3.6,
+    "rage_every": 2.4,
+    "n": 1,
+    "rage_n": 2,
+    "first": 3.0,
+    "lift": 1.1,
+    "rage_lift": 0.9,
+    "lock": 0.35,
+    "rise": 30,
+    "speed": 560,
+    "rage_speed": 660,
+    "range": 640,
+    "r": 16,
+    "dmg": 16,
+    "daze": 0.3,
+    "back": 5.0,
+    "min": 100,
+    "reach": 520
+   },
+   "objects": [
+    {
+     "at": [
+      -6,
+      -6.3
+     ],
+     "kind": "books"
+    },
+    {
+     "at": [
+      6,
+      -6.3
+     ],
+     "kind": "books"
+    },
+    {
+     "at": [
+      -6,
+      6.6
+     ],
+     "kind": "books"
+    },
+    {
+     "at": [
+      6,
+      6.6
+     ],
+     "kind": "books"
+    },
+    {
+     "at": [
+      -10,
+      -5
+     ],
+     "kind": "chair"
+    },
+    {
+     "at": [
+      10,
+      -5
+     ],
+     "kind": "chair"
+    },
+    {
+     "at": [
+      -10,
+      5
+     ],
+     "kind": "chair"
+    },
+    {
+     "at": [
+      10,
+      5
+     ],
+     "kind": "chair"
+    },
+    {
+     "at": [
+      -3,
+      -10.4
+     ],
+     "kind": "vase"
+    },
+    {
+     "at": [
+      3,
+      -10.4
+     ],
+     "kind": "clock"
+    },
+    {
+     "at": [
+      -3,
+      10.6
+     ],
+     "kind": "clock"
+    },
+    {
+     "at": [
+      3,
+      10.6
+     ],
+     "kind": "vase"
+    }
+   ],
+   "floor": {
+    "_doc": "Arte do salão (shaders/gym_floor_psychic.gdshader, shaders/gym_air_psychic.gdshader, os objetos de scripts/arena_psychic.gd e as ArenaBlock `shelf`, `crystal` e `spoon`): stone = 5 tons das lajes polidas (escuro → claro), joint = junta, line = filete dourado (mandala, portais, marcas), seam = rosa da junta que acende e das inclusões, rim = 4 tons das cortinas (veludo escuro, veludo, veludo claro, dourado do cordão), hall = escuro de fora, portal = cor de cada par de portais, mist = névoa rosada, lane = linha de aviso dos objetos, aura = brilho dos objetos e faíscas, block = madeira escura, madeira, madeira clara, dourado, 3 capas de livro, cristal, cristal claro, mármore e mármore escuro, ink = contorno.",
+    "shader": "res://shaders/gym_floor_psychic.gdshader",
+    "stone": [
+     "#1d1630",
+     "#261d3d",
+     "#30254b",
+     "#3c2f5c",
+     "#4b3b70"
+    ],
+    "joint": "#120d1f",
+    "line": "#e8c67a",
+    "seam": "#ff7ad1",
+    "rim": [
+     "#2a0d22",
+     "#561a40",
+     "#86305e",
+     "#d9a84e"
+    ],
+    "hall": "#0a0612",
+    "portal": [
+     "#ff5fb8",
+     "#5fe0ff",
+     "#c18cff"
+    ],
+    "mist": "#f2a6d8",
+    "lane": "#ff8fd0",
+    "aura": "#ffd6f0",
+    "block": [
+     "#2a1a24",
+     "#4a2e3c",
+     "#6e4658",
+     "#d9b25a",
+     "#c0486e",
+     "#4f6fc0",
+     "#5aa38a",
+     "#ff6fc4",
+     "#ffd0ee",
+     "#e6dff0",
+     "#9f93b5"
+    ],
+    "ink": "#0b0712"
+   }
+  },
+  "fire": {
+   "_doc": "Fogo (Blaine; fatia K5f): a cratera de Cinnabar, sobre as ruínas da mansão do laboratório (scripts/arena_fire.gd). Peças do layout (`arena.pieces` do líder): `~` rio de magma (chato, desenhado pelo chão; bloqueia o corpo e o caminho, o tiro passa), `b` ilha de basalto alto e `=` ponte de obsidiana (marcas de chão: andam como chão e nunca viram lava), `M` muro em ruínas da mansão e `O` agulhas de obsidiana (bloqueiam corpo e tiro) e `G` gêiser de vapor (baixo: bloqueia o corpo, o tiro passa). lava: cada tile de chão tem uma altura = distância em tiles (andando, 4 vizinhos) até o rio de magma mais perto, menos 0,35, mais um tremor por hash de 0 a `jitter` (ilhas, pontes e peças ficam em `cap`, o rio em −1); no meio do tile vale a mistura bilinear das alturas dos 4 tiles em volta (a mesma conta no script e no shader). Onde a altura fica abaixo do nível da lava é lava. O nível corre num ciclo: calmo (nível 0, só o rio) por `calm` s (`rage_calm`), aviso por `warn` s (`rage_warn`: o chão que vai virar lava racha e acende, e o gêiser não muda), subida em `rise` s (`rage_rise`) até o alvo, cheia por `hold` s (`rage_hold`), descida em `fall` s; os alvos se alternam em `levels` (`rage_levels` com o ás em fúria). O primeiro aviso sai aos `first` s. burn: o jogador que fica `expose` s na lava perde `dmg` de vida (× dificuldade e ameaça) a cada `tick` s enquanto fica nela (dano de chão sem a proteção do `hurt`: Charmander.hurt_area); ao sair, a queimadura segue por `after` s, `after_dmg` a cada `after_tick` s. Jogador de tipo Fogo: dano da lava × `fire_k` e sem queimadura. foe: a horda na lava leva `burn` acúmulos de queimadura a cada `every` s (a de Fogo é imune). geyser: a cada `every` s (`rage_every`; o primeiro em `first` s) o gêiser mais perto do jogador chia por `warn` s (o anel de aviso no chão) e explode em vapor: quem está a `r` px leva `dmg` (× dificuldade e ameaça; golpe comum, com a proteção) e a horda leva `foe_dmg`; a lava em volta (raio `cool_r`) esfria e vira crosta segura por `cool_s` s. Os Pokémon do líder (Fogo) são imunes à lava e ao vapor. Números de design do port, a calibrar em K8.",
+   "lava": {
+    "first": 4.0,
+    "calm": 4.5,
+    "rage_calm": 2.0,
+    "warn": 1.6,
+    "rage_warn": 1.3,
+    "rise": 2.2,
+    "rage_rise": 1.6,
+    "hold": 5.0,
+    "rage_hold": 6.0,
+    "fall": 2.4,
+    "levels": [
+     2.2,
+     3.4
+    ],
+    "rage_levels": [
+     3.6,
+     4.6
+    ],
+    "jitter": 0.7,
+    "cap": 7.0
+   },
+   "burn": {
+    "expose": 0.25,
+    "tick": 0.5,
+    "dmg": 5,
+    "fire_k": 0.5,
+    "after": 1.8,
+    "after_tick": 0.6,
+    "after_dmg": 2
+   },
+   "foe": {
+    "burn": 2,
+    "every": 0.5
+   },
+   "geyser": {
+    "first": 6.0,
+    "every": 5.5,
+    "rage_every": 3.5,
+    "warn": 1.1,
+    "r": 50,
+    "dmg": 14,
+    "foe_dmg": 40,
+    "cool_r": 76,
+    "cool_s": 6.0
+   },
+   "floor": {
+    "_doc": "Arte da cratera (shaders/gym_floor_fire.gdshader, shaders/gym_air_fire.gdshader, shaders/gym_haze_fire.gdshader e as ArenaBlock `ruin`, `obsidian` e `geyser`): stone = 5 tons do basalto em colunas hexagonais (escuro → claro), joint = fresta entre as colunas, line = brasa das frestas perto da lava, ash = cinza assentada, lava = 5 tons do magma (crosta escura, vermelho, laranja, amarelo, branco quente), crust = crosta que esfria, obsidian = 3 tons da obsidiana das pontes (escuro, meio, brilho), marble = 2 tons do piso xadrez queimado da mansão, rim = 4 tons da parede da cratera (escuro, rocha, rocha clara, fenda acesa), hall = abismo de fora, steam = vapor, warn = aviso do gêiser, block = fuligem, tijolo escuro, tijolo, tijolo claro, mármore do friso, obsidiana escura, obsidiana, brilho da obsidiana, magma, enxofre e cinza mineral, ink = contorno.",
+    "shader": "res://shaders/gym_floor_fire.gdshader",
+    "stone": [
+     "#17131a",
+     "#211b22",
+     "#2c242b",
+     "#3a3036",
+     "#4d4147"
+    ],
+    "joint": "#0a0709",
+    "line": "#ff7a2a",
+    "ash": "#6f6660",
+    "lava": [
+     "#3a0a05",
+     "#8c1d07",
+     "#e2460d",
+     "#ff9b2b",
+     "#ffe8a6"
+    ],
+    "crust": "#1b100e",
+    "obsidian": [
+     "#0b0a12",
+     "#1d1932",
+     "#7a6fc0"
+    ],
+    "marble": [
+     "#3e3836",
+     "#7d746c"
+    ],
+    "rim": [
+     "#120c0b",
+     "#261b18",
+     "#3d2c26",
+     "#ff6a1e"
+    ],
+    "hall": "#160504",
+    "steam": "#ece6e0",
+    "warn": "#ffb347",
+    "block": [
+     "#140f0e",
+     "#3a1f18",
+     "#5e3326",
+     "#84503a",
+     "#cfc6b8",
+     "#0d0b14",
+     "#2a2440",
+     "#8a80c8",
+     "#ff6a1e",
+     "#e6c84a",
+     "#7a7068"
+    ],
+    "ink": "#0a0607"
+   }
+  },
+  "ground": {
+   "_doc": "Terra (Giovanni; fatia K5g): o salão secreto do chefe em Viridian, meio escavado (scripts/arena_ground.gd). Peças do layout (`arena.pieces` do líder): `1`..`6` terra solta que desaba em fosso (`dynamic`: grupo que abre e fecha como os muros de Pewter, mas chato e baixo: fechado bloqueia o corpo e o caminho e o tiro passa por cima; o chão desenha), `r` tapete vermelho e `o` buraco de Dugtrio (marcas de chão: andam como chão), `E` escavadeira, `V` cofre e `C` caixotes (bloqueiam corpo e tiro) e `S` andaime baixo (bloqueia o corpo, o tiro passa). quake: o primeiro tremor sai aos `first` s; depois um ciclo calmo (`calm`, `rage_calm` com o ás em fúria) → aviso (`warn`/`rage_warn`: poeira cai do teto, a terra solta racha e o contorno pisca) → o fosso abre por `open`/`rage_open` s → o entulho enche o fosso em `refill` s (ainda fechado) e o chão volta. As zonas de cada tremor seguem `waves` em ordem (`rage_waves` na fúria: duas de uma vez, sempre opostas). `shake`: força do tremor de câmera no desabamento. fall: quem está com o pé na zona quando ela desaba cai: leva `dmg` (× dificuldade e ameaça; golpe comum, com a proteção), fica tonto (`daze` s, não anda) e é cuspido para o chão livre mais perto; quem voa não cai (só é posto na borda); a horda leva `foe_dmg`; os Pokémon do líder só vão para a borda. burrow: os Pokémon de `dex` (o Dugtrio) cavam: a cada `every` s (`rage_every`; o primeiro em `first` s) somem no chão em `dive` s (sem alvo, sem toque, sem atirar) e saem `warn` s depois no buraco `o` mais perto do jogador que esteja a pelo menos `min` px dele (o buraco racha, pula terra e o anel tracejado avisa); ao sair ferem em `r` px com `dmg` (× dificuldade e ameaça) e soltam um anel de `ring` tiros de `ring_dmg`. lamps: lâmpadas penduradas que balançam (tiles relativos ao centro em `at`; `swing` px de amplitude, `period` s; no aviso e no desabamento o balanço × `quake_k`); a luz delas é o que ilumina o salão escuro (`light_r` px). dust: partículas de poeira na luz (`motes`) e a cortina que cai sobre a zona do aviso (`fall`). Números de design do port, a calibrar em K8.",
+   "quake": {
+    "first": 5.0,
+    "calm": 5.5,
+    "rage_calm": 3.2,
+    "warn": 1.7,
+    "rage_warn": 1.4,
+    "open": 6.0,
+    "rage_open": 6.5,
+    "refill": 1.2,
+    "shake": 2.4,
+    "waves": [
+     [
+      "1"
+     ],
+     [
+      "4"
+     ],
+     [
+      "5"
+     ],
+     [
+      "2"
+     ],
+     [
+      "3"
+     ],
+     [
+      "6"
+     ]
+    ],
+    "rage_waves": [
+     [
+      "1",
+      "6"
+     ],
+     [
+      "2",
+      "5"
+     ],
+     [
+      "3",
+      "4"
+     ]
+    ]
+   },
+   "fall": {
+    "dmg": 18,
+    "daze": 0.7,
+    "foe_dmg": 80
+   },
+   "burrow": {
+    "dex": [
+     51
+    ],
+    "first": 4.5,
+    "every": 7.5,
+    "rage_every": 5.0,
+    "dive": 0.45,
+    "warn": 1.1,
+    "min": 120,
+    "r": 54,
+    "dmg": 20,
+    "ring": 12,
+    "ring_dmg": 11
+   },
+   "lamps": {
+    "at": [
+     [
+      -6,
+      -7
+     ],
+     [
+      6,
+      -7
+     ],
+     [
+      -8,
+      1
+     ],
+     [
+      8,
+      0
+     ],
+     [
+      -5,
+      7
+     ],
+     [
+      5,
+      7
+     ],
+     [
+      0,
+      -2
+     ]
+    ],
+    "swing": 14,
+    "period": 3.6,
+    "quake_k": 2.6,
+    "light_r": 175
+   },
+   "dust": {
+    "motes": 90,
+    "fall": 160
+   },
+   "floor": {
+    "_doc": "Arte do salão (shaders/gym_floor_ground.gdshader, shaders/gym_air_ground.gdshader e as ArenaBlock `digger`, `vault`, `crate` e `scaffold`): stone = 5 tons do granito polido do salão (escuro → claro), joint = junta, steel = 3 tons do aço das faixas e do disco do emblema, emblem = vermelho do R, dirt = 5 tons da terra batida escavada, loose = 2 tons da terra solta (as zonas que desabam), carpet = 3 tons do tapete (escuro, vermelho, dourado da barra), pit = fundo do fosso, tape = amarelo e preto da fita de obra, lamp = luz das lâmpadas, alarm = luz de emergência na fúria, rim = 4 tons da parede (concreto escuro, concreto, aço, faixa), hall = escuro de fora, warn = aviso, block = 12 cores das peças (amarelo da máquina, amarelo escuro, aço escuro, aço, aço claro, madeira escura, madeira, madeira clara, vermelho Rocket, vidro, cinza, preto), ink = contorno.",
+    "shader": "res://shaders/gym_floor_ground.gdshader",
+    "stone": [
+     "#15141a",
+     "#1d1c23",
+     "#26242c",
+     "#302d36",
+     "#3d3943"
+    ],
+    "joint": "#09080c",
+    "steel": [
+     "#2b2f36",
+     "#4d545e",
+     "#8d96a3"
+    ],
+    "emblem": "#c8202b",
+    "dirt": [
+     "#1c1510",
+     "#271d15",
+     "#33271c",
+     "#413224",
+     "#54412f"
+    ],
+    "loose": [
+     "#3a2c1f",
+     "#5a4632"
+    ],
+    "carpet": [
+     "#3d0a10",
+     "#7a1420",
+     "#c9a24a"
+    ],
+    "pit": "#040303",
+    "tape": [
+     "#f2c230",
+     "#151313"
+    ],
+    "lamp": "#ffd99a",
+    "alarm": "#ff3326",
+    "rim": [
+     "#0d0d10",
+     "#1f1f25",
+     "#3a3e46",
+     "#c8202b"
+    ],
+    "hall": "#050407",
+    "warn": "#ffb347",
+    "block": [
+     "#e2a72e",
+     "#9a6c16",
+     "#24272d",
+     "#4b525c",
+     "#8d96a3",
+     "#3a2617",
+     "#6b4a2c",
+     "#9c7448",
+     "#c8202b",
+     "#6fa2b8",
+     "#6d6a66",
+     "#101014"
+    ],
+    "ink": "#07070a"
+   }
+  }
+ }
 }

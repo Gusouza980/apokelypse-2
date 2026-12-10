@@ -3,18 +3,15 @@
  "phases": [
   {
    "rest": 2.4,
-   "tele_k": 1.0,
-   "gap": 0.9
+   "tele_k": 1.0
   },
   {
    "rest": 1.9,
-   "tele_k": 0.88,
-   "gap": 0.8
+   "tele_k": 0.88
   },
   {
    "rest": 1.45,
-   "tele_k": 0.76,
-   "gap": 0.7
+   "tele_k": 0.76
   }
  ],
  "legends": {

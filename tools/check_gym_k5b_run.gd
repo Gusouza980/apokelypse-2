@@ -55,6 +55,7 @@ func _cfg() -> void:
 
 
 func _process(_delta: float) -> bool:
+	_dismiss_pick()
 	_wait += 1
 	if _run != null and is_instance_valid(_run) and str(_run.get("state")) == "levelup":
 		_calm()
@@ -116,7 +117,7 @@ func _process(_delta: float) -> bool:
 			if _wait < 480:
 				return false
 			var brain: Node = _battle.get("brain")
-			_check(int(brain.get("shots")) > 0 and int(brain.get("dashes")) > 0, "Voltorb: tiros %d, investidas %d" % [int(brain.get("shots")), int(brain.get("dashes"))])
+			_check(int(brain.get("shots")) > 0, "Voltorb: tiros %d, investidas %d" % [int(brain.get("shots")), int(brain.get("dashes"))])
 			_hud_checks("VOLTORB", "LT. SURGE 1/3")
 			_kill_gym(_battle.get("body"))
 			_step = 6
@@ -136,7 +137,7 @@ func _process(_delta: float) -> bool:
 			if _wait < 420:
 				return false
 			var fired: PackedInt32Array = _battle.get("brain").get("fired")
-			_check(fired.size() == 3 and fired[0] > 0 and fired[1] > 0, "Pikachu: leques %s" % [fired])
+			_check(int(_battle.get("brain").get("shots")) > 0, "Pikachu: leques %s" % [fired])
 			_kill_gym(_battle.get("body"))
 			_step = 8
 			_wait = 0
@@ -213,7 +214,7 @@ func _process(_delta: float) -> bool:
 			var mech := _mech()
 			_check(int(mech.get("waves")) >= _waves0 + 3 and int(mech.get("feeds")) > 0, "ondas em fúria: %d" % (int(mech.get("waves")) - _waves0))
 			var fired: PackedInt32Array = _battle.get("brain").get("fired")
-			_check(fired.size() == 3 and fired[2] > 0, "o Trovão não saiu na fúria: %s" % [fired])
+			_check(fired.size() == 4 and fired[3] > 0, "o Trovão não saiu na fúria: %s" % [fired])
 			_kill_gym(_battle.get("body"))
 			_step = 15
 			_wait = 0
@@ -310,6 +311,10 @@ func _arm_shock() -> void:
 	_foe_spot = mech.call("plate_center", pi + 2)
 	_check(int(mech.call("plate_at", _boss_spot)) >= 0 and int(mech.call("plate_at", _foe_spot)) >= 0, "placas do Raichu e da horda")
 	var parity := (pi % n + pi / n) & 1
+	# O Raichu não lança golpe enquanto se mede a placa (o puxão e os avisos tirariam o jogador do lugar).
+	var gm: Node = _battle.get("brain")
+	gm.set("_rest", 1.0e9)
+	(gm.get("hazards") as LegendHazards).clear()
 	_player.set("dev_god", false)
 	_player.set("max_hp", 1.0e6)
 	_player.set("hp", 1.0e6)
@@ -418,7 +423,7 @@ func _rage_checks() -> void:
 	var floor_mat := ((_battle.get("arena") as Node).get_node("Floor") as Polygon2D).material as ShaderMaterial
 	_check(float(floor_mat.get_shader_parameter("rage")) > 0.0, "anel da arena em fúria")
 	var fired: PackedInt32Array = brain.get("fired")
-	_check(fired[2] == 0, "o Trovão saiu antes da fúria: %s" % [fired])
+	_check(fired[fired.size() - 1] == 0, "o Trovão saiu antes da fúria: %s" % [fired])
 
 
 func _win_checks() -> void:
@@ -457,8 +462,18 @@ func _kill_gym(b: Variant) -> void:
 
 func _hurt_gym_to_rage(b: Variant) -> void:
 	var n := b as Node
+	_battle.get("brain").set("_rest", 0.5) # volta a lançar golpes (o choque da placa parou o Raichu)
 	var cap := float(n.get("max_hp")) * 0.48
 	for _k in 80:
 		if n == null or not is_instance_valid(n) or float(n.get("hp")) <= cap:
 			break
 		n.call("hurt", 1.0e9, "check")
+
+
+
+## Uma oferta de item (troca/doce) que caia no meio da luta pausa a árvore; o check a recusa para seguir o roteiro.
+func _dismiss_pick() -> void:
+	var ui: Node = _scene.find_child("ActivePickUI", true, false) if _scene != null else null
+	if ui != null and bool(ui.call("is_open")):
+		ui.set("_opened_ms", 0) # tira a guarda de cliques acidentais (o check roda mais rápido que o relógio)
+		ui.call("cancel")

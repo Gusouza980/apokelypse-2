@@ -400,6 +400,7 @@ func _build() -> void:
 	var detail_scroll := ScrollContainer.new()
 	detail_scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	detail_scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	detail_scroll.vertical_scroll_mode = ScrollContainer.SCROLL_MODE_AUTO
 	data.add_child(detail_scroll)
 	data.move_child(detail_scroll, 1)
 	_body = VBoxContainer.new()
@@ -2312,8 +2313,10 @@ func _nature_block(nat: String, mint := false) -> VBoxContainer:
 	box.name = "Natureza"
 	box.add_theme_constant_override("separation", 3)
 	# Rótulo na mesma linha do nome (a tela de dados tem 226 px: o bloco cabe sem rolar, abaixo do IV total).
-	var row := HBoxContainer.new()
-	row.add_theme_constant_override("separation", 8)
+	# Quebra de linha própria (HFlow): nome e distintivos não empurram a tela para a direita (a Menta vai na linha de baixo).
+	var row := HFlowContainer.new()
+	row.add_theme_constant_override("h_separation", 8)
+	row.add_theme_constant_override("v_separation", 3)
 	var head := _lcd_head("Natureza")
 	head.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	row.add_child(head)
@@ -2327,16 +2330,15 @@ func _nature_block(nat: String, mint := false) -> VBoxContainer:
 	else:
 		row.add_child(_nat_badge(Natures.stat_name(str(n["up"])), 1))
 		row.add_child(_nat_badge(Natures.stat_name(str(n["down"])), -1))
-	if mint:
-		var gap := Control.new()
-		gap.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		row.add_child(gap)
-		row.add_child(_mint_button())
 	box.add_child(row)
 	var line := _lcd_label(Natures.desc(nat), 10, LCD_INK)
 	line.name = "EfeitoNatureza"
 	line.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	box.add_child(line)
+	if mint:
+		var mint_btn := _mint_button()
+		mint_btn.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
+		box.add_child(mint_btn)
 	if mint and _use_msg != "":
 		var msg := _wrap(_lcd_label(_use_msg, 10, SEEN_INK))
 		msg.name = "ResultadoUso"

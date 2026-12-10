@@ -81,10 +81,7 @@ func _gym_data() -> void:
 	_check(not g.team[0].ace and not g.team[1].ace and g.team[2].ace, "só o último é o ás")
 	var ace := g.team[2]
 	for m in g.team:
-		_check(not m.attacks.is_empty(), "%s sem ataque" % m.name)
-		for a in m.attacks:
-			_check(a.kind in ["fan", "ring", "dash"] and a.every > 0.0 and a.dmg > 0.0 and a.range_px > 0.0, "ataque inválido de %s: %s" % [m.name, a.kind])
-			_check(not a.rage_only or m.ace, "%s tem ataque só de fúria sem ser o ás" % m.name)
+		_check(m.slots >= 3 and m.every > 0.0 and m.dmg > 0.0 and Gyms.pool_of(m).size() >= m.slots, "%s sem golpes" % m.name)
 		if not m.ace:
 			_check(m.hp < ace.hp, "o ás devia ter mais vida: %s" % m.name)
 	# Vida um pouco acima da de Vermilion em cada posição.
@@ -92,15 +89,6 @@ func _gym_data() -> void:
 	for i in 3:
 		_check(g.team[i].hp > verm.team[i].hp, "vida de %s devia passar a do %s de Vermilion" % [g.team[i].name, verm.team[i].name])
 	# Tangela: chicotes (leque largo e par longo); Victreebel: folhas, anel de pólen e investida; Vileplume: esporos na fúria.
-	_check(_kinds(g.team[0]) == ["fan", "fan"] and g.team[0].attacks[0].n >= 5 and g.team[0].attacks[1].range_px > g.team[0].attacks[0].range_px,
-		"Tangela: chicotes em leque: %s" % [_kinds(g.team[0])])
-	_check(_kinds(g.team[1]) == ["fan", "ring", "dash"], "Victreebel: folhas, anel e investida: %s" % [_kinds(g.team[1])])
-	var rage_only := 0
-	for a in ace.attacks:
-		if a.rage_only:
-			rage_only += 1
-			_check(a.kind == "ring" and a.n >= 20, "esporos da Vileplume: %s %d" % [a.kind, a.n])
-	_check(rage_only == 1 and ace.attacks.size() == 3 and _kinds(ace).count("ring") == 2, "Vileplume: pólen, pétalas e os esporos só na fúria")
 	_check(g.team_text() == "Tangela, Victreebel e Vileplume (ás)", "texto da equipe: %s" % g.team_text())
 	_check(g.portrait == "res://assets/trainers/erika.png" and load(g.portrait) is Texture2D, "retrato da Erika: %s" % g.portrait)
 	_check(g.quote != "" and g.title.contains("Celadon"), "frase e título")
@@ -155,11 +143,6 @@ func _gym_data() -> void:
 		_check(Gyms.has_fight(site_id) and SiteTheme.of(site_id).own_finale(), "%s sem luta" % site_id)
 
 
-func _kinds(m: Gyms.Member) -> Array[String]:
-	var out: Array[String] = []
-	for a in m.attacks:
-		out.append(a.kind)
-	return out
 
 
 func _theme() -> void:

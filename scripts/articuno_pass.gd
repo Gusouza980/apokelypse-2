@@ -292,6 +292,16 @@ func posts() -> Node2D:
 
 
 ## Empurra um corpo de raio `r` (mundo) para fora do pé das estacas.
+## Bloqueadores dos ataques do Articuno (plano ataques-dos-lendarios, L1): as estacas de gelo dentro da arena, em mundo.
+## O Sopro Polar pára nelas e as racha; duas rajadas quebram uma.
+func hazard_blockers() -> PackedVector3Array:
+	var out := PackedVector3Array()
+	for s in STAKES:
+		if s.length() < 11.0 * 32.0 - 24.0:
+			out.append(Vector3(global_position.x + s.x, global_position.y + s.y, POST_R + 10.0))
+	return out
+
+
 func push_out(at: Vector2, r: float) -> Vector2:
 	var e := at
 	for s in STAKES:

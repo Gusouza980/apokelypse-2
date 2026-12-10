@@ -266,7 +266,7 @@ func _mewtwo_checks() -> void:
 	_check(is_equal_approx(float(_mew.get("touch")), 18.0 * float(cfg.call("boss_dmg_mul")) * threat), "toque do Mewtwo: %s" % _mew.get("touch"))
 	var brain: Node = null
 	for c in _mew.get_children():
-		if c.get_script() == load("res://scripts/mewtwo_boss.gd"):
+		if c.get_script() == load("res://scripts/legend_brain.gd"):
 			brain = c
 	_check(brain != null and is_equal_approx(float(brain.get("power")), 14.0 * float(cfg.call("boss_dmg_mul")) * threat), "tiro do Mewtwo: %s" % [brain.get("power") if brain else null])
 	var lab := _scene.find_child("LabArena", true, false)

@@ -43,6 +43,7 @@ const BAKE_HALF := 1120.0
 ## O cristal alto e estreito da metade norte, onde a cena começa e o Mew pousa.
 const CRYSTAL_BASE := Vector2(0, -195)
 const CRYSTAL_H := 136.0
+
 const CRYSTAL_W := 36.0
 
 ## Blocos enormes da borda: canto da frente (centro x, linha do chão) e (largura, fundo do topo,
@@ -168,6 +169,11 @@ var _debris: Array[GPUParticles2D] = []
 var _sparkle: GPUParticles2D
 var _pop: GPUParticles2D
 var _trail: GPUParticles2D
+
+
+## Cristal grande da arena como abrigo dos ataques do Mew (plano ataques-dos-lendarios): a base, em mundo.
+func hazard_blockers() -> PackedVector3Array:
+	return PackedVector3Array([Vector3(global_position.x + CRYSTAL_BASE.x, global_position.y + CRYSTAL_BASE.y, 22.0)])
 
 
 func _ready() -> void:

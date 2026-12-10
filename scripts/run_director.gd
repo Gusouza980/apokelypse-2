@@ -374,10 +374,11 @@ func _spawn_mewtwo(from_cine: bool = false) -> void:
 	body.add_to_group("finale")
 	Sfx.ui(Sfx.BOSS)
 	var brain := Node.new()
-	brain.set_script(load("res://scripts/mewtwo_boss.gd"))
+	brain.set_script(load("res://scripts/legend_brain.gd"))
 	body.add_child(brain)
-	if brain.has_method("setup"):
-		brain.call("setup", 2.2 * _cfg_num("boss_cd_mul", 1.20), 14.0 * _cfg_num("boss_dmg_mul", 0.80) * _threat())
+	# Ataques do Mewtwo (plano ataques-dos-lendarios, L5): 3/7/10 por fase de vida; a pausa segue a dificuldade.
+	brain.set("pace", _cfg_num("boss_cd_mul", 1.20) / 1.20)
+	brain.call("setup", 2.2 * _cfg_num("boss_cd_mul", 1.20), 14.0 * _cfg_num("boss_dmg_mul", 0.80) * _threat(), 150, Color("c9a0ff"), int(body.get("side")))
 	_banner("Mewtwo despertou" if from_cine else "Mewtwo apareceu!", "boss")
 	_banner_left = 3.0 if from_cine else 2.0
 

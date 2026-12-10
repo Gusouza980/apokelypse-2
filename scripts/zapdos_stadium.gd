@@ -250,6 +250,21 @@ func lamp_on(i: int) -> bool:
 	return _lamp(i, t)
 
 
+## Ataques do Zapdos (plano ataques-dos-lendarios): as 4 hastes, em mundo, como bloqueadores e como pontos do Para-raios.
+func hazard_blockers() -> PackedVector3Array:
+	var out := PackedVector3Array()
+	for r in RODS:
+		out.append(Vector3(global_position.x + r.x, global_position.y + r.y, 14.0))
+	return out
+
+
+func hazard_points() -> PackedVector2Array:
+	var out := PackedVector2Array()
+	for r in RODS:
+		out.append(global_position + r)
+	return out
+
+
 func rod_tip(i: int) -> Vector2:
 	return RODS[i] + ROD_TIP
 

@@ -432,9 +432,15 @@ func _spawn_legend(world: Node, mon: Dictionary, dex: int, when: float, at := Ve
 	if ranged:
 		var brain := Node.new()
 		brain.name = "Brain"
-		brain.set_script(load("res://scripts/mewtwo_boss.gd"))
-		body.add_child(brain)
-		brain.call("setup", 0.9, float(int(round(18.0 + when / 40.0))))
+		var power := float(int(round(18.0 + when / 40.0)))
+		if LegendBrain.has_kit(dex):
+			brain.set_script(load("res://scripts/legend_brain.gd"))
+			body.add_child(brain)
+			brain.call("setup", 0.9, power, dex, _type_color(mon), int(body.get("side")))
+		else:
+			brain.set_script(load("res://scripts/mewtwo_boss.gd"))
+			body.add_child(brain)
+			brain.call("setup", 0.9, power)
 
 
 func _tick_arena(delta: float) -> void:

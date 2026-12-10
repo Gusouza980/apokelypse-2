@@ -10,7 +10,7 @@ extends SceneTree
 ## em si é conferida em check_cerulean_cave_data.
 ## Uso: godot --headless --path . --script res://tools/check_legend_capture_l2.gd
 
-const LEGEND := 145 # arena genérica, sem cena de entrada
+const LEGEND := 145 # Zapdos: a luta começa depois da cena de entrada (plano 2026-12-11-correcoes-2, item 4)
 
 var _fail := ""
 var _scene: Node

@@ -454,6 +454,14 @@ func debug_articuno_rift() -> void:
 		rift.call("debug_force", 144)
 
 
+## Painel DEV: fenda do Zapdos colada no jogador (a entrada "A Carga do Raio" começa em seguida;
+## plano 2026-12-11-correcoes-2, item 4).
+func debug_zapdos_rift() -> void:
+	var rift := get_node_or_null("Rift")
+	if state == "playing" and rift and rift.has_method("debug_force"):
+		rift.call("debug_force", 145)
+
+
 func player_fell() -> void:
 	if state == "over":
 		return

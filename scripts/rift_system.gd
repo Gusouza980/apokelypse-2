@@ -33,6 +33,11 @@ const MoltresIntro := preload("res://scripts/moltres_intro.gd")
 const ARTICUNO_DEX := 144
 const ArticunoPass := preload("res://scripts/articuno_pass.gd")
 const ArticunoIntro := preload("res://scripts/articuno_intro.gd")
+## O Zapdos também (docs/plans/2026-12-11-correcoes-2.md, item 4): a Usina da Ilha do Trovão e a cena
+## "A Carga do Raio".
+const ZAPDOS_DEX := 145
+const ZapdosStadium := preload("res://scripts/zapdos_stadium.gd")
+const ZapdosIntro := preload("res://scripts/zapdos_intro.gd")
 
 var _check := CHECK
 var _misses := 0
@@ -280,6 +285,11 @@ func _arrive() -> void:
 		world.add_child(arena)
 		arena.global_position = ARENA_AT
 		arena.call("mount")
+	elif dex == ZAPDOS_DEX:
+		arena.set_script(ZapdosStadium)
+		world.add_child(arena)
+		arena.global_position = ARENA_AT
+		arena.call("mount")
 	else:
 		arena.set_script(preload("res://scripts/rift_arena.gd"))
 		world.add_child(arena)
@@ -303,6 +313,9 @@ func _arrive() -> void:
 		return
 	if dex == ARTICUNO_DEX:
 		_begin_articuno(arena, mon, float(run.time) if run else 120.0)
+		return
+	if dex == ZAPDOS_DEX:
+		_begin_zapdos(arena, mon, float(run.time) if run else 120.0)
 		return
 	_spawn_legend(world, mon, dex, float(run.time) if run else 120.0)
 	_phase = "fight"
@@ -355,7 +368,20 @@ func _begin_articuno(pass_: Node2D, mon: Dictionary, when: float) -> void:
 	_intro.call("play", pass_)
 
 
-## Fim de uma entrada (Mew, Moltres ou Articuno): o lendário nasce onde a cena o deixou e a luta começa.
+## Entrada do Zapdos: como as outras (árvore pausada, sem chefe, HUD nem tempo de arena até o fim).
+func _begin_zapdos(plant: Node2D, mon: Dictionary, when: float) -> void:
+	_phase = "intro"
+	_intro_mon = mon
+	_intro_when = when
+	_intro = CanvasLayer.new()
+	_intro.name = "ZapdosIntro"
+	_intro.set_script(ZapdosIntro)
+	add_child(_intro)
+	_intro.finished.connect(_on_mew_intro)
+	_intro.call("play", plant)
+
+
+## Fim de uma entrada (Mew, Moltres, Articuno ou Zapdos): o lendário nasce onde a cena o deixou e a luta começa.
 func _on_mew_intro(at: Vector2) -> void:
 	var world := get_tree().get_first_node_in_group("world")
 	if world == null:

@@ -4,7 +4,7 @@ extends SceneTree
 ## Casos: derrubado na luta e atingido durante a expulsão; vitória com golpe tardio; vitória e queda no
 ## mesmo instante; tempo esgotado com o jogador vivo (a vida não muda).
 
-const LEGEND := 145 # arena genérica, sem cena de entrada (o 144 ganhou a sua: plano 2026-12-04-articuno)
+const LEGEND := 145 # o Zapdos também ganhou arena e entrada (plano 2026-12-11-correcoes-2, item 4): a cena é pulada
 const CASES: Array[String] = ["queda", "vitoria", "empate", "tempo"]
 
 var _scene: Node
@@ -71,6 +71,10 @@ func _process(_delta: float) -> bool:
 		return false
 	if _step == 1:
 		if str(rift.get("_phase")) != "fight":
+			# os quatro lendários da fenda têm cena de entrada: pula (o teste é da morte na luta)
+			var intro: Node = rift.call("intro")
+			if intro != null and float(intro.call("clock")) > 0.2 and float(intro.call("clock")) < 14.0:
+				intro.call("skip")
 			return false
 		if kind == "queda":
 			_hit(player)

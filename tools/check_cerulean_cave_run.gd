@@ -142,8 +142,11 @@ func _process(_delta: float) -> bool:
 			_lose_checks()
 			_next()
 		30:
-			# Fenda: entra e derruba o lendário.
+			# Fenda: entra e derruba o lendário (o Zapdos tem cena de entrada: pula; plano 2026-12-11-correcoes-2).
 			if str(_rift.call("phase")) != "fight":
+				var intro: Node = _rift.call("intro")
+				if intro != null and float(intro.call("clock")) > 0.2 and float(intro.call("clock")) < 14.0:
+					intro.call("skip")
 				if _wait > 600:
 					_check(false, "a luta da fenda não começou")
 					return _finish()

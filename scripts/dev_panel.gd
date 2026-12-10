@@ -111,6 +111,9 @@ func _ready() -> void:
 	var articuno := _button("Fenda do Articuno (entrar já)")
 	articuno.pressed.connect(_articuno_rift)
 	col.add_child(articuno)
+	var zapdos := _button("Fenda do Zapdos (entrar já)")
+	zapdos.pressed.connect(_zapdos_rift)
+	col.add_child(zapdos)
 	var heal := _button("Curar por completo")
 	heal.pressed.connect(_heal)
 	col.add_child(heal)
@@ -268,6 +271,12 @@ func _articuno_rift() -> void:
 	var run := get_tree().get_first_node_in_group("run")
 	if run and run.has_method("debug_articuno_rift"):
 		run.call("debug_articuno_rift")
+
+
+func _zapdos_rift() -> void:
+	var run := get_tree().get_first_node_in_group("run")
+	if run and run.has_method("debug_zapdos_rift"):
+		run.call("debug_zapdos_rift")
 
 
 func _evolve() -> void:

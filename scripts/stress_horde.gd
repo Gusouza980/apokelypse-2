@@ -17,6 +17,8 @@ extends Node
 ## 2026-12-04-moltres-ultima-volta-da-chama).
 ## --garden=4 monta o Passo das Fitas do Articuno (articuno_pass.gd) já na luta (plano
 ## 2026-12-04-articuno-fita-azul-da-nevasca).
+## --garden=5 monta a Usina da Ilha do Trovão do Zapdos (zapdos_stadium.gd) já na luta (plano
+## 2026-12-11-correcoes-2, item 4).
 ## --size=LxA (ou --size=full) escolhe a janela; sem ele, 1280×720. Os ajustes de janela de quem joga não valem aqui.
 ## --specials=0|1|2: 0 sem altares, fontes e armadilhas; 1 completo (padrão); 2 só os altares, apagados (obstáculos sem efeito).
 ## --radar=N liga o radar do Mapa do tesouro com alcance N px (medir o custo dele).
@@ -177,10 +179,12 @@ func _ready() -> void:
 			arena_script = "res://scripts/moltres_stadium.gd"
 		elif garden == 4:
 			arena_script = "res://scripts/articuno_pass.gd"
+		elif garden == 5:
+			arena_script = "res://scripts/zapdos_stadium.gd"
 		arena.set_script(load(arena_script))
 		_world.add_child(arena)
 		arena.global_position = _player.global_position
-		if garden == 1 or garden == 3 or garden == 4:
+		if garden == 1 or garden == 3 or garden == 4 or garden == 5:
 			arena.call("mount")
 			arena.call("set_time", 99.0, 98.0)
 	if shiny_alive:

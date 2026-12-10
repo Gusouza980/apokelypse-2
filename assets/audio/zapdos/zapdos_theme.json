@@ -1,0 +1,9 @@
+{
+ "_fonte": "tools/gen_zapdos_audio.py (síntese própria, seed 145)",
+ "rate": 32000,
+ "bpm": 150.0,
+ "loop_begin": 102400,
+ "loop_end": 921600,
+ "intro_s": 3.2,
+ "loop_s": 25.6
+}

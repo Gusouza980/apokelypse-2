@@ -147,6 +147,7 @@ func _check_ui_and_integration() -> void:
 	await process_frame
 	album.call("open")
 	_assert(album.call("current_set_id") == "base1", "Álbum deve iniciar no primeiro set (base1)")
+	album.call("open_set", "base1") # o álbum abre na seleção de sets; o fichário 3x3 vem ao abrir um set
 	_assert(album.call("slot_count") == 9, "Página 0 de base1 deve mostrar 9 slots")
 	_assert(album.call("total_pages") == 12, "base1 (102 cartas) deve ter 12 páginas (ceil(102/9))")
 	_assert(album.call("selected_card_id") == "base1-1", "1o slot selecionado deve ser base1-1")

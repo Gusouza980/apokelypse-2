@@ -35,6 +35,9 @@ const FOG_SHADER := preload("res://shaders/forest_air.gdshader")
 const DARK_SHADER := preload("res://shaders/cave_dark.gdshader")
 const ALARM_SHADER := preload("res://shaders/hideout_air.gdshader")
 const MIST_SHADER := preload("res://shaders/tower_air.gdshader")
+## Fatia K7: ar da Caverna Cerúlea (penumbra, reflexo dos rios e a aura psíquica que cresce até o final) e as partículas
+## psíquicas que sobem (mais delas conforme a aura cresce).
+const PSY_SHADER := preload("res://shaders/cerulean_air.gdshader")
 const DARK_MAX := 32 ## luzes no shader da escuridão (cave_dark.gdshader MAX_LIGHTS)
 const DARK_EVERY := 0.1 ## s entre as escolhas das luzes da escuridão
 const DARK_PAD := 40.0 ## folga além da vista para uma luz ainda contar (px de mundo)
@@ -50,6 +53,12 @@ var _grave_mist: Polygon2D
 var _grave_mat: ShaderMaterial
 ## Luzes da escuridão escolhidas no último passo (checks).
 var dark_lights := 0
+var _psy: Polygon2D
+var _psy_mat: ShaderMaterial
+var _motes: Array[GPUParticles2D] = []
+var _run: Node
+## Aura psíquica da Caverna Cerúlea (0 no começo da run, 1 no fim do tempo; checks).
+var aura_k := 0.0
 
 
 func _ready() -> void:
@@ -76,6 +85,8 @@ func _ready() -> void:
 		_make_wisps()
 	if _theme.alarm > 0.0:
 		_make_alarm()
+	if _theme.psy > 0.0:
+		_make_psy()
 	_fit_pollen()
 	get_viewport().size_changed.connect(_fit_pollen)
 	# O mapa (irmão anterior) já montou a janela inicial: os pontos entram antes do primeiro quadro, com o preprocess.
@@ -107,6 +118,11 @@ func _process(delta: float) -> void:
 		_alarm.global_position = focus
 		_alarm_mat.set_shader_parameter("focus", focus)
 		_alarm_mat.set_shader_parameter("alarm_k", 1.0 if get_tree().get_first_node_in_group("rocket_alert") != null else 0.0)
+	if _psy != null:
+		_psy.global_position = focus
+		_psy_mat.set_shader_parameter("focus", focus)
+		_psy_mat.set_shader_parameter("player", at)
+		_update_aura()
 	if _dark != null:
 		_dark.global_position = focus
 		_dark_t -= delta
@@ -152,11 +168,16 @@ func _fit_pollen() -> void:
 		p.visibility_rect = Rect2(-seen, seen * 2.0)
 	var half := view / CameraFollow.zoom_for(view) * 0.5 + POLLEN_PAD
 	var quad := PackedVector2Array([-half, Vector2(half.x, -half.y), half, Vector2(-half.x, half.y)])
-	for layer: Polygon2D in [_fog, _dark, _alarm, _grave_mist]:
+	for layer: Polygon2D in [_fog, _dark, _alarm, _grave_mist, _psy]:
 		if layer != null:
 			layer.polygon = quad
 	if _alarm_mat != null:
 		_alarm_mat.set_shader_parameter("half_view", half)
+	if _psy_mat != null:
+		_psy_mat.set_shader_parameter("half_view", half)
+	for p in _motes:
+		(p.process_material as ParticleProcessMaterial).emission_box_extents = Vector3(ext.x, ext.y, 1.0)
+		p.visibility_rect = Rect2(-seen, seen * 2.0)
 
 
 ## Quadradinho branco de 1 px de arte (2×2 px de mundo), para partículas nítidas.
@@ -553,3 +574,76 @@ func _make_wisps() -> void:
 	core.process_material = core_mat
 	add_child(core)
 	_spores.append_array([particles, core])
+
+
+# ---------------- Caverna Cerúlea (plano kanto, K7)
+
+## Ar da caverna: o quad com cerulean_air.gdshader e as partículas psíquicas (violeta e ciano) que sobem, presas à vista.
+func _make_psy() -> void:
+	var made := _view_quad(PSY_SHADER, "CeruleanAir")
+	_psy = made[0]
+	_psy_mat = made[1]
+	_psy_mat.set_shader_parameter("strength", _theme.psy)
+	_psy_mat.set_shader_parameter("psy_color", _theme.psy_color)
+	_psy_mat.set_shader_parameter("glint", _theme.psy_glint)
+	if _theme.motes <= 0:
+		return
+	var particles := GPUParticles2D.new()
+	particles.name = "PsyMotes"
+	particles.amount = _theme.motes
+	particles.lifetime = 7.0
+	particles.preprocess = 6.0
+	particles.local_coords = false
+	particles.texture = _dot()
+	particles.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	particles.material = Vfx.add_blend()
+	particles.light_mask = Vfx.LIGHT_MASK_ADDITIVE
+	var material := ParticleProcessMaterial.new()
+	material.particle_flag_disable_z = true
+	material.emission_shape = ParticleProcessMaterial.EMISSION_SHAPE_BOX
+	material.direction = Vector3(0.0, -1.0, 0)
+	material.spread = 20.0
+	material.initial_velocity_min = 6.0
+	material.initial_velocity_max = 16.0
+	material.gravity = Vector3(0.0, -4.0, 0)
+	material.turbulence_enabled = true
+	material.turbulence_noise_strength = 5.0
+	material.turbulence_noise_scale = 3.0
+	material.turbulence_influence_min = 0.05
+	material.turbulence_influence_max = 0.12
+	var tones := Gradient.new()
+	tones.offsets = PackedFloat32Array([0.0, 0.55, 1.0])
+	tones.colors = PackedColorArray([_theme.psy_glint, _theme.psy_color, Color(_theme.psy_color.lightened(0.4))])
+	var ramp := GradientTexture1D.new()
+	ramp.gradient = tones
+	material.color_initial_ramp = ramp
+	material.alpha_curve = _fade(0.9)
+	particles.process_material = material
+	particles.use_fixed_seed = true
+	particles.seed = 7171
+	add_child(particles)
+	var glow := particles.duplicate() as GPUParticles2D
+	glow.name = "PsyMoteGlow"
+	glow.texture = Vfx.tex("res://assets/vfx/glow.png")
+	glow.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
+	var glow_mat := material.duplicate() as ParticleProcessMaterial
+	glow_mat.scale_min = 0.1
+	glow_mat.scale_max = 0.14
+	glow_mat.color = Color(1, 1, 1, 0.3)
+	glow.process_material = glow_mat
+	add_child(glow)
+	_motes = [particles, glow]
+
+
+## A aura cresce com o relógio da run (time / run_s do RunDirector) e leva junto a fração das partículas acesas (35% no
+## começo, todas no fim). Um get por quadro, sem alocação.
+func _update_aura() -> void:
+	if _run == null or not is_instance_valid(_run):
+		_run = get_tree().get_first_node_in_group("run")
+	var k := 0.0
+	if _run != null:
+		k = clampf(float(_run.get("time")) / maxf(1.0, float(_run.get("run_s"))), 0.0, 1.0)
+	aura_k = k
+	_psy_mat.set_shader_parameter("aura_k", k)
+	for p in _motes:
+		p.amount_ratio = 0.35 + 0.65 * k

@@ -40,6 +40,8 @@ const LAYERS := {
 	"cave_drips": ["ambient", &"Ambience", -1.0],
 	"hideout_hum": ["ambient", &"Ambience", -2.0],
 	"tower_wind": ["ambient", &"Ambience", -1.0],
+	# Caverna Cerúlea (plano kanto K7; o mesmo gerador): rio subterrâneo, zumbido psíquico e sinos de cristal.
+	"cerulean_river": ["ambient", &"Ambience", -1.0],
 	"rain_light": ["weather", &"Ambience", 0.0],
 	"rain_heavy": ["weather", &"Ambience", -1.0],
 	"wind": ["weather", &"Ambience", -2.0],

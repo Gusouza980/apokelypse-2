@@ -4,8 +4,10 @@ extends SceneTree
 ## Casos: (1) vitória com Master Ball: escolha aparece, usar gasta a bola, cena roxa, captura entra na lista, a arena só
 ## fecha depois e a run volta; no fim, `settle` põe o Zapdos na coleção com IV e `from: "rift"`, ele vira parceiro
 ## possível; (2) vitória com chance 0: cena de fuga, nada capturado; (3) derrota: sem captura; (4) repetido: guardar a
-## Master Ball faz a tirada normal (chance forçada a 100%), a captura pede o IV no fim e `keep_iv` troca; (5) Difícil:
-## Mewtwo garantido na primeira vez, sorteado depois.
+## Master Ball faz a tirada normal (chance forçada a 100%), a captura pede o IV no fim e `keep_iv` troca; (5) vitória no
+## final da região (Caverna Cerúlea, K7; antes, o Difícil): Mewtwo garantido na primeira vez, sorteado depois.
+## A captura de lendários só vale liberada (plano kanto, K7): o save do check abre pela chave herdada (`legend_legacy`); a trava
+## em si é conferida em check_cerulean_cave_data.
 ## Uso: godot --headless --path . --script res://tools/check_legend_capture_l2.gd
 
 const LEGEND := 145 # arena genérica, sem cena de entrada
@@ -59,6 +61,7 @@ func _load() -> void:
 	cfg.ivs.clear()
 	cfg.seen.clear()
 	cfg.dex = 4
+	(root.get_node("SaveGame").call("data") as Dictionary)["legend_legacy"] = true
 	_scene = (load("res://scenes/slice_clearing.tscn") as PackedScene).instantiate()
 	root.add_child(_scene)
 	await _frames(4)
@@ -129,7 +132,7 @@ func _run() -> void:
 	if _fail == "":
 		await _case_dup()
 	if _fail == "":
-		await _case_hard()
+		await _case_final()
 	if _scene:
 		_scene.free()
 	if _fail != "":
@@ -282,21 +285,21 @@ func _case_dup() -> void:
 	_check(cfg.call("iv_of", LEGEND) == team.caught[0].iv, "keep_iv não trocou")
 
 
-func _case_hard() -> void:
+func _case_final() -> void:
 	await _load()
 	var cfg: Node = root.get_node("RunConfig")
-	var m: Variant = _lc().call("hard_win", self)
-	_check(m != null and m.dex == 150 and m.from == "hard", "Difícil sem Mewtwo na primeira vez")
+	var m: Variant = _lc().call("final_win", self)
+	_check(m != null and m.dex == 150 and m.from == "cave", "final sem Mewtwo na primeira vez")
 	var team: Variant = _team()
 	var entries: Array = team.call("settle")
 	_check(bool(cfg.call("owns", 150)), "Mewtwo fora da coleção")
 	var owned: Dictionary = (root.get_node("SaveGame").call("data") as Dictionary)["owned"]
-	_check(str((owned["150"] as Dictionary).get("from", "")) == "hard", "Mewtwo sem from hard")
-	_check(str(entries[0].get("from", "")) == "hard", "entrada sem origem")
+	_check(str((owned["150"] as Dictionary).get("from", "")) == "cave", "Mewtwo sem from cave")
+	_check(str(entries[0].get("from", "")) == "cave", "entrada sem origem")
 	var d: Dictionary = _lc().call("data")
 	var keep := [d["base"], d["cap"]]
 	d["base"] = 0.0
 	d["cap"] = 0.0
-	_check(_lc().call("hard_win", self) == null, "Mewtwo repetido com chance 0 capturou")
+	_check(_lc().call("final_win", self) == null, "Mewtwo repetido com chance 0 capturou")
 	d["base"] = keep[0]
 	d["cap"] = keep[1]

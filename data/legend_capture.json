@@ -1,5 +1,5 @@
 {
-	"_doc": "Captura de lendários (plano 2026-12-09-captura-de-lendarios). Números de js/systems/rift.js (LEG_CAPTURE, captureRate, cineFailShake), js/data/trainer.js (legcap) e js/data/tiers.js (Mewtwo no Difícil). A isca (lure_legend) e a Master Ball ficam em data/actives.json. Lido uma vez por LegendCapture.",
+	"_doc": "Captura de lendários (plano 2026-12-09-captura-de-lendarios). Números de js/systems/rift.js (LEG_CAPTURE, captureRate, cineFailShake), js/data/trainer.js (legcap) e js/data/tiers.js (Mewtwo no Difícil; no port, desde a fatia K7 de Kanto, ao vencer a Caverna Cerúlea). A captura toda (fenda e Mewtwo) só vale com a captura de lendários liberada: Regions.legend_capture_open. A isca (lure_legend) e a Master Ball ficam em data/actives.json. Lido uma vez por LegendCapture.",
 	"base": 0.10,
 	"_base_src": "rift.js:56 LEG_CAPTURE",
 	"cap": 0.30,
@@ -8,11 +8,12 @@
 	"_legcap_src": "trainer.js:28,69 legCapture = nível × 0,05 (máx. 4)",
 	"fail_shake_weights": [34, 33, 33],
 	"_fail_src": "rift.js:73 cineFailShake: 34% 1 balanço, 33% 2, 33% 3; sucesso sempre 3",
-	"hard_win": {
+	"final_win": {
 		"dex": 150,
 		"first_guaranteed": true,
-		"_src": "tiers.js:238-246: vencer no Difícil rola a captura do chefe da região (Kanto: Mewtwo), garantida se ainda não o tem"
+		"_src": "tiers.js:238-246: no web, vencer no Difícil rola a captura do chefe da região (Kanto: Mewtwo), garantida se ainda não o tem. Port (plano kanto, fatia K7): a rolagem vem de vencer o local final da região (Caverna Cerúlea) em qualquer dificuldade; o Difícil fora dela não dá mais o Mewtwo"
 	},
 	"from_rift": "rift",
-	"from_hard": "hard"
+	"from_final": "cave",
+	"_from_doc": "Origem gravada em owned[...].from: 'rift' (fenda), 'cave' (venceu o Mewtwo na Caverna Cerúlea, K7) e 'hard' (saves de antes da K7: venceu no Difícil)."
 }

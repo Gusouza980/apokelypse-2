@@ -9,7 +9,11 @@ extends RefCounted
 ## Save (aditivo; saves antigos ganham o campo vazio no migrate e começam do zero, decisão do dono 2026-12-09):
 ## `regions`: id da região -> {
 ##   "sites": id do local -> {"best": 0|1|2 (melhor dificuldade vencida, como pdiff), "wins": n, "at": ms da 1ª},
-##   "badges": tipo da insígnia -> {"at": ms, "mode": 0|1|2 (dificuldade da vitória que a deu)} }.
+##   "badges": tipo da insígnia -> {"at": ms, "mode": 0|1|2 (dificuldade da vitória que a deu)},
+##   "done": {"at": ms, "mode": 0|1|2} quando o local final da região foi vencido (fatia K7; a região está concluída) }.
+## `legend_legacy` (fatia K7, no topo do save): o save já tinha vencido o Difícil antes da K7 (algum `pdiff` = 2), então a
+## captura de lendários segue liberada por compatibilidade. Calculado UMA vez, no primeiro migrate de um save sem a chave
+## (freeze_legacy); saves novos nascem com false (decisão do dono: começam do zero em Kanto).
 ## Derrota não grava nada. A insígnia vale em qualquer dificuldade (decisão do dono).
 
 const PATH := "res://data/regions.json"
@@ -24,6 +28,10 @@ const COMFORTABLE := 2
 ## Ids dos bônus de conjunto que o código conhece (fatia K4).
 const SET_SECOND_WIND := "second_wind"
 const SET_CHAMPION := "champion"
+## Mecânica que a captura de lendários espera (regions.json `unlocks`, fatia K7).
+const UNLOCK_LEGEND := "legend_capture"
+## Chave do save com a liberação herdada do Difícil vencido antes da K7.
+const LEGACY_KEY := "legend_legacy"
 
 
 class Site:
@@ -89,6 +97,11 @@ class Region:
 	var links: Array[Vector2i] = []
 	## Bônus de conjunto (fatia K4), do menor `need` para o maior.
 	var sets: Array[BadgeSet] = []
+	## Final da região (fatia K7): selo do campeão, mecânica liberada, linha do fim de run e aviso da região seguinte.
+	var champion_title := ""
+	var unlocks := ""
+	var done_text := ""
+	var next_text := ""
 
 	func gyms() -> int:
 		var n := 0
@@ -147,6 +160,10 @@ static func ensure() -> void:
 		r.name = str(rd["name"])
 		r.final_site = str(rd["final_site"])
 		r.unlock_text = str(rd.get("unlock_text", ""))
+		r.champion_title = str(rd.get("champion_title", ""))
+		r.unlocks = str(rd.get("unlocks", ""))
+		r.done_text = str(rd.get("done_text", ""))
+		r.next_text = str(rd.get("next_text", ""))
 		r.map_size = Vector2(float(rd["map_size"][0]), float(rd["map_size"][1]))
 		var index := {}
 		for sd: Dictionary in rd["sites"]:
@@ -271,6 +288,40 @@ static func sanitize(save: Dictionary) -> void:
 				continue
 			(b as Dictionary)["at"] = int((b as Dictionary).get("at", 0))
 			(b as Dictionary)["mode"] = clampi(int((b as Dictionary).get("mode", 0)), 0, MODES.size() - 1)
+		if rec.has("done"):
+			if rec["done"] is Dictionary:
+				var dn: Dictionary = rec["done"]
+				dn["at"] = int(dn.get("at", 0))
+				dn["mode"] = clampi(int(dn.get("mode", 0)), 0, MODES.size() - 1)
+			else:
+				rec.erase("done")
+	# Região cujo final já foi vencido (num build de antes da K7, pela prévia de 15:00) e sem `done`: conclui com a data e a
+	# melhor dificuldade do local final.
+	ensure()
+	for r in regions:
+		if not (all.get(r.id) is Dictionary):
+			continue
+		var rec2: Dictionary = all[r.id]
+		var fin: Variant = (rec2["sites"] as Dictionary).get(r.final_site)
+		if fin is Dictionary and not rec2.has("done"):
+			rec2["done"] = {"at": int((fin as Dictionary)["at"]), "mode": int((fin as Dictionary)["best"])}
+	save[LEGACY_KEY] = bool(save.get(LEGACY_KEY, false))
+
+
+## Liberação herdada (fatia K7): num save que ainda não tem a chave (de antes da K7), grava se algum `pdiff` (melhor
+## dificuldade vencida por linha) já era o Difícil. SaveGame.migrate chama ANTES de completar as chaves do new_save (que
+## nasce com false), então só o save antigo é avaliado, uma vez; depois disso vencer o Difícil não libera mais nada.
+static func freeze_legacy(save: Dictionary) -> void:
+	if save.has(LEGACY_KEY):
+		return
+	var hard := false
+	var pdiff: Variant = save.get("pdiff", {})
+	if pdiff is Dictionary:
+		for k in (pdiff as Dictionary).keys():
+			if int((pdiff as Dictionary)[k]) >= MODES.size() - 1:
+				hard = true
+				break
+	save[LEGACY_KEY] = hard
 
 
 static func _rec(save: Dictionary, region_id: String, create: bool) -> Dictionary:
@@ -308,6 +359,44 @@ static func sites_won(save: Dictionary, region_id: String) -> int:
 		if site_won(save, s.id):
 			n += 1
 	return n
+
+
+## A região está concluída (o local final dela foi vencido; fatia K7).
+static func region_done(save: Dictionary, region_id: String) -> bool:
+	return _rec(save, region_id, false).get("done") is Dictionary
+
+
+## Captura de lendários liberada (fatia K7): alguma região que a libera (`unlocks`) foi concluída, ou o save herdou a
+## liberação do Difícil vencido antes da K7 (`legend_legacy`).
+static func legend_capture_open(save: Dictionary) -> bool:
+	if bool(save.get(LEGACY_KEY, false)):
+		return true
+	ensure()
+	for r in regions:
+		if r.unlocks == UNLOCK_LEGEND and region_done(save, r.id):
+			return true
+	return false
+
+
+## Selos de campeão das regiões concluídas ("Campeão de Kanto"), na ordem das regiões.
+static func champion_titles(save: Dictionary) -> Array[String]:
+	ensure()
+	var out: Array[String] = []
+	for r in regions:
+		if r.champion_title != "" and region_done(save, r.id):
+			out.append(r.champion_title)
+	return out
+
+
+## O que vem depois da região: o nome da seguinte, se existe, ou o aviso dos dados ("Johto: em breve.").
+static func next_region_text(region_id: String) -> String:
+	ensure()
+	for i in regions.size():
+		if regions[i].id == region_id:
+			if i + 1 < regions.size():
+				return "%s aberta." % regions[i + 1].name
+			return regions[i].next_text
+	return ""
 
 
 static func has_badge(save: Dictionary, region_id: String, badge_type: String) -> bool:
@@ -371,7 +460,8 @@ static func is_open(save: Dictionary, site_id: String) -> bool:
 ## vez só, marcada em `gift` no registro do local (vitórias seguintes não repetem). Não grava em disco (quem chama
 ## grava). Devolve o resumo para o fim da run: {"site", "name", "first", "best_up", "badge", "tm", "tm_name", "coins", "ticket10"}
 ## (`badge` = nome da insígnia nova, ou ""; `tm`/`coins` = o que a recompensa única deu agora, ou ""/0; `sets_new` = nomes
-## dos bônus de conjunto que esta insígnia acabou de liberar, fatia K4).
+## dos bônus de conjunto que esta insígnia acabou de liberar, fatia K4; `champion`, `done_text` e `next_text` = o selo, a
+## mecânica liberada e o aviso da região seguinte quando esta vitória concluiu a região agora, fatia K7, senão "").
 static func record_win(save: Dictionary, site_id: String, mode: String, now_ms: int) -> Dictionary:
 	var s := site(site_id)
 	if s == null:
@@ -396,6 +486,15 @@ static func record_win(save: Dictionary, site_id: String, mode: String, now_ms: 
 	var out := {"site": site_id, "name": s.name, "first": first, "best_up": best_up, "badge": badge, "tm": "", "tm_name": "", "coins": 0, "ticket10": 0,
 		"badge_type": s.badge_type if badge != "" else "", "badge_bonus": badge_bonus_text(site_id) if badge != "" else "",
 		"sets_new": sets_reached(s.region, had, badge_count(save, s.region))}
+	out["champion"] = ""
+	out["done_text"] = ""
+	out["next_text"] = ""
+	var r := region(s.region)
+	if s.kind == KIND_FINAL and r != null and r.final_site == site_id and not rec.has("done"):
+		rec["done"] = {"at": now_ms, "mode": idx}
+		out["champion"] = r.champion_title
+		out["done_text"] = r.done_text
+		out["next_text"] = next_region_text(r.id)
 	var entry: Dictionary = sites[site_id]
 	if (s.reward_tm != "" or s.reward_coins > 0 or s.reward_t10 > 0) and not bool(entry.get("gift", false)):
 		entry["gift"] = true
@@ -462,6 +561,13 @@ static func reward_text(site_id: String) -> String:
 	var parts: Array[String] = []
 	if s.kind == KIND_GYM and s.badge_name != "":
 		parts.append(s.badge_name)
+	var r := region(s.region)
+	if s.kind == KIND_FINAL and r != null and r.final_site == s.id:
+		# Final da região (fatia K7): a mecânica liberada e o selo vêm antes dos prêmios.
+		if r.unlocks == UNLOCK_LEGEND:
+			parts.append("a captura de lendários")
+		if r.champion_title != "":
+			parts.append("o selo %s" % r.champion_title)
 	if s.reward_tm != "":
 		var info := KecleonShop.move_info(s.reward_tm)
 		parts.append("MT %s (%s)" % [str(info.get("name", s.reward_tm)), Mastery.type_name(str(info.get("type", "")))])

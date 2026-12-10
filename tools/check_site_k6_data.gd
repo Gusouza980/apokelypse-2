@@ -7,8 +7,8 @@ extends SceneTree
 ## viés de tipos e a espécie do séquito do final fora da sacola); as peças novas pintadas no atlas e as luzes da escuridão
 ## só no tema escuro; o Meowth ladrão e as emboscadas só no Esconderijo; a recompensa da primeira vitória de cada um (MT e
 ## moedas; moedas e ticket ×10 no save e no RunConfig) uma vez só; a bênção (SiteBoon) por tipo e por tempo; a dica de tipos
-## (data/mastery.json weak_to); o painel do mapa regional sem o aviso de prévia, com duração, evento, dica e recompensa; a
-## Caverna Cerúlea segue com o aviso (K7).
+## (data/mastery.json weak_to); o painel do mapa regional com duração, evento, dica e recompensa; a Caverna Cerúlea sem
+## a prévia de 15 min (o aviso de prévia saiu na K7).
 
 const Deco := preload("res://scripts/scenery_deco.gd")
 const SITES := {
@@ -208,10 +208,9 @@ func _panel_read() -> void:
 		_check(info.contains("Duração: 12 min + %s" % str(e["name"])) and info.contains("Evento: %s" % str(e["event"]))
 			and info.contains("Dica: golpes de %s" % hint), "%s: painel %s" % [id, info])
 		_check(reward.contains(Regions.reward_text(id)), "%s: recompensa no painel %s" % [id, reward])
-		_check(not (_map.get("_p_note") as Label).visible, "%s: aviso de prévia" % id)
 		_check(str((_map.get("_p_state") as Label).text).begins_with("Bloqueado"), "%s: save novo devia mostrar a trava da Floresta" % id)
 	_map.call("select_site", "cerulean_cave")
-	_check((_map.get("_p_note") as Label).visible, "Caverna Cerúlea (K7) com o aviso de prévia")
+	_check(not str((_map.get("_p_info") as Label).text).contains("15 min"), "Caverna Cerúlea ainda com a prévia de 15 min + Mewtwo (a K7 tirou o aviso de prévia)")
 
 
 func _check(ok: bool, msg: String) -> void:

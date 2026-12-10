@@ -83,20 +83,28 @@ static func chance_now(tree: SceneTree) -> float:
 	return chance(perks.legend_capture, bag.legend_bonus() if bag != null else 0.0)
 
 
-## Vitória no Difícil (tiers.js onWin): rola a captura do chefe (Mewtwo), garantida se o jogador ainda não o tem. Sem
-## cena, como no web; entra no resumo do fim da run. Devolve a captura ou null.
-static func hard_win(tree: SceneTree) -> AllyMeta:
+## Captura de lendários liberada (plano kanto, fatia K7): vencer a Caverna Cerúlea (Regions.legend_capture_open) ou um save
+## que já tinha vencido o Difícil antes da K7. Sem ela, o lendário da fenda é vencido sem a Pokébola e o Mewtwo não é rolado.
+static func unlocked(tree: SceneTree) -> bool:
+	var save := tree.root.get_node_or_null("SaveGame") if tree != null else null
+	return save != null and Regions.legend_capture_open(save.call("data"))
+
+
+## Vitória no local final da região (Caverna Cerúlea, fatia K7; no web, tiers.js onWin no Difícil): rola a captura do chefe
+## (Mewtwo), garantida se o jogador ainda não o tem, em qualquer dificuldade. Sem cena, como no web; entra no resumo do fim
+## da run. Quem chama grava a vitória antes (a vitória é o que libera a captura). Devolve a captura ou null.
+static func final_win(tree: SceneTree) -> AllyMeta:
 	var team := AllyTeam.of(tree)
-	if team == null:
+	if team == null or not unlocked(tree):
 		return null
 	var cfg := tree.root.get_node_or_null("RunConfig")
-	var hw: Dictionary = data()["hard_win"]
+	var hw: Dictionary = data()["final_win"]
 	var boss := int(hw["dex"])
 	var owned := cfg != null and bool(cfg.call("owns", Upgrades.root_of(boss)))
 	var out := roll(Rng.legend, chance_now(tree), bool(hw["first_guaranteed"]) and not owned)
 	if not bool(out["success"]):
 		return null
-	var m := make_meta(boss, Rng.legend, str(data()["from_hard"]))
+	var m := make_meta(boss, Rng.legend, str(data()["from_final"]))
 	team.register_capture(m)
 	return m
 

@@ -41,6 +41,9 @@ var _d_bonus: Label
 var _d_state: Label
 var _sets_box: VBoxContainer
 var _set_rows: Dictionary = {} ## id do marco -> {"head", "state", "text", "bar"}
+## Selo de campeão da região (fatia K7): a medalha e o texto, acesos com a região concluída.
+var _champ_pic: TextureRect
+var _champ_text: Label
 var _clock := 0.0
 
 
@@ -123,6 +126,11 @@ func count_text() -> String:
 ## Estado do marco `id` como aparece no painel ("ATIVO" ou "FALTAM N"), para os checks.
 func set_state(id: String) -> String:
 	return (_set_rows[id]["state"] as Label).text if _set_rows.has(id) else ""
+
+
+## Texto do selo de campeão (checks).
+func champion_text() -> String:
+	return _champ_text.text
 
 
 func card(site_id: String) -> Button:
@@ -268,6 +276,21 @@ func _build_panel() -> void:
 	_sets_box = VBoxContainer.new()
 	_sets_box.add_theme_constant_override("separation", 8)
 	col.add_child(_sets_box)
+	var champ := HBoxContainer.new()
+	champ.name = "SeloCampeao"
+	champ.add_theme_constant_override("separation", 8)
+	col.add_child(champ)
+	_champ_pic = TextureRect.new()
+	_champ_pic.texture = UiIcons.champion_seal()
+	_champ_pic.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	_champ_pic.custom_minimum_size = Vector2(40, 40)
+	_champ_pic.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	_champ_pic.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	champ.add_child(_champ_pic)
+	_champ_text = _body("", UiStyle.MUTED)
+	_champ_text.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_champ_text.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	champ.add_child(_champ_text)
 	var gap := Control.new()
 	gap.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	gap.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -358,6 +381,13 @@ func _paint_all() -> void:
 		var sb := UiStyle.box(Color("13261a") if on else Color("0c160f"), UiStyle.GREEN if on else UiStyle.EDGE, 1, 0).duplicate() as StyleBoxFlat
 		sb.set_content_margin_all(8)
 		cell.add_theme_stylebox_override("panel", sb)
+	# Selo de campeão (fatia K7): aceso com a região concluída; apagado, diz onde se ganha.
+	var done := Regions.region_done(save, _region_id)
+	var fin := Regions.site(r.final_site)
+	_champ_text.text = ("%s · %s" % [r.champion_title.to_upper(), r.done_text]) if done else \
+		"Selo %s: vença %s." % [r.champion_title, fin.name if fin else r.final_site]
+	_champ_text.add_theme_color_override("font_color", UiStyle.GOLD if done else UiStyle.MUTED)
+	_champ_pic.modulate = Color.WHITE if done else Color(0.22, 0.24, 0.26, 0.8)
 	_pips.queue_redraw()
 
 

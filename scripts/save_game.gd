@@ -90,13 +90,16 @@ static func new_save() -> Dictionary:
 		"ptraitOwn": {},  # raiz da linha -> {id da trait: true}: traits (Emblemas) ganhas no gacha (plano 2026-12-09-traits)
 		"ptraitSel": {},  # raiz da linha -> [id ou null, ...]: trait equipada em cada vaga (hoje 1 vaga; Traits.slots_for)
 		"tmbuy": {},  # {"AAAAMMDD": [golpes]}: MTs compradas no dia (limite de 1 por MT por dia; só o dia da última compra)
-		"regions": {},  # região -> {sites: {local: {best, wins, at}}, badges: {tipo: {at, mode}}} (Regions; plano kanto, K0)
+		"regions": {},  # região -> {sites: {local: {best, wins, at}}, badges: {tipo: {at, mode}}, done?: {at, mode}} (Regions; plano kanto, K0 e K7)
+		"legend_legacy": false,  # captura de lendários herdada do Difícil vencido antes da K7 (Regions.freeze_legacy; save novo: não)
 		"stats": {"runs": 0, "bestTime": 0, "bestLevel": 0, "totalKills": 0, "pulls": 0, "coinsEarned": 0, "shinies": 0},
 	}
 
 
 ## db.js migrate: preenche o que faltar a partir de new_save, sem apagar nada.
 static func migrate(save: Dictionary) -> Dictionary:
+	# Antes de completar as chaves: só um save de antes da K7 (sem `legend_legacy`) é avaliado pelo Difícil vencido.
+	Regions.freeze_legacy(save)
 	var base := new_save()
 	for key: String in base.keys():
 		if not save.has(key) or save[key] == null:

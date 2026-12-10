@@ -62,6 +62,12 @@ uniform vec3 veil = vec3(0.0, 0.0, -1.0);
 // Pokémon (K6): terra de cemitério com capim seco, lajes de sepultura rasas e pétalas roxas (f_litter[3]); caminho de lajotas
 // gastas no campo de terra (f_litter[0..2]); a água vira poço de névoa violeta; o muro vira tijolo com janelas acesas e ameias.
 // Os três sem sombra de nuvem (subterrâneo e névoa).
+// 13 = Caverna Cerúlea (K7): leito de rocha cristalina azul-petróleo em f_moss (5 tons) em placas largas (Voronoi), com veios
+// de cristal ciano (f_litter[1]) nas juntas que acendem em onda, lascas de quartzo que cintilam (f_litter[3]), o brilho
+// molhado que escorre e manchas de luz dos rios (cáusticas) que tremem no chão; no campo de terra, leito de cascalho de quartzo
+// azul-claro; a água vira rio subterrâneo que corre (correnteza em listras, plâncton que brilha, espuma clara na margem); o
+// muro vira paredão de colunas de cristal (prismas sextavados na cara, o topo de rocha com drusas e veios violeta, f_litter[2],
+// que pulsam). Sem sombra de nuvem (subterrâneo).
 uniform int ground_style = 0;
 uniform vec3 f_moss[5];
 uniform vec3 f_litter[4];
@@ -1540,6 +1546,150 @@ vec3 tower_wall(vec3 col, ivec2 ap, ivec2 tile, ivec2 lp, float t) {
 	return outc;
 }
 
+// Caverna Cerúlea (ground_style 13, fatia K7): placas largas de rocha cristalina (Voronoi de 22 px de arte) em f_moss, polidas
+// pela água, com o veio de cristal ciano nas juntas (f_litter[1]; aceso em ondas lentas que correm pelo chão), lascas de quartzo
+// que cintilam (f_litter[3]), um brilho molhado que escorre devagar e as manchas de luz dos rios (cáusticas) que tremem. No
+// campo de terra, cascalho de quartzo azul-claro.
+vec3 cerulean_ground(ivec2 ap, ivec2 tile, ivec2 lp, float t) {
+	vec2 p = vec2(ap);
+	float b = sc_bayer(ap);
+	// Placas: Voronoi de célula 30 px (as duas sementes mais perto dão a junta e quem são os dois vizinhos dela).
+	vec2 g = p / 30.0;
+	ivec2 gc = ivec2(floor(g));
+	float d1 = 9.0;
+	float d2 = 9.0;
+	ivec2 owner = gc;
+	ivec2 other = gc;
+	for (int j = -1; j <= 1; j++) {
+		for (int i = -1; i <= 1; i++) {
+			ivec2 c = gc + ivec2(i, j);
+			vec2 sp = vec2(c) + vec2(sc_hash(c, 1301), sc_hash(c, 1302)) * 0.8 + 0.1;
+			float d = distance(g, sp);
+			if (d < d1) {
+				d2 = d1;
+				other = owner;
+				d1 = d;
+				owner = c;
+			} else if (d < d2) {
+				d2 = d;
+				other = c;
+			}
+		}
+	}
+	float edge = (d2 - d1) * 30.0;
+	float ph = sc_hash(owner, 1303);
+	float tone = 1.5 + ph * 1.1 + (sc_fbm(p / 70.0, 1304) - 0.5) * 1.2 + (b - 0.5) * 0.5;
+	vec3 col = f_moss[clamp(int(floor(tone)), 1, 3)];
+	vec2 dir = g - (vec2(owner) + vec2(sc_hash(owner, 1301), sc_hash(owner, 1302)) * 0.8 + 0.1);
+	bool dirt = is_dirt(ap);
+	if (dirt) {
+		// Cascalho de quartzo: o leito mais claro e liso, com grãos de 2 px esparsos (claros e escuros).
+		float n = sc_fbm(p / 36.0, 1305);
+		col = mix(f_moss[2], f_moss[3], clamp(0.3 + n * 0.8 + (b - 0.5) * 0.35, 0.0, 1.0));
+		float hg = sc_hash(ap >> 1, 1306);
+		if (hg < 0.03) {
+			col = mix(mix(f_litter[3], f_litter[1], 0.35), f_moss[3], 0.3);
+		} else if (hg > 0.955) {
+			col = f_moss[1];
+		}
+	} else {
+		// Bisel discreto: a beira de cima-esquerda da placa um tom acima, a de baixo-direita um abaixo.
+		if (edge < 2.2) {
+			col = (dir.x + dir.y < 0.0) ? mix(col, f_moss[4], 0.3) : mix(col, f_moss[0], 0.35);
+		}
+		// Junta: 1 px escuro; em 1 de cada 4 juntas, o veio de cristal ciano que acende numa onda lenta.
+		if (edge < 1.0) {
+			col = f_moss[0];
+			if (sc_hash(owner + other * 7, 1310) < 0.26) {
+				float wave = 0.5 + 0.5 * sin(t * 0.8 - (p.x + p.y) * 0.02 + ph * 2.0);
+				col = mix(f_moss[2], f_litter[1], 0.35 + 0.65 * step(0.6, wave + (b - 0.5) * 0.3));
+			}
+		}
+		// Brilho molhado: uma faixa diagonal clara que escorre devagar.
+		float sheen = sin((p.x - p.y) * 0.05 + t * 0.35 + sc_fbm(p / 45.0, 1307) * 4.0);
+		if (edge > 2.0 && sheen > 0.94 && b < 0.55) {
+			col = mix(col, f_litter[1], 0.22);
+		}
+	}
+	// Manchas de luz dos rios (cáusticas): trama que treme, em degraus, só onde o campo de luz passa.
+	float lightfield = sc_fbm(p / 110.0 + vec2(t * 0.01, 0.0), 1308);
+	if (lightfield > 0.56) {
+		float ca = sin(p.x * 0.21 + sin(p.y * 0.17 + t * 0.9) * 2.0) * sin(p.y * 0.19 + sin(p.x * 0.13 - t * 0.7) * 2.0);
+		if (ca > 0.66 - (lightfield - 0.56) * 0.8 + (b - 0.5) * 0.12) {
+			col = mix(col, f_litter[1], 0.2);
+		}
+	}
+	// Lascas de quartzo: 1 px que cintila forte (poucas).
+	ivec2 c6 = ivec2(floor_div(ap.x, 7), floor_div(ap.y, 7));
+	float h6 = sc_hash(c6, 1309);
+	if (h6 < 0.025 && ap == c6 * 7 + ivec2(3, 2)) {
+		float tw = sin(t * 2.6 + h6 * 400.0);
+		col = tw > 0.85 ? f_litter[3] : mix(f_litter[1], f_moss[4], 0.5);
+	}
+	if (kind_at(tile + ivec2(0, -1)) == WALL) {
+		if (lp.y == 0) {
+			col = f_litter[0];
+		} else if (lp.y <= 2 && ((lp.x + lp.y + tile.x) & 1) == 0) {
+			col = f_moss[0]; // o pé do paredão molhado
+		}
+	}
+	float s = wall_shadow(ap, tile, lp) * 0.9;
+	return col * mix(vec3(1.0), SC_SHADE * 0.72 * f_shade, s * 0.85);
+}
+
+// Paredão de cristal (ground_style 13): na cara, colunas de cristal sextavadas (prismas de 5 px de largura com a face clara à
+// esquerda, a aresta, a face escura e a ponta), de alturas sorteadas, sobre a rocha escura; no alto, rocha em blocos com
+// drusas de cristal (pontos ciano) e um veio violeta (f_litter[2]) que pulsa devagar, como a aura que vem do fundo.
+vec3 cerulean_wall(vec3 col, ivec2 ap, ivec2 tile, ivec2 lp, float t) {
+	bool face = kind_at(tile + ivec2(0, 1)) != WALL && lp.y >= ART - FACE_H;
+	vec2 p = vec2(ap);
+	float b = sc_bayer(ap);
+	vec3 outc;
+	if (face) {
+		int fy = lp.y - (ART - FACE_H);
+		int col5 = floor_div(ap.x, 5);
+		int lx = ap.x - col5 * 5;
+		float hc = sc_hash(ivec2(col5, tile.y), 1311);
+		int top = int(hc * 5.0); // onde começa o prisma (0 = já no alto)
+		outc = mix(f_moss[0], f_moss[1], step(0.5, sc_noise(vec2(p.x / 3.0, p.y / 5.0), 1312) + (b - 0.5) * 0.3));
+		if (hc < 0.7 && fy >= top) {
+			// Prisma: face clara (lx 0-1), aresta (2), face escura (3-4); a ponta em V no topo.
+			bool tip = fy == top && (lx == 0 || lx == 4);
+			if (!tip) {
+				outc = lx < 2 ? mix(f_litter[1], f_litter[3], 0.25) : (lx == 2 ? f_litter[1] : mix(f_moss[2], f_litter[1], 0.35));
+				if (fy == top || (fy == top + 1 && lx == 2)) {
+					outc = f_litter[3];
+				}
+				// Brilho que sobe pela coluna, cada uma no seu ritmo.
+				float run = fract(t * 0.22 + hc * 7.0);
+				if (abs(float(FACE_H - fy) / float(FACE_H) - run) < 0.09 && lx < 3) {
+					outc = mix(outc, vec3(0.92, 1.0, 1.0), 0.55);
+				}
+			}
+		}
+		if (fy == 0) {
+			outc = f_moss[3];
+		}
+	} else {
+		// Rocha do alto: lisa e escura em dois tons (ruído e pontilhado), com drusas de cristal raras (prisma de 3 × 4 px com a
+		// ponta clara).
+		float n = sc_fbm(p / 14.0, 1313) + (b - 0.5) * 0.25;
+		outc = n > 0.55 ? f_moss[2] : (n > 0.38 ? f_moss[1] : f_moss[0]);
+		ivec2 c7 = ivec2(floor_div(ap.x, 7), floor_div(ap.y, 7));
+		ivec2 l7 = ap - c7 * 7;
+		if (sc_hash(c7, 1315) < 0.06 && l7.x >= 2 && l7.x <= 4 && l7.y >= 1 && l7.y <= 4) {
+			outc = l7.y == 1 ? (l7.x == 3 ? f_litter[3] : f_moss[2]) : (l7.x == 2 ? mix(f_litter[1], f_litter[3], 0.3) : (l7.x == 3 ? f_litter[1] : mix(f_moss[2], f_litter[1], 0.4)));
+		}
+	}
+	// Veio violeta: linha fina e torta que atravessa o paredão e pulsa devagar.
+	float v = abs(sc_fbm(p / 26.0, 1316) - 0.5);
+	if (v < 0.006) {
+		float pulse = 0.5 + 0.5 * sin(t * 1.1 + sc_hash(tile, 1317) * 6.0);
+		outc = mix(f_moss[1], f_litter[2], 0.3 + 0.5 * pulse);
+	}
+	return outc;
+}
+
 vec3 wall(ivec2 ap, ivec2 tile, ivec2 lp, out bool hole) {
 	hole = false;
 	bool n = kind_at(tile + ivec2(0, -1)) == WALL;
@@ -1882,6 +2032,38 @@ vec3 water(ivec2 ap, ivec2 tile, ivec2 lp, float t, out bool hole) {
 		}
 		return pc;
 	}
+	if (ground_style == 13) {
+		// Rio subterrâneo: margem de rocha molhada (2 px) com a espuma clara em trechos que andam, água azul-petróleo que corre
+		// para leste (listras de correnteza esticadas, mais claras no raso), redemoinhos e o plâncton que brilha.
+		vec2 p = vec2(ap);
+		float b = sc_bayer(ap);
+		if (d < 2.0) {
+			return d < 1.0 ? f_moss[1] : f_moss[2];
+		}
+		if (d < 3.0) {
+			float foam = sc_fbm(vec2(p.x / 6.0 - t * 1.2, p.y / 6.0), 1321) + (b - 0.5) * 0.2;
+			if (foam > 0.52) {
+				return mix(f_litter[3], f_litter[1], 0.45);
+			}
+		}
+		vec2 flow = vec2(p.x / 34.0 - t * 0.55, p.y / 7.0 + sin(p.x / 40.0 + t * 0.3) * 0.4);
+		float n = sc_fbm(flow, 1322) + (b - 0.5) * 0.18;
+		float depth = clamp((d - 3.0) / 7.0, 0.0, 1.0);
+		vec3 deep = mix(vec3(0.05, 0.26, 0.34), vec3(0.02, 0.12, 0.2), depth);
+		vec3 pc = n > 0.64 ? mix(deep, f_litter[1], 0.42) : (n > 0.5 ? mix(deep, f_litter[1], 0.16) : deep);
+		vec2 c = vec2(tile * ART) + vec2(8.0);
+		vec2 q = p - c;
+		float ang = atan(q.y, q.x);
+		if (sc_hash(tile, 1323) < 0.12 && abs(length(q) - 4.0 - sin(ang * 2.0 + t * 2.0)) < 0.6) {
+			pc = mix(pc, f_litter[3], 0.3);
+		}
+		ivec2 pp = ivec2(floor_div(ap.x + int(t * 9.0), 7), floor_div(ap.y, 5));
+		float hp = sc_hash(pp, 1324);
+		if (hp < 0.06 && ((ap.y - floor_div(ap.y, 5) * 5) == 2) && ((ap.x + int(t * 9.0)) - pp.x * 7) == 3) {
+			pc = mix(f_litter[1], vec3(0.9, 1.0, 1.0), 0.5 + 0.5 * sin(t * 4.0 + hp * 100.0));
+		}
+		return pc;
+	}
 	if (ground_style == 12) {
 		// Poço de névoa: margem de pedra, líquido violeta escuro que gira devagar e vultos claros que passam por baixo.
 		if (d < 2.5) {
@@ -2003,6 +2185,7 @@ void fragment() {
 	bool cave = ground_style == 10;
 	bool hideout = ground_style == 11;
 	bool tower = ground_style == 12;
+	bool cerulean = ground_style == 13;
 	if (wet) {
 		col *= water_tint;
 	} else if (kind == WALL && pooly && !hole) {
@@ -2025,6 +2208,8 @@ void fragment() {
 		col = hideout_wall(col, ap, tile, lp, t);
 	} else if (kind == WALL && tower && !hole) {
 		col = tower_wall(col, ap, tile, lp, t);
+	} else if (kind == WALL && cerulean && !hole) {
+		col = cerulean_wall(col, ap, tile, lp, t);
 	} else if (kind == WALL && forest) {
 		col *= vec3(0.64, 0.72, 0.66); // pedra à sombra da mata
 	} else if (kind == WALL && rocky && !hole) {
@@ -2033,14 +2218,14 @@ void fragment() {
 		col = mix(vec3(lum) * vec3(1.12, 1.04, 0.92), col, 0.18);
 	}
 	if (kind == FLOOR || hole) {
-		col = forest ? forest_ground(ap, tile, lp, t) : (rocky ? rock_ground(ap, tile, lp) : (pooly ? pool_ground(ap, tile, lp, t) : (steel ? steel_ground(ap, tile, lp, t) : (garden ? garden_ground(ap, tile, lp, t) : (swamp ? swamp_ground(ap, tile, lp, t) : (city ? city_ground(ap, tile, lp, t) : (volcano ? volcano_ground(ap, tile, lp, t) : (quarry ? quarry_ground(ap, tile, lp, t) : (cave ? cave_ground(ap, tile, lp, t) : (hideout ? hideout_ground(ap, tile, lp, t) : (tower ? tower_ground(ap, tile, lp, t) : ground(ap, tile, lp, kind, t))))))))))));
+		col = forest ? forest_ground(ap, tile, lp, t) : (rocky ? rock_ground(ap, tile, lp) : (pooly ? pool_ground(ap, tile, lp, t) : (steel ? steel_ground(ap, tile, lp, t) : (garden ? garden_ground(ap, tile, lp, t) : (swamp ? swamp_ground(ap, tile, lp, t) : (city ? city_ground(ap, tile, lp, t) : (volcano ? volcano_ground(ap, tile, lp, t) : (quarry ? quarry_ground(ap, tile, lp, t) : (cave ? cave_ground(ap, tile, lp, t) : (hideout ? hideout_ground(ap, tile, lp, t) : (tower ? tower_ground(ap, tile, lp, t) : (cerulean ? cerulean_ground(ap, tile, lp, t) : ground(ap, tile, lp, kind, t)))))))))))));
 	}
 	// Clima no mapa (neve, seca, areia, molhado): só em terra e muro; a água fica como está.
 	if (!wet) {
 		col = sc_weather(col, ap, kind == WALL ? 0.35 : 0.0, true, t);
 	}
 	// Sombra de nuvem em terra (na água vira reflexo, acima). Na mata a copa já cobre o céu.
-	if (!wet && !forest && !pooly && !steel && !garden && !swamp && !city && !volcano && !quarry && !cave && !hideout && !tower && sc_cloud(vec2(ap) * SC_PX, t) > sc_bayer(ap + ivec2(2, 1))) {
+	if (!wet && !forest && !pooly && !steel && !garden && !swamp && !city && !volcano && !quarry && !cave && !hideout && !tower && !cerulean && sc_cloud(vec2(ap) * SC_PX, t) > sc_bayer(ap + ivec2(2, 1))) {
 		col *= CLOUD_SHADE;
 	}
 	COLOR = vec4(col, 1.0);

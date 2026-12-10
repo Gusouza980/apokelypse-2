@@ -43,14 +43,16 @@ const INSTANCE_FLOATS := 12 ## transform 2D (8) + dados customizados (4) por pe�
 ## RACK e VALVE são do Esconderijo Rocket (painel com telas, giroflex de alerta, rack de servidores e cano com a válvula); GRAVE,
 ## CANDLES, INCENSE e WREATH são da Torre Pokémon (lápide, velas acesas, incensário e coroa de flores). As luzes de cada uma
 ## pulsam no shader (EMBER_CELLS). Ligam com SiteTheme.deco_<nome>.
-enum { TUFT, TUFT_SMALL, TUFT_WARM, FLOWER_Y, FLOWER_P, FLOWER_W, REED, PEBBLE, ROCK, MUSHROOM, FERN, LOG, BUSH, GLOW, WEB, BOULDER, CRACK_TUFT, PALM, BUOY, PUDDLE, GENERATOR, POLE, CABLE, SIGN, LANTERN, AZALEA, BAMBOO, IRIS, BARREL, OOZE, BANNER, THORN, LAMPPOST, HYDRANT, BENCH, CONE, FUMAROLE, MAGMA_ROCK, CHAR_STUMP, RUBBLE, SPOIL, PIPES, BARRIER, RCRATE, CRYSTAL, GLOWCAP, STALAG, MOONROCK, CONSOLE, BEACON, RACK, VALVE, GRAVE, CANDLES, INCENSE, WREATH, CELLS }
+## Fatia K7: SPIRE, FLOATSTONE, SPRING e MONOLITH são da Caverna Cerúlea (agulha de cristal ciano com o miolo violeta, pedra
+## que flutua sobre a sombra dela — balança no shader, `float_cell` —, nascente que brilha e monólito com a runa psíquica).
+enum { TUFT, TUFT_SMALL, TUFT_WARM, FLOWER_Y, FLOWER_P, FLOWER_W, REED, PEBBLE, ROCK, MUSHROOM, FERN, LOG, BUSH, GLOW, WEB, BOULDER, CRACK_TUFT, PALM, BUOY, PUDDLE, GENERATOR, POLE, CABLE, SIGN, LANTERN, AZALEA, BAMBOO, IRIS, BARREL, OOZE, BANNER, THORN, LAMPPOST, HYDRANT, BENCH, CONE, FUMAROLE, MAGMA_ROCK, CHAR_STUMP, RUBBLE, SPOIL, PIPES, BARRIER, RCRATE, CRYSTAL, GLOWCAP, STALAG, MOONROCK, CONSOLE, BEACON, RACK, VALVE, GRAVE, CANDLES, INCENSE, WREATH, SPIRE, FLOATSTONE, SPRING, MONOLITH, CELLS }
 
 ## Quanto cada peça balança (0 = parada).
-const SWAY: Array[float] = [1.0, 0.8, 1.0, 0.7, 0.7, 0.7, 1.2, 0.0, 0.0, 0.0, 0.6, 0.0, 0.35, 0.0, 0.25, 0.0, 0.5, 0.45, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.3, 0.7, 0.9, 0.0, 0.0, 0.6, 0.15, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.15]
+const SWAY: Array[float] = [1.0, 0.8, 1.0, 0.7, 0.7, 0.7, 1.2, 0.0, 0.0, 0.0, 0.6, 0.0, 0.35, 0.0, 0.25, 0.0, 0.5, 0.45, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.3, 0.7, 0.9, 0.0, 0.0, 0.6, 0.15, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.15, 0.0, 0.0, 0.0, 0.0]
 ## Peças com lâmpada que pisca (bit por célula no uniform `blink_mask` do shader) e o alfa que marca o pixel da lâmpada.
 const BLINK_CELLS: Array[int] = [GENERATOR, POLE, OOZE]
 ## Peças com brasa que pulsa devagar (células a partir da 32, bit = célula − 32 no uniform `ember_mask`).
-const EMBER_CELLS: Array[int] = [FUMAROLE, MAGMA_ROCK, BARRIER, CRYSTAL, GLOWCAP, MOONROCK, CONSOLE, BEACON, RACK, CANDLES, INCENSE]
+const EMBER_CELLS: Array[int] = [FUMAROLE, MAGMA_ROCK, BARRIER, CRYSTAL, GLOWCAP, MOONROCK, CONSOLE, BEACON, RACK, CANDLES, INCENSE, SPIRE, FLOATSTONE, SPRING, MONOLITH]
 ## Peças que iluminam a escuridão da caverna (fatia K6): raio da luz (px de mundo) e tom (0 frio dos cristais, 2 luar).
 const LIGHT_CELLS: Array[int] = [CRYSTAL, GLOWCAP, MOONROCK]
 const LIGHT_R: Array[float] = [64.0, 50.0, 84.0]
@@ -116,6 +118,10 @@ var _p_grave := 0.0
 var _p_candles := 0.0
 var _p_incense := 0.0
 var _p_wreath := 0.0
+var _p_spire := 0.0
+var _p_floatstone := 0.0
+var _p_spring := 0.0
+var _p_monolith := 0.0
 ## Luzes das peças que brilham na janela do mapa (x, y, raio, tom), para a escuridão da caverna (Atmosphere). Refeitas só
 ## quando a janela muda (apply), e só com o tema escuro.
 var lights := PackedVector4Array()
@@ -188,11 +194,16 @@ func use_theme(theme: SiteTheme) -> void:
 	_p_candles = theme.deco_candles
 	_p_incense = theme.deco_incense
 	_p_wreath = theme.deco_wreath
+	_p_spire = theme.deco_spire
+	_p_floatstone = theme.deco_floatstone
+	_p_spring = theme.deco_spring
+	_p_monolith = theme.deco_monolith
 	_dark = theme.dark > 0.0
 	if not _dark:
 		lights.resize(0)
 	if _mat != null:
 		_mat.set_shader_parameter("glow_cell", GLOW if _p_glow > 0.0 else -1)
+		_mat.set_shader_parameter("float_cell", FLOATSTONE if _p_floatstone > 0.0 else -1)
 		var mask := 0
 		for c in BLINK_CELLS:
 			mask |= 1 << c
@@ -365,6 +376,20 @@ func tile(tx: int, ty: int, spots: Array[Vector3]) -> void:
 		return
 	if _p_wreath > 0.0 and not dirt and PmdHash.unit(tx, ty, 1036) < _p_wreath:
 		_add(tx, ty, 52, WREATH, spots)
+		return
+	# Caverna Cerúlea (fatia K7): agulha de cristal (mais junto da parede), nascente (mais na beira do rio), pedra que flutua e
+	# monólito com a runa (0 fora dela).
+	if _p_spire > 0.0 and PmdHash.unit(tx, ty, 1038) < _p_spire * (2.5 if wall_north else 1.0):
+		_add(tx, ty, 54, SPIRE, spots)
+		return
+	if _p_spring > 0.0 and PmdHash.unit(tx, ty, 1039) < _p_spring * (3.0 if near_water else 1.0):
+		_add(tx, ty, 55, SPRING, spots)
+		return
+	if _p_floatstone > 0.0 and not wall_north and PmdHash.unit(tx, ty, 1040) < _p_floatstone:
+		_add(tx, ty, 56, FLOATSTONE, spots)
+		return
+	if _p_monolith > 0.0 and not dirt and PmdHash.unit(tx, ty, 1041) < _p_monolith:
+		_add(tx, ty, 57, MONOLITH, spots)
 		return
 	if dirt or wall_north:
 		if h < 0.07 * _p_pebbles:
@@ -634,6 +659,14 @@ func _paint_atlas() -> Image:
 				_incense()
 			WREATH:
 				_wreath()
+			SPIRE:
+				_spire()
+			FLOATSTONE:
+				_floatstone()
+			SPRING:
+				_spring()
+			MONOLITH:
+				_monolith()
 	return _atlas
 
 
@@ -1777,3 +1810,112 @@ func _wreath() -> void:
 	_dot(9, 12, WREATH_C[2])
 	_dot(8, 11, WREATH_C[3])
 	_edge(INK_TOWER)
+
+
+# ---------------- peças da Caverna Cerúlea (plano kanto, K7)
+
+const CERU_C: Array[Color] = [Color("#0a2a36"), Color("#12606e"), Color("#27b4c6"), Color("#8ff4ff"), Color("#f2ffff")]
+const PSY_CORE := Color(0.82, 0.6, 1.0, LAMP_A)
+const CERU_ROCK: Array[Color] = [Color("#0c1822"), Color("#172b3b"), Color("#244257"), Color("#3a6078"), Color("#5f8ea6")]
+const SPRING_C: Array[Color] = [Color("#06303f"), Color("#0e6f8c"), Color("#2fc4e0")]
+const SPRING_GLOW := Color(0.55, 0.98, 1.0, LAMP_A)
+const RUNE_C := Color(0.86, 0.62, 1.0, LAMP_A)
+const FLOAT_ROCK: Array[Color] = [Color("#1d3a4d"), Color("#2f5a72"), Color("#4a82a0"), Color("#7cb8d2"), Color("#c4ecf8")]
+const SHADOW_C := Color(0.0, 0.02, 0.05, 0.4) ## alfa < 0,5: a sombra fica no chão quando a pedra sobe (shader)
+const INK_CERU := Color("#02070c")
+
+
+## Agulha de cristal: um prisma alto inclinado (face clara à esquerda, aresta, face escura), a ponta branca, o miolo violeta
+## que pulsa (EMBER_CELLS) e um cacho de lascas pequenas no pé, sobre a rocha molhada.
+func _spire() -> void:
+	for y in range(1, 15):
+		var k := y - 1
+		var cx := 8 + (k / 5) - 2 ## inclina para a direita na subida
+		var half := 0 if k < 2 else (1 if k < 6 else 2)
+		for x in range(cx - half, cx + half + 1):
+			var c: Color = CERU_C[3] if x < cx else (CERU_C[2] if x == cx else CERU_C[1])
+			if k == 0:
+				c = CERU_C[4]
+			_dot(x, y, c)
+		if k >= 4 and k <= 10 and k % 2 == 0:
+			_dot(cx, y, PSY_CORE)
+	for spec: Vector3i in [Vector3i(3, 15, 4), Vector3i(12, 15, 5), Vector3i(13, 15, 2)]:
+		for y in range(spec.y - spec.z, spec.y + 1):
+			var k2 := y - (spec.y - spec.z)
+			_dot(spec.x, y, CERU_C[4] if k2 == 0 else CERU_C[2])
+			if k2 > 1:
+				_dot(spec.x + 1, y, CERU_C[1])
+	for x in range(2, 15):
+		_dot(x, 15, CERU_ROCK[1] if x % 3 != 0 else CERU_ROCK[2])
+	_edge(INK_CERU)
+
+
+## Pedra que flutua: um bloco largo de rocha cerúlea (domo de cima com a luz, a quebra de baixo em ponta), um veio e uma lasca
+## de cristal no alto que pulsam (EMBER_CELLS). A sombra (alfa < 0,5) fica no chão: o shader sobe a pedra 0 a 2 px de arte em
+## vaivém e deixa a sombra parada.
+func _floatstone() -> void:
+	for y in range(3, 12):
+		for x in range(1, 15):
+			var nx := (float(x) - 7.5) / 6.6
+			var ny := (float(y) - 7.0) / 3.6
+			if y <= 7 and nx * nx + ny * ny > 1.0:
+				continue # domo de cima
+			if y > 7 and absf(float(x) - 7.5 + float(y - 7) * 0.6) > 6.6 - float(y - 7) * 1.55:
+				continue # a quebra de baixo, torta para um lado
+			var lit := -nx * 0.45 - ny * 0.95
+			var c: Color = FLOAT_ROCK[4] if lit > 0.8 else (FLOAT_ROCK[3] if lit > 0.25 else (FLOAT_ROCK[2] if lit > -0.3 else (FLOAT_ROCK[1] if lit > -0.85 else FLOAT_ROCK[0])))
+			_dot(x, y, c)
+	for p: Vector2i in [Vector2i(9, 6), Vector2i(10, 7), Vector2i(10, 8), Vector2i(11, 9)]:
+		_dot(p.x, p.y, Color(CERU_C[2], LAMP_A))
+	for y in range(0, 4):
+		_dot(5, y + 1, CERU_C[4] if y == 0 else CERU_C[3])
+		if y > 1:
+			_dot(6, y + 1, CERU_C[2])
+	_dot(5, 2, Color(CERU_C[3], LAMP_A))
+	_edge(INK_CERU)
+	for x in range(3, 13):
+		_dot(x, 15, SHADOW_C)
+	for x in range(5, 11):
+		_dot(x, 14, SHADOW_C)
+
+
+## Nascente: uma poça rasa de água ciano que brilha de baixo (o miolo pulsa), a beira de rocha molhada e duas lascas de
+## cristal na margem.
+func _spring() -> void:
+	for y in range(9, 16):
+		for x in range(1, 15):
+			var nx := (float(x) - 7.5) / 6.4
+			var ny := (float(y) - 12.5) / 3.0
+			var r := nx * nx + ny * ny
+			if r > 1.0:
+				continue
+			var c: Color = CERU_ROCK[2] if r > 0.72 else (SPRING_C[0] if r > 0.5 else (SPRING_C[1] if r > 0.18 else SPRING_C[2]))
+			if r > 0.72 and y < 12:
+				c = CERU_ROCK[3]
+			_dot(x, y, c)
+	_dot(7, 12, SPRING_GLOW)
+	_dot(8, 12, SPRING_GLOW)
+	_dot(9, 13, SPRING_GLOW)
+	_dot(5, 13, Color(SPRING_C[2], LAMP_A))
+	for spec: Vector3i in [Vector3i(2, 11, 3), Vector3i(13, 12, 2)]:
+		for y in range(spec.y - spec.z, spec.y + 1):
+			_dot(spec.x, y, CERU_C[4] if y == spec.y - spec.z else CERU_C[2])
+	_edge(INK_CERU)
+
+
+## Monólito: uma pedra de pé, gasta, com a runa psíquica (um olho dentro de um losango) acesa em violeta que pulsa.
+func _monolith() -> void:
+	for y in range(2, 16):
+		var half := 3 if y > 3 else 2
+		for x in range(8 - half, 8 + half):
+			var c: Color = CERU_ROCK[3] if x < 7 else (CERU_ROCK[2] if x < 9 else CERU_ROCK[1])
+			if y == 2 or (y == 3 and (x == 8 - half or x == 7 + half)):
+				c = CERU_ROCK[4]
+			_dot(x, y, c)
+	for x in range(4, 12):
+		_dot(x, 15, CERU_ROCK[0])
+	for p: Vector2i in [Vector2i(7, 5), Vector2i(6, 6), Vector2i(8, 6), Vector2i(5, 7), Vector2i(9, 7), Vector2i(6, 8), Vector2i(8, 8), Vector2i(7, 9), Vector2i(7, 7)]:
+		_dot(p.x, p.y, RUNE_C)
+	for y in range(11, 14):
+		_dot(7, y, Color(RUNE_C, 0.68))
+	_edge(INK_CERU)

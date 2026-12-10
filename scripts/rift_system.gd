@@ -457,6 +457,13 @@ func _win() -> void:
 func _start_capture() -> void:
 	if _legend_dex <= 0 or not bool(Stats.mon_of(_legend_dex).get("leg", false)):
 		return
+	# Captura trancada até vencer a Caverna Cerúlea (plano kanto, fatia K7): vence-se o lendário, sem a Pokébola.
+	if not LegendCapture.unlocked(get_tree()):
+		var run := get_parent()
+		if run and run.has_method("_banner"):
+			run.call("_banner", "Você venceu %s!\nA captura de lendários se libera ao vencer a Caverna Cerúlea." % _legend_name, "rift")
+			run.set("_banner_left", 3.6)
+		return
 	_capture = LegendCapture.new()
 	_capture.name = "LegendCapture"
 	add_child(_capture)

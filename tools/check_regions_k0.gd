@@ -118,7 +118,8 @@ func _check_data() -> void:
 		_check(s.kind == KINDS[i], "tipo de %s: %s" % [s.id, s.kind])
 		_check(s.name != "" and s.theme != "" and s.reward != "" and not s.types.is_empty() and s.duration_s > 0, "campos de %s" % s.id)
 		_check(Rect2(Vector2.ZERO, k.map_size).has_point(s.pos), "%s fora do mapa" % s.id)
-		var dur := 900 if s.kind == "final" else (480 if s.kind == "gym" else 720)
+		# A Caverna Cerúlea (final) passou de 15 min a 11 min na fatia K7.
+		var dur := 660 if s.kind == "final" else (480 if s.kind == "gym" else 720)
 		_check(s.duration_s == dur, "duração de %s: %d" % [s.id, s.duration_s])
 		if TEAMS.has(s.id):
 			var t: Array = TEAMS[s.id]

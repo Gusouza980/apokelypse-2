@@ -1,6 +1,9 @@
 extends Node2D
 
-## Laboratório da Ilha Nova, a arena do Mewtwo.
+## Laboratório da Ilha Nova, a arena do Mewtwo. Com `cave` (plano kanto, fatia K7: SiteTheme.mewtwo_arena "cave", a Caverna
+## Cerúlea), o mesmo roteiro vira o santuário de cristal: as cápsulas viram pilares de cristal que se apagam drenados, as telas
+## viram cristais na parede, a porta vira a boca da gruta com a cortina de cristal que se abre, os cabos viram fios de água que
+## o Mewtwo ergue e o chão (lab_floor.gdshader `cave`) vira leito de cristal com o rio subterrâneo em volta.
 ## O roteiro acompanha o tempo local de js/systems/lab-fx.js (segundos depois do teleporte):
 ## as funções de tempo (_pose, _path, _hover, _lit, _frag_at, camera_at, bars, darkness) são as
 ## mesmas do port. O visual é o da fatia docs/plans/2026-11-29-mewtwo-surgimento-epico.md:
@@ -69,6 +72,8 @@ var _cabs: Array[Dictionary] = []
 var _walk: Texture2D
 var _charge: Texture2D
 var _fight := false
+## Santuário de cristal da Caverna Cerúlea (definido antes de entrar na árvore; plano kanto, K7).
+var cave := false
 
 # camadas de visual
 var _floor: Node2D
@@ -278,8 +283,12 @@ func _keep(group: String) -> void:
 
 func _draw() -> void:
 	var L := _L
-	_draw_door(L)
-	_draw_screens(L)
+	if cave:
+		_draw_grotto(L)
+		_draw_wall_crystals(L)
+	else:
+		_draw_door(L)
+		_draw_screens(L)
 	# sombras primeiro, todas com a mesma textura (um lote só)
 	for i in _caps.size():
 		_shadow((_caps[i]["p"] as Vector2) + Vector2(0, 6), 26.0, 9.0, 0.8)
@@ -288,7 +297,10 @@ func _draw() -> void:
 		var z := float(st["z"])
 		_shadow((st["p"] as Vector2) + Vector2(0, 2), 8.0 + z * 0.04, 3.5 + z * 0.015, clampf(0.7 - z * 0.004, 0.2, 0.7))
 	for i in _caps.size():
-		_draw_capsule(i, L)
+		if cave:
+			_draw_pillar(i, L)
+		else:
+			_draw_capsule(i, L)
 	_draw_cables(L)
 	for frag in _frags:
 		_draw_frag(frag, L)
@@ -320,6 +332,7 @@ func _make_layers() -> void:
 		ctint.append(Vector3(g.r, g.g, g.b))
 	_floor_mat.set_shader_parameter("caps_pos", cpos)
 	_floor_mat.set_shader_parameter("caps_tint", ctint)
+	_floor_mat.set_shader_parameter("cave", 1.0 if cave else 0.0)
 	_glow = Node2D.new()
 	_glow.name = "Glow"
 	var add := CanvasItemMaterial.new()
@@ -700,14 +713,125 @@ func _draw_capsule(i: int, L: float) -> void:
 	draw_rect(Rect2(body.end.x, body.position.y, 3, body.size.y), ST[2])
 
 
+# ---------------------------------------------------------------- santuário de cristal (cave, fatia K7)
+
+## Boca da gruta na parede norte: a rocha em volta (polígono irregular, luz em cima), o vão escuro ou a luz de dentro e a
+## cortina de cristal em duas folhas facetadas que se abrem como as portas; a lâmpada vira um cristal violeta pendurado.
+func _draw_grotto(L: float) -> void:
+	var open := 1.0 if _fight else _door_open(L)
+	var w := DOOR_W * TS
+	var h := DOOR_H * TS
+	var y0 := -RB * TS - h
+	var rock := PackedVector2Array([Vector2(-w - 46.0, -RB * TS), Vector2(-w - 40.0, y0 + 30.0), Vector2(-w - 18.0, y0 - 22.0),
+		Vector2(-w * 0.4, y0 - 40.0), Vector2(w * 0.3, y0 - 36.0), Vector2(w + 20.0, y0 - 18.0), Vector2(w + 44.0, y0 + 36.0),
+		Vector2(w + 48.0, -RB * TS)])
+	draw_colored_polygon(rock, Color("#0d1d28"))
+	draw_polyline(rock, Color("#2c5468"), 3.0)
+	var inside := Color("#03080d")
+	var arch := PackedVector2Array([Vector2(-w, -RB * TS), Vector2(-w, y0 + 26.0), Vector2(-w * 0.55, y0 + 2.0), Vector2(0, y0 - 6.0),
+		Vector2(w * 0.55, y0 + 2.0), Vector2(w, y0 + 26.0), Vector2(w, -RB * TS)])
+	var fade := _door_fade(L) if not _fight else 0.25
+	draw_colored_polygon(arch, Color(0.6, 0.5, 0.95).lerp(inside, 1.0 - open * fade) if open > 0.0 else inside)
+	# cortina de cristal: duas folhas que correm para os lados
+	var leaf := lerpf(w, w * 0.14, open)
+	for side in [-1.0, 1.0]:
+		var x0 := -w if side < 0.0 else w - leaf
+		var top := y0 + 20.0
+		_vgrad(Rect2(x0, top, leaf, -RB * TS - top), Color("#3fb8c8"))
+		var k := 0
+		var x := x0
+		while x < x0 + leaf - 2.0:
+			var ww := minf(14.0, x0 + leaf - x)
+			draw_rect(Rect2(x, top, 3.0, -RB * TS - top), Color(0.85, 1.0, 1.0, 0.35) if k % 2 == 0 else Color(0.05, 0.2, 0.28, 0.4))
+			draw_colored_polygon(PackedVector2Array([Vector2(x, top), Vector2(x + ww * 0.5, top - 10.0 - _h(k + int(side) * 7) * 10.0), Vector2(x + ww, top)]),
+				Color("#9ff0ff") if k % 2 == 0 else Color("#3aa6b8"))
+			x += ww
+			k += 1
+	# cristal pendurado (a lâmpada de emergência)
+	var lamp := 0.35 if _fight else _lamp(L)
+	var lp := _lamp_at()
+	draw_line(lp + Vector2(0, -26), lp + Vector2(0, -10), Color("#0a141c"), 2.0)
+	draw_colored_polygon(PackedVector2Array([lp + Vector2(0, -12), lp + Vector2(8, 0), lp + Vector2(0, 14), lp + Vector2(-8, 0)]),
+		Color("#2a1846").lerp(PU_HOT, clampf(lamp, 0.0, 1.0)))
+
+
+## Cristais da parede (no lugar das telas): um cacho de três prismas que brilha em ciano/violeta enquanto o santuário está
+## "ligado" e se apaga piscando no OFF.
+func _draw_wall_crystals(L: float) -> void:
+	var live := 0.0 if _fight or L >= OFF else 1.0
+	var collapse := clampf((L - OFF) / 0.22, 0.0, 1.0) if L >= OFF and L < OFF + 0.22 and not _fight else 0.0
+	for s in SCREEN_U.size():
+		var p := _screen_at(s)
+		var ink := CY if s % 2 == 0 else PU
+		var lit := live
+		if collapse > 0.0:
+			lit = (1.0 - collapse) * (0.5 + 0.5 * signf(sin(collapse * 40.0)))
+		var body := Color(0.05, 0.12, 0.17).lerp(ink.lerp(Color.WHITE, 0.25), 0.25 + 0.65 * lit)
+		for k in 3:
+			var off := float(k - 1) * 14.0
+			var hh := 34.0 + float(1 - absi(k - 1)) * 14.0
+			var base := p + Vector2(off, 22.0)
+			draw_colored_polygon(PackedVector2Array([base + Vector2(-6, 0), base + Vector2(-6, -hh + 8.0), base + Vector2(0, -hh), base + Vector2(6, -hh + 8.0), base + Vector2(6, 0)]), body)
+			draw_rect(Rect2(base + Vector2(-5, -hh + 8.0), Vector2(3, hh - 8.0)), Color(1, 1, 1, 0.12 + 0.3 * lit))
+
+
+## Pilar de cristal (no lugar da cápsula): a rocha do pé, o prisma alto com a face clara, a aresta e a face escura, o miolo
+## que acende com a luz da cápsula (`_lit`) e as lascas em volta. Variante 3 = quebrado (toco com cacos), 4 = uma silhueta
+## presa no cristal, 1 = trincado.
+func _draw_pillar(i: int, L: float) -> void:
+	var cap: Dictionary = _caps[i]
+	var p: Vector2 = cap["p"]
+	var lit := _lit_buf[i]
+	var v := int(cap["v"])
+	var glass := _glass(i)
+	_vgrad(Rect2(p.x - 20.0, p.y - 8.0, 40, 14), Color("#1b3446"))
+	draw_rect(Rect2(p.x - 20.0, p.y - 8.0, 40, 2), Color("#3d6a80"))
+	var tall := 30.0 if v == 3 else 80.0 + _h(i * 3) * 10.0
+	var core := Color(glass.r * 0.3, glass.g * 0.35, glass.b * 0.45).lerp(glass.lerp(Color.WHITE, 0.25), lit * 0.9)
+	var top := p.y - 8.0 - tall
+	var left := PackedVector2Array([Vector2(p.x - 13.0, p.y - 8.0), Vector2(p.x - 13.0, top + 12.0), Vector2(p.x, top), Vector2(p.x, p.y - 8.0)])
+	var right := PackedVector2Array([Vector2(p.x, p.y - 8.0), Vector2(p.x, top), Vector2(p.x + 13.0, top + 12.0), Vector2(p.x + 13.0, p.y - 8.0)])
+	draw_colored_polygon(left, core.lerp(Color.WHITE, 0.18))
+	draw_colored_polygon(right, core.darkened(0.35))
+	draw_line(Vector2(p.x, top), Vector2(p.x, p.y - 8.0), Color(1, 1, 1, 0.25 + 0.3 * lit), 1.5)
+	if v == 3:
+		# quebrado: a ponta serrilhada e cacos no chão
+		for k in 4:
+			var hk := _h(i * 7 + k)
+			draw_colored_polygon(PackedVector2Array([Vector2(p.x - 13.0 + float(k) * 6.5, top + 12.0), Vector2(p.x - 10.0 + float(k) * 6.5, top - 4.0 - hk * 8.0), Vector2(p.x - 7.0 + float(k) * 6.5, top + 12.0)]), core)
+			draw_rect(Rect2(p.x - 26.0 + hk * 52.0, p.y - 2.0, 4, 3), Color(0.7, 0.95, 1.0, 0.5))
+	if v == 4:
+		# silhueta presa no cristal
+		var ink := Color(0.05, 0.03, 0.12, 0.75)
+		draw_rect(Rect2(p.x - 5.0, p.y - 62.0, 9, 8), ink)
+		draw_rect(Rect2(p.x - 6.0, p.y - 54.0, 12, 18), ink)
+		draw_rect(Rect2(p.x + 5.0, p.y - 40.0, 6, 3), ink)
+	if v == 1:
+		var crack := Color(0.9, 0.97, 1.0, 0.55)
+		draw_line(Vector2(p.x - 8.0, top + 20.0), Vector2(p.x - 2.0, top + 36.0), crack, 1.0)
+		draw_line(Vector2(p.x - 2.0, top + 36.0), Vector2(p.x - 9.0, top + 52.0), crack, 1.0)
+	# lascas no pé
+	for k in 3:
+		var hk := _h(i * 13 + k)
+		var bx := p.x - 18.0 + hk * 36.0
+		var bh := 8.0 + hk * 10.0
+		draw_colored_polygon(PackedVector2Array([Vector2(bx - 3.0, p.y - 4.0), Vector2(bx, p.y - 4.0 - bh), Vector2(bx + 3.0, p.y - 4.0)]), core.lerp(Color(0.6, 0.95, 1.0), 0.4))
+
+
 func _draw_cables(L: float) -> void:
 	for c in _cabs.size():
 		var pts := _cable_points(_cabs[c], L)
 		if pts.size() < 2:
 			continue
 		_cable_tips[c] = pts[pts.size() - 1]
-		draw_polyline(pts, Color("#081218"), 5.0)
-		draw_polyline(pts, Color("#1f9fb3"), 2.0)
+		if cave:
+			# fio de água que o Mewtwo ergue do rio
+			draw_polyline(pts, Color(0.02, 0.12, 0.16, 0.85), 6.0)
+			draw_polyline(pts, Color(0.35, 0.85, 0.95, 0.8), 2.5)
+			draw_polyline(pts, Color(0.9, 1.0, 1.0, 0.6), 1.0)
+		else:
+			draw_polyline(pts, Color("#081218"), 5.0)
+			draw_polyline(pts, Color("#1f9fb3"), 2.0)
 
 
 func _draw_frag(frag: Dictionary, L: float) -> void:
@@ -793,7 +917,7 @@ func _draw_glow() -> void:
 	var lamp := 0.35 if _fight else _lamp(L)
 	if lamp > 0.05:
 		_glow_at(_lamp_at(), Vector2(110, 110), Color(PU.r, PU.g, PU.b, 0.7 * lamp))
-	# telas ligadas
+	# telas (ou cristais da parede, na gruta) ligadas
 	if not _fight and L < OFF + 0.22:
 		var live := 1.0 - clampf((L - OFF) / 0.22, 0.0, 1.0)
 		for s in SCREEN_U.size():

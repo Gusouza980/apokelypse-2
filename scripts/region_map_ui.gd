@@ -41,8 +41,6 @@ const ROUTE_OPEN := Color("c9a25e")
 const LOCKED := Color("4b564d")
 const WON := Color("e0b84a")
 const BODY := 13 ## texto corrido do painel (fonte padrão, mais legível que a de pixel)
-## Aviso dos locais que ainda não têm final próprio (SiteTheme.own_finale): rodam a run de 15:00 com o Mewtwo (K1).
-const PREVIEW_NOTE := "Prévia: este local ainda usa a run de 15:00 com o Mewtwo no fim."
 
 var _view := "world"
 var _region_id := ""
@@ -53,6 +51,7 @@ var _title: Label
 var _sub: Label
 var _world: Control
 var _cards: Dictionary = {} ## id da região -> Button
+var _soon_cards: Array[Button] = [] ## cartões das regiões que ainda não existem (Regions.upcoming), na ordem
 var _region_box: Control
 var _routes: Control
 var _nodes: Dictionary = {} ## id do local -> Button
@@ -65,7 +64,6 @@ var _p_theme: Label
 var _p_info: Label
 var _p_state: Label
 var _p_reward: Label
-var _p_note: Label
 var _mode_buttons: Dictionary = {}
 var _p_mode_text: Label
 var _p_power: Label
@@ -251,6 +249,7 @@ func _build_world() -> void:
 		card.disabled = true
 		card.focus_mode = Control.FOCUS_NONE
 		_card_text(card, str(up[1]), "Geração %d" % int(up[0]), "Em breve.", LOCKED)
+		_soon_cards.append(card)
 		slot += 1
 
 
@@ -399,9 +398,6 @@ func _build_panel() -> void:
 	var gap := Control.new()
 	gap.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	col.add_child(gap)
-	_p_note = _body(PREVIEW_NOTE, UiStyle.MUTED)
-	_p_note.add_theme_font_size_override("font_size", 11)
-	col.add_child(_p_note)
 	_start = Button.new()
 	_start.name = "Iniciar"
 	_start.text = "Iniciar"
@@ -464,8 +460,19 @@ func _refresh_world() -> void:
 			Regions.badge_count(save, r.id), r.gyms(), r.unlock_text]
 		if not open_now:
 			body = "Vença o final de %s para abrir." % Regions.regions[i - 1].name
+		elif Regions.region_done(save, r.id) and r.champion_title != "":
+			# Região concluída (fatia K7): o selo e o que ela liberou no lugar da promessa.
+			body = "%d / %d locais vencidos · %d / %d insígnias\n%s · %s" % [Regions.sites_won(save, r.id), r.sites.size(),
+				Regions.badge_count(save, r.id), r.gyms(), r.champion_title, r.done_text]
 		_card_text(card, r.name, "Geração %d   ·   %s" % [r.gen, "ABERTA" if open_now else "BLOQUEADA"], body,
 			UiStyle.GOLD if open_now else LOCKED)
+	# A região seguinte ainda não existe (fatia K7): com a última concluída, o primeiro cartão "em breve" dá o aviso dela.
+	if not _soon_cards.is_empty() and not Regions.regions.is_empty():
+		var last := Regions.regions[Regions.regions.size() - 1]
+		var up: Array = Regions.upcoming[0]
+		var done := Regions.region_done(save, last.id)
+		_card_text(_soon_cards[0], str(up[1]), "Geração %d" % int(up[0]),
+			("%s concluída.\n%s" % [last.name, Regions.next_region_text(last.id)]) if done else "Em breve.", UiStyle.GOLD if done else LOCKED)
 
 
 func _enter_panel(id: String) -> void:
@@ -521,13 +528,15 @@ func _paint_panel() -> void:
 			if bonus != "":
 				lines.append("%s: %s" % [s.badge_name, bonus])
 		Regions.KIND_FINAL:
+			# Final da região (fatia K7): o chefe com a ameaça do local, a dica de tipos do elenco e o que vencer libera.
 			lines.append("Duração: %d min + %s" % [mins, s.boss_name])
+			lines.append("Chefe: %s, com a ameaça do local na vida e no dano" % s.boss_name)
+			var fhint := Regions.counter_types(s.id)
+			if not fhint.is_empty():
+				lines.append("Dica: golpes de %s" % Gyms.types_text(fhint))
 		_:
 			var th := SiteTheme.of(s.id)
-			if th.own_finale():
-				lines.append("Duração: %d min + %s" % [mins, th.finale_name()])
-			else:
-				lines.append("Duração: 15 min + Mewtwo")
+			lines.append("Duração: %d min + %s" % [int(th.run_s) / 60, th.finale_name()])
 			if th.event_name() != "":
 				lines.append("Evento: %s" % th.event_name())
 			var hint := Regions.counter_types(s.id)
@@ -547,7 +556,6 @@ func _paint_panel() -> void:
 		_p_state.text = "Aberto"
 		_p_state.add_theme_color_override("font_color", UiStyle.GREEN)
 	_p_reward.text = ("Primeira vitória (já recebida): " if best >= 0 else "Primeira vitória: ") + Regions.reward_text(s.id)
-	_p_note.visible = not SiteTheme.of(s.id).own_finale()
 	for m: String in _mode_buttons.keys():
 		var on := m == _mode
 		var b: Button = _mode_buttons[m]

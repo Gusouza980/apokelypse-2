@@ -165,6 +165,7 @@ func _ready() -> void:
 		var lab := Node2D.new()
 		lab.name = "LabArena"
 		lab.set_script(load("res://scripts/lab_arena.gd"))
+		lab.set("cave", SiteTheme.current().mewtwo_arena == "cave") # --site=cerulean_cave: o santuário de cristal (K7)
 		_world.add_child(lab)
 		lab.call("arm", _player.global_position)
 		lab.call("settle")

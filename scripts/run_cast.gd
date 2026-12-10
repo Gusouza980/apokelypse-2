@@ -232,7 +232,8 @@ func _roll(rng: RandomNumberGenerator, region_gen: int, theme: SiteTheme) -> voi
 	var size := int(_cfg["cast_size"])
 	for ti in tier_count:
 		var tier: Dictionary = tiers[ti]
-		tier_from.append(float(tier["from"]))
+		# Tema com elenco de alto nível (Caverna Cerúlea, fatia K7): os tramos chegam antes (cast.tier_k < 1).
+		tier_from.append(float(tier["from"]) * (theme.cast_tier_k if theme != null else 1.0))
 		var pool := _candidates(dex_list, sheets, gen, float(tier["bst_lo"]), float(tier["bst_hi"]))
 		if ti == 0:
 			var plain: Array = _cfg["plain_behaviors"]

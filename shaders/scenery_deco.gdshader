@@ -19,6 +19,9 @@ uniform int blink_mask = 0;
 // Cinnabar (plano kanto K5f): bit por célula a partir da 32 (bit = célula − 32) com brasa; o pixel de alfa 0,75 pulsa devagar
 // entre a brasa apagada e acesa (fumarola, rachas da rocha de magma), cada peça na sua fase.
 uniform int ember_mask = 0;
+// Caverna Cerúlea (plano kanto K7): a célula da pedra que flutua (-1 = nenhuma). Ela sobe 0 a 2 px de arte em vaivém, cada uma
+// na sua fase; os pixels de alfa < 0,5 da célula (a sombra) ficam no chão.
+uniform int float_cell = -1;
 const float CELL = 16.0;
 
 varying vec4 cd;
@@ -46,16 +49,24 @@ void fragment() {
 	float off = round((sw * cd.y * 1.4 + lean) * bend);
 	float sx = tp.x - off;
 	vec4 c = vec4(0.0);
+	int cell_i = int(cd.x + 0.5);
 	if (sx >= 0.0 && sx < CELL) {
 		vec2 atlas = vec2(textureSize(TEXTURE, 0));
 		c = texture(TEXTURE, (vec2(cd.x * CELL + sx, tp.y) + 0.5) / atlas);
+		if (cell_i == float_cell) {
+			float lift = floor(1.0 + 1.45 * sin(t * 1.15 + ph));
+			float sy = tp.y + lift;
+			vec4 up = (lift > 0.0 && sy < CELL) ? texture(TEXTURE, (vec2(cd.x * CELL + sx, sy) + 0.5) / atlas) : vec4(0.0);
+			if (lift > 0.0) {
+				c = up.a > 0.5 ? up : (c.a < 0.5 ? c : vec4(0.0));
+			}
+		}
 	}
 	vec2 w = base + (UV - vec2(0.5, 1.0)) * CELL * SC_PX;
 	if (c.a > 0.5 && dot(wx_look, vec4(1.0)) > 0.0) {
 		// Capim e flores: a ponta (alto da célula) pega a neve primeiro; preso ao pé da peça, não ao balanço.
 		c.rgb = sc_weather(c.rgb, ivec2(vec2(sx, tp.y) + floor(base / SC_PX)), h * 0.8, false, t);
 	}
-	int cell_i = int(cd.x + 0.5);
 	if (cell_i >= 32 && ((ember_mask >> (cell_i - 32)) & 1) != 0 && c.a > 0.6 && c.a < 0.9) {
 		float pulse = 0.5 + 0.5 * sin(t * 1.4 + ph);
 		c = vec4(c.rgb * mix(0.55, 1.45, pulse), 1.0);

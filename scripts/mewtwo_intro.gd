@@ -5,6 +5,8 @@ extends Control
 ## e a cena local de 17,7 s (lab-fx.js). A luta só começa no fim.
 ## Visual: docs/plans/2026-11-29-mewtwo-surgimento-epico.md. Véu, raios do título, breu com
 ## buracos de luz e compressão do ar ficam num shader de tela (lab_shade), atrás deste _draw.
+## Na Caverna Cerúlea (plano kanto, fatia K7; SiteTheme.mewtwo_arena "cave") a arena é o santuário de cristal (lab_arena `cave`)
+## e o título diz onde se está.
 
 signal finished
 
@@ -34,6 +36,9 @@ var _shade_mat: ShaderMaterial
 var _light_pos := PackedVector4Array()
 var _light_col := PackedVector4Array()
 var _light_screen := PackedVector4Array()
+## Arena da vez (SiteTheme.mewtwo_arena: "lab" ou "cave") e o subtítulo do título.
+var _cave := false
+var _where := "Laboratório da Ilha Nova"
 
 
 func _ready() -> void:
@@ -61,6 +66,8 @@ func play() -> void:
 	_ported = false
 	_flash = 0.0
 	_shake = 0.9
+	_cave = SiteTheme.current().mewtwo_arena == "cave"
+	_where = "Fundo da Caverna Cerúlea" if _cave else "Laboratório da Ilha Nova"
 	_skip_to = -1.0
 	_on = true
 	visible = true
@@ -180,6 +187,7 @@ func _arrive() -> void:
 	_lab = Node2D.new()
 	_lab.name = "LabArena"
 	_lab.set_script(preload("res://scripts/lab_arena.gd"))
+	_lab.set("cave", _cave)
 	world.add_child(_lab)
 	var center := Vector2.ZERO
 	_lab.call("arm", center)
@@ -318,8 +326,8 @@ func _draw() -> void:
 			_text("MEWTWO", center + off, big, MAIN, a * 0.22)
 		_text("MEWTWO", center + Vector2(0, 3), big, SHADOW, a * 0.9)
 		_text("MEWTWO", center, big, TITLE, a)
-		_text("Laboratório da Ilha Nova", center + Vector2(0, 35.0 * _ui()), small, SHADOW, a * 0.9)
-		_text("Laboratório da Ilha Nova", center + Vector2(0, 34.0 * _ui()), small, MAIN, a)
+		_text(_where, center + Vector2(0, 35.0 * _ui()), small, SHADOW, a * 0.9)
+		_text(_where, center + Vector2(0, 34.0 * _ui()), small, MAIN, a)
 		var line := 150.0 * _ui() * _ease_out(clampf((_t - 0.7) / 0.6, 0.0, 1.0))
 		var ly := center.y + 12.0 * _ui()
 		_hgrad(Rect2(center.x - line, ly, line, 2), Color(MAIN.r, MAIN.g, MAIN.b, 0.0), Color(TITLE.r, TITLE.g, TITLE.b, a))

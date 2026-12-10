@@ -460,6 +460,13 @@ func _paint_rewards(payout: Dictionary) -> void:
 		# Marco de insígnias atingido agora (plano kanto, K4): "Segundo Fôlego desbloqueado".
 		for set_name in site.get("sets_new", []):
 			_badge("%s desbloqueado" % str(set_name))
+		# Final da região (plano kanto, K7): o selo de campeão, a mecânica liberada e o aviso da região seguinte.
+		if str(site.get("champion", "")) != "":
+			_badge(str(site["champion"]), UiIcons.champion_seal())
+		if str(site.get("done_text", "")) != "":
+			_badge(str(site["done_text"]))
+		if str(site.get("next_text", "")) != "":
+			_badge(str(site["next_text"]))
 		# Recompensa única do local (plano kanto, K2): só na vitória que a entregou.
 		if str(site.get("tm", "")) != "":
 			_badge("MT %s na Mochila" % str(site["tm_name"]))
@@ -1358,9 +1365,14 @@ func _portrait(dex: int, tint: Color) -> Control:
 	return frame
 
 
-## De onde veio o lendário (`from` do save: "rift" ou "hard").
+## De onde veio o lendário (`from` do save: "rift", "cave" (Caverna Cerúlea, fatia K7) ou "hard" (saves de antes da K7)).
 func _legend_origin(entry: Dictionary) -> String:
-	return "venceu no Difícil" if str(entry.get("from", "")) == "hard" else "capturado na fenda"
+	match str(entry.get("from", "")):
+		"cave":
+			return "venceu na Caverna Cerúlea"
+		"hard":
+			return "venceu no Difícil"
+	return "capturado na fenda"
 
 
 func _chip(text: String, col: Color) -> Label:

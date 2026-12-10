@@ -365,7 +365,7 @@ func _spawn_mewtwo(from_cine: bool = false) -> void:
 	body.global_position = at
 	body.setup(info)
 	body.speed = 96.0 * _cfg_num("boss_spd_mul", 0.88)
-	body.touch = 18.0 * _cfg_num("boss_dmg_mul", 0.80)
+	body.touch = 18.0 * _cfg_num("boss_dmg_mul", 0.80) * _threat()
 	body.xp_value = 0
 	var sprite: Node = body.get_node_or_null("Sprite")
 	if sprite and sprite.has_method("use_line"):
@@ -377,13 +377,20 @@ func _spawn_mewtwo(from_cine: bool = false) -> void:
 	brain.set_script(load("res://scripts/mewtwo_boss.gd"))
 	body.add_child(brain)
 	if brain.has_method("setup"):
-		brain.call("setup", 2.2 * _cfg_num("boss_cd_mul", 1.20), 14.0 * _cfg_num("boss_dmg_mul", 0.80))
+		brain.call("setup", 2.2 * _cfg_num("boss_cd_mul", 1.20), 14.0 * _cfg_num("boss_dmg_mul", 0.80) * _threat())
 	_banner("Mewtwo despertou" if from_cine else "Mewtwo apareceu!", "boss")
 	_banner_left = 3.0 if from_cine else 2.0
 
 
+## Vida do Mewtwo (RunConfig.finale_hp: 35 × 900 × dificuldade × ameaça do local; o Fácil sem o RunConfig).
 func _finale_hp() -> int:
-	return int(35.0 * 900.0 * _cfg_num("boss_hp_mul", 0.75))
+	return int(_cfg_num("finale_hp", 35.0 * 900.0 * 0.75))
+
+
+## Ameaça do local da run (RunConfig.threat; 1 sem local). Multiplica vida, toque e tiro do Mewtwo (pergunta da K1 fechada na K7).
+func _threat() -> float:
+	var cfg := get_tree().root.get_node_or_null("RunConfig") if is_inside_tree() else null
+	return float(cfg.get("threat")) if cfg != null else 1.0
 
 
 func _cfg_num(method: String, fallback: float) -> float:
@@ -574,9 +581,10 @@ func _show_end() -> void:
 				_payout["mastery"] = mastery
 			if raised:
 				_payout["cap"] = int(up.call("cap_of", int(cfg.dex)))
-			# Vitória no Difícil: captura do Mewtwo (tiers.js onWin; plano 2026-12-09-captura-de-lendarios).
-			if won and cfg and str(cfg.mode) == "hard":
-				LegendCapture.hard_win(get_tree())
+			# Vitória no local final da região (Caverna Cerúlea, plano kanto K7; no web, tiers.js onWin no Difícil): captura
+			# do Mewtwo em qualquer dificuldade, depois do record_win, que concluiu a região e liberou a captura.
+			if won and cfg and _final_site(str(cfg.site)):
+				LegendCapture.final_win(get_tree())
 			# Companheiros e lendários capturados (vitória, derrota ou abandono): a forma inicial vai para o jogador (T6).
 			var team := AllyTeam.of(get_tree())
 			if team != null and not team.caught.is_empty():
@@ -593,6 +601,12 @@ func _show_end() -> void:
 	var ui := get_parent().get_node_or_null("RunEnd") if get_parent() else null
 	if ui and ui.has_method("show_result"):
 		ui.call("show_result", won, _clock(), level, kills, _payout)
+
+
+## O local é o final de uma região (Caverna Cerúlea).
+func _final_site(site_id: String) -> bool:
+	var s := Regions.site(site_id) if site_id != "" else null
+	return s != null and s.kind == Regions.KIND_FINAL
 
 
 func _clock() -> String:

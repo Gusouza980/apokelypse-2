@@ -196,6 +196,49 @@ static func badge(type_id: String) -> Texture2D:
 	return tex
 
 
+## Selo de campeão da região (plano kanto, K7): medalha redonda de aro dourado com o miolo violeta (a cor da Caverna
+## Cerúlea e do Mewtwo), a estrela branca no meio e as duas fitas por baixo. 20 px, como a insígnia.
+static func champion_seal() -> Texture2D:
+	var key := "champion|seal"
+	if _emblem_cache.has(key):
+		return _emblem_cache[key] as Texture2D
+	var gold := Color("ffd23f")
+	var gold_dk := Color("b8860b")
+	var core := Color("7b4fd8")
+	var core_lt := Color("b48cff")
+	var ribbon := Color("2fb8d8")
+	var ribbon_dk := Color("1a6f8a")
+	var img := Image.create(20, 20, false, Image.FORMAT_RGBA8)
+	img.fill(Color(0, 0, 0, 0))
+	# Fitas (atrás da medalha): duas tiras que descem em V com o corte em bico.
+	for y in range(11, 20):
+		for side in [-1, 1]:
+			var cx := 9.5 + float(side) * (2.0 + float(y - 11) * 0.45)
+			for x in 20:
+				var d := absf(float(x) - cx)
+				if d <= 1.6 and not (y >= 18 and d < 0.8):
+					img.set_pixel(x, y, INK if d > 1.0 else (ribbon if side < 0 else ribbon_dk))
+	for y in 15:
+		for x in 20:
+			var r := Vector2(float(x) - 9.5, float(y) - 7.0).length()
+			if r > 7.4:
+				continue
+			var f := core
+			if r > 6.5:
+				f = INK
+			elif r > 5.0:
+				f = gold if float(x) + float(y) < 17.0 else gold_dk
+			elif float(x) < 9.5 and float(y) < 7.0:
+				f = core_lt
+			img.set_pixel(x, y, f)
+	var star := PackedStringArray(["..#..", "..#..", "#####", ".###.", ".#.#."])
+	_stamp(img, star, 8, 5, INK)
+	_stamp(img, star, 7, 4, Color.WHITE)
+	var tex := ImageTexture.create_from_image(img)
+	_emblem_cache[key] = tex
+	return tex
+
+
 static func _stamp(img: Image, rows: PackedStringArray, ox: int, oy: int, col: Color) -> void:
 	for y in rows.size():
 		var row := rows[y]

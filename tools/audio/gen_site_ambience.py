@@ -13,6 +13,9 @@ pico limitado a −1 dBFS.
   apito agudo dos servidores e um alarme distante ("uí-ou") de tempos em tempos.
 - tower_wind (Torre Pokémon): vento que uiva (ressonância que anda), rangidos de madeira, um sino distante e um lamento
   vocal fraco (formantes) que aparece e some.
+- cerulean_river (Caverna Cerúlea, fatia K7): o rio subterrâneo que corre (ruído filtrado com a ondulação da correnteza), o
+  zumbido grave psíquico que respira (duas notas quase iguais que batem), sinos de cristal agudos com brilho e eco longo, e
+  gotas no rio.
 
 Uso: python3 tools/audio/gen_site_ambience.py [nome ...]
 """
@@ -284,7 +287,51 @@ def tower_wind(seed=303):
     return seam(mix(howl, hiss, creak, bell, voice))
 
 
-JOBS = {"cave_drips": (cave_drips, 101), "hideout_hum": (hideout_hum, 202), "tower_wind": (tower_wind, 303)}
+def chime(rng):
+    """Sino de cristal: parciais inarmônicas agudas com decaimento lento e um leve tremor."""
+    d = rng.uniform(1.6, 2.6)
+    m = int(d * SR)
+    f0 = rng.choice([1318.5, 1567.98, 1760.0, 2093.0, 2349.3])
+    parts = ((1.0, 1.0), (2.76, 0.45), (5.4, 0.18), (8.9, 0.07))
+    out = [0.0] * m
+    for i in range(m):
+        t = i / SR
+        trem = 1.0 + 0.003 * math.sin(TAU * 6.0 * t)
+        v = 0.0
+        for k, a in parts:
+            v += a * math.sin(TAU * f0 * k * trem * t) * math.exp(-t * (1.6 + k * 0.6))
+        out[i] = v * min(1.0, t * 400.0)
+    return out
+
+
+def cerulean_river(seed=404):
+    rng = random.Random(seed)
+    n = int((DUR + FADE) * SR)
+    swell = slow(rng, n, 0.09, 0.55, 1.0)
+    water = bandpass(noise(rng, n), 520.0, 0.9, slow(rng, n, 0.13, 380.0, 760.0))
+    water = [w * s * 0.55 for w, s in zip(water, swell)]
+    gurgle = bandpass(noise(rng, n), 210.0, 2.2, slow(rng, n, 0.3, 150.0, 300.0))
+    gurgle = [g * 0.35 for g in gurgle]
+    drone = zeros(n)
+    breath = slow(rng, n, 0.05, 0.35, 1.0)
+    for i in range(n):
+        t = i / SR
+        drone[i] = (math.sin(TAU * 55.0 * t) + 0.8 * math.sin(TAU * 55.6 * t) + 0.25 * math.sin(TAU * 110.4 * t)) * breath[i] * 0.33
+    bells = zeros(n)
+    t = 0.4
+    while t < DUR + FADE:
+        place(bells, chime(rng), int(t * SR), rng.uniform(0.05, 0.12))
+        t += rng.uniform(1.4, 3.4)
+    drops = zeros(n)
+    t = 0.0
+    while t < DUR + FADE:
+        t += rng.uniform(0.8, 2.6)
+        place(drops, drip(rng), int(t * SR), rng.uniform(0.08, 0.2))
+    wet = echo(mix(bells, drops), [0.19, 0.33, 0.52], [0.45, 0.32, 0.22])
+    return seam(mix(water, gurgle, drone, wet))
+
+
+JOBS = {"cave_drips": (cave_drips, 101), "hideout_hum": (hideout_hum, 202), "tower_wind": (tower_wind, 303), "cerulean_river": (cerulean_river, 404)}
 
 
 def main():

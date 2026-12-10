@@ -111,7 +111,7 @@ func settle() -> Array[Dictionary]:
 	return out
 
 
-## Grava. As espécies novas entram com `from: "ally"`; a de um lendário fica com a origem dele ("rift" ou "hard", como
+## Grava. As espécies novas entram com `from: "ally"`; a de um lendário fica com a origem dele ("rift", "cave" ou, em saves antigos, "hard", como
 ## o web grava em `save.owned[root].from`).
 func _commit_by_origin() -> void:
 	var save := get_node("/root/SaveGame")

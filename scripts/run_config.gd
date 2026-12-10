@@ -129,5 +129,7 @@ func boss_cd_mul() -> float:
 	return 1.0
 
 
+## Vida do Mewtwo: 35 × 900 (o web) × dificuldade × ameaça do local (plano kanto, fatia K7: a Caverna Cerúlea, 1,35; 1 sem
+## local). A ameaça também multiplica o toque e o tiro dele (RunDirector._threat).
 func finale_hp() -> int:
-	return int(35.0 * 900.0 * boss_hp_mul())
+	return int(35.0 * 900.0 * boss_hp_mul() * threat)

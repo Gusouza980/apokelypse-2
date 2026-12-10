@@ -260,7 +260,6 @@ func _panel() -> void:
 	_check(info.contains("Duração: 8 min de horda + luta contra Misty") and info.contains("Tipo do líder: Água")
 		and info.contains("Equipe: Psyduck, Starmie e Gyarados (ás)") and info.contains("Dica: golpes de Planta e Elétrico")
 		and info.contains("Arena: A maré sobe e desce") and info.contains("Insígnia da Cascata: +8% no dano de golpes de Água"), "painel de Cerulean: %s" % info)
-	_check(not (_map.get("_p_note") as Label).visible, "Cerulean não devia mostrar o aviso de prévia")
 	var reward := str((_map.get("_p_reward") as Label).text)
 	_check(reward.contains("Insígnia da Cascata") and reward.contains("Redemoinho") and reward.contains("900 moedas"), "recompensa no painel: %s" % reward)
 

@@ -482,7 +482,7 @@ func _panel() -> void:
 	_check(info.contains("Duração: 8 min de horda + luta contra Giovanni") and info.contains("Tipo do líder: Terra")
 		and info.contains("Equipe: Rhyhorn, Dugtrio, Nidoqueen, Nidoking e Rhydon (ás)") and info.contains("Dica: golpes de Água, Planta e Gelo")
 		and info.contains("Arena: Terremotos") and info.contains("Insígnia da Terra: +8% no dano de golpes de Terra"), "painel de Viridian: %s" % info)
-	_check(not (_map.get("_p_note") as Label).visible and not info.contains("Mewtwo"), "Viridian não devia mostrar o aviso de prévia")
+	_check(not info.contains("Mewtwo"), "Viridian não devia mostrar a prévia do Mewtwo")
 	_check(str((_map.get("_p_state") as Label).text) == "Bloqueado: Exige 7 insígnias (você tem 6).", "trava no painel: %s" % (_map.get("_p_state") as Label).text)
 	var reward := str((_map.get("_p_reward") as Label).text)
 	_check(reward.contains("Insígnia da Terra") and reward.contains("Tremor") and reward.contains("1500 moedas"), "recompensa no painel: %s" % reward)
@@ -490,7 +490,7 @@ func _panel() -> void:
 	_map.call("select_site", SITE)
 	_check(str((_map.get("_p_state") as Label).text) == "Aberto", "com 7, Viridian aberto: %s" % (_map.get("_p_state") as Label).text)
 	_map.call("select_site", "cerulean_cave")
-	_check((_map.get("_p_note") as Label).visible, "a Caverna Cerúlea (sem final próprio até a K7) segue com o aviso de prévia")
+	_check(not str((_map.get("_p_info") as Label).text).contains("15 min"), "Caverna Cerúlea ainda com a prévia de 15 min + Mewtwo (a K7 tirou o aviso de prévia)")
 
 
 func _check(ok: bool, msg: String) -> void:

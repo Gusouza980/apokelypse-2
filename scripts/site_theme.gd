@@ -16,11 +16,16 @@ var site := ""
 ## Run: duração em s (a do local quando ele tem final próprio; senão default_s) e o final ("mewtwo" ou id de `finales`).
 var run_s := 900.0
 var finale := FINALE_MEWTWO
+## Arena do Mewtwo (fatia K7): "lab" = Laboratório da Ilha Nova de sempre; "cave" = o santuário de cristal da Caverna Cerúlea
+## (o mesmo roteiro de lab_arena.gd com outro visual).
+var mewtwo_arena := "lab"
 ## Elenco.
 var cast_types: Array[String] = []
 var cast_quota := 0.0
 var cast_min := 3
 var cast_weight: Dictionary = {} ## tipo -> peso extra na sacola (lido só no sorteio do elenco)
+## Fator nos inícios dos tramos de enemies.json (fatia K7): < 1 = espécies de BST maior chegam antes (elenco de alto nível).
+var cast_tier_k := 1.0
 ## Árvores (WorldGen) e conjunto assado.
 var tree_lone := 0.006
 var tree_grove_hash := 0.07
@@ -102,6 +107,12 @@ var deco_grave := 0.0
 var deco_candles := 0.0
 var deco_incense := 0.0
 var deco_wreath := 0.0
+## Caverna Cerúlea (fatia K7): agulha de cristal ciano, pedra que flutua (balança no shader), nascente que brilha e monólito
+## com a runa psíquica.
+var deco_spire := 0.0
+var deco_floatstone := 0.0
+var deco_spring := 0.0
+var deco_monolith := 0.0
 ## Chão (terrain.gdshader).
 var ground_style := 0
 var ground_moss := PackedColorArray()
@@ -132,6 +143,12 @@ var wisps := 0
 ## phantom_far.
 var phantom_near := 0.0
 var phantom_far := 0.0
+## Ar da Caverna Cerúlea (fatia K7; shaders/cerulean_air.gdshader): força (0 = sem a camada), cor da aura psíquica (cresce com
+## o relógio da run até o final), cor da luz dos rios nas paredes e no chão, e as partículas psíquicas (GPU) que sobem.
+var psy := 0.0
+var psy_color := Color.WHITE
+var psy_glint := Color.WHITE
+var motes := 0
 ## Meowth ladrão e emboscadas da Equipe Rocket (blocos `thief` e `ambush`; {} = desligados). Lidos uma vez pelos nós deles.
 var thief_cfg: Dictionary = {}
 var ambush_cfg: Dictionary = {}
@@ -175,6 +192,15 @@ static func current() -> SiteTheme:
 	var tree := Engine.get_main_loop() as SceneTree
 	var cfg := tree.root.get_node_or_null("RunConfig") if tree != null else null
 	return of(str(cfg.get("site")) if cfg != null else "")
+
+
+## O local tem o final dele pronto (não a prévia de 15:00 + Mewtwo do K1): um final próprio, ou o Mewtwo como final da região
+## (Caverna Cerúlea, fatia K7). Vale a duração do local e o mapa regional não mostra aviso.
+func final_ready() -> bool:
+	if own_finale():
+		return true
+	var where := Regions.site(site) if site != "" else null
+	return finale == FINALE_MEWTWO and where != null and where.kind == Regions.KIND_FINAL
 
 
 ## O local tem final próprio (não é o Mewtwo de 15:00). O ginásio só tem quando a luta do líder existe nos dados.
@@ -242,8 +268,9 @@ func _fill(site_id: String, base: Dictionary, over: Dictionary) -> void:
 	finale = str(run.get("finale", FINALE_MEWTWO))
 	finale_cfg = (_raw.get("finales", {}) as Dictionary).get(finale, {})
 	run_s = float(run.get("default_s", 900))
+	mewtwo_arena = str(run.get("arena", "lab"))
 	var where := Regions.site(site_id) if site_id != "" else null
-	if own_finale() and where != null and where.duration_s > 0:
+	if final_ready() and where != null and where.duration_s > 0:
 		run_s = float(where.duration_s)
 	var cast := _block(base, over, "cast")
 	for ty: Variant in cast.get("types", []):
@@ -251,6 +278,7 @@ func _fill(site_id: String, base: Dictionary, over: Dictionary) -> void:
 	cast_quota = float(cast.get("quota", 0.0))
 	cast_min = int(cast.get("min", 3))
 	cast_weight = cast.get("weight", {})
+	cast_tier_k = float(cast.get("tier_k", 1.0))
 	var trees := _block(base, over, "trees")
 	tree_lone = float(trees["lone"])
 	tree_grove_hash = float(trees["grove_hash"])
@@ -311,6 +339,10 @@ func _fill(site_id: String, base: Dictionary, over: Dictionary) -> void:
 	deco_candles = float(deco.get("candles", 0.0))
 	deco_incense = float(deco.get("incense", 0.0))
 	deco_wreath = float(deco.get("wreath", 0.0))
+	deco_spire = float(deco.get("spire", 0.0))
+	deco_floatstone = float(deco.get("floatstone", 0.0))
+	deco_spring = float(deco.get("spring", 0.0))
+	deco_monolith = float(deco.get("monolith", 0.0))
 	var ground := _block(base, over, "terrain")
 	ground_style = int(ground["style"])
 	for c: Variant in ground["moss"]:
@@ -339,6 +371,10 @@ func _fill(site_id: String, base: Dictionary, over: Dictionary) -> void:
 	wisps = int(air.get("wisps", 0))
 	phantom_near = float(air.get("phantom_near", 0.0))
 	phantom_far = float(air.get("phantom_far", 0.0))
+	psy = float(air.get("psy", 0.0))
+	psy_color = Color(str(air.get("psy_color", "#b48cff")))
+	psy_glint = Color(str(air.get("psy_glint", "#7ff3ff")))
+	motes = int(air.get("motes", 0))
 	var th := _block(base, over, "thief")
 	thief_cfg = th if bool(th.get("on", false)) else {}
 	var am := _block(base, over, "ambush")

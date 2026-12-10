@@ -32,6 +32,10 @@ uniform float lamp = 0.0;        // lâmpada de emergência
 uniform vec2 wave = vec2(0.0);   // raio, força da onda psíquica no chão
 uniform float plat = 0.0;        // energia da plataforma e dos raios
 uniform float fight = 0.0;       // 1 = luta: sulcos pulsam sozinhos (TIME)
+// Santuário da Caverna Cerúlea (plano 2026-12-09-kanto, fatia K7): o mesmo roteiro com outro chão. 1 = o aço vira leito de
+// cristal azul-petróleo com veios ciano, a plataforma vira um estrado de cristal, o anel âmbar vira lascas de cristal, a borda
+// da parede vira o rio subterrâneo que corre em volta da arena e a parede norte vira o paredão de colunas de cristal.
+uniform float cave = 0.0;
 
 varying vec2 wp;
 
@@ -113,6 +117,41 @@ vec3 plate_albedo(vec2 p, float dt) {
 	return base;
 }
 
+// Leito de cristal (cave): placas de rocha azul-petróleo (Voronoi de 90 px) polidas pela água, veios ciano nas juntas,
+// manchas de quartzo e o escuro que cresce para a beira (como o aço).
+vec3 cave_albedo(vec2 p, float dt, out vec3 vein) {
+	vec2 g = p / 90.0;
+	vec2 gc = floor(g);
+	float d1 = 9.0;
+	float d2 = 9.0;
+	vec2 own = gc;
+	for (int j = -1; j <= 1; j++) {
+		for (int i = -1; i <= 1; i++) {
+			vec2 c = gc + vec2(float(i), float(j));
+			vec2 sp = c + vec2(fire_hash(c + 1.7), fire_hash(c + 8.3)) * 0.8 + 0.1;
+			float d = distance(g, sp);
+			if (d < d1) { d2 = d1; d1 = d; own = c; } else if (d < d2) { d2 = d; }
+		}
+	}
+	float edge = (d2 - d1) * 90.0;
+	float h = fire_hash(own + 4.4);
+	vec3 base = mix(vec3(0.035, 0.085, 0.12), vec3(0.06, 0.15, 0.2), h);
+	base *= 0.82 + 0.32 * fire_noise(p * 0.02 + h * 9.0);
+	base *= 1.0 - smooth01((dt - 16.0) / 8.0) * 0.35;
+	// brilho molhado: faixa diagonal suave
+	base += vec3(0.02, 0.05, 0.06) * smoothstep(0.86, 0.98, sin((p.x - p.y) * 0.02 + fire_noise(p * 0.01) * 3.0));
+	vein = vec3(0.0);
+	if (edge < 4.0) {
+		base *= edge < 1.6 ? 0.35 : 0.75;
+		vein = CY * (1.0 - smoothstep(0.0, 1.6, edge)) * (0.18 + 0.16 * sin(TIME * 0.9 + h * 6.0 - length(p) * 0.01));
+	}
+	// quartzo: pontos claros esparsos
+	if (fire_hash(floor(p / 3.0) + 2.2) > 0.9975) {
+		base = vec3(0.55, 0.85, 0.92);
+	}
+	return base;
+}
+
 void fragment() {
 	vec2 p = wp;
 	float d = length(p);
@@ -123,8 +162,11 @@ void fragment() {
 	float lit_floor = 1.0;
 	bool on_floor = dt <= RB;
 
+	bool cv = cave > 0.5;
 	if (on_floor) {
-		albedo = plate_albedo(p, dt);
+		vec3 vein = vec3(0.0);
+		albedo = cv ? cave_albedo(p, dt, vein) : plate_albedo(p, dt);
+		emit += vein;
 		// sulcos gravados que acendem
 		float radii[5] = float[](5.0, 8.4, 12.6, 17.4, 21.4);
 		for (int i = 0; i < 5; i++) {
@@ -138,7 +180,7 @@ void fragment() {
 			emit += mix(PU, PU_HOT, core * a * 0.5) * a * (core * 0.85 + exp(-g / 16.0) * 0.3);
 		}
 		// raios entre a plataforma e o segundo sulco
-		if (dt > RP + 0.6 && dt < 8.4) {
+		if (dt > RP + 0.6 && dt < 8.4 && !cv) {
 			float sector = round(ang / (TAU / 12.0)) * (TAU / 12.0);
 			float w = d * abs(sin(ang - sector));
 			if (w < 3.0) albedo = vec3(0.02, 0.025, 0.04);
@@ -149,7 +191,7 @@ void fragment() {
 		if (d < pr) {
 			float rr = d / pr;
 			float brushed = fire_noise(vec2(d * 0.6, ang * 6.0));
-			albedo = vec3(0.17, 0.2, 0.28) * (0.9 + 0.14 * brushed);
+			albedo = cv ? vec3(0.1, 0.22, 0.3) * (0.85 + 0.25 * fire_noise(p * 0.08)) : vec3(0.17, 0.2, 0.28) * (0.9 + 0.14 * brushed);
 			albedo *= 1.0 + 0.25 * (-p.y / pr) * smooth01((rr - 0.85) / 0.15);
 			if (rr > 0.94) albedo *= p.y < 0.0 ? 1.45 : 0.55;
 			// medalhão
@@ -166,10 +208,28 @@ void fragment() {
 		// anel âmbar tracejado
 		float ab = abs(d - (pr + 18.0));
 		if (ab < 3.5) {
-			albedo = mod(floor(ang * 24.0 / PI), 2.0) < 1.0 ? AMB * 1.3 : vec3(0.06, 0.05, 0.02);
+			if (cv) {
+				// lascas de cristal em volta do estrado
+				if (mod(floor(ang * 36.0 / PI), 3.0) < 1.0) {
+					albedo = vec3(0.45, 0.85, 0.95);
+					emit += CY * 0.25;
+				}
+			} else {
+				albedo = mod(floor(ang * 24.0 / PI), 2.0) < 1.0 ? AMB * 1.3 : vec3(0.06, 0.05, 0.02);
+			}
 		}
 		// oclusão perto da parede
 		albedo *= 1.0 - 0.55 * smooth01((dt - (RB - 4.0)) / 4.0);
+	} else if (dt <= RB + RIM_T && cv) {
+		// o rio subterrâneo que corre em volta da arena: margem clara, água funda com a correnteza e o plâncton aceso
+		float u = (dt - RB) / RIM_T;
+		float flow = fire_noise(vec2(ang * 60.0 - TIME * 1.6, u * 3.0));
+		albedo = mix(vec3(0.01, 0.07, 0.12), vec3(0.03, 0.2, 0.28), flow);
+		if (u < 0.1 || u > 0.92) {
+			albedo = vec3(0.35, 0.75, 0.85);
+		}
+		emit += CY * 0.35 * smoothstep(0.7, 0.9, flow) + CY * 0.6 * step(0.996, fire_hash(floor(vec2(ang * 300.0 - TIME * 8.0, u * 6.0))));
+		lit_floor = 0.6;
 	} else if (dt <= RB + RIM_T) {
 		// borda da parede (anteparo visto de cima): painéis, faixa de luz e rodapé
 		float seg = fract(ang * 90.0 / PI);
@@ -197,15 +257,31 @@ void fragment() {
 				vec2 pl = fract(pc);
 				albedo = vec3(0.075, 0.09, 0.125) * (0.65 + 0.55 * v);
 				albedo *= 0.9 + 0.15 * fire_hash(floor(pc));
-				if (pl.x < 0.04 || pl.y < 0.05) albedo *= 0.45;
-				if (pl.x > 0.96) albedo *= 1.3;
-				// condutos no rodapé
-				if (v > 0.84) {
-					float pipe = fract((p.y - bot) / 7.0);
-					albedo = vec3(0.1, 0.12, 0.16) * (0.6 + 0.8 * sin(pipe * PI));
+				if (cv) {
+					// paredão de colunas de cristal: prismas de 26 px (face clara, aresta, face escura) de alturas sorteadas
+					float pcol = floor(p.x / 26.0);
+					float lx = fract(p.x / 26.0);
+					float top_v = fire_hash(vec2(pcol, 3.0)) * 0.55;
+					albedo = vec3(0.03, 0.07, 0.1) * (0.7 + 0.5 * v);
+					if (v > top_v && fire_hash(vec2(pcol, 9.0)) < 0.8) {
+						albedo = lx < 0.4 ? vec3(0.25, 0.62, 0.72) : (lx < 0.5 ? vec3(0.45, 0.88, 0.95) : vec3(0.08, 0.3, 0.4));
+						albedo *= 0.65 + 0.45 * (1.0 - v);
+						if (abs(v - top_v) < 0.03) albedo = vec3(0.8, 1.0, 1.0);
+						emit += CY * 0.12 * (1.0 - v) * (0.6 + 0.4 * sin(TIME * 0.8 + pcol));
+					}
+					// veio violeta que pulsa
+					if (abs(fire_noise(vec2(p.x * 0.01, p.y * 0.02)) - 0.5) < 0.02) emit += PU * (0.4 + 0.3 * sin(TIME * 1.2));
+				} else {
+					if (pl.x < 0.04 || pl.y < 0.05) albedo *= 0.45;
+					if (pl.x > 0.96) albedo *= 1.3;
+					// condutos no rodapé
+					if (v > 0.84) {
+						float pipe = fract((p.y - bot) / 7.0);
+						albedo = vec3(0.1, 0.12, 0.16) * (0.6 + 0.8 * sin(pipe * PI));
+					}
 				}
 				// friso de luz no topo
-				if (v < 0.04) emit += CY * power * 0.7;
+				if (v < 0.04) emit += (cv ? PU : CY) * power * 0.7;
 				emit += PU * lamp * 0.25 * exp(-length(p - vec2((2.6 + 1.05) * TS, -(RB + 4.2) * TS)) / 70.0);
 			} else if (p.y <= top) {
 				albedo *= 0.6;
@@ -215,7 +291,7 @@ void fragment() {
 	}
 
 	// luz: ambiente + teto (laboratório ligado) + cápsulas + Mewtwo + porta + onda
-	vec3 light = vec3(0.42, 0.45, 0.6) + vec3(0.65, 0.8, 0.95) * power * (1.0 - smooth01(dt / (RB + 2.0)) * 0.6);
+	vec3 light = (cv ? vec3(0.4, 0.5, 0.62) : vec3(0.42, 0.45, 0.6)) + vec3(0.65, 0.8, 0.95) * power * (1.0 - smooth01(dt / (RB + 2.0)) * 0.6);
 	if (dt < RB + RIM_T + FACE_H) {
 		for (int i = 0; i < 16; i++) {
 			float k = caps_lit[i];

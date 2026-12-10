@@ -349,12 +349,11 @@ func _panel() -> void:
 	_check(info.contains("Duração: 8 min de horda + luta contra Lt. Surge") and info.contains("Tipo do líder: Elétrico")
 		and info.contains("Equipe: Voltorb, Pikachu e Raichu (ás)") and info.contains("Dica: golpes de Terra")
 		and info.contains("Arena: Bobinas e transformadores") and info.contains("Insígnia do Trovão: +8% no dano de golpes de Elétrico"), "painel de Vermilion: %s" % info)
-	_check(not (_map.get("_p_note") as Label).visible, "Vermilion não devia mostrar o aviso de prévia")
 	var reward := str((_map.get("_p_reward") as Label).text)
 	_check(reward.contains("Insígnia do Trovão") and reward.contains("Bola Elétrica") and reward.contains("1000 moedas"), "recompensa no painel: %s" % reward)
 	# Fatia K5g: os 8 ginásios têm luta; o aviso de prévia segue só nos locais especiais sem final próprio (Monte Lua).
 	_map.call("select_site", "cerulean_cave")
-	_check((_map.get("_p_note") as Label).visible and str((_map.get("_p_info") as Label).text).contains("15 min + Mewtwo"), "Caverna Cerúlea (sem final próprio até a K7) ainda com o aviso de prévia")
+	_check(not str((_map.get("_p_info") as Label).text).contains("15 min"), "Caverna Cerúlea ainda com a prévia de 15 min + Mewtwo (a K7 tirou o aviso de prévia)")
 
 
 func _check(ok: bool, msg: String) -> void:

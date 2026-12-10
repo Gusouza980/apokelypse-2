@@ -49,9 +49,13 @@ func _theme() -> void:
 		and d.ground_style == 0 and d.fog == 0.0 and d.spores == 0 and d.event_id == "" and d.hive_cfg().is_empty(), "tema padrão = mapa de sempre")
 	_check(is_equal_approx(d.tree_lone, 0.006) and is_equal_approx(d.tree_grove_hash, 0.07) and is_equal_approx(d.tree_grove_fbm, 0.6)
 		and d.tree_set == "" and d.pollen == 90 and is_equal_approx(d.shafts, 0.16), "tema padrão: números do web")
-	# Local sem tema próprio (desde a K6, só a Caverna Cerúlea, o final da região): comportamento de K1.
+	# A Caverna Cerúlea (final da região, K7): o Mewtwo de sempre como final, mas com a duração do local (11:00).
 	var cave := SiteTheme.of("cerulean_cave")
-	_check(is_equal_approx(cave.run_s, 900.0) and not cave.own_finale(), "Caverna Cerúlea segue 15:00 + Mewtwo")
+	_check(is_equal_approx(cave.run_s, 660.0) and not cave.own_finale() and cave.final_ready() and cave.finale == SiteTheme.FINALE_MEWTWO,
+		"Caverna Cerúlea: Mewtwo com a duração do local (K7)")
+	# Local sem entrada no tema (o padrão): 15:00 + Mewtwo, como no K1.
+	var none := SiteTheme.of("")
+	_check(is_equal_approx(none.run_s, 900.0) and not none.final_ready(), "sem local: 15:00 + Mewtwo")
 
 
 func _files() -> void:
@@ -153,7 +157,8 @@ func _reward() -> void:
 	_check(str(late["tm"]) == "bug-buzz" and KecleonShop.tm_count(early, "bug-buzz") == 1, "vitória de antes de K2 recebe a recompensa uma vez")
 	_check(Regions.reward_text(SITE).contains("MT ") and Regions.reward_text(SITE).contains("600 moedas") and Regions.reward_text(SITE).contains("Inseto"),
 		"texto da recompensa: %s" % Regions.reward_text(SITE))
-	_check(Regions.reward_text("cerulean_cave") == Regions.site("cerulean_cave").reward, "local sem recompensa ligada mostra o texto do plano")
+	# Desde a K7 todos os locais têm a recompensa ligada; a da Caverna Cerúlea cita a captura de lendários e o selo.
+	_check(Regions.reward_text("cerulean_cave").contains("captura de lendários"), "Caverna Cerúlea: %s" % Regions.reward_text("cerulean_cave"))
 
 
 var _map: Control
@@ -172,9 +177,8 @@ func _panel_read() -> void:
 	var reward := str((_map.get("_p_reward") as Label).text)
 	_check(info.contains("Duração: 12 min + Beedrill-rei") and info.contains("Evento: Colmeia"), "painel: %s" % info)
 	_check(reward.contains(Regions.reward_text(SITE)) and not reward.contains("ainda"), "recompensa no painel: %s" % reward)
-	_check(not (_map.get("_p_note") as Label).visible, "a Floresta não devia mostrar o aviso de prévia")
 	_map.call("select_site", "cerulean_cave")
-	_check((_map.get("_p_note") as Label).visible and str((_map.get("_p_info") as Label).text).contains("15 min + Mewtwo"), "Caverna Cerúlea com o aviso de prévia")
+	_check(not str((_map.get("_p_info") as Label).text).contains("15 min"), "Caverna Cerúlea ainda com a prévia de 15 min + Mewtwo (a K7 tirou o aviso de prévia)")
 
 
 func _check(ok: bool, msg: String) -> void:

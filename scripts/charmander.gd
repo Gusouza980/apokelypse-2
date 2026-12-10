@@ -265,6 +265,8 @@ func _physics_process(delta: float) -> void:
 		_vein_t = 0.0
 	if spin_t > 0.0:
 		spin_t -= delta
+	if nitro_t > 0.0:
+		nitro_t = maxf(0.0, nitro_t - delta)
 	velocity = axis * speed_now() * (1.0 + spin_boost if spin_t > 0.0 else 1.0)
 	if brace_t > 0.0:
 		brace_t -= delta
@@ -293,8 +295,10 @@ var _foe_age := 0.0
 ## Escudo de folhas (Abrir Caminho evoluído): cada acúmulo tira um valor fixo do dano recebido.
 var leaf_shield := 0
 var leaf_shield_t := 0.0
-## Nitro do Ataque de Chamas (AreaSystem): acúmulos atuais.
+## Nitro do Ataque de Chamas (AreaSystem): acúmulos atuais e o tempo que falta (cópia do relógio do AreaSystem, que é
+## quem zera os acúmulos; só o painel de buffs da HUD lê).
 var nitro_n := 0
+var nitro_t := 0.0
 
 
 ## Velocidade de andar agora: base × melhorias × potenciador de velocidade (player.js spd).

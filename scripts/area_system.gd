@@ -8543,6 +8543,7 @@ func _fire_capsule(a: Vector2, b: Vector2, half: float, dmg: float, s: int) -> i
 func _set_nitro(n: int) -> void:
 	_nitro = n
 	_player.set("nitro_n", n)
+	_player.set("nitro_t", _nitro_t if n > 0 else 0.0) # só o painel de buffs da HUD lê (o jogador conta para baixo)
 	_fire_body().set("nitro", n)
 
 

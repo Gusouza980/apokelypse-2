@@ -83,8 +83,8 @@ func _run() -> void:
 	_check(absf(float(spring.get("drawn_charge")) - 0.5) < 0.03, "a volta da carga aparece no desenho (%.2f)" % spring.get("drawn_charge"))
 	# Altar: tocar apaga, acende o aro, o clarão e a HUD.
 	var hud: Node = _scene.get_node("HUD")
-	var piece: Control = hud.call("piece", "Power")
-	_check(piece != null and not piece.visible, "a cápsula do poder existe e começa escondida")
+	var piece: Control = hud.call("piece", "Buffs")
+	_check(piece != null and not piece.visible, "o painel de buffs existe e começa escondido")
 	var altar := altars[2]
 	var drawn := int(altar.get("draws"))
 	player.global_position = altar.global_position + Vector2(0, 26.0)
@@ -93,17 +93,18 @@ func _run() -> void:
 	_check(get_nodes_in_group("special_burst").size() == 1, "o toque no altar solta o clarão")
 	var ring: Node2D = player.get_node_or_null("PowerRing")
 	_check(ring != null and bool(ring.get("active")) and ring.is_processing(), "o aro do poder acende")
-	var want := "%s %d" % [str(names[2]).to_upper(), ceili(float(player.get("power_t")))]
-	_check(piece.visible and str(piece.get("shown_text")) == want + "s", "a HUD mostra '%ss' (%s)" % [want, piece.get("shown_text")])
+	var texts: Array = piece.call("chip_texts")
+	var secs0: int = (piece.call("chip_secs") as PackedInt32Array)[0] if not texts.is_empty() else -1
+	_check(piece.visible and not texts.is_empty() and str(texts[0]).begins_with(str(names[2]).to_upper() + "|") and secs0 > 0, "a HUD mostra o poder com a contagem (%s)" % str(texts))
 	await _frames(70)
-	var later := "%s %d" % [str(names[2]).to_upper(), ceili(float(player.get("power_t")))]
-	_check(str(piece.get("shown_text")) == later + "s" and later != want, "a contagem anda (%s)" % piece.get("shown_text"))
+	var secs1: int = (piece.call("chip_secs") as PackedInt32Array)[0]
+	_check(secs1 > 0 and secs1 < secs0, "a contagem anda (%d -> %d)" % [secs0, secs1])
 	# Fim do poder: aro e cápsula somem.
 	player.set("power_t", 0.01)
 	await _frames(30)
 	_check(int(player.get("power")) == -1, "o poder acabou")
 	_check(not bool(ring.get("active")) and not ring.is_processing(), "o aro apaga e para")
-	_check(not piece.visible, "a cápsula some")
+	_check(not piece.visible, "o painel some")
 	await _frames(60)
 	_check(get_nodes_in_group("special_burst").is_empty(), "o clarão do altar some sozinho")
 	# Estouros: pisar em cada armadilha.

@@ -6,12 +6,10 @@ extends HudPiece
 ## (ActiveBag.capacity(), 3 a 6): moldura na cor da raridade e o ícone 12 × 12 em 24 px; vazio fica escuro e discreto. A
 ## tecla do espaço (1 a 6) numa plaquinha no canto. Clicar no espaço usa o item (como a tecla); parar o mouse em cima
 ## mostra nome, raridade e descrição. Item novo pisca branco; item usado pisca na cor dele.
-## Embaixo, encostadas na direita, as fichas dos efeitos com tempo (Escudo, X Velocidade, Isca: ActiveBag.effects): ícone,
-## `12s` e o fio do tempo que esvazia, como a cápsula do poder do altar (hud_power.gd); nos últimos BLINK s piscam.
+## Os efeitos com tempo (Escudo, X Velocidade, Isca) aparecem no painel de buffs (hud_buffs.gd), não aqui.
 ##
-## Custo: a peça só remonta quando a bolsa emite `changed`; enquanto não há ficha nem piscada, `tick` só confere se a
-## bolsa ainda é a mesma e sai (nada redesenhado). Com ficha, lê três números por quadro (shield_t, xspeed_t, lure_t,
-## sem alocar) e só redesenha quando o segundo, o fio (de 2 em 2 px) ou o piscar mudam.
+## Custo: a peça só remonta quando a bolsa emite `changed`; enquanto não há piscada, `tick` só confere se a bolsa ainda é
+## a mesma e sai (nada redesenhado).
 ## Também é quem liga a bolsa ao resto do visual: ao ouvir `used`, o efeito no mundo (active_fx.gd), a bolha do Escudo
 ## (shield_bubble.gd) e o clarão branco de tela cheia da Bomba de Clarão (um ColorRect nesta camada, sem
 ## BackBufferCopy); e cria a tela de troca e do Doce Raro (active_pick_ui.gd).
@@ -28,15 +26,6 @@ const ICON := 24.0
 const KEY_TAB := Vector2(10, 12)
 const KEY_FONT := 8
 const KEYS: Array[String] = ["1", "2", "3", "4", "5", "6"]
-## Fichas de efeito.
-const CHIP_IDS: Array[String] = ["shield", "xspeed", "lure"]
-const CHIP_H := 28.0
-const CHIP_GAP := 4.0
-const CHIP_TOP := PLATE_H + 4.0
-const CHIP_FONT := 10
-const CHIP_TEXT_X := 30.0
-const CHIP_ROOM := 300.0 ## largura reservada para as três fichas
-const BLINK := 3.0
 const NEW_PULSE := 0.45
 const USE_PULSE := 0.4
 const POLL := 0.25 ## de quanto em quanto tempo procura a bolsa enquanto ela não existe
@@ -56,16 +45,6 @@ var _items := PackedInt32Array() ## item à mostra em cada espaço
 var _pulse := PackedFloat32Array()
 var _pulse_col := PackedColorArray()
 var _hover := -1
-# Fichas (CHIP_IDS, na ordem): item, segundos à mostra, fio em degraus de 2 px, apagada (piscar), largura.
-var _chip_item := PackedInt32Array()
-var _chip_secs := PackedInt32Array()
-var _chip_bar := PackedInt32Array()
-var _chip_dim := PackedByteArray()
-var _chip_w := PackedFloat32Array()
-var _chip_label: Array[String] = ["", "", ""]
-var _chip_dur := PackedFloat32Array()
-var _chips_on := 0
-var _clock := 0.0
 var redraws := 0 ## quantas vezes a peça pediu redesenho (checks: zero com nada mudando)
 
 
@@ -73,18 +52,7 @@ func _ready() -> void:
 	mouse_filter = Control.MOUSE_FILTER_STOP
 	anchor_left = 1.0
 	anchor_right = 1.0
-	_chip_item.resize(CHIP_IDS.size())
-	_chip_secs.resize(CHIP_IDS.size())
-	_chip_bar.resize(CHIP_IDS.size())
-	_chip_dim.resize(CHIP_IDS.size())
-	_chip_w.resize(CHIP_IDS.size())
-	_chip_dur.resize(CHIP_IDS.size())
 	ActiveItems.ensure()
-	for j in CHIP_IDS.size():
-		var item := ActiveItems.index_of(CHIP_IDS[j])
-		_chip_item[j] = item
-		_chip_dur[j] = ActiveItems.durs[item] if item >= 0 else 1.0
-		_chip_secs[j] = 0
 	visible = false
 
 
@@ -93,15 +61,6 @@ func _ready() -> void:
 ## Item de cada espaço como a HUD mostra (ActiveItems.NONE = vazio).
 func shown_items() -> PackedInt32Array:
 	return _items
-
-
-## Fichas à mostra: `NOME 12s` na ordem da tela.
-func chip_texts() -> Array[String]:
-	var out: Array[String] = []
-	for j in CHIP_IDS.size():
-		if _chip_secs[j] > 0:
-			out.append("%s %ss" % [ActiveItems.names[_chip_item[j]].to_upper(), _chip_label[j]])
-	return out
 
 
 func flash_alpha() -> float:
@@ -137,9 +96,6 @@ func tick(delta: float) -> void:
 		if _pulse[i] > 0.0:
 			_pulse[i] = maxf(0.0, _pulse[i] - delta)
 			dirty = true
-	if _chips_on > 0 or dirty:
-		_clock += delta
-		dirty = _tick_chips() or dirty
 	if dirty:
 		redraws += 1
 		queue_redraw()
@@ -212,11 +168,10 @@ func _rebuild() -> void:
 		_pulse.fill(0.0)
 		_pulse_col.resize(n)
 		_plate_w = INSET * 2.0 + float(n) * SLOT + float(n - 1) * GAP
-		var w := maxf(_plate_w, CHIP_ROOM)
-		offset_left = -RIGHT - w
+		offset_left = -RIGHT - _plate_w
 		offset_right = -RIGHT
 		offset_top = TOP
-		offset_bottom = TOP + CHIP_TOP + CHIP_H
+		offset_bottom = TOP + PLATE_H
 	for i in n:
 		var now := slots[i]
 		var was := _items[i]
@@ -229,41 +184,6 @@ func _rebuild() -> void:
 			_pulse[i] = NEW_PULSE
 			_pulse_col[i] = Color.WHITE
 		_items[i] = now
-
-
-## Fichas: lê os três tempos e marca o que mudou de degrau. true se precisa redesenhar.
-func _tick_chips() -> bool:
-	var changed := false
-	var on := 0
-	for j in CHIP_IDS.size():
-		var left := _chip_left(j)
-		var secs := ceili(left) if left > 0.0 else 0
-		var bar := int(floorf(clampf(left / maxf(0.1, _chip_dur[j]), 0.0, 1.0) * 14.0))
-		var dim := 1 if left > 0.0 and left < BLINK and fmod(_clock * 3.0, 1.0) < 0.4 else 0
-		if secs != _chip_secs[j]:
-			_chip_secs[j] = secs
-			if secs > 0:
-				_chip_label[j] = str(secs)
-				_chip_w[j] = CHIP_TEXT_X + HudKit.text_width(UiStyle.bold, _chip_label[j], CHIP_FONT) + HudKit.PX \
-						+ HudKit.text_width(UiStyle.bold, "s", CHIP_FONT) + HudKit.PX * 4.0
-			changed = true
-		if bar != _chip_bar[j] or dim != _chip_dim[j]:
-			_chip_bar[j] = bar
-			_chip_dim[j] = dim
-			changed = true
-		if secs > 0:
-			on += 1
-	_chips_on = on
-	return changed
-
-
-func _chip_left(j: int) -> float:
-	match j:
-		0:
-			return float(_player.get(&"shield_t"))
-		1:
-			return float(_player.get(&"xspeed_t"))
-	return _bag.lure_t
 
 
 # ---------------------------------------------------------------- mouse
@@ -380,7 +300,6 @@ func _paint() -> void:
 			draw_rect(Rect2(r.position, KEY_TAB), HudKit.INK)
 		HudKit.text(self, UiStyle.bold, r.position + Vector2(PX + 1.0, KEY_TAB.y - PX), KEYS[i], KEY_FONT,
 				UiStyle.TEXT if full else UiStyle.MUTED.darkened(0.3), 0, 0)
-	_paint_chips()
 
 
 func _frame(r: Rect2, col: Color) -> void:
@@ -389,36 +308,3 @@ func _frame(r: Rect2, col: Color) -> void:
 	draw_rect(Rect2(r.position.x, r.end.y - PX, r.size.x, PX), col)
 	draw_rect(Rect2(r.position.x, r.position.y + PX, PX, r.size.y - PX * 2.0), col)
 	draw_rect(Rect2(r.end.x - PX, r.position.y + PX, PX, r.size.y - PX * 2.0), col)
-
-
-## Fichas dos efeitos, da direita para a esquerda (a primeira de CHIP_IDS fica mais à direita).
-func _paint_chips() -> void:
-	var PX := HudKit.PX
-	var x := size.x
-	for j in CHIP_IDS.size():
-		if _chip_secs[j] <= 0:
-			continue
-		var w := _chip_w[j]
-		x -= w
-		var item := _chip_item[j]
-		var c := ActiveItems.color_of(item)
-		var r := Rect2(x, CHIP_TOP, w, CHIP_H)
-		if HudKit.shapes():
-			draw_rect(Rect2(r.position + Vector2(PX, PX), r.size), HudKit.SHADOW)
-			draw_rect(r, HudKit.INK)
-			draw_rect(r.grow(-PX), c.darkened(0.62))
-			draw_rect(Rect2(r.position.x + PX, r.position.y + PX, w - PX * 2.0, PX), c.darkened(0.25))
-			HudKit.icon(self, UiIcons.stat_icon(ActiveItems.icons[item]), r.position + Vector2(PX * 2.0, PX), ICON,
-					Color(1, 1, 1, 0.5) if _chip_dim[j] == 1 else Color.WHITE)
-			# Fio do tempo que falta, embaixo do texto.
-			var fio := Rect2(x + CHIP_TEXT_X, CHIP_TOP + CHIP_H - PX * 3.0, w - CHIP_TEXT_X - PX * 3.0, PX)
-			draw_rect(fio, Color(0, 0, 0, 0.45))
-			draw_rect(Rect2(fio.position, Vector2(floorf(fio.size.x * float(_chip_bar[j]) / 14.0 / PX) * PX, PX)), c.lightened(0.3))
-		var ink := c.lightened(0.5)
-		if _chip_dim[j] == 1:
-			ink = ink.darkened(0.45)
-		var tx := x + CHIP_TEXT_X
-		HudKit.text(self, UiStyle.bold, Vector2(tx, CHIP_TOP + 16.0), _chip_label[j], CHIP_FONT, ink, 0, 4)
-		HudKit.text(self, UiStyle.bold, Vector2(tx + HudKit.text_width(UiStyle.bold, _chip_label[j], CHIP_FONT) + PX, CHIP_TOP + 16.0), "s",
-				CHIP_FONT, ink.darkened(0.35), 0, 4)
-		x -= CHIP_GAP

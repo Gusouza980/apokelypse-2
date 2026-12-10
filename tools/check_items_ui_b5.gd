@@ -122,7 +122,7 @@ func _run() -> void:
 	var act: Control = hud.call("piece", "Actives")
 	var plate := Rect2(act.get_global_rect().position + Vector2(act.size.x - float(act.get("_plate_w")), 0.0), Vector2(float(act.get("_plate_w")), float(act.get("PLATE_H"))))
 	_check(not plate.intersects(piece.get_global_rect()), "as fichas cobrem a bolsa de itens ativos")
-	for other: String in ["PartnerCard", "Clock", "Power", "Radar"]:
+	for other: String in ["PartnerCard", "Clock", "Radar"]:
 		var o: Control = hud.call("piece", other)
 		if o and o.size.x > 0.0:
 			_check(not piece.get_global_rect().intersects(o.get_global_rect()), "as fichas cobrem %s" % other)

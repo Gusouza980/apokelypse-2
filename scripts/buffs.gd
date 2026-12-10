@@ -45,6 +45,8 @@ var _conf_add := PackedFloat32Array()
 var _mind_add := PackedFloat32Array()
 var _conf_dur := PackedFloat32Array()
 var _cap := PackedInt32Array() ## acúmulos máximos de cada fonte
+var _dur := PackedFloat32Array() ## duração cheia de cada fonte (o painel de buffs da HUD mostra o fio do tempo)
+var _name: Array[String] = [] ## nome do golpe de cada fonte (painel de buffs da HUD)
 var _wx: Array[Dictionary] = [] ## `wx` do golpe: multiplicador dos atributos por clima (buffs.js wxMul)
 var _wx_seen := "" ## clima visto no último recálculo
 var _has_wx := false
@@ -179,6 +181,8 @@ func cast(move: Dictionary, potency := 1.0) -> void:
 		_mind_add.append(0.0)
 		_conf_dur.append(0.0)
 		_cap.append(1)
+		_dur.append(0.0)
+		_name.append("")
 		_wx.append({})
 	if _n[i] <= 0:
 		_age[i] = 0.0 # volta a ligar: o atraso do Desejo conta de novo (buffs.js: wasOff)
@@ -187,6 +191,8 @@ func cast(move: Dictionary, potency := 1.0) -> void:
 	_has_wx = _has_wx or not (_wx[i] as Dictionary).is_empty()
 	_n[i] = mini(_cap[i], _n[i] + 1)
 	_t[i] = float(move.get("dur", 7.0))
+	_dur[i] = _t[i]
+	_name[i] = str(move.get("name", id))
 	_type[i] = StringName(str(move.get("type", "")))
 	_delay[i] = float(move.get("delay", 0.0))
 	_drag[i] = float(move.get("drag", 0.0))
@@ -322,8 +328,76 @@ func clear() -> void:
 	_mind_add.clear()
 	_conf_dur.clear()
 	_cap.clear()
+	_dur.clear()
+	_name.clear()
 	_count = 0
 	_recompute()
+
+
+# ---------------------------------------------------------------- leitura das fontes (painel de buffs da HUD)
+# Plano 2026-12-11-correcoes-2, item 3: a HUD lista cada fonte ativa (acúmulos, tempo e o efeito dela). Só leitura, sem
+# alocar; os índices são estáveis na run (fontes só entram no fim; `clear` zera tudo).
+
+func source_count() -> int:
+	return _count
+
+
+func source_id(i: int) -> StringName:
+	return _id[i]
+
+
+func source_name(i: int) -> String:
+	return _name[i]
+
+
+func source_type(i: int) -> StringName:
+	return _type[i]
+
+
+func source_stacks(i: int) -> int:
+	return _n[i]
+
+
+func source_cap(i: int) -> int:
+	return _cap[i]
+
+
+func source_time(i: int) -> float:
+	return _t[i] if _n[i] > 0 else 0.0
+
+
+func source_dur(i: int) -> float:
+	return _dur[i]
+
+
+## Quantia por acúmulo da fonte `i` no canal `c`, já com o fator do clima de agora (`wx`) e o do Reforçar.
+func source_amount(i: int, c: int) -> float:
+	var amount := _amount[i * CHANNELS + c]
+	if amount == 0.0:
+		return 0.0
+	if c == REGEN:
+		amount *= _anchor_mul[i]
+	if not _wx[i].is_empty():
+		amount *= float(_wx[i].get(Weather.kind, 1.0))
+	return amount
+
+
+## Bônus de dano por tipo e redução de dano por tipo da fonte `i`, por acúmulo (tipo → fração). Não copiar no laço.
+func source_type_boost(i: int) -> Dictionary:
+	return _type_boost[i]
+
+
+func source_def_type(i: int) -> Dictionary:
+	return _def_type[i]
+
+
+## Unidades ligadas (companheiros): quantas, e a `k`-ésima se o potenciador dela alcança esta unidade agora (senão null).
+func link_count() -> int:
+	return _links.size()
+
+
+func linked(k: int) -> Buffs:
+	return _links[k] if k < _link_in.size() and _link_in[k] == 1 else null
 
 
 func _find(id: StringName) -> int:

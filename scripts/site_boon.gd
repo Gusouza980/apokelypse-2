@@ -9,6 +9,10 @@ extends RefCounted
 
 static var left := 0.0
 static var label := ""
+## Para o painel de buffs da HUD (plano 2026-12-11-correcoes-2, item 3): tipo favorecido (id, "" = nenhum) e a duração
+## cheia da bênção de agora. Os bônus saem de `mul(type_id)` e `mul("")`.
+static var type_id := ""
+static var total := 0.0
 static var _type := -1
 static var _type_k := 0.0
 static var _all_k := 0.0
@@ -17,6 +21,8 @@ static var _all_k := 0.0
 static func reset() -> void:
 	left = 0.0
 	label = ""
+	type_id = ""
+	total = 0.0
 	_type = -1
 	_type_k = 0.0
 	_all_k = 0.0
@@ -29,6 +35,8 @@ static func grant(type: String, type_k: float, all_k: float, secs: float, name: 
 	_all_k = all_k
 	left = secs
 	label = name
+	type_id = type
+	total = secs
 
 
 static func tick(delta: float) -> void:

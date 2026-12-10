@@ -100,7 +100,7 @@ func _run() -> void:
 	var view := Rect2(Vector2.ZERO, Vector2(root.get_visible_rect().size))
 	var plate := Rect2(piece.get_global_rect().position + Vector2(piece.size.x - float(piece.get("_plate_w")), 0.0), Vector2(float(piece.get("_plate_w")), float(piece.get("PLATE_H"))))
 	_check(view.encloses(piece.get_global_rect()), "a bolsa sai da tela %s" % str(piece.get_global_rect()))
-	for other: String in ["PartnerCard", "Clock", "Power", "Radar"]:
+	for other: String in ["PartnerCard", "Clock", "Radar"]:
 		var o: Control = hud.call("piece", other)
 		if o and o.size.x > 0.0:
 			_check(not plate.intersects(o.get_global_rect()), "a bolsa cobre %s" % other)
@@ -126,8 +126,9 @@ func _run() -> void:
 	bag.call("use", 0)
 	bag.call("use", 1)
 	await _frames(3)
-	var chips: Array = piece.call("chip_texts")
-	_check(chips.size() == 2 and str(chips[0]) == "ESCUDO BRILHANTE 5s" and str(chips[1]) == "X VELOCIDADE 10s", "fichas: %s" % str(chips))
+	var buffs: Control = hud.call("piece", "Buffs")
+	var chips: Array = buffs.call("chip_texts")
+	_check(chips.size() == 2 and str(chips[0]).begins_with("X VELOCIDADE|") and str(chips[1]).begins_with("ESCUDO BRILHANTE|"), "fichas no painel de buffs: %s" % str(chips))
 	var bubble: Node = player.get_node_or_null("ShieldBubble")
 	_check(bubble != null and bool(bubble.get("active")) and (bubble as CanvasItem).visible, "a bolha do escudo não apareceu")
 	# Bomba de Clarão: flash de tela cheia que some e a onda no mundo.

@@ -149,7 +149,7 @@ func _layout() -> String:
 		var sr := Rect2(r.position * k, r.size * k)
 		if not view.encloses(sr):
 			return "fora da tela no tamanho %s: %s" % [k, str(sr)]
-		for name: String in ["Actives", "Held", "Weather", "PartnerCard", "Clock", "Bosses", "Power", "Allies", "Mega"]:
+		for name: String in ["Actives", "Held", "Weather", "PartnerCard", "Clock", "Bosses", "Allies", "Mega"]:
 			var other := _hud.call("piece", name) as Control
 			if other == null or not other.visible:
 				continue

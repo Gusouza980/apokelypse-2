@@ -24,11 +24,12 @@ const PIECES: Array[Dictionary] = [
 	{"name": "Hints", "script": preload("res://scripts/hud_hints.gd")},
 	{"name": "Dock", "script": preload("res://scripts/hud_dock.gd")},
 	{"name": "ShinyArrows", "script": preload("res://scripts/hud_shiny_arrows.gd")},
-	{"name": "Power", "script": preload("res://scripts/hud_power.gd")},
 	{"name": "Actives", "script": preload("res://scripts/hud_actives.gd")},
 	{"name": "Held", "script": preload("res://scripts/hud_held.gd")},
 	{"name": "Mega", "script": preload("res://scripts/hud_mega.gd")},
 	{"name": "Weather", "script": preload("res://scripts/hud_weather.gd")},
+	# Painel de buffs ativos (plano 2026-12-11-correcoes-2, item 3): coluna à direita, abaixo do clima e da medalha.
+	{"name": "Buffs", "script": preload("res://scripts/hud_buffs.gd")},
 	# Seta do elite por cima dos cartões do canto (o indicador do clima, à direita, cobria a seta perto do topo).
 	{"name": "EliteArrows", "script": preload("res://scripts/hud_elite_arrows.gd")},
 	# Aviso de medalha de maestria (plano 2026-12-09-maestria, ajustes pós-aprovação): canto de cima à direita, abaixo do clima.

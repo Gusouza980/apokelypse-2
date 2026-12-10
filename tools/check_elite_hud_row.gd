@@ -247,7 +247,7 @@ func _verify(c: Dictionary, s: String) -> void:
 ## Retângulos das outras peças do alto (unidades da raiz "Scaled"). O relógio ganha a aba do modo embaixo.
 func _other_rects() -> Dictionary:
 	var out := {}
-	for name: String in ["PartnerCard", "Power", "Radar", "Allies", "Clock", "Bosses", "Actives", "Held", "Weather"]:
+	for name: String in ["PartnerCard", "Radar", "Allies", "Clock", "Bosses", "Actives", "Held", "Weather"]:
 		var p := _hud.call("piece", name) as Control
 		if p == null or not p.visible or p.size.x <= 0.0 or p.size.y <= 0.0:
 			continue

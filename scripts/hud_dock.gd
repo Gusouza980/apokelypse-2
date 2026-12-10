@@ -406,8 +406,8 @@ func _paint_move(i: int, r: Rect2, layer: int) -> void:
 				HudKit.text(self, UiStyle.bold, Vector2(r.get_center().x, r.end.y - 4.0), _slot_label[i], 8, UiStyle.GOLD, 1, 0)
 
 
-## Potenciador: emblema (apagado sem acúmulo), pontos de acúmulo em cima, barra do tempo que falta embaixo e os
-## segundos no canto; o nível do golpe fica no menu de pausa.
+## Potenciador: emblema (apagado sem acúmulo), pontos de nível dourados no pé (como os golpes), coluna de acúmulos ativos
+## na margem esquerda, barra do tempo que falta em cima e os segundos no canto.
 func _paint_buff(i: int, r: Rect2, layer: int) -> void:
 	var tint := _slot_tint[i]
 	var on := _slot_stacks[i] > 0
@@ -417,14 +417,25 @@ func _paint_buff(i: int, r: Rect2, layer: int) -> void:
 		1:
 			HudKit.icon(self, _slot_icon[i], Vector2(r.position.x + 10.0, r.position.y + 5.0), 32.0, Color(1, 1, 1, 1.0 if on else 0.4))
 		2:
+			# Nível do potenciador em pontos dourados no pé, como nos golpes (acima de 6, "n/m" na camada de texto).
+			var lvl_top := _slot_max[i]
+			if lvl_top > 0 and lvl_top <= 6:
+				var pw := 6.0
+				var total := float(lvl_top) * (pw + HudKit.PX) - HudKit.PX
+				var px0 := roundf(r.position.x + (r.size.x - total) * 0.5)
+				var py := r.end.y - 9.0
+				draw_rect(Rect2(px0 - HudKit.PX, py - HudKit.PX, total + HudKit.PX * 2.0, 4.0 + HudKit.PX * 2.0), HudKit.INK)
+				for n in lvl_top:
+					draw_rect(Rect2(px0 + float(n) * (pw + HudKit.PX), py, pw, 4.0), UiStyle.GOLD if n < _slot_lvl[i] else Color("3a3328"))
+			# Acúmulos ativos: coluna de pontos na margem esquerda, de baixo para cima, na cor do tipo.
 			var top := _slot_stack_max[i]
-			var pw := 5.0 if top > 6 else 6.0
-			var total := float(top) * (pw + HudKit.PX) - HudKit.PX
-			var px0 := roundf(r.position.x + (r.size.x - total) * 0.5)
-			var py := r.end.y - 9.0
-			draw_rect(Rect2(px0 - HudKit.PX, py - HudKit.PX, total + HudKit.PX * 2.0, 4.0 + HudKit.PX * 2.0), HudKit.INK)
-			for n in top:
-				draw_rect(Rect2(px0 + float(n) * (pw + HudKit.PX), py, pw, 4.0), tint.lightened(0.3) if n < _slot_stacks[i] else Color("3a3328"))
+			if top > 0:
+				var step := 5.0 if top <= 6 else 4.0
+				var py0 := r.position.y + 6.0
+				draw_rect(Rect2(r.position.x + 2.0, py0 - HudKit.PX, 4.0 + HudKit.PX, float(top) * step - 1.0 + HudKit.PX * 2.0), HudKit.INK)
+				for n in top:
+					var lit := (top - 1 - n) < _slot_stacks[i]
+					draw_rect(Rect2(r.position.x + 3.0, py0 + float(n) * step, 3.0, step - 2.0), tint.lightened(0.3) if lit else Color("3a3328"))
 			if on:
 				var w := float(_slot_time[i]) * HudKit.PX
 				draw_rect(Rect2(r.position.x + HudKit.PX, r.position.y + HudKit.PX, minf(w, r.size.x - HudKit.PX * 2.0), HudKit.PX), Color(tint.lightened(0.4), 0.9))
@@ -434,6 +445,8 @@ func _paint_buff(i: int, r: Rect2, layer: int) -> void:
 		3:
 			if on:
 				HudKit.text(self, UiStyle.bold, Vector2(r.end.x - 4.0, r.position.y + 12.0), "%ds" % _slot_secs[i], 8, UiStyle.TEXT, 2, 0)
+			if _slot_max[i] > 6:
+				HudKit.text(self, UiStyle.bold, Vector2(r.get_center().x, r.end.y - 4.0), _slot_label[i], 8, UiStyle.GOLD, 1, 0)
 
 
 func _paint_stat(i: int, r: Rect2, layer: int) -> void:

@@ -23,6 +23,9 @@ shader_type canvas_item;
 // No fragment(), o COLOR de entrada já vem multiplicado por texture(TEXTURE, UV), que aqui seria o
 // atlas inteiro. Por isso a cor da instância passa por `tint`, lida no vertex().
 
+uniform sampler2D atk_atlas_0 : filter_nearest, repeat_disable;
+uniform sampler2D atk_atlas_1 : filter_nearest, repeat_disable;
+uniform sampler2D atk_atlas_2 : filter_nearest, repeat_disable;
 uniform sampler2D tree_depth : filter_nearest, repeat_disable;
 uniform bool depth_on = false;
 uniform float tile_px = 32.0;
@@ -48,6 +51,7 @@ const vec2 AURA_STEPS[12] = {
 };
 
 varying vec4 frame_px;
+varying flat float atlas_page;
 varying vec4 tint;
 varying flat float packed_outline; // 1 = reforçado (plano horda-variada, T5): contorno dourado em volta do corpo
 varying flat float shield_aura; // 1 = com escudo: aura ciano em volta do corpo
@@ -56,7 +60,8 @@ varying vec2 wpos;
 varying float feet;
 
 void vertex() {
-	frame_px = INSTANCE_CUSTOM;
+	atlas_page = floor(INSTANCE_CUSTOM.y / 8192.0);
+	frame_px = vec4(INSTANCE_CUSTOM.x, INSTANCE_CUSTOM.y - atlas_page * 8192.0, INSTANCE_CUSTOM.z, INSTANCE_CUSTOM.w);
 	feet = COLOR.r;
 	// O alfa da instância leva os sinais (HordeRender._fill); a cor do quadro sempre sai opaca.
 	// Oitavos: 1 = fantasma, 2 = reforçado, 4 = escudo (HordeRender.SIGN_*).
@@ -70,8 +75,9 @@ void vertex() {
 
 void fragment() {
 	vec2 px = frame_px.xy + UV * frame_px.zw;
-	vec2 tex_size = vec2(textureSize(TEXTURE, 0));
-	vec4 c = texture(TEXTURE, px / tex_size) * tint;
+	vec2 tex_size = atlas_page < 0.5 ? vec2(textureSize(TEXTURE, 0)) : (atlas_page < 1.5 ? vec2(textureSize(atk_atlas_0, 0)) : (atlas_page < 2.5 ? vec2(textureSize(atk_atlas_1, 0)) : vec2(textureSize(atk_atlas_2, 0))));
+	vec2 uv0 = px / tex_size;
+	vec4 c = (atlas_page < 0.5 ? texture(TEXTURE, uv0) : (atlas_page < 1.5 ? texture(atk_atlas_0, uv0) : (atlas_page < 2.5 ? texture(atk_atlas_1, uv0) : texture(atk_atlas_2, uv0)))) * tint;
 	if (packed_outline > 0.5 || shield_aura > 0.5) {
 		vec2 lo = frame_px.xy;
 		vec2 hi = frame_px.xy + frame_px.zw;
@@ -87,7 +93,8 @@ void fragment() {
 				}
 				vec2 q = cell + d;
 				if (q.x >= lo.x && q.y >= lo.y && q.x < hi.x && q.y < hi.y) {
-					float a = texture(TEXTURE, q / tex_size).a;
+					vec2 uq = q / tex_size;
+					float a = (atlas_page < 0.5 ? texture(TEXTURE, uq) : (atlas_page < 1.5 ? texture(atk_atlas_0, uq) : (atlas_page < 2.5 ? texture(atk_atlas_1, uq) : texture(atk_atlas_2, uq)))).a;
 					if (k < 4) {
 						near1 = max(near1, a);
 					} else {

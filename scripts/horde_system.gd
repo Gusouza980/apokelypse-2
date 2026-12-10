@@ -25,6 +25,9 @@ const FACE_MIN_DIST := 4.0
 
 const ANIM_IDLE := 0
 const ANIM_WALK := 1
+const ANIM_ATK := 2
+const ANIMS_PER_SPECIES := 3
+const ATK_ANIM_SPEED := 1.25
 const FLAG_HOVERS := 1
 const FLAG_WALK := 2  # anda neste tick (e toca a folha Walk)
 const FLAG_DEAD := 4
@@ -40,6 +43,7 @@ const FLAG_STEEL := 8192 # tipo Aço: imune à Armadura rota (type-status.js:46)
 const FLAG_DARK := 16384 # tipo Sombrio: metade da Anticura (type-status.js:45)
 const FLAG_ICE := 32768 # tipo Gelo: metade do Frio (type-status.js FIELD cold)
 const FLAG_FIGHT := 1024 # tipo Lutador: metade do Vulnerável (type-status.js:40)
+const FLAG_ATK := 65536 # tocando animação de ataque (Shoot ou Charge)
 const FLAG_LOS := 8  # último teste de linha livre até o jogador deu livre (FlowField.LOS_EVERY)
 
 ## Personalidade da espécie (RunCast.behavior_of). Só as implementadas; o resto persegue (plano horda-variada).
@@ -193,9 +197,12 @@ var species_minion := PackedInt32Array()
 ## Tipos da espécie como índices do Journal (missões "derrote N do tipo X"); -1 = nenhum.
 var species_type_a := PackedInt32Array()
 var species_type_b := PackedInt32Array()
+## Nome da folha de ataque da espécie ("Shoot" ou "Charge") e se ela foi carregada (1 = sim, 0 = só Idle/Walk).
+var species_atk_anim: Array[String] = []
+var species_has_atk := PackedByteArray()
 ## Autoload Journal, guardado uma vez (abates vão para as missões; plano diario-missoes, T2).
 var _journal: Node
-# Folhas: índice = espécie * 2 + ANIM_*.
+# Folhas: índice = espécie * ANIMS_PER_SPECIES + ANIM_*.
 var sheet_w := PackedInt32Array()
 var sheet_h := PackedInt32Array()
 var sheet_n := PackedInt32Array()
@@ -1552,11 +1559,14 @@ func tick(delta: float) -> void:
 				_player.call("note_foe", handle[i]) # Desquite: quem bateu
 			_player.call("hurt", touch[i] * weak_mul(i), species_name[species[i]], species_side[species[i]], species_type_a[species[i]], species_type_b[species[i]])
 			touch_cd[i] = Balance.touch_cooldown
+			_start_attack_anim(i, aim.angle())
 			# Emblema do Espelho (combat.js bounce): devolve parte do toque que entrou. Só com a trait (um float estático).
 			if Traits.reflect > 0.0 and int(_player.get("hit_frame")) == Engine.get_physics_frames():
 				hurt(i, maxf(1.0, touch[i] * weak_mul(i) * Traits.reflect), "Espelho")
 			hit_frame[i] = Engine.get_physics_frames()
 		var face := aim.angle() if dist > FACE_MIN_DIST else 0.0
+		if (flags[i] & FLAG_ATK) != 0 and dist > FACE_MIN_DIST:
+			face = (goal - pos[i]).angle()
 		facing[i] = PmdSprite.dir_from_angle(face)
 		_animate(i, moving, delta)
 	_stragglers(delta, has_player)
@@ -1597,6 +1607,7 @@ func _special(i: int, k: int, delta: float, target: Vector2, dist: float) -> int
 					phase[i] = PH_DASH
 					phase_t[i] = _ch_dash
 					ai_a[i] = (target - pos[i]).normalized()
+					_start_attack_anim(i, ai_a[i].angle())
 				return SP_FROZEN
 			if dist < _ch_trigger and phase_t[i] <= 0.0:
 				phase[i] = PH_AIM
@@ -1643,6 +1654,7 @@ func _special(i: int, k: int, delta: float, target: Vector2, dist: float) -> int
 					phase_t[i] = _ju_wind
 					ai_a[i] = pos[i]
 					ai_b[i] = target
+					_start_attack_anim(i, (target - pos[i]).angle())
 					hazards.add_zone(target, _ju_r, _ju_delay, touch[i] * weak_mul(i) * _ju_dmg, species_color[species[i]], HazardSystem.LABEL_JUMP, handle[i])
 					return SP_SKIP
 				skill_cd[i] = _ju_retry
@@ -1695,19 +1707,26 @@ func _fire(i: int, k: int, target: Vector2) -> void:
 		KIND_RANGED:
 			if blind[i] > 0:
 				dir = Vector2.from_angle(shot_angle(i, dir.angle()))
+			_start_attack_anim(i, dir.angle())
 			shots.add(at, dir, shot_dmg, tint, species_side[sid], species_type_a[sid])
+			Parts.burst(get_tree(), Parts.SPARK, at - Vector2(0, 12.0) + dir * 10.0, 3, 75.0, dir.angle(), 0.55, tint, 2.0, 0.16)
 		KIND_FAN:
 			var n := maxi(1, mini(species_fan_n[sid], _fan_cap()))
 			var spread := 0.0 if n <= 1 else (_sh_spread_two if n == 2 else (_sh_spread_three if n == 3 else _sh_spread_more))
 			var base := dir.angle()
+			_start_attack_anim(i, base)
 			for q in n:
 				var a := base if n == 1 else base + (float(q) / float(n - 1) - 0.5) * spread
 				shots.add(at, Vector2.from_angle(shot_angle(i, a)), shot_dmg * _sh_fan_k, tint, species_side[sid], species_type_a[sid])
+			Parts.burst(get_tree(), Parts.SPARK, at - Vector2(0, 12.0) + dir * 10.0, 4, 85.0, base, spread + 0.35, tint, 2.0, 0.18)
 		KIND_BEAMER:
+			_start_attack_anim(i, dir.angle())
 			hazards.add_beam(at, dir.angle(), _beam_len, _beam_w, _beam_delay, shot_dmg * _beam_dmg, tint, HazardSystem.LABEL_BEAM, handle[i])
 		KIND_SUMMONER:
+			_start_attack_anim(i, dir.angle())
 			_summon(i)
 		KIND_ZONER:
+			_start_attack_anim(i, dir.angle())
 			var zones := Rng.horde.randi_range(1, maxi(1, species_zones[sid]))
 			for q in zones:
 				var zone_at := target
@@ -1718,6 +1737,8 @@ func _fire(i: int, k: int, target: Vector2) -> void:
 
 ## Escudo nos `_sd_count` mais próximos (ele inclui) dentro de `_sd_radius` (enemy.js:1078-1090).
 func _cast_shields(i: int) -> void:
+	_start_attack_anim(i, 0.0)
+	Parts.burst(get_tree(), Parts.SPARK, pos[i] - Vector2(0, 12.0), 4, 70.0, -PI * 0.5, TAU, SHIELDER_COLOR, 2.0, 0.22)
 	var n := grid.query_circle(pos[i], _sd_radius, _shield_buf)
 	var from := pos[i]
 	for pass_ in mini(_sd_count, n):
@@ -1786,15 +1807,58 @@ func _fan_cap() -> int:
 	return 2 if _run_time < _sh_cap_two else 99
 
 
-## Porte de PmdSprite.loop + advance: trocar Idle/Walk reinicia a folha.
+## Inicia uma animação única de ataque (`Shoot` ou `Charge`) quando a espécie possui a folha.
+func _start_attack_anim(i: int, face_angle: float) -> void:
+	var sid := species[i]
+	if species_has_atk[sid] == 0:
+		return
+	var atk_sheet := sid * ANIMS_PER_SPECIES + ANIM_ATK
+	if sheet_n[atk_sheet] <= 0:
+		return
+	flags[i] |= FLAG_ATK
+	frame[i] = 0
+	anim_t[i] = 0.0
+	facing[i] = PmdSprite.dir_from_angle(face_angle)
+
+
+## Porte de PmdSprite.loop + play + advance: toca `ANIM_ATK` uma vez ao atacar e depois volta a Idle/Walk.
 func _animate(i: int, moving: bool, delta: float) -> void:
 	var f := flags[i]
 	var walking := (f & FLAG_WALK) != 0
+	var attacking := (f & FLAG_ATK) != 0
+	if attacking:
+		var atk_sheet := species[i] * ANIMS_PER_SPECIES + ANIM_ATK
+		var d0 := sheet_dur_start[atk_sheet]
+		var dn := sheet_dur_count[atk_sheet]
+		var n := sheet_n[atk_sheet]
+		var fr := frame[i]
+		if dn == 0 or fr >= dn or sheet_durs[d0 + fr] <= 0.0:
+			flags[i] = (f & ~FLAG_ATK & ~FLAG_WALK) | (FLAG_WALK if moving else 0)
+			frame[i] = 0
+			anim_t[i] = 0.0
+			return
+		var t := anim_t[i] + delta * SHEET_TICKS_PER_SEC * ATK_ANIM_SPEED
+		var guard := 0
+		while t >= sheet_durs[d0 + fr] and guard < 64:
+			guard += 1
+			t -= sheet_durs[d0 + fr]
+			fr += 1
+			if fr >= n:
+				flags[i] = (f & ~FLAG_ATK & ~FLAG_WALK) | (FLAG_WALK if moving else 0)
+				frame[i] = 0
+				anim_t[i] = 0.0
+				return
+			if fr >= dn or sheet_durs[d0 + fr] <= 0.0:
+				t = 0.0
+				break
+		anim_t[i] = t
+		frame[i] = fr
+		return
 	if moving != walking:
 		frame[i] = 0
 		anim_t[i] = 0.0
 		flags[i] = f ^ FLAG_WALK
-	var sheet := species[i] * 2 + (ANIM_WALK if moving else ANIM_IDLE)
+	var sheet := species[i] * ANIMS_PER_SPECIES + (ANIM_WALK if moving else ANIM_IDLE)
 	var d0 := sheet_dur_start[sheet]
 	var dn := sheet_dur_count[sheet]
 	var n := sheet_n[sheet]
@@ -2177,6 +2241,8 @@ func set_cast(cast: RunCast) -> void:
 	species_minion.clear()
 	species_type_a.clear()
 	species_type_b.clear()
+	species_atk_anim.clear()
+	species_has_atk.clear()
 	sheet_w.clear()
 	sheet_h.clear()
 	sheet_n.clear()
@@ -2331,8 +2397,15 @@ func _add_species(info: Dictionary) -> void:
 	species_minion.append(int(info.get("minion_sid", -1)))
 	species_type_a.append(kinds.x)
 	species_type_b.append(kinds.y)
+	var beh := str(info.get("behavior", "chase"))
+	var atk_name := "Shoot" if beh in ["ranged", "fan", "beamer", "zoner", "summoner", "shielder"] else "Charge"
+	var atk_key := atk_name.to_lower()
+	species_atk_anim.append(atk_name)
+	var has_atk := info.has(atk_key) and (info.get(atk_key) is Dictionary) and not (info.get(atk_key) as Dictionary).is_empty()
+	species_has_atk.append(1 if has_atk else 0)
 	_add_sheet(info.get("idle", {}))
 	_add_sheet(info.get("walk", {}))
+	_add_sheet(info.get(atk_key, {}) if has_atk else {})
 
 
 ## Cor do primeiro tipo da espécie (data/type_color.json), a dos avisos no chão do salto.

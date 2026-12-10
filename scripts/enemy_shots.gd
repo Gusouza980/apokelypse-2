@@ -9,8 +9,10 @@ extends Node2D
 const CAPACITY := 512
 const PLAYER_R := 12.0 # charmander.gd BODY_R
 const SHADER := preload("res://shaders/enemy_shot.gdshader")
-## 8 floats do Transform2D e 4 da cor por instância.
-const STRIDE := 12
+## 8 floats do Transform2D, 4 da cor e 4 de INSTANCE_CUSTOM (idade, vida, tipo, semente).
+const STRIDE := 16
+## Fator de escala visual do quad (núcleo de colisão continua com shot_radius = 7 px no centro do quad).
+const VISUAL_SCALE := 4.4
 
 ## Velocidade, raio e vida de cada tiro: data/enemies.json behaviors.shooters.shot (enemy.js:1008-1018).
 var shot_speed := 190.0
@@ -28,6 +30,9 @@ var color := PackedColorArray()
 var side := PackedInt32Array()
 ## Tipo principal de quem atirou (Journal.types), para a defesa por tipo do jogador; -1 = sem tipo.
 var kind := PackedInt32Array()
+var age := PackedFloat32Array()
+var seed_v := PackedFloat32Array()
+var _seq := 0
 ## Onde estavam os tiros apagados pelo último clear_circle (para o desenho); válidos os `cleared_n` primeiros.
 var cleared := PackedVector2Array()
 var cleared_n := 0
@@ -46,6 +51,8 @@ func _ready() -> void:
 	color.resize(CAPACITY)
 	side.resize(CAPACITY)
 	kind.resize(CAPACITY)
+	age.resize(CAPACITY)
+	seed_v.resize(CAPACITY)
 	cleared.resize(CAPACITY)
 	# Acima da horda: o tiro sai do corpo e voa sobre os Pokémon. Na caverna escura (Monte Lua, plano kanto K6) fica também
 	# acima da escuridão (Atmosphere, z 4): o tiro brilha e o jogador sempre o vê.
@@ -53,6 +60,7 @@ func _ready() -> void:
 	_mm = MultiMesh.new()
 	_mm.transform_format = MultiMesh.TRANSFORM_2D
 	_mm.use_colors = true
+	_mm.use_custom_data = true
 	var quad := QuadMesh.new()
 	quad.size = Vector2(1.0, 1.0)
 	_mm.mesh = quad
@@ -84,6 +92,9 @@ func add(at: Vector2, dir: Vector2, damage: float, tint: Color, cat: int, type_a
 	color[i] = tint
 	side[i] = cat
 	kind[i] = type_a
+	age[i] = 0.0
+	_seq = (_seq + 1) & 0xFFFF
+	seed_v[i] = fmod(float(_seq) * 0.6180339887, 1.0)
 
 
 ## Remoinho (combat-flying.js deflectIn): apaga os tiros que encostam no círculo. Devolve quantos.
@@ -122,6 +133,7 @@ func _physics_process(delta: float) -> void:
 	var i := count - 1
 	while i >= 0:
 		life[i] -= delta
+		age[i] += delta
 		var at := pos[i] + vel[i] * delta
 		pos[i] = at
 		if life[i] <= 0.0 or (_map != null and int(_map.call("shot_block", at)) != 0):
@@ -145,21 +157,38 @@ func _remove_at(i: int) -> void:
 	color[i] = color[last]
 	side[i] = side[last]
 	kind[i] = kind[last]
+	age[i] = age[last]
+	seed_v[i] = seed_v[last]
 
 
-## Escreve o buffer do MultiMesh com os tiros vivos (sem alocação).
+## Escreve o buffer do MultiMesh com os tiros vivos rotacionados na direção do voo (sem alocação).
 func _fill() -> void:
-	var size := shot_radius * 2.0
+	var size := shot_radius * VISUAL_SCALE
 	for i in count:
+		var v := vel[i]
+		var sp := v.length()
+		var c := 1.0
+		var s := 0.0
+		if sp > 0.0001:
+			c = v.x / sp
+			s = v.y / sp
 		var b := i * STRIDE
-		_buf[b] = size
-		_buf[b + 3] = pos[i].x - shot_radius
-		_buf[b + 5] = size
-		_buf[b + 7] = pos[i].y - shot_radius
-		var c := color[i]
-		_buf[b + 8] = c.r
-		_buf[b + 9] = c.g
-		_buf[b + 10] = c.b
-		_buf[b + 11] = c.a
+		_buf[b] = c * size
+		_buf[b + 1] = -s * size
+		_buf[b + 2] = 0.0
+		_buf[b + 3] = pos[i].x
+		_buf[b + 4] = s * size
+		_buf[b + 5] = c * size
+		_buf[b + 6] = 0.0
+		_buf[b + 7] = pos[i].y
+		var col := color[i]
+		_buf[b + 8] = col.r
+		_buf[b + 9] = col.g
+		_buf[b + 10] = col.b
+		_buf[b + 11] = col.a
+		_buf[b + 12] = age[i]
+		_buf[b + 13] = shot_life
+		_buf[b + 14] = float(kind[i])
+		_buf[b + 15] = seed_v[i]
 	RenderingServer.multimesh_set_buffer(_mm_rid, _buf)
 	_mm.visible_instance_count = count

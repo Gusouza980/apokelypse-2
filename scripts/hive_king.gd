@@ -167,6 +167,8 @@ func _sting() -> void:
 		return
 	var base := aim.angle()
 	var side := int(body.get("side"))
+	if body.has_method("play_attack"):
+		body.call("play_attack", "Shoot", 1.3)
 	for k in _sting_n:
 		var off := (float(k) - float(_sting_n - 1) * 0.5) * _sting_spread
 		_horde.shots.add(from, Vector2.from_angle(base + off), _sting_dmg, _sting_color, side, _shot_type)

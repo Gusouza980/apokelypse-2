@@ -269,6 +269,8 @@ func _roll(rng: RandomNumberGenerator, region_gen: int, theme: SiteTheme) -> voi
 		twin["xp"] = maxi(1, roundi(float(defs[sid]["xp"]) / _xp_k * float(su["xp"])))
 		twin["idle"] = meta["Idle"]
 		twin["walk"] = meta["Walk"]
+		twin["shoot"] = meta["Shoot"]
+		twin["charge"] = meta["Charge"]
 		defs[sid]["minion_sid"] = defs.size()
 		defs.append(twin)
 		species_tier.append(species_tier[sid])
@@ -454,6 +456,7 @@ func _def_for(p: Dictionary, tier: Dictionary, sheets: Dictionary, hovers: Dicti
 		"hp": hp, "spd": spd, "dmg": dmg, "xp": roundi(float(xp) * _xp_k),
 		"hovers": hovers.has(int(p["dex"])),
 		"idle": meta["Idle"], "walk": meta["Walk"],
+		"shoot": meta["Shoot"], "charge": meta["Charge"],
 		"shot_dmg": 0.0, "shot_cd": 0.0, "range": 0.0, "fan_n": 0, "zones": 0, "minion_sid": -1,
 	}
 	var sh: Dictionary = behaviors["shooters"]

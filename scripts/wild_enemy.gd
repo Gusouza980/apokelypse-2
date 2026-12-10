@@ -151,6 +151,7 @@ var _leech_tick := 0.0
 var _grass := false
 var _electric := false
 static var _snap_buf := PackedInt32Array()
+static var _atk_meta_cache: Dictionary = {}
 
 
 func setup(info: Dictionary) -> void:
@@ -167,7 +168,15 @@ func setup(info: Dictionary) -> void:
 	shiny = bool(info.get("shiny", false))
 	if _sprite:
 		_sprite.shiny = shiny
-		_sprite.use_mon(dex, info.get("idle", {}), info.get("walk", {}))
+		if info.has("shoot") or info.has("charge"):
+			var book := {"Idle": info.get("idle", {}), "Walk": info.get("walk", {})}
+			if info.has("shoot"):
+				book["Shoot"] = info["shoot"]
+			if info.has("charge"):
+				book["Charge"] = info["charge"]
+			_sprite.use_line(dex, book)
+		else:
+			_sprite.use_mon(dex, info.get("idle", {}), info.get("walk", {}))
 	if shiny:
 		ShinyFx.dress(self)
 	# Psíquico é imune à confusão (type-status.js:43).
@@ -216,6 +225,23 @@ func _exit_tree() -> void:
 	if _desv_left > 0.0:
 		_desv_left = 0.0
 		Combat.desv_end()
+
+
+## Toca a animação de ataque (`Shoot` ou `Charge`) uma vez no sprite deste inimigo, carregando a folha sob demanda.
+func play_attack(anim := "Shoot", spd := 1.25) -> void:
+	if _sprite == null or dex <= 0:
+		return
+	var book := _sprite.sheet_book()
+	if not book.has(anim):
+		if _atk_meta_cache.is_empty():
+			var parsed: Variant = JSON.parse_string(FileAccess.get_file_as_string("res://data/sprites_meta.json"))
+			if parsed is Dictionary:
+				_atk_meta_cache = parsed
+		var entry: Variant = _atk_meta_cache.get(str(dex), null)
+		if entry is Dictionary and (entry as Dictionary).has(anim):
+			book[anim] = (entry as Dictionary)[anim]
+	if book.has(anim):
+		_sprite.play(anim, spd)
 
 
 # ---------------------------------------------------------------- estados de tipo (T1)

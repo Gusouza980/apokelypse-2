@@ -25,6 +25,8 @@ const ART := PmdSprite.ART
 ## 4096 (o máximo seguro de textura no GL Compatibility): o elenco da run tem ~57 espécies e, em 2048, o atlas passava de 4096 de altura.
 const ATLAS_WIDTH := 4096
 const ATLAS_GAP := 2
+const PAGE_ENCODE := 8192.0
+const MAX_ATK_PAGES := 3
 ## 8 floats do Transform2D + 4 da cor + 4 do custom.
 const STRIDE := 16
 const INDEX_BITS := 12  # até 4096 inimigos na chave de ordenação
@@ -70,9 +72,12 @@ var _ky := 1.0
 var _tsnap := Vector2.ZERO
 # Altura do ponto mais alto do sprite acima dos pés, em px de arte, por espécie (Idle e Walk, todos os quadros).
 var _species_top := PackedFloat32Array()
-# Origem de cada folha no atlas (índice = espécie * 2 + anim, como HordeSystem.sheet_*).
+# Origem de cada folha no atlas (índice = espécie * ANIMS_PER_SPECIES + anim, como HordeSystem.sheet_*).
+var _sheet_page := PackedInt32Array()
 var _sheet_ox := PackedFloat32Array()
 var _sheet_oy := PackedFloat32Array()
+var _atk_textures: Array[ImageTexture] = []
+var _empty_atk_tex: ImageTexture
 var _material: ShaderMaterial
 var _depth_linked := false
 ## Fantasmas que só aparecem perto (Torre Pokémon): espécie -> 1 se é do tipo Fantasma (do elenco da run), raios e jogador.
@@ -109,6 +114,7 @@ func setup(horde: HordeSystem) -> void:
 	_sprites.texture = atlas
 	_sprites.material = mat
 	_material = mat
+	_apply_atk_atlases()
 	_sprites.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
 	# Atrás do próprio nó: as barras (_draw deste nó) ficam por cima dos sprites.
 	_sprites.show_behind_parent = true
@@ -183,6 +189,7 @@ func _fill() -> void:
 	var sheet_ay := h.sheet_ay
 	var dead := HordeSystem.FLAG_DEAD
 	var walk := HordeSystem.FLAG_WALK
+	var atk_flag := HordeSystem.FLAG_ATK
 	var packed := HordeSystem.FLAG_PACKED
 	var tint_g := Wild.FLASH_TINT.g
 	var tint_b := Wild.FLASH_TINT.b
@@ -229,7 +236,9 @@ func _fill() -> void:
 		if key == KEY_EMPTY:
 			break
 		var i := key & mask
-		var sheet := species[i] * 2 + (HordeSystem.ANIM_WALK if (flags[i] & walk) != 0 else HordeSystem.ANIM_IDLE)
+		var f_i := flags[i]
+		var anim := HordeSystem.ANIM_ATK if (f_i & atk_flag) != 0 else (HordeSystem.ANIM_WALK if (f_i & walk) != 0 else HordeSystem.ANIM_IDLE)
+		var sheet := species[i] * HordeSystem.ANIMS_PER_SPECIES + anim
 		var w := float(sheet_w[sheet])
 		var fh := float(sheet_h[sheet])
 		var col := mini(frame[i], sheet_n[sheet] - 1)
@@ -260,10 +269,10 @@ func _fill() -> void:
 		_buf[b + 9] = tint_g if flashing else (FEAR_TINT.g if afraid else 1.0)
 		_buf[b + 10] = tint_b if flashing else (FEAR_TINT.b if afraid else 1.0)
 		var phantom := ph_on and species[i] < ph_n and _phantom_sp[species[i]] == 1
-		var signs := (SIGN_PACKED if (flags[i] & packed) != 0 else 0.0) + (SIGN_SHIELD if shield[i] > 0.0 else 0.0) + (SIGN_PHANTOM if phantom else 0.0)
+		var signs := (SIGN_PACKED if (f_i & packed) != 0 else 0.0) + (SIGN_SHIELD if shield[i] > 0.0 else 0.0) + (SIGN_PHANTOM if phantom else 0.0)
 		_buf[b + 11] = 1.0 - signs # contorno dourado, aura do escudo e fantasma no shader
 		_buf[b + 12] = _sheet_ox[sheet] + float(col) * w
-		_buf[b + 13] = _sheet_oy[sheet] + float(row) * fh
+		_buf[b + 13] = _sheet_oy[sheet] + float(_sheet_page[sheet]) * PAGE_ENCODE + float(row) * fh
 		_buf[b + 14] = w
 		_buf[b + 15] = fh
 		visible += 1
@@ -323,7 +332,20 @@ func _draw() -> void:
 ## Elenco novo (HordeSystem.set_cast): refaz o atlas e a origem das folhas. Sem inimigos vivos.
 func rebuild_atlas() -> void:
 	_sprites.texture = _build_atlas()
+	_apply_atk_atlases()
 	_link_phantom()
+
+
+func _apply_atk_atlases() -> void:
+	if _material == null:
+		return
+	if _empty_atk_tex == null:
+		var blank := Image.create(1, 1, false, Image.FORMAT_RGBA8)
+		blank.fill(Color(0, 0, 0, 0))
+		_empty_atk_tex = ImageTexture.create_from_image(blank)
+	for p in MAX_ATK_PAGES:
+		var tex: Texture2D = _atk_textures[p] if p < _atk_textures.size() else _empty_atk_tex
+		_material.set_shader_parameter("atk_atlas_%d" % p, tex)
 
 
 ## Quais espécies do elenco são Fantasma (só com o tema que esconde os Fantasmas; uma vez por elenco).
@@ -338,39 +360,66 @@ func _link_phantom() -> void:
 		_phantom_sp[sid] = 1 if (defs[sid].get("types", []) as Array).has("ghost") else 0
 
 
-## Junta as folhas Idle/Walk de cada espécie num atlas (prateleiras de ATLAS_WIDTH px).
+## Junta as folhas Idle/Walk de cada espécie na página 0 e as de ataque (`Shoot`/`Charge`) em páginas extras ≤ 4096×4096.
 func _build_atlas() -> ImageTexture:
 	var h := _horde
+	var per := HordeSystem.ANIMS_PER_SPECIES
 	var sheets := h.sheet_w.size()
+	var sp_count := h.species_dex.size()
 	var images: Array[Image] = []
-	for s in sheets:
-		var anim := "Walk" if s % 2 == HordeSystem.ANIM_WALK else "Idle"
-		var path := "res://assets/pokemon/%d/%s.png" % [h.species_dex[s / 2], anim]
-		var tex := load(path) as Texture2D
-		var img: Image = tex.get_image() if tex else null
-		if img == null:
-			push_error("HordeRender: folha ausente %s" % path)
-			img = Image.create(h.sheet_w[s] * h.sheet_n[s], h.sheet_h[s] * h.sheet_rows[s], false, Image.FORMAT_RGBA8)
-		if img.is_compressed():
-			img.decompress()
-		img.convert(Image.FORMAT_RGBA8)
-		images.append(img)
-	# Prateleiras: da mais alta para a mais baixa.
-	var order: Array[int] = []
-	for s in sheets:
-		order.append(s)
-	order.sort_custom(func(a: int, b: int) -> bool: return images[a].get_height() > images[b].get_height())
+	images.resize(sheets)
+	var base_order: Array[int] = []
+	var atk_order: Array[int] = []
+	for sp in sp_count:
+		for anim in per:
+			var s := sp * per + anim
+			if anim == HordeSystem.ANIM_ATK:
+				if h.species_has_atk[sp] == 0 or h.sheet_n[s] <= 0:
+					continue
+				var atk_name := h.species_atk_anim[sp]
+				var apath := "res://assets/pokemon/%d/%s.png" % [h.species_dex[sp], atk_name]
+				var atex := load(apath) as Texture2D
+				var aimg: Image = atex.get_image() if atex else null
+				if aimg == null:
+					continue
+				if aimg.is_compressed():
+					aimg.decompress()
+				aimg.convert(Image.FORMAT_RGBA8)
+				images[s] = aimg
+				atk_order.append(s)
+				continue
+			var anim_name := "Walk" if anim == HordeSystem.ANIM_WALK else "Idle"
+			var path := "res://assets/pokemon/%d/%s.png" % [h.species_dex[sp], anim_name]
+			var tex := load(path) as Texture2D
+			var img: Image = tex.get_image() if tex else null
+			if img == null:
+				push_error("HordeRender: folha ausente %s" % path)
+				img = Image.create(h.sheet_w[s] * h.sheet_n[s], h.sheet_h[s] * h.sheet_rows[s], false, Image.FORMAT_RGBA8)
+			if img.is_compressed():
+				img.decompress()
+			img.convert(Image.FORMAT_RGBA8)
+			images[s] = img
+			base_order.append(s)
+
+	_sheet_page.resize(sheets)
+	_sheet_page.fill(0)
 	_sheet_ox.resize(sheets)
+	_sheet_ox.fill(0.0)
 	_sheet_oy.resize(sheets)
+	_sheet_oy.fill(0.0)
+
+	# Página 0: apenas Idle e Walk (idêntica para o check_horde).
+	base_order.sort_custom(func(a: int, b: int) -> bool: return images[a].get_height() > images[b].get_height())
 	var x := 0
 	var y := 0
 	var shelf := 0
-	for s in order:
+	for s in base_order:
 		var img := images[s]
 		if x + img.get_width() > ATLAS_WIDTH:
 			x = 0
 			y += shelf + ATLAS_GAP
 			shelf = 0
+		_sheet_page[s] = 0
 		_sheet_ox[s] = x
 		_sheet_oy[s] = y
 		x += img.get_width() + ATLAS_GAP
@@ -378,9 +427,56 @@ func _build_atlas() -> ImageTexture:
 	_measure_tops(images)
 	var atlas := Image.create(ATLAS_WIDTH, maxi(1, y + shelf), false, Image.FORMAT_RGBA8)
 	atlas.fill(Color(0, 0, 0, 0))
-	for s in sheets:
+	for s in base_order:
 		var img := images[s]
 		atlas.blit_rect(img, Rect2i(Vector2i.ZERO, img.get_size()), Vector2i(int(_sheet_ox[s]), int(_sheet_oy[s])))
+
+	# Páginas 1..MAX_ATK_PAGES: folhas de ataque em lotes ≤ 4096×4096 para GL Compatibility.
+	_atk_textures.clear()
+	atk_order.sort_custom(func(a: int, b: int) -> bool: return images[a].get_height() > images[b].get_height())
+	var cur_list: Array[int] = []
+	var page_lists: Array[Array] = []
+	var page_heights: Array[int] = []
+	var ax := 0
+	var ay := 0
+	var ashelf := 0
+	for s in atk_order:
+		var img := images[s]
+		var iw := img.get_width()
+		var ih := img.get_height()
+		if ax + iw > ATLAS_WIDTH:
+			ax = 0
+			ay += ashelf + ATLAS_GAP
+			ashelf = 0
+		if ay + ih > ATLAS_WIDTH and not cur_list.is_empty():
+			if page_lists.size() + 1 >= MAX_ATK_PAGES:
+				# Sem espaço nas páginas extras: desativa folha de ataque além do limite sem estourar 4096.
+				h.species_has_atk[s / per] = 0
+				continue
+			page_lists.append(cur_list)
+			page_heights.append(maxi(1, ay + ashelf))
+			cur_list = []
+			ax = 0
+			ay = 0
+			ashelf = 0
+		_sheet_page[s] = page_lists.size() + 1
+		_sheet_ox[s] = ax
+		_sheet_oy[s] = ay
+		cur_list.append(s)
+		ax += iw + ATLAS_GAP
+		ashelf = maxi(ashelf, ih)
+	if not cur_list.is_empty():
+		page_lists.append(cur_list)
+		page_heights.append(maxi(1, ay + ashelf))
+	for p in page_lists.size():
+		var pimg := Image.create(ATLAS_WIDTH, page_heights[p], false, Image.FORMAT_RGBA8)
+		pimg.fill(Color(0, 0, 0, 0))
+		for s_var: Variant in page_lists[p]:
+			var s := int(s_var)
+			var img := images[s]
+			pimg.blit_rect(img, Rect2i(Vector2i.ZERO, img.get_size()), Vector2i(int(_sheet_ox[s]), int(_sheet_oy[s])))
+		_atk_textures.append(ImageTexture.create_from_image(pimg))
+
 	return ImageTexture.create_from_image(atlas)
 
 
@@ -388,13 +484,16 @@ func _build_atlas() -> ImageTexture:
 ## linha de quadros da folha: get_used_rect dá o topo mais alto entre os quadros daquela direção.
 func _measure_tops(images: Array[Image]) -> void:
 	var h := _horde
-	var n := images.size() / 2
+	var per := HordeSystem.ANIMS_PER_SPECIES
+	var n := h.species_dex.size()
 	_species_top.resize(n)
 	for sp in n:
 		var top := 0.0
 		for anim in 2:
-			var s := sp * 2 + anim
+			var s := sp * per + anim
 			var img := images[s]
+			if img == null:
+				continue
 			var fh := h.sheet_h[s]
 			for row in h.sheet_rows[s]:
 				var used := img.get_region(Rect2i(0, row * fh, img.get_width(), fh)).get_used_rect()

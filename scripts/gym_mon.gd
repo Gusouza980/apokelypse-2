@@ -121,13 +121,19 @@ func _attack(a: Gyms.Attack) -> bool:
 		return false
 	match a.kind:
 		"fan":
+			if body.has_method("play_attack"):
+				body.call("play_attack", "Shoot", 1.3)
 			_fan(from, aim.angle(), a, 1.0, _color)
 		"ring":
+			if body.has_method("play_attack"):
+				body.call("play_attack", "Shoot", 1.3)
 			var turn := Rng.elite.randf() * TAU
 			for k in a.n:
 				_shot(from, Vector2.from_angle(turn + TAU * float(k) / float(a.n)), a.dmg, _color)
 			Parts.burst(get_tree(), Parts.DUST, body.global_position, 3, 70.0, -PI * 0.5, TAU, _puff, 12.0, 0.5)
 		"dash":
+			if body.has_method("play_attack"):
+				body.call("play_attack", "Charge", 1.15)
 			_dash_attack = a
 			_dash_phase = 1
 			_dash_left = a.windup

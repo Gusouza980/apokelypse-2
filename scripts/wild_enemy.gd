@@ -37,6 +37,7 @@ var max_hp := 12.0
 var speed := 48.0
 var touch := 6.0
 var hovers := false
+var airborne := false ## Voador ou Levitação (MapFx.is_airborne): ignora o chão do mapa
 var swims := false ## tipo Água ou Voador: anda na água sem perder velocidade
 var tmask := -1 ## tipos em bits (MapFx.pair_mask), para o líquido do local; -1 até saber a espécie
 var xp_value := 4
@@ -180,6 +181,12 @@ func setup(info: Dictionary) -> void:
 	var fly_i := Journal.types.find("flying")
 	swims = tk.x == water_i or tk.y == water_i or tk.x == fly_i or tk.y == fly_i
 	tmask = MapFx.pair_mask(tk.x, tk.y)
+	var tnames: Array = []
+	if tk.x >= 0:
+		tnames.append(Journal.types[tk.x])
+	if tk.y >= 0:
+		tnames.append(Journal.types[tk.y])
+	airborne = MapFx.is_airborne(dex, tnames)
 	xp_value = int(info.get("xp", 4))
 	shiny = bool(info.get("shiny", false))
 	if _sprite:
@@ -1153,15 +1160,16 @@ func _free_step(wish: Vector2, delta: float) -> Vector2:
 	if Weather.slow_snow:
 		var kinds: Vector2i = Journal.dex_types(dex)
 		spd *= Weather.speed_of(kinds.x, kinds.y) # Nevada (enemy.js:682)
-	return free_step(global_position, wish, spd, hovers, delta, swims, tmask)
+	return free_step(global_position, wish, spd, hovers, delta, swims, tmask, airborne)
 
 
 ## Passo livre: tenta o desejo e depois desvios alternados de 0,55 rad (compartilhado com a horda).
 ## `swims`: quem nada ou voa (tipo Água, tipo Voador) não perde velocidade na água.
 ## `tmask`: máscara dos tipos (MapFx.pair_mask) para a imunidade e o nado do líquido do local; -1 = só o `swims`.
-static func free_step(at: Vector2, wish: Vector2, spd: float, hover: bool, delta: float, swims := false, tmask := -1) -> Vector2:
+## `hover`: o sprite flutua (passa por cima de muro e árvore). `air`: Voador ou Levitação, ignora o líquido do chão.
+static func free_step(at: Vector2, wish: Vector2, spd: float, hover: bool, delta: float, swims := false, tmask := -1, air := false) -> Vector2:
 	var drift := Vector2.ZERO
-	if not hover and not ArenaGrid.active and Gen.terrain(int(floor(at.x / float(Gen.TILE))), int(floor(at.y / float(Gen.TILE)))) == Gen.LIQUID \
+	if not air and not ArenaGrid.active and Gen.terrain(int(floor(at.x / float(Gen.TILE))), int(floor(at.y / float(Gen.TILE)))) == Gen.LIQUID \
 			and (MapFx.veil.z <= 0.0 or at.distance_squared_to(Vector2(MapFx.veil.x, MapFx.veil.y)) >= MapFx.veil.z * MapFx.veil.z):
 		var immune := swims if tmask < 0 or liquid_slow_imm == 0 else (tmask & liquid_slow_imm) != 0
 		if not immune:

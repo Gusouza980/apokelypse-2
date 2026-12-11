@@ -143,7 +143,7 @@ func _spawn_foes() -> void:
 	var bad := -1
 	var ok := -1
 	for sid in _horde.species_count():
-		if (_horde.species_flags[sid] & H.FLAG_HOVERS) != 0:
+		if (_horde.species_flags[sid] & H.FLAG_AIRBORNE) != 0:
 			continue
 		var tm: int = _horde.species_tmask[sid]
 		if bad < 0 and (tm & (psn | steel)) == 0:

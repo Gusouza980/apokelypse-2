@@ -17,7 +17,7 @@ Ginásio de Fuchsia, o dono viu várias poças de veneno que não fazem nada. El
   a cada 0,5 s e dura 3 s depois de sair. Pokémon de Veneno e de Aço não sentem. Os selvagens também se envenenam (o
   indicador roxo de veneno da horda, que já existia). O pântano ainda deixa lento (×0,45).
 - **Água**: em todo mapa, quem não é de Água nem Voador anda mais devagar na água (jogador ×0,6, selvagem ×0,55), com
-  círculos d'água e gotas no pé, o ícone de onda sobre a cabeça e "LENTO NA ÁGUA" ao entrar. Quem flutua não sente o chão.
+  círculos d'água e gotas no pé, o ícone de onda sobre a cabeça e "LENTO NA ÁGUA" ao entrar. Quem é Voador ou tem Levitação não sente o chão.
 - **Uma mecânica por ginásio** (e nos outros locais), todas com ícone, partículas e o nome ao pisar:
   Pewter (matacões atrasam), Cerulean (Água nada mais rápido na piscina; poças freiam), Vermilion (tanque elétrico dá
   choque), Celadon (azaleia cura), Fuchsia (lodo e pântano envenenam), Saffron (espelho d'água confunde os selvagens),
@@ -77,7 +77,7 @@ jeito em `water()`) e as peças de decoração de `scenery_deco.gd` (MultiMesh, 
 | Monte Lua | lago subterrâneo | cristal, cogumelo azul, estalagmite, pedra da lua | luzes na escuridão | água freia | pedra da lua: parado perto, Fada ganha força; cristal que reflete tiros |
 | Esconderijo Rocket | poço de rejeito sob **grade** | painel, giroflex, rack, válvula | nada | a grade é chão: sem lentidão (decisão) | válvula que solta gás (Veneno) em ritmo; painel que, tocado, apaga o alarme por um tempo |
 | Torre Pokémon | **poço de névoa** | lápide, velas, incensário, coroa | nada | **névoa**: freia, mas Fantasma/Água/Voador passam | incensário: afasta os fantasmas da horda (área de medo); velas que, apagadas, chamam Marowak |
-| Caverna Cerúlea | **rio subterrâneo** (corre para leste) | agulha de cristal, pedra que flutua, nascente, monólito | nada | **correnteza**: arrasta 46 px/s para leste quem não flutua (jogador e selvagem) e freia quem não é Água/Voador | nascente cura; monólito psíquico: parado perto, recarga mais rápida |
+| Caverna Cerúlea | **rio subterrâneo** (corre para leste) | agulha de cristal, pedra que flutua, nascente, monólito | nada | **correnteza**: arrasta 46 px/s para leste quem não está no ar (jogador e selvagem) e freia quem não é Água/Voador | nascente cura; monólito psíquico: parado perto, recarga mais rápida |
 
 ## Decisões (o dono pode querer rever)
 
@@ -85,7 +85,7 @@ jeito em `water()`) e as peças de decoração de `scenery_deco.gd` (MultiMesh, 
    pedido fala de "algo que afeta os inimigos também" e isso cria escolha (atrair a horda pelo pântano ou pela lava). O
    desenho de veneno/confusão da horda já existia. Chefes, elites e lendários (nós) não: só a lentidão/correnteza do líquido.
 2. **Imunes ao lodo**: Veneno e **Aço** (como o `poison` do web). Imunes à água: **Água e Voador** (pedido do dono; o web só
-   tinha Água); quem flutua (`hovers.json`) não sente nenhum chão (como `levitate`/`flying` do web).
+   tinha Água); quem está no ar (tipo Voador ou habilidade Levitação, bloco `airborne` de `map_mechanics.json`) não sente nenhum chão. Decisão do dono (2026-12-11): o sprite flutuar (`hovers.json`, ex.: Abra) não dá imunidade; só vale para passar por cima de muro e árvore.
 3. **Envenenado do jogador é um estado novo** (o web só feria enquanto estava dentro): fere max(3, 1,75% da vida) a cada
    0,5 s (os números do `poison` do web) e **dura 3 s depois de sair** (número novo). Usa o `hurt_area` (não cria a proteção
    de quem apanhou; respeita a proteção que já existe). Nos selvagens: +1 acúmulo de veneno da horda por checagem, até 3.

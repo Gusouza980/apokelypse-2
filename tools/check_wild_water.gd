@@ -39,8 +39,15 @@ func _initialize() -> void:
 	_check(is_equal_approx(walker.length(), 60.0 * dt * Wild.WATER_SLOW), "andando na água: ×%.2f (deu %.3f)" % [Wild.WATER_SLOW, walker.length() / (60.0 * dt)])
 	var swimmer: Vector2 = Wild.free_step(water, wish, 60.0, false, dt, true)
 	_check(is_equal_approx(swimmer.length(), 60.0 * dt), "quem nada não perde velocidade")
-	var flyer: Vector2 = Wild.free_step(water, wish, 60.0, true, dt)
-	_check(is_equal_approx(flyer.length(), 60.0 * dt), "quem voa não perde velocidade")
+	var flyer: Vector2 = Wild.free_step(water, wish, 60.0, true, dt, false, -1, true)
+	_check(is_equal_approx(flyer.length(), 60.0 * dt), "quem voa (Voador ou Levitação) não perde velocidade")
+	# Sprite que flutua sem ser Voador nem ter Levitação (ex.: Abra) sente a água.
+	var floaty: Vector2 = Wild.free_step(water, wish, 60.0, true, dt)
+	_check(is_equal_approx(floaty.length(), 60.0 * dt * Wild.WATER_SLOW), "sprite que flutua sem estar no ar perde velocidade")
+	# Quem está no ar (map_mechanics.json `airborne`): Voador ou Levitação; o Abra só flutua no sprite.
+	_check(not MapFx.is_airborne(63, ["psychic"]), "Abra (sprite flutua) sente o chão")
+	_check(MapFx.is_airborne(92, ["ghost", "poison"]), "Gastly (Levitação) ignora o chão")
+	_check(MapFx.is_airborne(16, ["normal", "flying"]), "Pidgey (Voador) ignora o chão")
 	# Dentro da copa de uma árvore: tem de sair.
 	var pos := tree + Vector2(4.0, 0.0)
 	_check(not Wild.can_step(pos, false), "o ponto de teste está dentro da árvore")

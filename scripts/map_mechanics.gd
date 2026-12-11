@@ -3,8 +3,8 @@ extends Node
 ## Aplica as mecânicas do chão do local (MapFx; plano docs/plans/2026-12-11-mapas-interativos.md) ao jogador e à horda.
 ## Criado pelo ClearingMap quando o local tem algum efeito de chão. Um _physics_process para tudo:
 ## - Jogador: a cada tique, o código do chão sob os pés (MapFx.code_at) vira lentidão/nado (`ground_speed`), Envenenado
-##   (`map_poison`), dano de lava/choque (`hurt_area`, no ritmo do líquido), cura (azaleia) e correnteza. Quem flutua não
-##   sente o chão. Os tipos do jogador viram máscara uma vez por espécie/forma.
+##   (`map_poison`), dano de lava/choque (`hurt_area`, no ritmo do líquido), cura (azaleia) e correnteza. Quem está no ar
+##   (Voador ou Levitação, MapFx.is_airborne) não sente o chão. Os tipos do jogador viram máscara uma vez por espécie/forma.
 ## - Horda: cada inimigo é visto a cada MapFx.foe_check tiques (escalonado pelo índice, ~1/8 da horda por tique), com a
 ##   consulta da grade escrita em linha (sem chamada por inimigo, sem alocação): veneno, dano de lava/choque (taxa por s ×
 ##   intervalo da checagem), Confusão, Ancorado e lentidão das peças. A lentidão e a correnteza do líquido da horda ficam no
@@ -35,6 +35,8 @@ var foe_rooted := 0
 var foe_slowed := 0
 ## Medição (stress_horde): µs gastos no _physics_process e tiques medidos.
 var usec_total := 0
+## O Pokémon do jogador está no ar (Voador ou Levitação): o chão não o afeta. Refeito com a máscara de tipos.
+var _player_air := false
 var ticks_timed := 0
 
 
@@ -81,7 +83,8 @@ func _inside_veil(p: Vector2, veil: Vector3) -> bool:
 func _player_tick(delta: float, veil: Vector3) -> void:
 	var p := _player.global_position
 	var code := 0
-	if not bool(_player.get("hovers")) and not bool(_player.get("down")) and not _inside_veil(p, veil):
+	var tm := _types_mask()
+	if not _player_air and not bool(_player.get("down")) and not _inside_veil(p, veil):
 		code = MapFx.code_at(p)
 	player_code = code
 	player_hit = false
@@ -89,7 +92,6 @@ func _player_tick(delta: float, veil: Vector3) -> void:
 	if code == 0:
 		_burn_t = 0.0
 		return
-	var tm := _types_mask()
 	if MapFx.slow_k[code] != 1.0 and (tm & MapFx.slow_imm[code]) == 0:
 		_player.call("ground_speed", MapFx.slow_k[code], MapFx.slow_hold[code])
 		player_hit = true
@@ -129,6 +131,7 @@ func _types_mask() -> int:
 		_tm_species = sp
 		_tm_mega = mega
 		_tmask = MapFx.type_mask(_player.call("types_now") as Array)
+		_player_air = MapFx.is_airborne(sp, _player.call("types_now") as Array)
 	return _tmask
 
 
@@ -145,7 +148,7 @@ func _horde_tick(delta: float, veil: Vector3) -> void:
 	var has_veil := veil.z > 0.0
 	var vc := Vector2(veil.x, veil.y)
 	var vr2 := veil.z * veil.z
-	var skip := HordeSystem.FLAG_DEAD | HordeSystem.FLAG_HOVERS
+	var skip := HordeSystem.FLAG_DEAD | HordeSystem.FLAG_AIRBORNE
 	var i := _tick % k
 	var n := h.count
 	while i < n:

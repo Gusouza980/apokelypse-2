@@ -92,6 +92,9 @@ static var slot_cx := PackedInt32Array()
 static var slot_cy := PackedInt32Array()
 
 static var _raw: Dictionary = {}
+## Quem está no ar e ignora o chão (map_mechanics.json `airborne`): nomes de tipo e dex com a habilidade (abilities.json).
+static var _air_types: Array = []
+static var _air_dex := PackedByteArray()
 static var _types: Array = []
 
 
@@ -112,6 +115,27 @@ static func _ensure() -> void:
 		_raw = {"kinds": {}, "sites": {}}
 		return
 	_raw = parsed
+	var air: Dictionary = _raw.get("airborne", {})
+	_air_types = air.get("types", [])
+	var abil_names: Array = air.get("abilities", [])
+	_air_dex.resize(1100)
+	_air_dex.fill(0)
+	var ab: Variant = JSON.parse_string(FileAccess.get_file_as_string("res://data/abilities.json"))
+	if ab is Dictionary:
+		var by_dex: Dictionary = (ab as Dictionary).get("by_dex", {})
+		for k: String in by_dex:
+			if abil_names.has(str(by_dex[k])) and int(k) < _air_dex.size():
+				_air_dex[int(k)] = 1
+
+
+## Está no ar e ignora o chão do mapa? Tipo de `airborne.types` (Voador) ou habilidade de `airborne.abilities` (Levitação).
+## Chamado uma vez por espécie (horda) ou por troca de forma (jogador), nunca no laço.
+static func is_airborne(dex: int, type_names: Array) -> bool:
+	_ensure()
+	for t: Variant in type_names:
+		if _air_types.has(str(t)):
+			return true
+	return dex >= 0 and dex < _air_dex.size() and _air_dex[dex] != 0
 
 
 ## Bloco do local (o "" quando o local não tem um).

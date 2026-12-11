@@ -198,6 +198,8 @@ var species_minion := PackedInt32Array()
 ## Tipos da espécie como índices do Journal (missões "derrote N do tipo X"); -1 = nenhum.
 var species_type_a := PackedInt32Array()
 var species_type_b := PackedInt32Array()
+## Tipos da espécie em bits (MapFx.pair_mask): imunidades das mecânicas do chão do mapa (plano 2026-12-11-mapas-interativos).
+var species_tmask := PackedInt32Array()
 ## Nome da folha de ataque da espécie ("Shoot" ou "Charge") e se ela foi carregada (1 = sim, 0 = só Idle/Walk).
 var species_atk_anim: Array[String] = []
 var species_has_atk := PackedByteArray()
@@ -1490,7 +1492,7 @@ func tick(delta: float) -> void:
 			var flee := from_p.normalized() if from_p.length_squared() > 1.0 else Vector2.RIGHT
 			var flee_sl := slow[i] + Balance.para_slow_per * float(para[i]) + Balance.cold_slow_per * float(cold[i]) + Balance.root_slow_per * float(rooted[i])
 			var flee_spd := speed[i] * (1.0 - minf(Balance.slow_cap, flee_sl)) if flee_sl > 0.0 else speed[i]
-			var flee_step := Wild.free_step(pos[i], flee, flee_spd, (f & FLAG_HOVERS) != 0, delta, (f & FLAG_SWIMS) != 0)
+			var flee_step := Wild.free_step(pos[i], flee, flee_spd, (f & FLAG_HOVERS) != 0, delta, (f & FLAG_SWIMS) != 0, species_tmask[species[i]])
 			if flee_step != Vector2.ZERO:
 				pos[i] += flee_step
 			facing[i] = PmdSprite.dir_from_angle(flee.angle() + PI)
@@ -1546,7 +1548,7 @@ func tick(delta: float) -> void:
 				var spd := (speed[i] * (1.0 - minf(Balance.slow_cap, sl)) if sl > 0.0 else speed[i]) * _sp_spd
 				if Weather.slow_snow:
 					spd *= Weather.speed_of(species_type_a[species[i]], species_type_b[species[i]]) # Nevada: −10% de velocidade (enemy.js:682)
-				var step := Wild.free_step(at, wish, spd, (f & FLAG_HOVERS) != 0, delta, (f & FLAG_SWIMS) != 0)
+				var step := Wild.free_step(at, wish, spd, (f & FLAG_HOVERS) != 0, delta, (f & FLAG_SWIMS) != 0, species_tmask[species[i]])
 				if step != Vector2.ZERO:
 					pos[i] = at + step
 					moving = true
@@ -2243,6 +2245,7 @@ func set_cast(cast: RunCast) -> void:
 	species_minion.clear()
 	species_type_a.clear()
 	species_type_b.clear()
+	species_tmask.clear()
 	species_atk_anim.clear()
 	species_has_atk.clear()
 	sheet_w.clear()
@@ -2404,6 +2407,7 @@ func _add_species(info: Dictionary) -> void:
 	species_minion.append(int(info.get("minion_sid", -1)))
 	species_type_a.append(kinds.x)
 	species_type_b.append(kinds.y)
+	species_tmask.append(MapFx.pair_mask(kinds.x, kinds.y))
 	var beh := str(info.get("behavior", "chase"))
 	var atk_name := "Shoot" if beh in ["ranged", "fan", "beamer", "zoner", "summoner", "shielder"] else "Charge"
 	var atk_key := atk_name.to_lower()

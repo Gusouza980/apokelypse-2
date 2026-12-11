@@ -1332,6 +1332,10 @@ func _paint_panel() -> void:
 				facts.append(["Dica", "golpes de %s" % Gyms.types_text(hint)])
 			if th.event_name() != "":
 				facts.append(["Evento", th.event_name()])
+	# Mecânicas do chão do mapa (plano 2026-12-11-mapas-interativos; data/map_mechanics.json).
+	var ground := MapFx.site_text(s.id)
+	if ground != "":
+		facts.append(["Mapa", ground])
 	facts.append(["Ameaça", "×%s na vida e no dano dos selvagens" % _num(s.threat)])
 	var plain: Array[String] = []
 	var rich: Array[String] = []

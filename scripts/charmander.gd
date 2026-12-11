@@ -81,6 +81,15 @@ var slow_t := 0.0
 ## faltam. Separada do Pegajoso, que tem o fator fixo da armadilha.
 var wade_k := 1.0
 var wade_t := 0.0
+## Chão do mapa do local (MapFx/MapMechanics, plano 2026-12-11-mapas-interativos): fator de velocidade (água, teia, terra
+## fofa; > 1 = quem nada na piscina) e segundos que faltam; o último que o chão mandou vale.
+var ground_k := 1.0
+var ground_t := 0.0
+## Envenenado pelo chão (lodo e pântano de Fuchsia): segundos que faltam, dano por tique, intervalo e até o próximo tique.
+var map_psn_t := 0.0
+var map_psn_dmg := 0.0
+var map_psn_every := 0.5
+var map_psn_tick := 0.0
 ## Atordoado (choque da arena Elétrica, fatia K5b; `daze`): segundos que faltam sem andar. Os golpes seguem saindo.
 var daze_t := 0.0
 ## Confuso pelo pólen (arena de Planta, fatia K5c; `confuse`): segundos que faltam com o movimento invertido (as setas
@@ -205,6 +214,19 @@ func _physics_process(delta: float) -> void:
 		if wade_t <= 0.0:
 			wade_t = 0.0
 			wade_k = 1.0
+	if ground_t > 0.0:
+		ground_t -= delta
+		if ground_t <= 0.0:
+			ground_t = 0.0
+			ground_k = 1.0
+	if map_psn_t > 0.0:
+		map_psn_t -= delta
+		map_psn_tick -= delta
+		if map_psn_tick <= 0.0:
+			map_psn_tick += map_psn_every
+			hurt_area(map_psn_dmg, "Veneno")
+		if map_psn_t <= 0.0:
+			map_psn_t = 0.0
 	daze_t = maxf(0.0, daze_t - delta)
 	conf_t = maxf(0.0, conf_t - delta)
 	shield_t = maxf(0.0, shield_t - delta)
@@ -309,7 +331,7 @@ func speed_now() -> float:
 		var ta := Journal.types.find(str(ty[0])) if ty.size() > 0 else -1
 		var tb := Journal.types.find(str(ty[1])) if ty.size() > 1 else -1
 		wx = Weather.speed_of(ta, tb) * Weather.sand_speed_of(ta, tb) # nevada (−10%) e Tempestade de Areia (+10%)
-	return wx * (Specials.trap_player_slow if slow_t > 0.0 else 1.0) * wade_k * (1.0 + float(Balance.evo["nitro_spd"]) * float(nitro_n)) * (1.0 + (float(Balance.evo["extreme_spd"]) if extreme_t > 0.0 else 0.0)) * speed_base * spd_mul * buffs.spd_factor * buffs.drag_factor * (1.0 + float(Balance.syn["frenzy_spd"]) * float(frenzy_n)) * (1.0 - float(Balance.dragon["tire_slow"]) if tire_t > 0.0 else 1.0) * (1.0 + float(Balance.dragon["shed_spd"]) * float(shed_n))
+	return wx * (Specials.trap_player_slow if slow_t > 0.0 else 1.0) * wade_k * ground_k * (1.0 + float(Balance.evo["nitro_spd"]) * float(nitro_n)) * (1.0 + (float(Balance.evo["extreme_spd"]) if extreme_t > 0.0 else 0.0)) * speed_base * spd_mul * buffs.spd_factor * buffs.drag_factor * (1.0 + float(Balance.syn["frenzy_spd"]) * float(frenzy_n)) * (1.0 - float(Balance.dragon["tire_slow"]) if tire_t > 0.0 else 1.0) * (1.0 + float(Balance.dragon["shed_spd"]) * float(shed_n))
 
 
 var _held_regen_pct := 0.0
@@ -363,6 +385,27 @@ func add_power(id: int) -> void:
 func wade(k: float, secs: float) -> void:
 	wade_k = minf(wade_k, k) if wade_t > 0.0 else k
 	wade_t = maxf(wade_t, secs)
+
+
+## Chão do mapa (MapMechanics): anda × `k` por `secs` s; o último pedido vale (só o chão chama).
+func ground_speed(k: float, secs: float) -> void:
+	ground_k = k
+	ground_t = secs
+
+
+## Envenenado pelo chão (MapMechanics): fere `dmg` a cada `every` s por `secs` s (renova o tempo; o primeiro tique sai já ao
+## envenenar). Usa o hurt_area (sem criar a proteção de quem apanhou).
+func map_poison(dmg: float, every: float, secs: float) -> void:
+	if map_psn_t <= 0.0:
+		map_psn_tick = 0.0
+	map_psn_dmg = dmg
+	map_psn_every = maxf(0.05, every)
+	map_psn_t = maxf(map_psn_t, secs)
+
+
+## Tipos do Pokémon agora (os da forma mega, se houver).
+func types_now() -> Array:
+	return _mon(species).get("types", [])
 
 
 ## Atordoa por `secs` s (o mais longo vale): não anda; os golpes seguem saindo (arena Elétrica, fatia K5b).

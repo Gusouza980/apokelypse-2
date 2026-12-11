@@ -1,0 +1,107 @@
+{
+	"_doc": "Mecânicas do chão dos mapas das fases (plano docs/plans/2026-12-11-mapas-interativos.md). Lido uma vez por scripts/map_fx.gd (class MapFx) no começo da run; tudo vira arrays tipados por código de efeito, nada é consultado como Dictionary no laço. `kinds`: o que cada pedaço de chão faz. Cada bloco é opcional: `slow` (k = velocidade do jogador ×k; foe_k = velocidade do selvagem ×foe_k; hold = s que o efeito dura depois de sair; immune = tipos que não sentem; quem flutua nunca sente o chão), `swim` (velocidade ×k para quem é dos tipos `types` dentro dele, jogador e selvagem), `poison` (jogador: estado Envenenado que fere max(flat, pct × vida máx.) a cada `every` s e dura `secs` s depois de sair; selvagem: +foe_n acúmulo de veneno da horda por checagem até foe_max), `burn` (dano enquanto está dentro: jogador max(flat, pct × vida máx.) a cada `every` s, sem a proteção de quem acabou de apanhar; selvagem foe_flat + foe_pct × vida máx. a cada `every` s), `confuse` (selvagem: +foe_n de Confusão até foe_max; Psíquico já é imune na horda), `root` (selvagem: +foe_n de Ancorado até foe_max; Terra já é imune na horda), `heal` (jogador: pct × vida máx. por s), `push` ([x, y] px/s de correnteza, jogador e selvagem que não flutua). `foot`: pegada da peça de decoração em px de arte da célula de 16 × 16 do atlas (centro x, centro y, raio x, raio y; SceneryDeco), assada numa máscara de 8 px por tile quando o pedaço do mapa é carimbado. `name`: o que aparece em cima do jogador ao pisar; `look`: partículas no pé de quem sente (water, poison, fire, spark, heal, dust, none). `sites`: por local (\"\" = run avulsa e locais sem bloco): `liquid` = tipo do líquido do mapa (WorldGen.LIQUID; ver o desenho por estilo em shaders/terrain.gdshader water()), `props` = célula da decoração (nome do enum de SceneryDeco) -> tipo, `text` = linha do painel do local no mapa regional. Números do web: js/world/world.js:471-478 (LIQ) e js/entities/enemy.js:670-678; o resto é novo desta fatia e está marcado no plano.",
+	"foe_check_ticks": 8,
+	"kinds": {
+		"water": {
+			"look": "water",
+			"name": "Lento na água",
+			"slow": {"k": 0.6, "foe_k": 0.55, "hold": 0.15, "immune": ["water", "flying"]}
+		},
+		"pool": {
+			"look": "water",
+			"name": "Lento na piscina",
+			"slow": {"k": 0.6, "foe_k": 0.55, "hold": 0.15, "immune": ["water", "flying"]},
+			"swim": {"k": 1.25, "types": ["water"]}
+		},
+		"mist": {
+			"look": "water",
+			"name": "Lento na névoa",
+			"slow": {"k": 0.6, "foe_k": 0.55, "hold": 0.15, "immune": ["water", "flying", "ghost"]}
+		},
+		"river": {
+			"look": "water",
+			"name": "Correnteza",
+			"slow": {"k": 0.6, "foe_k": 0.55, "hold": 0.15, "immune": ["water", "flying"]},
+			"push": [46, 0]
+		},
+		"toxic_swamp": {
+			"look": "poison",
+			"name": "Pântano tóxico",
+			"slow": {"k": 0.45, "foe_k": 0.45, "hold": 0.15, "immune": ["water", "flying"]},
+			"poison": {"pct": 0.0175, "flat": 3, "every": 0.5, "secs": 3.0, "foe_n": 1, "foe_max": 3, "immune": ["poison", "steel"]}
+		},
+		"lava": {
+			"look": "fire",
+			"name": "Queimando na lava",
+			"burn": {"pct": 0.03, "flat": 5, "every": 0.5, "foe_flat": 6, "foe_pct": 0.04, "immune": ["fire"]}
+		},
+		"spark": {
+			"look": "spark",
+			"name": "Choque no tanque",
+			"burn": {"pct": 0.0225, "flat": 4, "every": 0.7, "foe_flat": 6, "foe_pct": 0.04, "immune": ["electric", "ground"]}
+		},
+		"mirror": {
+			"look": "water",
+			"name": "Espelho d'água",
+			"slow": {"k": 0.6, "foe_k": 0.55, "hold": 0.15, "immune": ["water", "flying"]},
+			"confuse": {"foe_n": 1, "foe_max": 2, "immune": ["psychic", "dark"]}
+		},
+		"grate": {
+			"look": "none",
+			"name": ""
+		},
+		"ooze": {
+			"look": "poison",
+			"name": "Envenenado",
+			"foot": [8, 12.5, 7.2, 3.2],
+			"poison": {"pct": 0.0175, "flat": 3, "every": 0.5, "secs": 3.0, "foe_n": 1, "foe_max": 3, "immune": ["poison", "steel"]}
+		},
+		"puddle": {
+			"look": "water",
+			"name": "Lento na poça",
+			"foot": [8, 13, 7, 2.6],
+			"slow": {"k": 0.6, "foe_k": 0.55, "hold": 0.15, "immune": ["water", "flying"]}
+		},
+		"web": {
+			"look": "dust",
+			"name": "Preso na teia",
+			"foot": [8, 9, 6.5, 4.5],
+			"slow": {"k": 0.5, "foe_k": 0.5, "hold": 0.6, "immune": ["bug"]}
+		},
+		"boulder": {
+			"look": "dust",
+			"name": "Escalando a rocha",
+			"foot": [8, 11, 6.5, 4.8],
+			"slow": {"k": 0.7, "foe_k": 0.7, "hold": 0.2, "immune": ["rock", "ground", "steel", "flying"]}
+		},
+		"spoil": {
+			"look": "dust",
+			"name": "Atolado na terra fofa",
+			"foot": [8, 12.5, 7, 3.5],
+			"slow": {"k": 0.65, "foe_k": 1.0, "hold": 0.25, "immune": ["ground", "flying"]},
+			"root": {"foe_n": 1, "foe_max": 3, "immune": ["ground", "flying"]}
+		},
+		"azalea": {
+			"look": "heal",
+			"name": "Perfume de azaleia",
+			"foot": [8, 10.5, 6.6, 5.2],
+			"heal": {"pct": 0.03}
+		}
+	},
+	"sites": {
+		"": {"liquid": "water", "props": {}, "text": "Água deixa lento (×0,6) quem não é de Água nem Voador."},
+		"viridian_forest": {"liquid": "water", "props": {"WEB": "web"}, "text": "Teias prendem quem não é Inseto (×0,5); a água deixa lento quem não é de Água nem Voador."},
+		"pewter_gym": {"liquid": "water", "props": {"BOULDER": "boulder"}, "text": "Matacões atrasam quem não é de Pedra, Terra, Aço ou Voador; a água deixa lento."},
+		"cerulean_gym": {"liquid": "pool", "props": {"PUDDLE": "puddle"}, "text": "Piscina e poças deixam lento quem não é de Água nem Voador; Água nada mais rápido (×1,25)."},
+		"vermilion_gym": {"liquid": "spark", "props": {}, "text": "Tanques eletrificados dão choque em quem não é Elétrico nem de Terra, inclusive nos selvagens."},
+		"celadon_gym": {"liquid": "water", "props": {"AZALEA": "azalea"}, "text": "Azaleias curam o seu Pokémon (3% da vida por s); o lago de carpas deixa lento."},
+		"fuchsia_gym": {"liquid": "toxic_swamp", "props": {"OOZE": "ooze"}, "text": "Poças de lodo e o pântano envenenam quem pisa (Veneno e Aço imunes), selvagens também; o pântano deixa lento."},
+		"saffron_gym": {"liquid": "mirror", "props": {}, "text": "O espelho d'água confunde os selvagens que entram (Psíquico e Sombrio imunes) e deixa lento."},
+		"cinnabar_gym": {"liquid": "lava", "props": {}, "text": "Lava queima quem não é de Fogo, selvagens também."},
+		"viridian_gym": {"liquid": "water", "props": {"SPOIL": "spoil"}, "text": "Montes de terra fofa atolam quem não é de Terra nem Voador; a cava alagada deixa lento."},
+		"mt_moon": {"liquid": "water", "props": {}, "text": "O lago subterrâneo deixa lento quem não é de Água nem Voador."},
+		"rocket_hideout": {"liquid": "grate", "props": {}, "text": "Os poços de rejeito têm grade: dá para andar por cima sem perder velocidade."},
+		"pokemon_tower": {"liquid": "mist", "props": {}, "text": "Poços de névoa deixam lento quem não é Fantasma, de Água nem Voador."},
+		"cerulean_cave": {"liquid": "river", "props": {}, "text": "O rio subterrâneo corre para leste e arrasta quem entra; deixa lento quem não é de Água nem Voador."}
+	}
+}

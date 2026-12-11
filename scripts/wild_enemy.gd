@@ -6,6 +6,14 @@ const FlowField := preload("res://scripts/flow_field.gd")
 ## Selvagem real do elenco fácil: folha SpriteCollab e stats do tramo 0.
 
 const WATER_SLOW := 0.55 ## velocidade na água para quem não nada nem voa (web enemy.js:677)
+## Líquido do mapa do local (MapFx.configure, plano 2026-12-11-mapas-interativos): fator de velocidade de quem não é imune,
+## máscara de tipos imunes (0 = vale o `swims` de sempre: Água e Voador), fator de quem nada (tipos `liquid_swim_types`) e a
+## correnteza (px/s). Os padrões são os da água de sempre.
+static var liquid_slow := WATER_SLOW
+static var liquid_slow_imm := 0
+static var liquid_swim := 1.0
+static var liquid_swim_types := 0
+static var liquid_push := Vector2.ZERO
 const FLOATER_OFFSET := Vector2(-28, -62)
 const FLOATER_COLOR := Color(1.0, 0.9, 0.45)
 const FLASH_TINT := Color(1.0, 0.45, 0.4)
@@ -30,6 +38,7 @@ var speed := 48.0
 var touch := 6.0
 var hovers := false
 var swims := false ## tipo Água ou Voador: anda na água sem perder velocidade
+var tmask := -1 ## tipos em bits (MapFx.pair_mask), para o líquido do local; -1 até saber a espécie
 var xp_value := 4
 ## Brilhante (plano shinies, S3): vem de ShinyWild; ao morrer entra na coleção do jogador.
 var shiny := false
@@ -170,6 +179,7 @@ func setup(info: Dictionary) -> void:
 	var water_i := Journal.types.find("water")
 	var fly_i := Journal.types.find("flying")
 	swims = tk.x == water_i or tk.y == water_i or tk.x == fly_i or tk.y == fly_i
+	tmask = MapFx.pair_mask(tk.x, tk.y)
 	xp_value = int(info.get("xp", 4))
 	shiny = bool(info.get("shiny", false))
 	if _sprite:
@@ -1143,15 +1153,23 @@ func _free_step(wish: Vector2, delta: float) -> Vector2:
 	if Weather.slow_snow:
 		var kinds: Vector2i = Journal.dex_types(dex)
 		spd *= Weather.speed_of(kinds.x, kinds.y) # Nevada (enemy.js:682)
-	return free_step(global_position, wish, spd, hovers, delta, swims)
+	return free_step(global_position, wish, spd, hovers, delta, swims, tmask)
 
 
 ## Passo livre: tenta o desejo e depois desvios alternados de 0,55 rad (compartilhado com a horda).
 ## `swims`: quem nada ou voa (tipo Água, tipo Voador) não perde velocidade na água.
-static func free_step(at: Vector2, wish: Vector2, spd: float, hover: bool, delta: float, swims := false) -> Vector2:
-	if not hover and not swims and not ArenaGrid.active and Gen.terrain(int(floor(at.x / float(Gen.TILE))), int(floor(at.y / float(Gen.TILE)))) == Gen.LIQUID:
-		spd *= WATER_SLOW # web enemy.js:677: na água, ×0,55 (×0,45 no pântano)
-	var full := wish * spd * delta
+## `tmask`: máscara dos tipos (MapFx.pair_mask) para a imunidade e o nado do líquido do local; -1 = só o `swims`.
+static func free_step(at: Vector2, wish: Vector2, spd: float, hover: bool, delta: float, swims := false, tmask := -1) -> Vector2:
+	var drift := Vector2.ZERO
+	if not hover and not ArenaGrid.active and Gen.terrain(int(floor(at.x / float(Gen.TILE))), int(floor(at.y / float(Gen.TILE)))) == Gen.LIQUID \
+			and (MapFx.veil.z <= 0.0 or at.distance_squared_to(Vector2(MapFx.veil.x, MapFx.veil.y)) >= MapFx.veil.z * MapFx.veil.z):
+		var immune := swims if tmask < 0 or liquid_slow_imm == 0 else (tmask & liquid_slow_imm) != 0
+		if not immune:
+			spd *= liquid_slow # web enemy.js:677: na água, ×0,55 (×0,45 no pântano)
+		elif tmask >= 0 and (tmask & liquid_swim_types) != 0:
+			spd *= liquid_swim
+		drift = liquid_push * delta
+	var full := wish * spd * delta + drift
 	if can_step(at + full, hover):
 		return full
 	# Já está dentro de árvore, muro ou obstáculo (nasceu ali ou foi empurrado): sai em linha reta, senão fica preso.

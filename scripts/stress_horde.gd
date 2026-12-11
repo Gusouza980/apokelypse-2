@@ -25,6 +25,7 @@ extends Node
 ## --walk=VX,VY anda com o jogador a (VX, VY) px/s sem colisão (mede a geração do mapa infinito em movimento; plano
 ## 2026-12-08-mapa-infinito); --at=X,Y começa nesse ponto. A linha STRESS ganha stream_max (pior quadro do fluxo do
 ## mapa, ms) e chunks (pedaços de terreno gerados).
+## --map_fx=0 desliga as mecânicas do chão do local (MapFx; a água volta a só frear a horda, como antes).
 ## --site=ID usa o tema do local (data/site_themes.json; ex.: viridian_forest) no mapa e no ar (e no elenco com --cast=1).
 ## --style=classic|hd2d escolhe o estilo visual (plano 2026-12-09-hd2d-nivel-1, T5), sem gravar o ajuste de quem joga.
 ## Diagnóstico: --strip=No1,No2 (remove nós da clareira) e --shot=arquivo.png (salva um quadro).
@@ -102,6 +103,9 @@ func _enter_tree() -> void:
 	# --site=ID mede no cenário de um local do mapa regional (SiteTheme: árvores, mato, chão, neblina, esporos; plano
 	# kanto K2). Lido aqui, antes do mapa e da atmosfera. Sem ele, o mapa de sempre (a run avulsa).
 	for arg in OS.get_cmdline_user_args():
+		# --map_fx=0 desliga as mecânicas do chão do local (plano 2026-12-11-mapas-interativos), para medir com e sem.
+		if arg == "--map_fx=0":
+			MapFx.force_off = true
 		if arg.begins_with("--site="):
 			var site_cfg := get_node_or_null("/root/RunConfig")
 			if site_cfg:
@@ -352,6 +356,10 @@ func _finish() -> void:
 	]
 	if visual_style != "":
 		line += " style=%s" % visual_style
+	var mech := _map.get_node_or_null("MapMechanics") if is_instance_valid(_map) else null
+	if mech != null:
+		# Mecânicas do chão (plano 2026-12-11-mapas-interativos): µs médios do _physics_process delas e selvagens atingidos.
+		line += " mapfx_us=%.1f mapfx_foes=%d" % [float(mech.get("usec_total")) / maxf(1.0, float(mech.get("ticks_timed"))), int(mech.get("foe_poisoned")) + int(mech.get("foe_burned")) + int(mech.get("foe_confused")) + int(mech.get("foe_rooted")) + int(mech.get("foe_slowed"))]
 	if sfx_on:
 		var bank := get_node_or_null("/root/AudioDirector/Sfx")
 		line += " sfx_queued=%d sfx_culled=%d sfx_plays=%d" % [Sfx.queued, Sfx.culled, int(bank.get("plays")) if bank else -1]

@@ -123,6 +123,8 @@ func _ready() -> void:
 	# Tema do local (plano kanto, K2): regras de árvore, conjunto de árvores, paleta do chão e mato.
 	theme = SiteTheme.current()
 	Gen.configure(theme)
+	# Mecânicas do chão do local (plano 2026-12-11-mapas-interativos): a grade é carimbada junto com cada pedaço.
+	MapFx.configure(theme.site)
 	_tree_tex = _pixel_trees()
 	_tree_mat = ShaderMaterial.new()
 	_tree_mat.shader = TREE_SHADER
@@ -152,6 +154,11 @@ func _ready() -> void:
 	var player := get_tree().get_first_node_in_group("player") as Node2D if is_inside_tree() else null
 	_focus = player.global_position if player != null else Vector2.ZERO
 	_move_window(_focus, true)
+	if MapFx.active:
+		var mech := Node.new()
+		mech.name = "MapMechanics"
+		mech.set_script(load("res://scripts/map_mechanics.gd"))
+		add_child(mech)
 
 
 func _process(delta: float) -> void:
@@ -381,6 +388,7 @@ func _move_window(focus: Vector2, sync: bool) -> void:
 		_release(s)
 		_slot_cx[s] = cx
 		_slot_cy[s] = cy
+		MapFx.clear_slot(s, cx, cy)
 		_slot_ready[s] = 0
 		_slot_phase[s] = 0
 		_queue.append(s)
@@ -518,6 +526,7 @@ func _stamp_ground(s: int, tx0: int, ty0: int) -> void:
 						shot_grid[row + c] = SHOT_WALL
 			elif kind == Gen.LIQUID:
 				mist.append(Vector2(tx * Gen.TILE + 16, ty * Gen.TILE + 16))
+				MapFx.stamp_liquid(tx, ty)
 			elif tree or Gen.terrain(tx, ty - 1) == Gen.LIQUID:
 				fly.append(Vector2(tx * Gen.TILE + 16 + 20, ty * Gen.TILE + 4))
 				fly.append(Vector2(tx * Gen.TILE - 12, ty * Gen.TILE + 24))
@@ -543,7 +552,12 @@ func _stamp_deco(s: int, tx0: int, ty0: int, part: int) -> void:
 	for j in range(part * DECO_ROWS, (part + 1) * DECO_ROWS):
 		for i in Gen.CHUNK:
 			if Gen.terrain(tx0 + i, ty0 + j) == Gen.FLOOR:
+				var before := _deco_spots.size()
 				deco.tile(tx0 + i, ty0 + j, _deco_spots)
+				for k in range(before, _deco_spots.size()):
+					var sp: Vector3 = _deco_spots[k]
+					if MapFx.cell_code[int(sp.z)] != 0:
+						MapFx.stamp_prop(tx0 + i, ty0 + j, int(sp.z), sp.x, sp.y)
 	if part == DECO_STEPS - 1:
 		_slot_deco[s] = deco.pack(_deco_spots)
 		_deco_dirty = true
@@ -754,6 +768,8 @@ func _apply_ground_theme() -> void:
 
 ## A sombra das árvores escondidas pela fenda some junto (uniform veil do terrain.gdshader), e os Sprite2D também.
 func _sync_veil() -> void:
+	# O líquido escondido sob o disco (fenda, laboratório) não freia nem arrasta quem anda sozinho (free_step).
+	MapFx.veil = Vector3(_veil_c.x, _veil_c.y, _veil_r)
 	for list: Array in _slot_trees:
 		for sprite: Sprite2D in list:
 			sprite.visible = not _veiled(sprite.position)

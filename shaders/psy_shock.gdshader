@@ -1,5 +1,6 @@
 shader_type canvas_item;
 render_mode unshaded;
+global uniform float attack_alpha; // opacidade dos golpes (Configurações)
 
 // Onda de choque psíquica: anel que entorta a tela com aberração cromática
 // (docs/plans/2026-11-29-mewtwo-surgimento-epico.md). Desenhado com um retângulo em px locais
@@ -31,4 +32,5 @@ void fragment() {
 	float b = texture(screen_tex, SCREEN_UV + off * (1.0 - ca)).b;
 	vec3 col = vec3(r, g, b) + tint * mask * 0.22;
 	COLOR = vec4(col, smoothstep(0.0, 0.06, mask));
+	COLOR.a *= attack_alpha;
 }

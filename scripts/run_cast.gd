@@ -29,13 +29,16 @@ const BAG_SUPPORT := 1
 const BAG_NEVER := 2
 var support_extra := 0
 var support_mul := 1.0
-## Rampa do Fácil (desvio do web, data/enemies.json "easy_ramp"): vida e dano dos inimigos nascem com este fator e sobem
-## linearmente até 1 em `_ramp_secs`. Fora do Fácil, `_ramp_secs` é 0 e o fator é sempre 1.
+## Rampa da dificuldade (desvio do web, data/difficulty.json wild.ramp; só o Fácil tem): vida e dano dos inimigos nascem
+## com este fator e sobem linearmente até 1 em `_ramp_secs`. Com `_ramp_secs` 0 o fator é sempre 1.
 ## Ameaça do local (roll): multiplica vida e dano de toda a horda, elites e brilhantes (que nascem por hp_mul/dmg_mul).
 var threat := 1.0
 var _ramp_hp := 1.0
 var _ramp_dmg := 1.0
 var _ramp_secs := 0.0
+## × vida e dano da horda pela dificuldade (data/difficulty.json wild.hp/dmg), junto com a ameaça.
+var _mode_hp := 1.0
+var _mode_dmg := 1.0
 
 ## Números dos comportamentos (data/enemies.json "behaviors"), lidos pelo HordeSystem em set_cast.
 var behaviors: Dictionary
@@ -59,7 +62,7 @@ var _miles := PackedFloat32Array() # pares (tempo, fator)
 
 
 ## Sorteia o elenco da run. `region_gen`: geração da região (Kanto = 1); -1 usa a de data/enemies.json. `mode`
-## ("easy", "normal", "hard") muda o peso dos apoios (Fácil 0,6×; Difícil +1 papel por tramo): tiers.js:206-215.
+## ("easy", "normal", "hard") lê data/difficulty.json: apoios, rampa e × vida/dano da horda (plano dificuldades).
 ## `site_threat`: ameaça do local do mapa regional (data/regions.json; plano kanto, K1), × vida e dano no nascimento.
 ## `theme`: tema do local (SiteTheme, plano kanto K2): viés de tipos (cota por tramo, como o pickQuota do web), peso
 ## extra na sacola e a espécie do enxame. Null ou sem tipos = o sorteio de sempre (mesma sequência do `rng`).
@@ -90,17 +93,17 @@ func pick(t: float, rng: RandomNumberGenerator) -> int:
 
 ## Fator da vida no nascimento: scale(t) × hpK(t) × picos de vida (spawner.js:28-47 e enemies.js:297).
 func hp_mul(t: float) -> float:
-	return (1.0 + t / _hp_div) * (_hp_base + minf(_hp_add_max, t / _hp_k_div)) * _milestone(t) * _ramp(_ramp_hp, t) * threat
+	return (1.0 + t / _hp_div) * (_hp_base + minf(_hp_add_max, t / _hp_k_div)) * _milestone(t) * _ramp(_ramp_hp, t) * threat * _mode_hp
 
 
 ## Só o `scale(t)` do dano (e a rampa do Fácil), sem o dmgK: o que a cria do invocador herda (enemy.js: sc.dmg).
 func scale_dmg(t: float) -> float:
-	return (1.0 + t / _dmg_div) * _ramp(_ramp_dmg, t) * threat
+	return (1.0 + t / _dmg_div) * _ramp(_ramp_dmg, t) * threat * _mode_dmg
 
 
 ## Fator do dano no nascimento: scale(t) × dmgK(t).
 func dmg_mul(t: float) -> float:
-	return (1.0 + t / _dmg_div) * (_dmg_base + minf(_dmg_add_max, t / _dmg_k_div)) * _ramp(_ramp_dmg, t) * threat
+	return (1.0 + t / _dmg_div) * (_dmg_base + minf(_dmg_add_max, t / _dmg_k_div)) * _ramp(_ramp_dmg, t) * threat * _mode_dmg
 
 
 ## Fator da velocidade no nascimento: scale(t).
@@ -181,14 +184,14 @@ func _milestone(t: float) -> float:
 
 
 func _read_mode(mode: String) -> void:
-	var roles: Dictionary = behaviors["roles"]
-	support_extra = int(roles["support_extra_hard"]) if mode == "hard" else 0
-	support_mul = float(roles["support_mul_easy"]) if mode == "easy" else 1.0
-	if mode == "easy":
-		var ramp: Dictionary = _cfg["easy_ramp"]
-		_ramp_hp = float(ramp["hp_start"])
-		_ramp_dmg = float(ramp["dmg_start"])
-		_ramp_secs = float(ramp["secs"])
+	var d := Difficulty.of(mode)
+	support_extra = d.support_extra
+	support_mul = d.support_mul
+	_ramp_hp = d.ramp_hp
+	_ramp_dmg = d.ramp_dmg
+	_ramp_secs = d.ramp_secs
+	_mode_hp = d.wild_hp
+	_mode_dmg = d.wild_dmg
 
 
 func _read_config() -> void:

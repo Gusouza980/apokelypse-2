@@ -140,7 +140,7 @@ func _swarm() -> void:
 			n += 1
 		else:
 			_minions.remove_at(i)
-	if Combat.common_alive() > Balance.spawn_alive_cap + _cap_extra:
+	if Combat.common_alive() > RunConfig.diff.alive_cap + _cap_extra:
 		return
 	var at0 := body.global_position
 	# A colmeia se abre: um sopro de pó dourado no rei (lote de partículas, uma vez por enxame).

@@ -157,7 +157,7 @@ func _rewards() -> void:
 		var save := (root.get_node("SaveGame").call("new_save") as Dictionary)
 		var coins0 := int(save["coins"])
 		var t10_cfg0 := int(cfg.get("tickets_ten"))
-		var first := Regions.record_win(save, id, "easy", 1000)
+		var first := Regions.record_win(save, id, "normal", 1000) # o Fácil guarda o prêmio (plano dificuldades)
 		_check(bool(first["first"]) and str(first["tm"]) == str(e["tm"]) and int(first["coins"]) == int(e["coins"]) and int(first["ticket10"]) == int(e["t10"])
 			and str(first["badge"]) == "", "%s: 1ª vitória %s" % [id, first])
 		_check(int(save["coins"]) == coins0 + int(e["coins"]) and int(save["tickets"]["t10"]) == int(e["t10"]) and int(cfg.get("tickets_ten")) == t10_cfg0 + int(e["t10"]),

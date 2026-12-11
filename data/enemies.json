@@ -169,9 +169,8 @@
   "scale": "js/data/enemies.js:297-299 (scale(t))",
   "spawn_k": "js/systems/spawner.js:28-34 (hpK, dmgK, DENSITY, XP_K)",
   "hp_milestones": "js/systems/spawner.js:35-47 (HP_MILE, milestoneHpMul)",
-  "behaviors": "js/entities/enemy.js:762-780 (charger), 710-717 e 1110-1114 (bomber), 186, 718-725 e 1115-1136 (jumper); shooters: js/data/enemies.js:108-117 (cadência, dano, alcance, leque, zonas), js/entities/enemy.js:781-796 (distância), 1002-1050 (tiro, leque, raio, zoner), enemies.js:155-160 (fanCap); roles: js/data/enemies.js:146-190 (stampRoles), 339-348 (peso do apoio), js/systems/spawner.js:44-46 e 196-216 (papéis por indivíduo), js/data/tiers.js:206-215 (supportExtra, supportMul); shielder/summoner/runner: js/entities/enemy.js:701-707, 718-725, 1078-1109, 221-235",
-  "summon_dex": "js/data/enemies.js:57-62 (SUMMON: a cria preferida do invocador)",
-  "easy_ramp": "desvio do web (decisão do dono, 2026-12-03): no Fácil a vida e o dano dos inimigos nascem com este fator e sobem linearmente até 1 em `secs`; Normal e Difícil seguem os números do web. Calibrado com tools/sim_run.gd (bot no Fácil ≈ 185 s, como o port antigo)"
+  "behaviors": "js/entities/enemy.js:762-780 (charger), 710-717 e 1110-1114 (bomber), 186, 718-725 e 1115-1136 (jumper); shooters: js/data/enemies.js:108-117 (cadência, dano, alcance, leque, zonas), js/entities/enemy.js:781-796 (distância), 1002-1050 (tiro, leque, raio, zoner), enemies.js:155-160 (fanCap); roles: js/data/enemies.js:146-190 (stampRoles), 339-348 (peso do apoio), js/systems/spawner.js:44-46 e 196-216 (papéis por indivíduo), data/difficulty.json (supportExtra, supportMul do tiers.js, plano dificuldades); shielder/summoner/runner: js/entities/enemy.js:701-707, 718-725, 1078-1109, 221-235",
+  "summon_dex": "js/data/enemies.js:57-62 (SUMMON: a cria preferida do invocador)"
  },
  "behaviors": {
   "charger": {
@@ -279,8 +278,6 @@
     "runner": 4,
     "bomber": 3
    },
-   "support_mul_easy": 0.6,
-   "support_extra_hard": 1,
    "support_kinds": 3,
    "runner_hp": 0.7,
    "runner_spd": 1.6
@@ -346,10 +343,5 @@
   "466": 239,
   "553": 551,
   "637": 636
- },
- "easy_ramp": {
-  "hp_start": 0.5,
-  "dmg_start": 0.25,
-  "secs": 600.0
  }
 }

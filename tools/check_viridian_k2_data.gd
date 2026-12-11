@@ -136,7 +136,8 @@ func _cast() -> void:
 func _reward() -> void:
 	var save := (root.get_node("SaveGame").call("new_save") as Dictionary)
 	var coins0 := int(save["coins"])
-	var first := Regions.record_win(save, SITE, "easy", 1000)
+	# Normal: o Fácil não entrega o prêmio do local (plano dificuldades; coberto em check_difficulty).
+	var first := Regions.record_win(save, SITE, "normal", 1000)
 	_check(bool(first["first"]) and str(first["tm"]) == "bug-buzz" and int(first["coins"]) == 600 and str(first["tm_name"]) != "", "1ª vitória: %s" % [first])
 	_check(KecleonShop.tm_count(save, "bug-buzz") == 1 and int(save["coins"]) == coins0 + 600, "MT e moedas no save")
 	var entry: Dictionary = save["regions"]["kanto"]["sites"][SITE]
@@ -153,7 +154,7 @@ func _reward() -> void:
 	var early := (root.get_node("SaveGame").call("new_save") as Dictionary)
 	early["regions"] = {"kanto": {"sites": {SITE: {"best": 0, "wins": 1, "at": 5}}, "badges": {}}}
 	Regions.sanitize(early)
-	var late := Regions.record_win(early, SITE, "easy", 6000)
+	var late := Regions.record_win(early, SITE, "normal", 6000)
 	_check(str(late["tm"]) == "bug-buzz" and KecleonShop.tm_count(early, "bug-buzz") == 1, "vitória de antes de K2 recebe a recompensa uma vez")
 	_check(Regions.reward_text(SITE).contains("MT ") and Regions.reward_text(SITE).contains("600 moedas") and Regions.reward_text(SITE).contains("Inseto"),
 		"texto da recompensa: %s" % Regions.reward_text(SITE))

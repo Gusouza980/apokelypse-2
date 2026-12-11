@@ -1,5 +1,6 @@
 shader_type canvas_item;
 render_mode blend_mix, unshaded;
+global uniform float attack_alpha; // opacidade dos golpes (Configurações)
 
 // Golpes de Pedra (plano 2026-12-06-golpes-pedra, T5). Desenho do Godot, não o do web: golpes pesados que racham — rocha
 // facetada cinza-areia, lascas pontudas, poeira de pedra em torrões, estilhaços que caem com gravidade e quicam; cristal
@@ -818,4 +819,5 @@ void fragment() {
 	}
 	if (rank < 0 || alpha <= 0.01) discard;
 	COLOR = vec4(rk_col(rank), alpha);
+	COLOR.a *= attack_alpha;
 }

@@ -146,7 +146,7 @@ func _summon() -> void:
 			n += 1
 		else:
 			minions.remove_at(i)
-	if Combat.common_alive() > Balance.spawn_alive_cap + int(Elite.p("summon_cap_extra")):
+	if Combat.common_alive() > RunConfig.diff.alive_cap + int(Elite.p("summon_cap_extra")):
 		return
 	var sid := 0
 	var dex := int(body.get("dex"))

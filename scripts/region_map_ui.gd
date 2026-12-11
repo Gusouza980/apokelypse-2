@@ -14,14 +14,10 @@ extends Control
 signal closed
 signal start_requested(site_id: String, mode: String)
 
-const MODE_NAME: Dictionary = preload("res://scripts/run_end_ui.gd").MODE_NAME
+const RUN_END := preload("res://scripts/run_end_ui.gd")
+const MODE_NAME: Dictionary = RUN_END.MODE_NAME
 const MapArt := preload("res://scripts/map_art.gd")
 const MAP_SHADER := preload("res://shaders/pixel_map.gdshader")
-const MODE_TEXTS := {
-	"easy": "Você anda e bate mais forte. Os selvagens são mais lentos.",
-	"normal": "Sem bônus nem penalidade.",
-	"hard": "Os chefes têm 45% mais vida, batem 15% mais forte e atacam mais rápido.",
-}
 const KIND_NAME := {"special": "Local especial", "gym": "Ginásio", "final": "Final da região"}
 const VERDICT_TEXT: Array[String] = ["Arriscado", "Equilibrado", "Tranquilo"]
 const VERDICT_COLOR: Array[Color] = [UiStyle.RED, UiStyle.GOLD, UiStyle.GREEN]
@@ -52,6 +48,9 @@ const ROUTE_OPEN := Color("f5cf6e")
 const LOCKED := Color("7d8a94")
 const WON := Color("e0b84a")
 const BODY := 13 ## texto corrido do painel (fonte padrão, mais legível que a de pixel)
+const SMALL := 12 ## efeitos e prêmios da dificuldade (muitas linhas num painel apertado)
+const SCROLL_STEP := 40 ## px por toque de cima/baixo na rolagem dos detalhes
+const TONE_COLOR := {1: UiStyle.GREEN, -1: UiStyle.RED, 0: PARCHMENT}
 
 ## Âncoras de plaquinha por local para evitar qualquer colisão de rótulos em Kanto.
 const SITE_ANCHORS := {
@@ -114,7 +113,8 @@ var _p_info: Label
 var _p_state: Label
 var _p_reward: Label
 var _mode_buttons: Dictionary = {}
-var _p_mode_text: Label
+var _p_scroll: ScrollContainer ## detalhes do local; rola quando o texto (ginásios) não cabe
+var _p_mode_fx: Dictionary = {} ## modo -> bloco "Efeitos"/"Prêmios" (os três empilhados; só o do modo aparece)
 var _p_power: Label
 var _thermo: Control
 var _p_verdict: Label
@@ -215,6 +215,8 @@ func select_site(id: String) -> void:
 	var s := Regions.site(id)
 	if s == null or s.region != _region_id:
 		return
+	if id != _site_id:
+		_p_scroll.scroll_vertical = 0
 	_site_id = id
 	_paint_nodes()
 	_paint_panel()
@@ -655,7 +657,7 @@ func _build_panel() -> void:
 	_panel.add_theme_stylebox_override("panel", box)
 	_stage.add_child(_panel)
 	var col := VBoxContainer.new()
-	col.add_theme_constant_override("separation", 6)
+	col.add_theme_constant_override("separation", 5)
 	_panel.add_child(col)
 	_p_name = UiStyle.label("", UiStyle.bold, 16, UiStyle.GOLD, true)
 	col.add_child(_p_name)
@@ -664,14 +666,31 @@ func _build_panel() -> void:
 	_p_chips = HBoxContainer.new()
 	_p_chips.add_theme_constant_override("separation", 6)
 	col.add_child(_p_chips)
+	# Detalhes do local numa rolagem: o bloco da dificuldade, o termômetro e o "Iniciar" ficam sempre à vista embaixo.
+	_p_scroll = ScrollContainer.new()
+	_p_scroll.name = "DetalhesLocal"
+	_p_scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	_p_scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	_p_scroll.focus_mode = Control.FOCUS_NONE
+	_p_scroll.draw_focus_border = true
+	_p_scroll.add_theme_stylebox_override("panel", StyleBoxEmpty.new())
+	_p_scroll.add_theme_stylebox_override("focus", UiStyle.box(Color(0, 0, 0, 0), BRASS, 1, 0))
+	_style_scroll_bar(_p_scroll.get_v_scroll_bar())
+	_p_scroll.get_v_scroll_bar().changed.connect(_sync_scroll_focus)
+	_p_scroll.gui_input.connect(_on_scroll_input)
+	col.add_child(_p_scroll)
+	var info := VBoxContainer.new()
+	info.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	info.add_theme_constant_override("separation", 6)
+	_p_scroll.add_child(info)
 	_p_theme = _body("", PARCHMENT)
-	col.add_child(_p_theme)
+	info.add_child(_p_theme)
 	_p_info = _body("", PARCHMENT_MUTED)
-	col.add_child(_p_info)
+	info.add_child(_p_info)
 	_p_state = _body("", PARCHMENT)
-	col.add_child(_p_state)
+	info.add_child(_p_state)
 	_p_reward = _body("", PARCHMENT)
-	col.add_child(_p_reward)
+	info.add_child(_p_reward)
 	var modes := HBoxContainer.new()
 	modes.add_theme_constant_override("separation", 6)
 	col.add_child(modes)
@@ -687,21 +706,32 @@ func _build_panel() -> void:
 		b.pressed.connect(pick_mode.bind(m))
 		modes.add_child(b)
 		_mode_buttons[m] = b
-	_p_mode_text = _body("", PARCHMENT_MUTED)
-	col.add_child(_p_mode_text)
+	# O que a dificuldade escolhida muda (data/difficulty.json via Difficulty; plano dificuldades).
+	# Os três blocos ficam empilhados e o maior dá a altura: trocar de modo não mexe nos botões nem no "Iniciar".
+	var fx := MarginContainer.new()
+	fx.name = "EfeitosModo"
+	fx.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	col.add_child(fx)
+	for m: String in Regions.MODES:
+		var blk := _mode_block(Difficulty.of(m))
+		blk.name = "Efeitos_" + m
+		fx.add_child(blk)
+		_p_mode_fx[m] = blk
+	var power := HBoxContainer.new()
+	power.add_theme_constant_override("separation", 8)
+	col.add_child(power)
 	_p_power = _body("", PARCHMENT)
-	col.add_child(_p_power)
+	_p_power.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	power.add_child(_p_power)
+	_p_verdict = UiStyle.label("", UiStyle.bold, 11, PARCHMENT)
+	_p_verdict.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	power.add_child(_p_verdict)
 	_thermo = Control.new()
 	_thermo.name = "Termometro"
 	_thermo.custom_minimum_size = Vector2(0, THERMO_H)
 	_thermo.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_thermo.draw.connect(_draw_thermo)
 	col.add_child(_thermo)
-	_p_verdict = UiStyle.label("", UiStyle.bold, 11, PARCHMENT)
-	col.add_child(_p_verdict)
-	var gap := Control.new()
-	gap.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	col.add_child(gap)
 	_start = Button.new()
 	_start.name = "Iniciar"
 	_start.text = "Iniciar"
@@ -727,9 +757,108 @@ func _build_panel() -> void:
 		var b: Button = _mode_buttons[m]
 		b.focus_neighbor_bottom = b.get_path_to(_start)
 		b.focus_neighbor_top = b.get_path_to(b)
+	_p_scroll.focus_neighbor_bottom = _p_scroll.get_path_to(_mode_buttons[_mode] as Button)
+	_p_scroll.focus_neighbor_top = _p_scroll.get_path_to(_p_scroll)
+	_p_scroll.focus_neighbor_left = _p_scroll.get_path_to(_p_scroll)
+	_p_scroll.focus_neighbor_right = _p_scroll.get_path_to(_p_scroll)
 	_start.focus_neighbor_left = _start.get_path_to(_start)
 	_start.focus_neighbor_right = _start.get_path_to(_start)
 	_start.focus_neighbor_bottom = _start.get_path_to(_start)
+
+
+## Título pequeno de bloco do painel ("EFEITOS", "PRÊMIOS").
+func _heading(text: String) -> Label:
+	var l := UiStyle.label(text, UiStyle.bold, 9, BRASS)
+	l.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	return l
+
+
+## Bloco do que a dificuldade muda: "Efeitos" (Difficulty.summary, uma linha corrida por grupo: Você, Selvagens,
+## Chefes e líderes) e "Prêmios" (Difficulty.rewards). Cada item na cor do tom: verde bom, vermelho ruim, pergaminho neutro.
+func _mode_block(d: Difficulty) -> VBoxContainer:
+	var blk := VBoxContainer.new()
+	blk.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	blk.add_theme_constant_override("separation", 2)
+	blk.add_child(_heading("EFEITOS"))
+	var lines := d.summary()
+	if lines.is_empty():
+		blk.add_child(_fx_text("[color=#%s]Sem bônus nem penalidade (referência)[/color]" % PARCHMENT_MUTED.to_html(false)))
+	for g: String in Difficulty.GROUPS:
+		var items: Array = []
+		for line: Array in lines:
+			if str(line[2]) == g:
+				items.append([line[3], line[1]])
+		if not items.is_empty():
+			blk.add_child(_fx_text("[color=#%s]%s:[/color] %s" % [BRASS.lightened(0.15).to_html(false), g, _fx_items(items)]))
+	var gap := Control.new()
+	gap.custom_minimum_size = Vector2(0, 2)
+	blk.add_child(gap)
+	blk.add_child(_heading("PRÊMIOS"))
+	blk.add_child(_fx_text(_fx_items(d.rewards())))
+	return blk
+
+
+## Itens [texto, tom] em BBCode, separados por " · "; espaços fixos dentro de cada item, para a quebra cair entre eles.
+static func _fx_items(items: Array) -> String:
+	var parts: Array[String] = []
+	for it: Array in items:
+		var c := TONE_COLOR.get(int(it[1]), PARCHMENT) as Color
+		parts.append("[color=#%s]%s[/color]" % [c.to_html(false), UiStyle.esc(str(it[0])).replace(" ", "\u00a0")])
+	return (" [color=#%s]·[/color] " % BRASS_DIM.lightened(0.25).to_html(false)).join(parts)
+
+
+func _fx_text(bbcode: String) -> RichTextLabel:
+	var r := RichTextLabel.new()
+	r.bbcode_enabled = true
+	r.fit_content = true
+	r.scroll_active = false
+	r.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	r.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	r.add_theme_font_size_override("normal_font_size", SMALL)
+	r.add_theme_color_override("default_color", PARCHMENT)
+	r.add_theme_constant_override("line_separation", 0)
+	r.text = bbcode
+	return r
+
+
+## Barra da rolagem dos detalhes: trilho de madeira, pegador de latão.
+func _style_scroll_bar(bar: VScrollBar) -> void:
+	bar.custom_minimum_size = Vector2(6, 0)
+	var track := UiStyle.box(WOOD_CARD, BRASS_DIM, 1, 0).duplicate() as StyleBoxFlat
+	for state in ["scroll", "scroll_focus"]:
+		bar.add_theme_stylebox_override(state, track)
+	for pair: Array in [["grabber", BRASS_DIM.lightened(0.2)], ["grabber_highlight", BRASS], ["grabber_pressed", BRASS_HI]]:
+		bar.add_theme_stylebox_override(str(pair[0]), UiStyle.box(pair[1] as Color, pair[1] as Color, 0, 0))
+
+
+## Só quando os detalhes não cabem a rolagem entra no foco (cima, a partir dos modos), para teclado e controle
+## rolarem com as setas; senão os modos seguem presos no lugar.
+func _sync_scroll_focus() -> void:
+	if _mode_buttons.size() < Regions.MODES.size():
+		return
+	var bar := _p_scroll.get_v_scroll_bar()
+	var scrolls := bar.max_value - bar.page > 1.0
+	_p_scroll.focus_mode = Control.FOCUS_ALL if scrolls else Control.FOCUS_NONE
+	for m: String in Regions.MODES:
+		var b: Button = _mode_buttons[m]
+		b.focus_neighbor_top = b.get_path_to(_p_scroll if scrolls else b)
+
+
+## Com a rolagem no foco, cima/baixo rolam os detalhes; baixo no fim volta aos modos (navegação normal do foco).
+func _on_scroll_input(event: InputEvent) -> void:
+	var dir := 0
+	if event.is_action_pressed("ui_down", true):
+		dir = 1
+	elif event.is_action_pressed("ui_up", true):
+		dir = -1
+	if dir == 0:
+		return
+	var bar := _p_scroll.get_v_scroll_bar()
+	var end := bar.max_value - bar.page
+	if dir > 0 and _p_scroll.scroll_vertical >= end - 1.0:
+		return
+	_p_scroll.scroll_vertical = clampi(_p_scroll.scroll_vertical + dir * SCROLL_STEP, 0, int(end))
+	_p_scroll.accept_event()
 
 
 func _body(text: String, color: Color) -> Label:
@@ -1012,14 +1141,22 @@ func _paint_panel() -> void:
 	else:
 		_p_state.text = "Aberto"
 		_p_state.add_theme_color_override("font_color", UiStyle.GREEN)
-	_p_reward.text = ("Primeira vitória (já recebida): " if best >= 0 else "Primeira vitória: ") + Regions.reward_text(s.id)
+	var diff := Difficulty.of(_mode)
+	var gift_off := best < 0 and not diff.site_gift
+	var lead := "Primeira vitória (já recebida): " if best >= 0 else "Primeira vitória: "
+	if gift_off:
+		lead = "Primeira vitória (só no %s): " % RUN_END.gift_modes_text()
+	_p_reward.text = lead + Regions.reward_text(s.id)
+	_p_reward.add_theme_color_override("font_color", PARCHMENT_MUTED if gift_off else PARCHMENT)
 	for m: String in _mode_buttons.keys():
 		var on := m == _mode
 		var b: Button = _mode_buttons[m]
 		_style_button(b, Color("3a2915") if on else WOOD_CARD, UiStyle.GOLD if on else BRASS_DIM)
 		b.add_theme_color_override("font_color", UiStyle.GOLD if on else PARCHMENT)
 		b.add_theme_color_override("font_focus_color", UiStyle.GOLD if on else PARCHMENT)
-	_p_mode_text.text = str(MODE_TEXTS[_mode])
+	for m: String in _p_mode_fx.keys():
+		(_p_mode_fx[m] as Control).modulate.a = 1.0 if m == _mode else 0.0
+	_p_scroll.focus_neighbor_bottom = _p_scroll.get_path_to(_mode_buttons[_mode] as Button)
 	_power_player = _player_power(save)
 	_power_rec = Regions.recommended_power(s.id, _mode)
 	_p_power.text = "Poder: você %d · recomendado %d" % [_power_player, _power_rec]

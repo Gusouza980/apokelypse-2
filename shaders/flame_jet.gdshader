@@ -1,10 +1,13 @@
 shader_type canvas_item;
 render_mode blend_premul_alpha, unshaded;
+global uniform float attack_alpha; // opacidade dos golpes (Configurações)
 
 // Jato do Lança-chamas num quad: UV.x = 0 no bico, 1 na ponta; UV.y atravessa o jato.
 // Envelope, onda e escoamento seguem drawFlameCone (js/entities/fx.js:304).
+// Pixel art (plano 2026-12-10-fogo-pixel-art): na grade de arte do mundo, 5 tons duros, poucas poses por segundo; o
+// miolo quente é cheio e a borda e a ponta se desfazem em pixels soltos; o halo virou grãos.
 
-#include "res://shaders/fire_common.gdshaderinc"
+#include "res://shaders/fire_pixel.gdshaderinc"
 
 uniform float len_px = 106.0;  // comprimento visível (max_len − PAD)
 uniform float half_px = 14.0;  // meia largura visual máxima
@@ -16,11 +19,17 @@ uniform float seed = 0.0;
 
 const float QUAD_SPAN = 1.6;   // o quad tem 1,6 × half_px de meia altura, para as línguas
 
+void vertex() {
+	fp_world = (MODEL_MATRIX * vec4(VERTEX, 0.0, 1.0)).xy;
+}
+
 void fragment() {
-	float t = UV.x;
-	float yq = (UV.y - 0.5) * 2.0 * QUAD_SPAN;        // em unidades de half_px
+	vec2 uv = fp_snap(UV);
+	vec2 cell = fp_cell();
+	float t = uv.x;
+	float yq = (uv.y - 0.5) * 2.0 * QUAD_SPAN;        // em unidades de half_px
 	float x = t * len_px;
-	float now = TIME + seed * 13.0;
+	float now = fp_time(TIME) + seed * 13.0;
 	float env = t < 0.84
 		? 0.16 + 0.84 * pow(t / 0.84, 0.72)
 		: 1.0 - ((t - 0.84) / 0.16) * 0.62;
@@ -45,13 +54,15 @@ void fragment() {
 	float hot = 1.0 - t * (0.75 - heat * 0.25);
 	float temp = body * (hot * 1.25 - d * 0.8 + (n2 - 0.5) * 0.55) + heat * 0.08 * body;
 	float a = clamp(body * 1.6, 0.0, 1.0);
-	vec4 c = fire_out(temp, a, 0.4 + 0.2 * t);
-	// núcleo azul (evolução) perto do bico
+	// núcleo azul (evolução) perto do bico: os tons do fogo-fátuo no miolo
 	float core = blue * body * (1.0 - smoothstep(0.0, 0.45, d)) * (1.0 - smoothstep(0.05, 0.55, t));
-	c.rgb = mix(c.rgb, vec3(0.45, 0.7, 1.0) * a, core * 0.85);
-	// halo aditivo (web: elipse span·0,62 × half·1,25)
-	vec2 h = vec2((t - 0.5) / 0.62, yq / 1.25);
-	float halo = exp(-dot(h, h) * 2.6) * 0.16 * (1.0 - smoothstep(reach - 0.2, reach, t)) * step(cut, t + 0.3);
-	c.rgb += vec3(1.0, 0.45, 0.12) * halo;
+	vec4 c = fp_fire(temp, a, cell, core > 0.45);
+	// brilho em volta (web: elipse span·0,62 × half·1,25): grãos soltos, não halo
+	if (c.a == 0.0) {
+		vec2 h = vec2((t - 0.5) / 0.62, yq / 1.25);
+		float halo = exp(-dot(h, h) * 2.6) * 0.3 * (1.0 - smoothstep(reach - 0.2, reach, t)) * step(cut, t + 0.3);
+		c = fp_glints(halo * step(0.06, t), seed * 7.0, now, false);
+	}
 	COLOR = c;
+	COLOR *= attack_alpha;
 }

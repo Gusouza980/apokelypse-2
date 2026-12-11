@@ -1,5 +1,6 @@
 shader_type canvas_item;
 render_mode blend_premul_alpha, unshaded;
+global uniform float attack_alpha; // opacidade dos golpes (Configurações)
 
 // Golpes de Gelo (plano 2026-12-08-golpes-gelo, T6). Desenho do Godot, liso: branco-azulado, azul-glacial e ciano, cristais facetados
 // que brilham e refratam (faces de tons diferentes, aresta branca e reflexo que corre), geada que se espalha, neblina fria, estilhaços,
@@ -776,4 +777,5 @@ void fragment() {
 		discard;
 	}
 	COLOR = vec4(min(acc.rgb, vec3(2.0)), clamp(acc.a, 0.0, 1.0));
+	COLOR *= attack_alpha;
 }

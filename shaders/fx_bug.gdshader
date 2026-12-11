@@ -1,5 +1,6 @@
 shader_type canvas_item;
 render_mode blend_mix, unshaded;
+global uniform float attack_alpha; // opacidade dos golpes (Configurações)
 
 // Golpes de Inseto (plano 2026-12-05-golpes-inseto, T4). Desenho do Godot, não o do web: quitina com anéis e brilho,
 // veneno verde-amarelado (#c6e86a, a cor do número repartido), prata do Vento Prateado e seda da Teia. Células de 2 px
@@ -736,4 +737,5 @@ void fragment() {
 
 	if (rank < 0 || alpha <= 0.0) discard;
 	COLOR = vec4(bug_col(rank), rank == 50 ? alpha * 0.55 : alpha);
+	COLOR.a *= attack_alpha;
 }

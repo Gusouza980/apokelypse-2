@@ -1,5 +1,6 @@
 shader_type canvas_item;
 render_mode blend_mix, unshaded;
+global uniform float attack_alpha; // opacidade dos golpes (Configurações)
 
 // Efeitos Normais em lote (FireFx, camada normal; plano golpes-eletrico-normal, T3). Porte de
 // js/entities/vfx-normal.js e do corte/brilho genéricos de js/entities/fx.js e vfx.js: blocos de
@@ -330,4 +331,5 @@ void fragment() {
 	}
 	if (r < 0 || alpha <= 0.01) discard;
 	COLOR = vec4(pal(p, r), clamp(alpha, 0.0, 1.0));
+	COLOR.a *= attack_alpha;
 }

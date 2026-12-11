@@ -1,5 +1,6 @@
 shader_type canvas_item;
 render_mode unshaded, blend_mix;
+global uniform float attack_alpha; // opacidade dos golpes (Configurações)
 
 // Tiros do ShotSystem (plano golpes-agua-planta, T1 e T3). O quad vem girado na direção do voo.
 // INSTANCE_CUSTOM = (idade, vida, raio, visual). COLOR = cor do tipo (visual genérico).
@@ -1834,4 +1835,5 @@ void fragment() {
 		discard;
 	}
 	COLOR = vec4(col, a * (look > 30.5 ? 1.0 : fade));
+	COLOR.a *= attack_alpha;
 }

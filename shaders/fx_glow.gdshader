@@ -1,5 +1,6 @@
 shader_type canvas_item;
 render_mode blend_add, unshaded;
+global uniform float attack_alpha; // opacidade dos golpes (Configurações)
 
 // Luz dos golpes, somada à cena (FireFx, camadas de brilho; plano golpes-eletrico-normal, T3b).
 // Pixel art: a queda da luz é em degraus com pontilhado 4 × 4 em células de 2 px, sem gradiente liso.
@@ -84,4 +85,5 @@ void fragment() {
 	v = quant(v, FRAGCOORD.xy);
 	if (v <= 0.0) discard;
 	COLOR = vec4(tint(fx.z) * v, 1.0);
+	COLOR.a *= attack_alpha;
 }

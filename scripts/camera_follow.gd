@@ -30,12 +30,13 @@ func _fit_view() -> void:
 
 ## Tremor curto dos golpes pesados: amplitude em px que decai rápido. Só visual (RNG próprio).
 const SHAKE_DECAY := 9.0 ## por segundo (exponencial)
-const SHAKE_MAX := 10.0
+const SHAKE_MAX := 3.0
+const KICK_K := 0.3 ## os golpes pesados tremiam demais (a tela ficava ilegível): os `kick` chegam a 30 %
 var _shake := 0.0
 var _shake_rng := RandomNumberGenerator.new()
 
 
-## Dá um tranco de `amount` px na câmera atual (soma com o que ainda treme, até 10 px).
+## Dá um tranco de `amount` px na câmera atual (× KICK_K; soma com o que ainda treme, até SHAKE_MAX).
 static func kick_in(tree: SceneTree, amount: float) -> void:
 	var cam := tree.root.get_viewport().get_camera_2d() if tree else null
 	if cam and cam.has_method("kick"):
@@ -43,7 +44,7 @@ static func kick_in(tree: SceneTree, amount: float) -> void:
 
 
 func kick(amount: float) -> void:
-	_shake = minf(SHAKE_MAX, _shake + amount)
+	_shake = minf(SHAKE_MAX, _shake + amount * KICK_K)
 
 
 # ---------------------------------------------------------------- tremor sustentado (plano 2026-12-08-elites, E3)

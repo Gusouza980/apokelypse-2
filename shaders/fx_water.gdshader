@@ -1,5 +1,6 @@
 shader_type canvas_item;
 render_mode blend_mix, unshaded;
+global uniform float attack_alpha; // opacidade dos golpes (Configurações)
 
 // Efeitos de Água em lote (FireFx, camadas de água; plano visual-agua-planta-fogo, T2). Desenho
 // próprio, sem copiar o web: água que corre, espuma que se mexe e bolhas que tremem. Pixel art em
@@ -308,4 +309,5 @@ void fragment() {
 	}
 	if (a <= 0.01) discard;
 	COLOR = vec4(col, a);
+	COLOR.a *= attack_alpha;
 }

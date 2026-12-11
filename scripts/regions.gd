@@ -465,7 +465,8 @@ static func is_open(save: Dictionary, site_id: String) -> bool:
 ## insígnia (só na primeira) e entrega a recompensa única do local (`first_reward`: MT na Mochila e moedas no save) uma
 ## vez só, marcada em `gift` no registro do local (vitórias seguintes não repetem). Não grava em disco (quem chama
 ## grava). Devolve o resumo para o fim da run: {"site", "name", "first", "best_up", "badge", "tm", "tm_name", "coins", "ticket10"}
-## (`badge` = nome da insígnia nova, ou ""; `tm`/`coins` = o que a recompensa única deu agora, ou ""/0; `sets_new` = nomes
+## (`badge` = nome da insígnia nova, ou ""; `tm`/`coins` = o que a recompensa única deu agora, ou ""/0; `gift_held` = a
+## dificuldade não entrega o prêmio do local e ele ficou guardado, plano dificuldades; `sets_new` = nomes
 ## dos bônus de conjunto que esta insígnia acabou de liberar, fatia K4; `champion`, `done_text` e `next_text` = o selo, a
 ## mecânica liberada e o aviso da região seguinte quando esta vitória concluiu a região agora, fatia K7, senão "").
 static func record_win(save: Dictionary, site_id: String, mode: String, now_ms: int) -> Dictionary:
@@ -502,7 +503,11 @@ static func record_win(save: Dictionary, site_id: String, mode: String, now_ms: 
 		out["done_text"] = r.done_text
 		out["next_text"] = next_region_text(r.id)
 	var entry: Dictionary = sites[site_id]
-	if (s.reward_tm != "" or s.reward_coins > 0 or s.reward_t10 > 0) and not bool(entry.get("gift", false)):
+	var has_gift := (s.reward_tm != "" or s.reward_coins > 0 or s.reward_t10 > 0) and not bool(entry.get("gift", false))
+	# Dificuldade sem prêmio do local (o Fácil; data/difficulty.json reward.site_gift, plano dificuldades): a vitória conta,
+	# mas o prêmio fica guardado para a 1ª vitória numa dificuldade que o entrega.
+	out["gift_held"] = has_gift and not Difficulty.of(mode).site_gift
+	if has_gift and not bool(out["gift_held"]):
 		entry["gift"] = true
 		if s.reward_tm != "":
 			KecleonShop.grant_tm(save, s.reward_tm)

@@ -1,5 +1,6 @@
 shader_type canvas_item;
 render_mode blend_mix, unshaded;
+global uniform float attack_alpha; // opacidade dos golpes (Configurações)
 
 // Raio Sinal (Inseto; plano 2026-12-04-ataques-erros-e-evolucao, T3). Um retângulo por raio ligado, desenhado
 // pelo AreaSystem num item de canvas próprio cuja transformação leva o quad unitário (x 0..1 de
@@ -77,4 +78,5 @@ void fragment() {
 	if (mouth < 0.0) rank = mouth < -W * 0.25 ? 25 : 24;
 	if (rank < 0 || fade <= 0.0) discard;
 	COLOR = vec4(fm_col(rank), 1.0);
+	COLOR.a *= attack_alpha;
 }

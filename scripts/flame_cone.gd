@@ -7,6 +7,7 @@ const HAZE_SHADER := preload("res://shaders/heat_haze.gdshader")
 ## Vista do Lança-chamas: só desenho (plano 2026-12-09-fogo-no-sistema-comum). O acerto, o tique e o calor da evolução
 ## são do AreaSystem (JET, ramo de Fogo), que cria esta vista como filha de quem lança (nome `FlameJet`) e a aciona.
 ## Visual (docs/plans/2026-11-29-vfx-fogo.md): jato num quad com shader, distorção de calor, faíscas e fumaça na ponta.
+## Pixel art (plano 2026-12-10-fogo-pixel-art): faíscas e fuligem são pixels de arte (FireVfx.px_*); sem luz contínua.
 
 const PAD := 10.0
 const BASE_LEN := 116.6
@@ -33,7 +34,6 @@ var _haze: Sprite2D
 var _haze_mat: ShaderMaterial
 var _sparks: GPUParticles2D
 var _smoke: GPUParticles2D
-var _light: PointLight2D
 var _dur := LIFE
 var _half := 11.0
 var _evolved := false
@@ -65,7 +65,6 @@ func start(dur: float, half: float, evolved: bool, heat_max: float) -> void:
 	_t = 0.0
 	_jet.visible = true
 	_haze.visible = true
-	_light.visible = true
 	_sparks.emitting = true
 	_smoke.emitting = true
 	_fit()
@@ -97,12 +96,11 @@ func _process(delta: float) -> void:
 		active = false
 		_jet.visible = false
 		_haze.visible = false
-		_light.visible = false
 		return
 	_look()
 
 
-## Uniforms do jato e da distorção, e a luz tremulando.
+## Uniforms do jato e da distorção.
 func _look() -> void:
 	var reach := minf(1.0, _t / IGNITE)
 	var cut := clampf((_t - _dur) / TAIL, 0.0, 1.0)
@@ -113,12 +111,9 @@ func _look() -> void:
 		heat = clampf((_heat - 1.0) / (_heat_max - 1.0), 0.0, 1.0)
 	_jet_mat.set_shader_parameter("heat", heat)
 	_haze_mat.set_shader_parameter("fade", reach * (1.0 - cut))
-	var flicker := 0.85 + 0.2 * sin(_t * 37.0) + 0.1 * sin(_t * 23.0 + 1.3)
-	_light.energy = (1.1 + 0.4 * heat) * flicker * reach * (1.0 - cut)
 
 
 func _build() -> void:
-	var glow_tex := Vfx.tex("res://assets/vfx/glow.png")
 	_haze_mat = Vfx.shader_material(HAZE_SHADER)
 	_haze_mat.set_shader_parameter("strength", 2.5)
 	_haze = Vfx.quad(_haze_mat, Vector2.ONE)
@@ -126,28 +121,26 @@ func _build() -> void:
 	_haze.z_as_relative = false
 	_haze.z_index = HAZE_Z
 	add_child(_haze)
-	var soot := Vfx.soot_material()
+	var soot := Vfx.px_soot_material()
 	soot.emission_shape = ParticleProcessMaterial.EMISSION_SHAPE_BOX
 	soot.direction = Vector3(1, 0, 0)
 	soot.spread = 40.0
 	soot.initial_velocity_min = 20.0
 	soot.initial_velocity_max = 55.0
-	_smoke = Vfx.particles(soot, 16, 0.9, Vfx.tex("res://assets/vfx/smoke.png"), false)
+	_smoke = Vfx.px_particles(soot, 16, 0.9)
 	add_child(_smoke)
 	_jet_mat = Vfx.shader_material(JET_SHADER)
 	_jet_mat.set_shader_parameter("seed", 0.37)
 	_jet = Vfx.quad(_jet_mat, Vector2.ONE)
 	add_child(_jet)
-	var spark := Vfx.spark_material()
+	var spark := Vfx.px_spark_material()
 	spark.emission_shape = ParticleProcessMaterial.EMISSION_SHAPE_BOX
 	spark.direction = Vector3(1, 0, 0)
 	spark.spread = 22.0
 	spark.initial_velocity_min = 70.0
 	spark.initial_velocity_max = 190.0
-	_sparks = Vfx.particles(spark, 36, 0.5, Vfx.tex("res://assets/vfx/spark.png"), true)
+	_sparks = Vfx.px_particles(spark, 36, 0.5)
 	add_child(_sparks)
-	_light = Vfx.light(glow_tex, Color(1.0, 0.52, 0.16), 1.1)
-	add_child(_light)
 	_sparks.emitting = false
 	_smoke.emitting = false
 
@@ -165,7 +158,5 @@ func _fit() -> void:
 	_haze.scale = Vector2(span * 1.2, half * 3.2) / Vfx.QUAD_PX
 	_smoke.position = Vector2(PAD + span * 0.85, 0)
 	_sparks.position = Vector2(PAD + span * 0.45, 0)
-	_light.position = Vector2(PAD + span * 0.4, 0)
-	_light.texture_scale = 0.7 + span / 160.0
 	(_smoke.process_material as ParticleProcessMaterial).emission_box_extents = Vector3(span * 0.1, half * 0.4, 1)
 	(_sparks.process_material as ParticleProcessMaterial).emission_box_extents = Vector3(span * 0.4, half * 0.3, 1)

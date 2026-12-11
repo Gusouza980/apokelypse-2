@@ -1,5 +1,6 @@
 shader_type canvas_item;
 render_mode blend_mix, unshaded;
+global uniform float attack_alpha; // opacidade dos golpes (Configurações)
 
 // Golpes de Terra (plano 2026-12-05-golpes-terra, T5). Desenho do Godot, não o do web: lama molhada que brilha, areia
 // clara que gira, pedra cinza com faces de luz e sombra, osso marfim e brasa nas rachaduras; células de 2 px nos eixos
@@ -761,4 +762,5 @@ void fragment() {
 	}
 	if (rank < 0 || alpha <= 0.01) discard;
 	COLOR = vec4(ea_col(rank), alpha);
+	COLOR.a *= attack_alpha;
 }

@@ -1,5 +1,6 @@
 shader_type canvas_item;
 render_mode blend_mix, unshaded;
+global uniform float attack_alpha; // opacidade dos golpes (Configurações)
 
 // Marcas no chão que somem devagar (FireFx, camada de marcas; plano visual-agua-planta-fogo, T1).
 // Pixel art em células de 2 px, em eixos do mundo (o quad pode vir girado).
@@ -96,4 +97,5 @@ void fragment() {
 	}
 	if (a <= 0.01) discard;
 	COLOR = vec4(col, a);
+	COLOR.a *= attack_alpha;
 }

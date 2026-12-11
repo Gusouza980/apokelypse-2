@@ -1,5 +1,6 @@
 shader_type canvas_item;
 render_mode blend_premul_alpha, unshaded;
+global uniform float attack_alpha; // opacidade dos golpes (Configurações)
 
 // Golpes de Aço (plano 2026-12-07-golpes-aco, T6). Desenho do Godot, liso (sem as células de 2 px do web): aço azul-acinzentado e
 // prata com reflexo cromado em faixa, brilho frio somado, faíscas de esmeril, engrenagens e placas; o Ímã em azul-elétrico e magenta
@@ -823,4 +824,5 @@ void fragment() {
 		discard;
 	}
 	COLOR = vec4(min(acc.rgb, vec3(2.0)), clamp(acc.a, 0.0, 1.0));
+	COLOR *= attack_alpha;
 }

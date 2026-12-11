@@ -1,5 +1,6 @@
 shader_type canvas_item;
 render_mode blend_mix, unshaded;
+global uniform float attack_alpha; // opacidade dos golpes (Configurações)
 
 // Abrir Caminho evoluído (visual das evoluções): folhas em órbita achatada em volta do corpo, uma por
 // acúmulo do escudo. Duas cópias do quad: `front` = 1 desenha só a metade de baixo da órbita (na frente
@@ -51,4 +52,5 @@ void fragment() {
 	}
 	a *= fade > 0.66 ? 1.0 : (fade > 0.33 ? 0.66 : (fade > 0.02 ? 0.33 : 0.0));
 	COLOR = vec4(col, a);
+	COLOR.a *= attack_alpha;
 }

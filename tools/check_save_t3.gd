@@ -32,6 +32,8 @@ func _process(_delta: float) -> bool:
 			# (Diário, plano diario-missoes T2, paga own1 e boss1 sozinho no fim).
 			(save.call("data") as Dictionary)["ach"] = {"own1": 1, "boss1": 1}
 			cfg.tickets = 0
+			# Normal: × 1 nas moedas e 1 ticket por sobreviver (data/difficulty.json; o Fácil paga menos, plano dificuldades).
+			cfg.mode = "normal"
 			# Um chefe de marco de verdade, derrotado: conta 1 chefe e 1 abate.
 			run.call("_spawn_milestone", (run.get("_MARKS") as Array)[0])
 			var boss: Node = get_first_node_in_group_safe("milestone")

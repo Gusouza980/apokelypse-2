@@ -1,5 +1,6 @@
 shader_type canvas_item;
 render_mode blend_mix, unshaded;
+global uniform float attack_alpha; // opacidade dos golpes (Configurações)
 
 // Golpes de Lutador (plano 2026-12-06-golpes-lutador, T5). Desenho do Godot, não o do web: corpo a corpo pesado e seco —
 // punho de energia na cor do tipo, riscos de velocidade, onda de choque no chão com poeira em torrões e estrela de impacto;
@@ -715,4 +716,5 @@ void fragment() {
 	}
 	if (rank < 0 || alpha <= 0.01) discard;
 	COLOR = vec4(rank >= 100 ? ea_col(rank - 100) : ft_col(rank), alpha);
+	COLOR.a *= attack_alpha;
 }

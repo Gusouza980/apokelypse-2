@@ -209,7 +209,8 @@ func _badge() -> void:
 
 
 func _record() -> void:
-	for mode in ["easy", "normal", "hard"]:
+	# O Fácil não entrega o prêmio do local (plano dificuldades; coberto em check_difficulty): só Normal e Difícil aqui.
+	for mode in ["normal", "hard"]:
 		var save := (root.get_node("SaveGame").call("new_save") as Dictionary)
 		var coins0 := int(save.get("coins", 0))
 		var out := Regions.record_win(save, SITE, mode, 1000)

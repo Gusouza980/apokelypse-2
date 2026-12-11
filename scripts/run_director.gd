@@ -583,7 +583,14 @@ func _show_end() -> void:
 			var site := {}
 			if won and cfg and str(cfg.site) != "":
 				site = Regions.record_win(save.call("data"), str(cfg.site), str(cfg.mode), int(Time.get_unix_time_from_system() * 1000.0))
-			_payout = save.call("record_run", time, level, kills, bosses, pickup_coins, _ally_coin_mul())
+			# Dificuldade (data/difficulty.json reward; plano dificuldades): × moedas, tickets por sobreviver e o ticket ×10
+			# da vitória (o commit do record_run grava o contador do RunConfig).
+			var diff: Difficulty = cfg.diff if cfg else Difficulty.of("easy")
+			var win_t10 := diff.win_ticket10 if won and cfg else 0
+			if win_t10 > 0:
+				cfg.tickets_ten += win_t10
+			_payout = save.call("record_run", time, level, kills, bosses, pickup_coins, _ally_coin_mul(), diff.coins, diff.run_tickets)
+			_payout["mode_t10"] = win_t10
 			if won:
 				var chest_rng := RandomNumberGenerator.new()
 				chest_rng.randomize()

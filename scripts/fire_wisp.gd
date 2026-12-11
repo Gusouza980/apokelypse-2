@@ -20,7 +20,6 @@ var _kick := 0.0
 var _seed := 0.0
 var _mat: ShaderMaterial
 var _ghost: Sprite2D
-var _light: PointLight2D
 var _sparks: GPUParticles2D
 var _lure: Sprite2D
 var _lure_mat: ShaderMaterial
@@ -33,21 +32,19 @@ func _ready() -> void:
 	_ghost = Vfx.quad(_mat, SIZE)
 	_ghost.position = Vector2(0, -LIFT)
 	add_child(_ghost)
-	var spark := Vfx.spark_material()
-	spark.color_ramp = Vfx.wisp_spark_ramp()
+	# Pixel art (plano 2026-12-10-fogo-pixel-art): faíscas de pixel em degraus, sem luz.
+	var spark := Vfx.px_spark_material()
+	spark.color_ramp = Vfx.px_wisp_spark_ramp()
 	spark.emission_shape = ParticleProcessMaterial.EMISSION_SHAPE_SPHERE
 	spark.emission_sphere_radius = 8.0
 	spark.spread = 180.0
 	spark.initial_velocity_min = 4.0
 	spark.initial_velocity_max = 18.0
 	spark.gravity = Vector3(0, -30, 0)
-	_sparks = Vfx.particles(spark, 16, 0.6, Vfx.tex("res://assets/vfx/spark.png"), true)
+	_sparks = Vfx.px_particles(spark, 16, 0.6)
 	_sparks.position = Vector2(0, -LIFT + 10)
 	_sparks.z_index = -1
 	add_child(_sparks)
-	_light = Vfx.light(Vfx.tex("res://assets/vfx/glow.png"), Color(0.45, 0.5, 1.0), 0.8)
-	_light.position = Vector2(0, -LIFT)
-	add_child(_light)
 	_lure_mat = Vfx.shader_material(LURE_SHADER)
 	_lure = Vfx.quad(_lure_mat, Vector2.ONE * float(Balance.evo["lure_radius"]) * 2.2)
 	# No chão, abaixo dos personagens (como as marcas do FireFx).
@@ -94,4 +91,3 @@ func _process(delta: float) -> void:
 	_mat.set_shader_parameter("fade", fade)
 	_lure_mat.set_shader_parameter("fade", fade)
 	_mat.set_shader_parameter("kick", _kick)
-	_light.energy = (0.75 + 0.15 * sin(_age * 9.0) + 0.6 * _kick) * fade

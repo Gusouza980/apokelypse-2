@@ -282,14 +282,25 @@ func _win_checks() -> void:
 	_check(Regions.site_won(data, SITE) and Regions.region_done(data, "kanto") and int(data["regions"]["kanto"]["done"]["mode"]) == idx,
 		"%s: região concluída no save" % MODES[_scenario])
 	_check(Regions.legend_capture_open(data) and Regions.champion_titles(data) == ["Campeão de Kanto"], "%s: captura liberada e selo" % MODES[_scenario])
-	_check(str(site.get("champion", "")) == "Campeão de Kanto" and str(site.get("next_text", "")) == "Johto: em breve." and str(site.get("tm", "")) == "hyper-beam"
-		and int(site.get("coins", 0)) == 2000 and int(site.get("ticket10", 0)) == 1, "%s: pagamento do local %s" % [MODES[_scenario], site])
-	_check(KecleonShop.tm_count(data, "hyper-beam") == int(_before["tm"]) + 1 and int((data["tickets"] as Dictionary)["t10"]) == int(_before["t10"]) + 1,
-		"%s: MT/ticket no save" % MODES[_scenario])
-	_check(int(data["coins"]) >= int(_before["coins"]) + 2000, "%s: moedas %d -> %d" % [MODES[_scenario], int(_before["coins"]), int(data["coins"])])
 	var owned: Dictionary = data["owned"]
 	_check(owned.has("150") and str((owned["150"] as Dictionary).get("from", "")) == "cave", "%s: Mewtwo capturado ao vencer a Caverna: %s" % [MODES[_scenario], owned.get("150")])
 	var text := str(_scene.get_node("RunEnd").call("reward_text"))
+	# O Fácil conclui a região mas guarda o prêmio do local (plano dificuldades).
+	if MODES[_scenario] == "easy":
+		_check(str(site.get("champion", "")) == "Campeão de Kanto" and bool(site.get("gift_held", false)) and str(site.get("tm", "")) == ""
+			and int(site.get("coins", 0)) == 0 and int(site.get("ticket10", 0)) == 0, "%s: prêmio do local guardado %s" % [MODES[_scenario], site])
+		_check(KecleonShop.tm_count(data, "hyper-beam") == int(_before["tm"]) and int((data["tickets"] as Dictionary)["t10"]) == int(_before["t10"]),
+			"%s: o Fácil não devia dar MT/ticket do local" % MODES[_scenario])
+		_check(text.contains("Local vencido: Caverna Cerúlea") and text.contains("Campeão de Kanto") and not text.contains("MT %s na Mochila" % Regions.tm_name("hyper-beam")),
+			"%s: resumo %s" % [MODES[_scenario], text])
+		return
+	_check(str(site.get("champion", "")) == "Campeão de Kanto" and str(site.get("next_text", "")) == "Johto: em breve." and str(site.get("tm", "")) == "hyper-beam"
+		and int(site.get("coins", 0)) == 2000 and int(site.get("ticket10", 0)) == 1, "%s: pagamento do local %s" % [MODES[_scenario], site])
+	# O Difícil soma o ticket ×10 da vitória (data/difficulty.json reward.win_ticket10) ao do local.
+	var mode_t10 := Difficulty.of(MODES[_scenario]).win_ticket10
+	_check(KecleonShop.tm_count(data, "hyper-beam") == int(_before["tm"]) + 1 and int((data["tickets"] as Dictionary)["t10"]) == int(_before["t10"]) + 1 + mode_t10,
+		"%s: MT/ticket no save" % MODES[_scenario])
+	_check(int(data["coins"]) >= int(_before["coins"]) + 2000, "%s: moedas %d -> %d" % [MODES[_scenario], int(_before["coins"]), int(data["coins"])])
 	_check(text.contains("Local vencido: Caverna Cerúlea") and text.contains("Campeão de Kanto") and text.contains("Captura de lendários liberada.")
 		and text.contains("Johto: em breve.") and text.contains("MT %s na Mochila" % Regions.tm_name("hyper-beam")) and text.contains("+2000 moedas do local"),
 		"%s: resumo %s" % [MODES[_scenario], text])

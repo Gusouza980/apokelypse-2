@@ -137,7 +137,8 @@ func _badge_bonus() -> void:
 
 
 func _record() -> void:
-	for mode in ["easy", "normal", "hard"]:
+	# O Fácil não entrega o prêmio do local (plano dificuldades; coberto em check_difficulty): só Normal e Difícil aqui.
+	for mode in ["normal", "hard"]:
 		var save := (root.get_node("SaveGame").call("new_save") as Dictionary)
 		var out := Regions.record_win(save, SITE, mode, 1000)
 		_check(str(out["badge"]) == "Insígnia da Rocha" and str(out["badge_type"]) == "rock" and str(out["badge_bonus"]).contains("8%"),

@@ -15,6 +15,7 @@ extends SceneTree
 ## fator-de-area, T2).
 ## --dir=G: o leque de inimigos fica na direção G graus, para ver golpes mirando para os lados, cima
 ## e baixo (plano colisao-e-origem-dos-golpes, T2).
+## --style=classic|hd2d: estilo visual da captura (sem gravar o ajuste de quem joga; plano fogo-pixel-art).
 
 var FRAMES: Array[int] = [30, 45, 52, 60, 75, 90, 104, 120]
 
@@ -55,6 +56,11 @@ func _initialize() -> void:
 			_dir = deg_to_rad(float(arg.substr(6)))
 		elif arg.begins_with("--area="):
 			_area = float(arg.substr(7))
+		elif arg.begins_with("--style="):
+			var settings := root.get_node_or_null("GameSettings")
+			if settings != null:
+				settings.set("path", "user://capture_settings.cfg")
+				settings.call("set_visual_style", arg.substr(8))
 		elif arg.begins_with("--grit="):
 			_grit = int(arg.substr(7))
 		elif arg.begins_with("--frames="):

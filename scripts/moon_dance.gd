@@ -173,7 +173,7 @@ func _intrude() -> void:
 	var player := _player()
 	if horde == null or horde.run_cast == null or player == null:
 		return
-	if Combat.common_alive() > Balance.spawn_alive_cap + 24:
+	if Combat.common_alive() > RunConfig.diff.alive_cap + 24:
 		return
 	var t := float(_run.get("time"))
 	var cast := horde.run_cast

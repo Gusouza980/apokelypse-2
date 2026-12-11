@@ -876,7 +876,7 @@ static func drop_extra(host: Node, at: Vector2) -> void:
 
 static func drop_ticket_roll(host: Node, at: Vector2) -> void:
 	# "Sorte de tickets" do treinador multiplica a chance comum (pickup.js:94, ticketMul).
-	if Rng.loot.randf() < Balance.ticket_chance * Upgrades.run_ticket_mul * Traits.ticket_mul: # Emblema do Ticket
+	if Rng.loot.randf() < Balance.ticket_chance * Upgrades.run_ticket_mul * Traits.ticket_mul * RunConfig.diff.tickets: # Emblema do Ticket; × dificuldade
 		drop_item(host, "ticket", at)
 
 

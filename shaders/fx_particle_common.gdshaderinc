@@ -1,4 +1,5 @@
 // Desenho das partículas de golpe (FxParticles; plano golpes-eletrico-normal, T3b). Pixel art: a
+global uniform float attack_alpha; // opacidade dos golpes
 // partícula é um bloco (ou um disco de blocos de 2 px), com alfa em degraus.
 // INSTANCE_CUSTOM = (chão, idade, tamanho, vida) vindo da simulação. COLOR = cor da partícula.
 // look: 0 faísca (branca quente que esfria para a cor) · 1 detrito (cor fixa, some no fim)
@@ -105,4 +106,5 @@ void fragment() {
 	}
 	if (a <= 0.01) discard;
 	COLOR = vec4(col, a);
+	COLOR.a *= attack_alpha;
 }

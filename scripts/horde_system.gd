@@ -1765,7 +1765,7 @@ func _cast_shields(i: int) -> void:
 ## Chama 2 crias ao redor, no máximo 4 vivas por invocador e só com folga no teto de vivos (enemy.js:1091-1109).
 ## A cria usa os stats do invocador na escala dele: vida 0,35x, velocidade 1,1x, dano 0,6x.
 func _summon(i: int) -> void:
-	if minions[i] >= _su_max or alive_count() > Balance.spawn_alive_cap + _su_cap_extra:
+	if minions[i] >= _su_max or alive_count() > RunConfig.diff.alive_cap + _su_cap_extra:
 		return
 	var sid := species[i]
 	var msid := species_minion[sid] if species_minion[sid] >= 0 else sid
@@ -1799,9 +1799,10 @@ func role_counts() -> Dictionary:
 	return out
 
 
-## Tiros do leque que a partida deixa abrir: 1 até 4 min, 2 até 8 min, depois o da espécie; no Fácil, sempre 1 (enemies.js:155-160).
+## Tiros do leque que a partida deixa abrir: 1 até 4 min, 2 até 8 min, depois o da espécie; com wild.fan_one da
+## dificuldade (o Fácil), sempre 1 (enemies.js:155-160).
 func _fan_cap() -> int:
-	if RunConfig.mode == "easy":
+	if RunConfig.diff.fan_one:
 		return 1
 	if _run_time < _sh_cap_one:
 		return 1

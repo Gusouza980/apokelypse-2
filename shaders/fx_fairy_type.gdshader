@@ -1,5 +1,6 @@
 shader_type canvas_item;
 render_mode blend_premul_alpha, unshaded;
+global uniform float attack_alpha; // opacidade dos golpes (Configurações)
 
 // Golpes de Fada (plano 2026-12-07-golpes-fada, T6). Desenho do Godot, liso (sem as células de 2 px do web): encanto em rosa,
 // prata e lavanda, brilhos de quatro pontas, corações e purpurina. Alfa pré-multiplicado: o que é luz soma (alfa 0) e o que é
@@ -700,4 +701,5 @@ void fragment() {
 		discard;
 	}
 	COLOR = vec4(min(acc.rgb, vec3(2.0)), clamp(acc.a, 0.0, 1.0));
+	COLOR *= attack_alpha;
 }

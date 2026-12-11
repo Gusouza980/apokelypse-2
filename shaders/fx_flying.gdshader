@@ -1,5 +1,6 @@
 shader_type canvas_item;
 render_mode blend_mix, unshaded;
+global uniform float attack_alpha; // opacidade dos golpes (Configurações)
 
 // Golpes Voadores (plano 2026-12-04-golpes-voador, T5). Pixel art em células de 2 px nos eixos do mundo, paleta Voador
 // de forms_common.gdshaderinc (10 contorno azul-escuro → 14 branco) e o fogo azul do Pássaro Bravo (120..124).
@@ -812,4 +813,5 @@ void fragment() {
 	}
 	if (rank < 0 || alpha <= 0.0) discard;
 	COLOR = vec4(fl_col(rank), alpha);
+	COLOR.a *= attack_alpha;
 }

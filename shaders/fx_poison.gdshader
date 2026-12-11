@@ -1,5 +1,6 @@
 shader_type canvas_item;
 render_mode blend_mix, unshaded;
+global uniform float attack_alpha; // opacidade dos golpes (Configurações)
 
 // Efeitos de Veneno em lote (FireFx, camadas de veneno; plano golpes-psiquico-veneno, T4).
 // Desenho novo (pedido do dono: não copiar o web): pixel art em células de 2 px, lodo roxo e ácido
@@ -215,4 +216,5 @@ void fragment() {
 	if (rank < 0) discard;
 	vec3 c = po_col(rank);
 	COLOR = vec4(c, alpha);
+	COLOR.a *= attack_alpha;
 }

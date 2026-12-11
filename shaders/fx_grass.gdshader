@@ -1,5 +1,6 @@
 shader_type canvas_item;
 render_mode blend_mix, unshaded;
+global uniform float attack_alpha; // opacidade dos golpes (Configurações)
 
 // Efeitos de Planta em lote (FireFx, camadas de planta; plano visual-agua-planta-fogo, T3). Desenho
 // próprio, sem copiar o web: o cipó ondula e estala, as folhas voam em espiral, a vida escorre para
@@ -298,4 +299,5 @@ void fragment() {
 	}
 	if (a <= 0.01) discard;
 	COLOR = vec4(col, a);
+	COLOR.a *= attack_alpha;
 }

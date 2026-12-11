@@ -1,5 +1,6 @@
 shader_type canvas_item;
 render_mode blend_premul_alpha, unshaded;
+global uniform float attack_alpha; // opacidade dos golpes (Configurações)
 
 // Golpes de Fantasma (plano 2026-12-07-golpes-fantasma, T6). Desenho do Godot, liso: translúcido (o corpo cobre pouco e o brilho
 // soma), azul-fantasma, verde-espectral e roxo pálido, fiapos de ectoplasma, chamas frias, rostos que gemem e correntes etéreas.
@@ -674,4 +675,5 @@ void fragment() {
 		discard;
 	}
 	COLOR = vec4(min(acc.rgb, vec3(2.0)), clamp(acc.a, 0.0, 1.0));
+	COLOR *= attack_alpha;
 }

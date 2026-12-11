@@ -797,6 +797,7 @@ func _build_settings() -> void:
 			col.add_child(_resolution_row())
 	col.add_child(_hud_size_row())
 	col.add_child(_visual_style_row())
+	col.add_child(_attack_opacity_row())
 	col.add_child(_volume_pair())
 	var gap := Control.new()
 	gap.size_flags_vertical = SIZE_EXPAND_FILL
@@ -888,6 +889,27 @@ func _hud_size_row() -> Button:
 				(b.get_node("Valor") as Label).text = str(s.call("hud_size_text"))
 		settings.connect("hud_size_changed", paint)
 		b.pressed.connect(settings.next_hud_size)
+		paint.call()
+	return b
+
+
+## Linha da opacidade dos golpes (plano 2026-12-10-tremor-e-opacidade): Enter/clique alterna 100 → 75 → 50 → 25%.
+func _attack_opacity_row() -> Button:
+	var b := _option("Opacidade dos golpes", "Menos efeito cobrindo o campo.")
+	b.name = "Ajuste_attack_opacity"
+	b.custom_minimum_size = Vector2(0, SETTING_ROW_H)
+	_card_style(b, false)
+	(b.get_child(0) as Label).position = Vector2(14, 10)
+	(b.get_node("Sub") as Label).position = Vector2(14, 36)
+	_label_in(b, "Valor", Vector2(0, 10), Vector2(200, 20), 13, true, GOLD, true)
+	var settings := _settings()
+	if settings:
+		var paint := func(_p: int = 0) -> void:
+			var s := _settings()
+			if s != null and is_instance_valid(b):
+				(b.get_node("Valor") as Label).text = str(s.call("attack_opacity_text"))
+		settings.connect("attack_opacity_changed", paint)
+		b.pressed.connect(settings.next_attack_opacity)
 		paint.call()
 	return b
 

@@ -112,7 +112,7 @@ func _check_tide() -> void:
 
 
 func _check_packed() -> void:
-	var cap := int(_bal.get("spawn_alive_cap"))
+	var cap := int((root.get_node("RunConfig").get("diff") as Difficulty).alive_cap)
 	var from := float(_bal.get("packed_from"))
 	var limit := int(ceil(float(cap) * from)) # 82 de 96: o primeiro número vivo que ativa
 	_phase.set("_time", 0.0)

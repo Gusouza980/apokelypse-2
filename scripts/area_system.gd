@@ -8158,11 +8158,11 @@ func _fire_jet(i: int, s: int, fresh: bool) -> void:
 	if not is_instance_valid(_jet_view):
 		_jet_view = _fire_view("FlameJet", FLAME_JET)
 	_jet_view.call("start", life[i], width[i] * 0.5, _evolved(s), _num(s, "heatMax", 2.0))
-	# Luz laranja ao longo do jato e no chão da ponta.
+	# Luz laranja no chão da ponta (pontilhada). A faixa de luz ao longo do jato saiu (plano 2026-12-10-fogo-pixel-art:
+	# brilho largo e contínuo fora do estilo; o jato tem os grãos do próprio shader).
 	var aim := float(_player.get("aim"))
 	var dir := Vector2.from_angle(aim)
 	var origin := _player.global_position
-	Fx.spawn(get_tree(), Fx.L_STREAK, origin + dir * reach[i] * 0.5 - Vector2(0, 14), Vector2(reach[i], 70), 0.5, Fx.LIGHT_HYPER, aim)
 	Fx.spawn(get_tree(), Fx.L_GROUND, origin + dir * reach[i] * 0.85, Vector2(80, 34), 0.5, Fx.LIGHT_HYPER)
 
 

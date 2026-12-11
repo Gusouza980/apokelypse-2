@@ -321,7 +321,9 @@ func save_file() -> bool:
 ## os chefes derrotados. Soma estatísticas, moedas e o ticket de quem passou de 60 s, grava e
 ## devolve o resumo para o painel de resultado. `ally_coin_mul`: Vínculo da Fortuna dos companheiros (AllyBonus.coins;
 ## ally-traits.js apply: pl.coinMul *= 1 + v, que entra no coinMul do snapshot).
-func record_run(seconds: float, level: int, kills: int, bosses: int, pickup_coins := 0, ally_coin_mul := 1.0) -> Dictionary:
+## `mode_coin_mul` e `run_tickets`: da dificuldade (data/difficulty.json reward.coins e reward.run_tickets; plano
+## dificuldades). Os padrões (1 e 1) são os de antes, para quem chama sem run (testes).
+func record_run(seconds: float, level: int, kills: int, bosses: int, pickup_coins := 0, ally_coin_mul := 1.0, mode_coin_mul := 1.0, run_tickets := 1) -> Dictionary:
 	var ranked := int(seconds)
 	# Treinador: "Arranque" entra como moedas pegas na run; "Fortuna" multiplica o total
 	# (game.js: recogidas = pl.coins, que começa com startCoins; coins = round(soma · coinMul)).
@@ -335,6 +337,7 @@ func record_run(seconds: float, level: int, kills: int, bosses: int, pickup_coin
 		start = p.start_coins
 	coin_mul *= Traits.coin # Emblema da Fortuna (traits.js apply: pl.coinMul)
 	coin_mul *= ally_coin_mul
+	coin_mul *= mode_coin_mul
 	var parts := {
 		"time": int(floor(float(ranked) / Balance.payout_seconds_per_coin)),
 		"kills": int(floor(float(kills) * Balance.payout_coins_per_kill)),
@@ -353,10 +356,10 @@ func record_run(seconds: float, level: int, kills: int, bosses: int, pickup_coin
 	_data["coins"] = coins() + earned
 	var ticket := 0
 	var cfg := _config()
-	if float(ranked) > Balance.payout_ticket_after and cfg:
+	if float(ranked) > Balance.payout_ticket_after and cfg and run_tickets > 0:
 		# Direto no RunConfig, sem o sinal: o commit logo abaixo já grava.
-		cfg.tickets += 1
-		ticket = 1
+		cfg.tickets += run_tickets
+		ticket = run_tickets
 	commit("gacha")
 	return {"coins": earned, "parts": parts, "record": record, "ticket": ticket, "total_coins": coins()}
 

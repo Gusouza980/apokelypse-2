@@ -8,7 +8,7 @@ const HAZE_SHADER := preload("res://shaders/heat_haze.gdshader")
 ## de Fogo), que cria esta vista como filha de quem lança (nome `FireSpin`) e a alimenta a cada tique; sem alimento por
 ## FEED_GAP s, ela some (o golpe saiu da bolsa).
 ## Visual (docs/plans/2026-11-29-vfx-fogo.md): todos os orbes (ou o anel da evolução) num quad com shader, faíscas presas
-## a cada orbe, distorção de calor em anel e luz tremulando.
+## a cada orbe, distorção de calor em anel. Pixel art (plano 2026-12-10-fogo-pixel-art): faíscas de pixel, sem luz.
 
 const RADIUS := 62.0
 const LIFT := 18.0
@@ -26,7 +26,6 @@ var _quad: Sprite2D
 var _mat: ShaderMaterial
 var _haze: Sprite2D
 var _haze_mat: ShaderMaterial
-var _light: PointLight2D
 ## Faíscas: uma por orbe, presa à cabeça; na evolução, uma em anel.
 var _heads: Array[GPUParticles2D] = []
 var _ring_sparks: GPUParticles2D
@@ -68,7 +67,6 @@ func _process(delta: float) -> void:
 	_time += delta
 	_sync_look()
 	_mat.set_shader_parameter("rot", _ring.rotation)
-	_light.energy = 1.0 + 0.18 * sin(_time * 21.0) + 0.1 * sin(_time * 33.0 + 0.7)
 
 
 func _build() -> void:
@@ -96,13 +94,13 @@ func _build() -> void:
 	_quad = Vfx.quad(_mat, Vector2.ONE)
 	_quad.position = Vector2(0, -LIFT)
 	add_child(_quad)
-	_spark_mat = Vfx.spark_material()
+	_spark_mat = Vfx.px_spark_material()
 	_spark_mat.spread = 180.0
 	_spark_mat.initial_velocity_min = 6.0
 	_spark_mat.initial_velocity_max = 30.0
 	_spark_mat.emission_shape = ParticleProcessMaterial.EMISSION_SHAPE_SPHERE
 	_spark_mat.emission_sphere_radius = 5.0
-	var ring_mat := Vfx.spark_material()
+	var ring_mat := Vfx.px_spark_material()
 	ring_mat.emission_shape = ParticleProcessMaterial.EMISSION_SHAPE_RING
 	ring_mat.emission_ring_axis = Vector3(0, 0, 1)
 	ring_mat.emission_ring_height = 1.0
@@ -112,12 +110,10 @@ func _build() -> void:
 	ring_mat.spread = 30.0
 	ring_mat.initial_velocity_min = 10.0
 	ring_mat.initial_velocity_max = 40.0
-	_ring_sparks = Vfx.particles(ring_mat, 60, 0.6, Vfx.tex("res://assets/vfx/spark.png"), true)
+	_ring_sparks = Vfx.px_particles(ring_mat, 60, 0.6)
 	_ring_sparks.position = Vector2(0, -LIFT)
 	_ring_sparks.emitting = false
 	add_child(_ring_sparks)
-	_light = Vfx.light(Vfx.tex("res://assets/vfx/glow.png"), Color(1.0, 0.5, 0.16), 1.15)
-	_ring.add_child(_light)
 	_shown_orbs = -1
 	z_index = 2
 	_sync_look()
@@ -138,7 +134,7 @@ func _sync_look() -> void:
 		_heads.clear()
 		if not _evolved:
 			for i in _orbs:
-				var head := Vfx.particles(_spark_mat, 14, 0.45, Vfx.tex("res://assets/vfx/spark.png"), true)
+				var head := Vfx.px_particles(_spark_mat, 14, 0.45)
 				_ring.add_child(head)
 				_heads.append(head)
 		_mat.set_shader_parameter("orbs", _orbs)

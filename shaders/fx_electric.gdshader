@@ -1,5 +1,6 @@
 shader_type canvas_item;
 render_mode blend_mix, unshaded;
+global uniform float attack_alpha; // opacidade dos golpes (Configurações)
 
 // Efeitos Elétricos em lote (FireFx, camada elétrica; plano golpes-eletrico-normal, T2 e T3b).
 // Pixel art em células de 2 px e 5 tons (paleta electric) com contorno escuro: cada fragmento avalia
@@ -150,4 +151,5 @@ void fragment() {
 	}
 	if (rank == 0) discard;
 	COLOR = vec4(rank_col(rank), alpha);
+	COLOR.a *= attack_alpha;
 }

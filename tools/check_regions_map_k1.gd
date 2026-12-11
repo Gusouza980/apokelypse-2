@@ -113,11 +113,12 @@ func _choose_and_start() -> void:
 	_map.call("open_region", "kanto")
 	(_map.find_child("Modo_hard", true, false) as Button).grab_focus()
 	_check(str(_map.call("picked_mode")) == "hard", "foco devia escolher o Difícil")
-	# Termômetro: jogador sem melhorias/maestria/insígnias = 100; Floresta no Difícil = round(100 · 0,85² · 1,2) = 87.
+	# Termômetro: jogador sem melhorias/maestria/insígnias = 100; Floresta no Difícil = round(100 · 0,85² · 1,6) = 116
+	# (regions.json power.mode_mul, plano dificuldades): jogador novo no Difícil fica Arriscado.
 	var rec := Regions.recommended_power("viridian_forest", "hard")
 	_check(str(_map.call("power_text")).contains("recomendado %d" % rec) and str(_map.call("power_text")).contains("você 100"),
 		"termômetro: %s" % str(_map.call("power_text")))
-	_check(str(_map.call("power_text")).ends_with("TRANQUILO"), "veredito: %s" % str(_map.call("power_text")))
+	_check(str(_map.call("power_text")).ends_with("ARRISCADO"), "veredito: %s" % str(_map.call("power_text")))
 	_map.call("pick_mode", "normal")
 	_check(str(_map.call("power_text")).contains("recomendado %d" % Regions.recommended_power("viridian_forest", "normal")), "termômetro segue a dificuldade")
 	(_map.find_child("Iniciar", true, false) as Button).pressed.emit()

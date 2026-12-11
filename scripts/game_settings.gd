@@ -38,6 +38,12 @@ const VISUAL_STYLE_KEY := "visual_style"
 const VISUAL_STYLES: Array[String] = ["classic", "hd2d"]
 const VISUAL_STYLE_LABELS: Array[String] = ["Clássico", "HD-2D"]
 const VISUAL_STYLE_DEFAULT := "classic"
+## Opacidade dos golpes (plano 2026-12-10-tremor-e-opacidade): % do que os efeitos dos golpes do jogador desenham, para ver o
+## campo no meio de muito efeito. Vai ao uniforme global de shader `attack_alpha` (todo shader de golpe multiplica o alfa por ele).
+const ATTACK_OPACITY_KEY := "attack_opacity"
+const ATTACK_OPACITIES: Array[int] = [100, 75, 50, 25]
+const ATTACK_OPACITY_DEFAULT := 100
+signal attack_opacity_changed(percent: int)
 ## Volumes (plano 2026-12-08-som): chave salva → bus do AudioServer, título, explicação e padrão em %. O bus Ambience
 ## (floresta do acampamento e clima) manda para o Sfx, então "Efeitos" também regula o ambiente. Padrões 70% e 80%: com
 ## a curva quadrática dão 0,49 e 0,64 de ganho, perto dos 0,55 e 0,7 do web (js/core/audio.js, `settings`).
@@ -63,6 +69,7 @@ var screen_override := Vector2i.ZERO
 var _values: Dictionary = DEFAULTS.duplicate()
 var _hud_size := HUD_SIZE_DEFAULT
 var _visual_style := VISUAL_STYLE_DEFAULT
+var _attack_opacity := ATTACK_OPACITY_DEFAULT
 var _volumes: Dictionary = {} ## chave → % (0..100, de VOLUME_STEP em VOLUME_STEP)
 var _resolution := Vector2i.ZERO ## zero: o jogador nunca escolheu, a janela fica como abriu
 var _fps_layer: CanvasLayer
@@ -206,6 +213,35 @@ func hud_size_text() -> String:
 	return "< %s >" % HUD_SIZE_LABELS[maxi(HUD_SIZES.find(_hud_size), 0)].to_upper()
 
 
+## Opacidade dos golpes em % (100, 75, 50 ou 25).
+func get_attack_opacity() -> int:
+	return _attack_opacity
+
+
+func set_attack_opacity(percent: int) -> void:
+	if not ATTACK_OPACITIES.has(percent):
+		push_error("opacidade de golpe desconhecida %d" % percent)
+		return
+	_attack_opacity = percent
+	_apply_attack_opacity()
+	save_file()
+	attack_opacity_changed.emit(percent)
+
+
+## Passa para o próximo valor (100 → 75 → 50 → 25 → 100).
+func next_attack_opacity() -> void:
+	set_attack_opacity(ATTACK_OPACITIES[posmod(ATTACK_OPACITIES.find(_attack_opacity) + 1, ATTACK_OPACITIES.size())])
+
+
+## Texto da linha de opacidade nos menus.
+func attack_opacity_text() -> String:
+	return "< %d%% >" % _attack_opacity
+
+
+func _apply_attack_opacity() -> void:
+	RenderingServer.global_shader_parameter_set("attack_alpha", float(_attack_opacity) / 100.0)
+
+
 ## Estilo visual escolhido: "classic" ou "hd2d".
 func get_visual_style() -> String:
 	return _visual_style
@@ -296,6 +332,7 @@ func load_file() -> void:
 	_resolution = Vector2i.ZERO
 	_hud_size = HUD_SIZE_DEFAULT
 	_visual_style = VISUAL_STYLE_DEFAULT
+	_attack_opacity = ATTACK_OPACITY_DEFAULT
 	_volumes.clear()
 	var cfg := ConfigFile.new()
 	if cfg.load(path) == OK:
@@ -310,6 +347,9 @@ func load_file() -> void:
 		var style := str(cfg.get_value(SECTION, VISUAL_STYLE_KEY, VISUAL_STYLE_DEFAULT))
 		if VISUAL_STYLES.has(style):
 			_visual_style = style
+		var opacity := int(cfg.get_value(SECTION, ATTACK_OPACITY_KEY, ATTACK_OPACITY_DEFAULT))
+		if ATTACK_OPACITIES.has(opacity):
+			_attack_opacity = opacity
 		for row: Array in VOLUME_ROWS:
 			var key := str(row[0])
 			_volumes[key] = clampi(int(cfg.get_value(SECTION, key, int(row[4]))), 0, 100)
@@ -319,6 +359,8 @@ func load_file() -> void:
 	window_changed.emit()
 	hud_size_changed.emit(hud_scale())
 	visual_style_changed.emit(_visual_style)
+	_apply_attack_opacity()
+	attack_opacity_changed.emit(_attack_opacity)
 	for row: Array in VOLUME_ROWS:
 		_apply_volume(str(row[0]))
 		volume_changed.emit(str(row[0]), get_volume(str(row[0])))
@@ -332,6 +374,7 @@ func save_file() -> void:
 		cfg.set_value(SECTION, RESOLUTION_KEY, _resolution)
 	cfg.set_value(SECTION, HUD_SIZE_KEY, _hud_size)
 	cfg.set_value(SECTION, VISUAL_STYLE_KEY, _visual_style)
+	cfg.set_value(SECTION, ATTACK_OPACITY_KEY, _attack_opacity)
 	for row: Array in VOLUME_ROWS:
 		cfg.set_value(SECTION, str(row[0]), get_volume(str(row[0])))
 	var err := cfg.save(path)

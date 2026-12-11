@@ -6,7 +6,13 @@ extends Node
 ## `reason`: "grant", "partner", "ticket", "iv" ou "pulls" (com `amount` = quantas tiradas).
 signal changed(reason: String, amount: int)
 
-var mode: String = "easy"
+## Dificuldade ("easy", "normal", "hard"). Trocar o modo troca o bloco de data/difficulty.json em `diff`.
+var mode: String = "easy":
+	set(v):
+		mode = v
+		diff = Difficulty.of(v)
+## Tudo que a dificuldade muda (plano docs/plans/2026-12-10-dificuldades.md). As funções abaixo leem daqui.
+var diff: Difficulty = Difficulty.of("easy")
 ## Local do mapa regional de onde a run saiu (Regions; plano kanto, K1) e a ameaça dele (× vida e dano da horda,
 ## RunCast). "" e 1 = run avulsa (testes e ferramentas). "Jogar de novo" mantém os dois.
 var site: String = ""
@@ -82,51 +88,35 @@ func choose_partner(id: int) -> bool:
 
 
 func spd_mul() -> float:
-	return 1.20 if mode == "easy" else 1.0
+	return diff.player_spd
 
 
 func atk_mul() -> float:
-	return 1.15 if mode == "easy" else 1.0
+	return diff.player_atk
 
 
 func xp_mul() -> float:
-	return 1.25 if mode == "easy" else 1.0
+	return diff.player_xp
 
 
 func enemy_spd_mul() -> float:
-	return Balance.easy_speed_mul if mode == "easy" else 1.0
+	return diff.wild_spd
 
 
 func boss_hp_mul() -> float:
-	if mode == "easy":
-		return 0.75
-	if mode == "hard":
-		return 1.45
-	return 1.0
+	return diff.boss_hp
 
 
 func boss_dmg_mul() -> float:
-	if mode == "easy":
-		return 0.80
-	if mode == "hard":
-		return 1.15
-	return 1.0
+	return diff.boss_dmg
 
 
 func boss_spd_mul() -> float:
-	if mode == "easy":
-		return 0.88
-	if mode == "hard":
-		return 1.08
-	return 1.0
+	return diff.boss_spd
 
 
 func boss_cd_mul() -> float:
-	if mode == "easy":
-		return 1.20
-	if mode == "hard":
-		return 0.88
-	return 1.0
+	return diff.boss_cd
 
 
 ## Vida do Mewtwo: 35 × 900 (o web) × dificuldade × ameaça do local (plano kanto, fatia K7: a Caverna Cerúlea, 1,35; 1 sem

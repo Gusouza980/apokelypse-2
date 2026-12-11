@@ -75,25 +75,31 @@ func _initialize() -> void:
 			newer += 1
 	# Aos 300 s: tramo 0 (aberto há 300 s, peso 3 × 10 espécies) e tramo 3 (aberto há 40 s, peso 10 × 10) = 30 contra 100.
 	_check(float(older) / float(newer) > 0.26 and float(older) / float(newer) < 0.34, "pesos da sacola: %d contra %d" % [older, newer])
-	# Escala: fórmulas do web (enemies.js scale e spawner.js hpK, dmgK, picos).
-	_near(a.hp_mul(0.0), 1.0 * 2.4 * 1.0, "hp_mul(0)")
-	_near(a.hp_mul(300.0), (1.0 + 300.0 / 95.0) * (2.4 + minf(2.6, 300.0 / 140.0)), "hp_mul(300)")
-	_near(a.hp_mul(540.0), (1.0 + 540.0 / 95.0) * (2.4 + 2.6) * 2.167, "hp_mul(540)")
-	_near(a.hp_mul(630.0), (1.0 + 630.0 / 95.0) * 5.0 * (2.167 + (3.333 - 2.167) * 0.5), "hp_mul(630) interpola o pico")
-	_near(a.hp_mul(2000.0), (1.0 + 2000.0 / 95.0) * 5.0 * 8.0, "hp_mul(2000)")
-	_near(a.dmg_mul(0.0), 1.7, "dmg_mul(0)")
-	_near(a.dmg_mul(420.0), 2.0 * 2.4, "dmg_mul(420)")
+	# Escala: fórmulas do web (enemies.js scale e spawner.js hpK, dmgK, picos) × a dificuldade (roll padrão = Normal,
+	# data/difficulty.json wild.hp/dmg; plano dificuldades).
+	var nh := Difficulty.of("normal").wild_hp
+	var nd := Difficulty.of("normal").wild_dmg
+	_near(a.hp_mul(0.0), (1.0 * 2.4 * 1.0) * nh, "hp_mul(0)")
+	_near(a.hp_mul(300.0), ((1.0 + 300.0 / 95.0) * (2.4 + minf(2.6, 300.0 / 140.0))) * nh, "hp_mul(300)")
+	_near(a.hp_mul(540.0), ((1.0 + 540.0 / 95.0) * (2.4 + 2.6) * 2.167) * nh, "hp_mul(540)")
+	_near(a.hp_mul(630.0), ((1.0 + 630.0 / 95.0) * 5.0 * (2.167 + (3.333 - 2.167) * 0.5)) * nh, "hp_mul(630) interpola o pico")
+	_near(a.hp_mul(2000.0), ((1.0 + 2000.0 / 95.0) * 5.0 * 8.0) * nh, "hp_mul(2000)")
+	_near(a.dmg_mul(0.0), (1.7) * nd, "dmg_mul(0)")
+	_near(a.dmg_mul(420.0), (2.0 * 2.4) * nd, "dmg_mul(420)")
 	_near(a.spd_mul(0.0), 1.0, "spd_mul(0)")
-	# Rampa do Fácil (desvio do web, data/enemies.json easy_ramp): sobe linearmente até 1; Normal e Difícil ficam com o web.
+	# Rampa do Fácil (desvio do web, data/difficulty.json wild.ramp): sobe linearmente até 1; o Fácil não muda vida e dano
+	# (wild.hp/dmg 1), o Normal e o Difícil multiplicam (plano dificuldades).
 	var easy := RunCast.roll(_rng(11), -1, "easy")
-	var ramp: Dictionary = cfg["easy_ramp"]
-	var rs := float(ramp["secs"])
-	_near(easy.hp_mul(0.0), a.hp_mul(0.0) * float(ramp["hp_start"]), "hp_mul do Fácil no começo")
-	_near(easy.dmg_mul(0.0), a.dmg_mul(0.0) * float(ramp["dmg_start"]), "dmg_mul do Fácil no começo")
-	_near(easy.dmg_mul(rs * 0.5), a.dmg_mul(rs * 0.5) * lerpf(float(ramp["dmg_start"]), 1.0, 0.5), "dmg_mul do Fácil no meio da rampa")
-	_near(easy.hp_mul(rs), a.hp_mul(rs), "hp_mul do Fácil no fim da rampa")
-	_near(easy.dmg_mul(rs + 300.0), a.dmg_mul(rs + 300.0), "dmg_mul do Fácil depois da rampa")
-	_near(RunCast.roll(_rng(11), -1, "hard").dmg_mul(0.0), a.dmg_mul(0.0), "Difícil segue o web")
+	var ed := Difficulty.of("easy")
+	var rs := ed.ramp_secs
+	_near(easy.hp_mul(0.0), a.hp_mul(0.0) / nh * ed.ramp_hp, "hp_mul do Fácil no começo")
+	_near(easy.dmg_mul(0.0), a.dmg_mul(0.0) / nd * ed.ramp_dmg, "dmg_mul do Fácil no começo")
+	_near(easy.dmg_mul(rs * 0.5), a.dmg_mul(rs * 0.5) / nd * lerpf(ed.ramp_dmg, 1.0, 0.5), "dmg_mul do Fácil no meio da rampa")
+	_near(easy.hp_mul(rs), a.hp_mul(rs) / nh, "hp_mul do Fácil no fim da rampa")
+	_near(easy.dmg_mul(rs + 300.0), a.dmg_mul(rs + 300.0) / nd, "dmg_mul do Fácil depois da rampa")
+	var hd := Difficulty.of("hard")
+	_near(RunCast.roll(_rng(11), -1, "hard").dmg_mul(0.0), a.dmg_mul(0.0) / nd * hd.wild_dmg, "Difícil: × wild.dmg")
+	_near(RunCast.roll(_rng(11), -1, "hard").hp_mul(300.0), a.hp_mul(300.0) / nh * hd.wild_hp, "Difícil: × wild.hp")
 	_near(a.spd_mul(3000.0), 1.35, "spd_mul(3000)")
 	_check(a.tier_at(69.0) == 0 and a.tier_at(70.0) == 1 and a.tier_at(500.0) == 5, "tier_at")
 	# Horda: set_cast troca as espécies e o spawn aplica os fatores.

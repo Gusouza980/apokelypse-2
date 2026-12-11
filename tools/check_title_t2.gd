@@ -18,7 +18,7 @@ func _check_config(cfg: Node) -> void:
 		quit(1)
 		return
 	cfg.mode = "hard"
-	if not is_equal_approx(cfg.boss_hp_mul(), 1.45):
+	if not is_equal_approx(cfg.boss_hp_mul(), Difficulty.of("hard").boss_hp) or cfg.boss_hp_mul() <= 1.0: # data/difficulty.json
 		push_error("chefe dificil")
 		quit(1)
 		return

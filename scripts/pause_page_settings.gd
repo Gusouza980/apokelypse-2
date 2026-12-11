@@ -65,6 +65,7 @@ func build(_menu: Node) -> void:
 	right.add_child(PauseTabs.section("HUD e som", Color("4f6fa8")))
 	right.add_child(_hud_size_row(store))
 	right.add_child(_visual_style_row(store))
+	right.add_child(_attack_opacity_row(store))
 	for row: Array in Settings.VOLUME_ROWS:
 		right.add_child(_volume_row(store, str(row[0]), str(row[2]), str(row[3])))
 	right.add_child(PauseTabs.section("Controles", Color("2f7a3c")))
@@ -248,6 +249,22 @@ func _hud_size_row(store: Node) -> Button:
 		store.connect("hud_size_changed", _paint_hud_size)
 		b.pressed.connect(store.next_hud_size)
 		_paint_hud_size()
+	_rows.append(b)
+	return b
+
+
+## Linha da opacidade dos golpes (plano 2026-12-10-tremor-e-opacidade): Enter/clique alterna 100 → 75 → 50 → 25%.
+func _attack_opacity_row(store: Node) -> Button:
+	var b := _value_row("Ajuste_attack_opacity", "OPACIDADE DOS GOLPES", "Menos efeito cobrindo o campo.")
+	var value := b.find_child("Valor", true, false) as Label
+	if store:
+		var paint := func(_p: int = 0) -> void:
+			var s := _settings()
+			if s != null and is_instance_valid(value):
+				value.text = str(s.call("attack_opacity_text"))
+		store.connect("attack_opacity_changed", paint)
+		b.pressed.connect(store.next_attack_opacity)
+		paint.call()
 	_rows.append(b)
 	return b
 

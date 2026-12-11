@@ -1,5 +1,6 @@
 shader_type canvas_item;
 render_mode blend_mix, unshaded;
+global uniform float attack_alpha; // opacidade dos golpes (Configurações)
 
 // Golpes de Dragão (plano 2026-12-06-golpes-dragao, T6). Desenho do Godot, não o do web: energia de dragão em índigo, violeta,
 // cobalto e ciano-elétrico, com escamas, raios que serpenteiam, cristais e toques dourados (olhos, pontas das garras). Sem fogo
@@ -841,4 +842,5 @@ void fragment() {
 	}
 	if (rank < 0 || alpha <= 0.01) discard;
 	COLOR = vec4(dr_col(rank), alpha);
+	COLOR.a *= attack_alpha;
 }

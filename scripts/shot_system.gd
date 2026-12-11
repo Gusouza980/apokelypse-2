@@ -373,20 +373,17 @@ const EMBER_SIZE := 7.0 ## `size` base da Brasa: o desenho escala por size / 7
 const EMBER_ARM := 64.0 ## braço da estrela sem `radius`
 const EMBER_QUAD := Vector2(96, 48) ## quad da bola (quad_px de fire_ball.gdshader)
 const EMBER_HEAD_X := -0.2 ## o centro do quad fica 0,2 dele atrás da cabeça
-const EMBER_RIGS := 24 ## emissores de rastro (faíscas, fumaça e luz) reaproveitados
+const EMBER_RIGS := 24 ## emissores de rastro (faíscas e fuligem de pixel) reaproveitados
 const EMBER_SMOKE_LIFE := 0.7
 const EMBER_SPARK := Color(1.0, 0.55, 0.15)
 const WISP_SPARK := Color(0.6, 0.5, 1.0)
 const EMBER_SOOT := Color(0.24, 0.21, 0.2)
-const EMBER_LIGHT := Color(1.0, 0.58, 0.2)
-const EMBER_WISP_LIGHT := Color(0.45, 0.5, 1.0)
 var _ember_mm: MultiMesh
 var _ember_buf := PackedFloat32Array()
 var _ember_n := 0
 var _rig_root: Node2D
 var _rig_sparks: Array[GPUParticles2D] = []
 var _rig_smoke: Array[GPUParticles2D] = []
-var _rig_light: Array[PointLight2D] = []
 var _rig_free := PackedFloat32Array() ## quando cada emissor volta a estar livre (-1 = numa brasa)
 var _spark_mat: ParticleProcessMaterial
 var _smoke_mat: ParticleProcessMaterial
@@ -2895,7 +2892,7 @@ func _ember_burst(i: int) -> void:
 
 ## Bola da brasa na camada de fogo (fire_ball.gdshader): quad de 96 × 48 px × (1 + 0,6 k) × tamanho, girado no rumo do
 ## voo, com a cabeça 0,2 do quad à frente do centro e 18 px acima do chão; cor = (k, semente, 0, fade), paleta no custom.
-## O emissor do rastro (se tem) segue a cabeça e a luz tremula.
+## O emissor do rastro (se tem) segue a cabeça.
 func _put_ember(i: int) -> void:
 	var k := minf(1.0, pos[i].distance_to(origin[i]) / EMBER_GROW_DIST)
 	var g := (1.0 + 0.6 * k) * _esize_of[move_slot[i]]
@@ -2938,16 +2935,12 @@ func _put_ember(i: int) -> void:
 	var smoke := _rig_smoke[r]
 	smoke.position = head
 	smoke.rotation = sparks.rotation
-	var light := _rig_light[r]
-	light.position = head
-	var t := age[i]
-	var seed := _eseed[i]
-	light.energy = (0.7 + 0.25 * sin(t * 31.0 + seed * 9.0) + 0.15 * sin(t * 17.0)) * fade
-	light.texture_scale = 0.5 + 0.35 * k
 
 
-## Pega um emissor de rastro livre (faíscas, fumaça e luz da brasa; ember_shot._build). São no máximo EMBER_RIGS,
-## criados na primeira vez que faltam e reaproveitados (sem nó por brasa): a brasa além disso voa sem rastro nem luz.
+## Pega um emissor de rastro livre (faíscas e fuligem da brasa; ember_shot._build). São no máximo EMBER_RIGS,
+## criados na primeira vez que faltam e reaproveitados (sem nó por brasa): a brasa além disso voa sem rastro.
+## Pixel art (plano 2026-12-10-fogo-pixel-art): pixels de arte em degraus (FireVfx.px_*) e sem luz (o halo é a camada
+## fire_ball em grãos).
 func _rig_take(wisp: bool, angle: float) -> int:
 	var r := -1
 	for q in _rig_free.size():
@@ -2961,7 +2954,6 @@ func _rig_take(wisp: bool, angle: float) -> int:
 	_rig_free[r] = -1.0
 	var sparks := _rig_sparks[r]
 	var smoke := _rig_smoke[r]
-	var light := _rig_light[r]
 	sparks.process_material = _wisp_spark_mat if wisp else _spark_mat
 	sparks.rotation = angle
 	smoke.rotation = angle
@@ -2971,9 +2963,6 @@ func _rig_take(wisp: bool, angle: float) -> int:
 	if not wisp:
 		smoke.restart()
 		smoke.emitting = true
-	light.color = EMBER_WISP_LIGHT if wisp else EMBER_LIGHT
-	light.energy = 0.0
-	light.visible = true
 	return r
 
 
@@ -2981,40 +2970,33 @@ func _rig_take(wisp: bool, angle: float) -> int:
 func _rig_drop(r: int) -> void:
 	_rig_sparks[r].emitting = false
 	_rig_smoke[r].emitting = false
-	_rig_light[r].visible = false
 	_rig_free[r] = _clock + EMBER_SMOKE_LIFE + 0.1
 
 
 func _rig_make() -> int:
 	if _spark_mat == null:
-		_spark_mat = Vfx.spark_material()
+		_spark_mat = Vfx.px_spark_material()
 		_spark_mat.direction = Vector3(-1, 0, 0)
 		_spark_mat.spread = 28.0
 		_spark_mat.initial_velocity_min = 20.0
 		_spark_mat.initial_velocity_max = 70.0
 		_spark_mat.emission_shape = ParticleProcessMaterial.EMISSION_SHAPE_SPHERE
 		_spark_mat.emission_sphere_radius = 4.0
-		_smoke_mat = Vfx.soot_material()
+		_smoke_mat = Vfx.px_soot_material()
 		_smoke_mat.direction = Vector3(-1, 0, 0)
 		_smoke_mat.spread = 30.0
 		_smoke_mat.initial_velocity_min = 5.0
 		_smoke_mat.initial_velocity_max = 20.0
-		_smoke_mat.scale_min = 0.18
-		_smoke_mat.scale_max = 0.32
 		_wisp_spark_mat = _spark_mat.duplicate() as ParticleProcessMaterial
-		_wisp_spark_mat.color_ramp = Vfx.wisp_spark_ramp()
-	var smoke := Vfx.particles(_smoke_mat, 10, EMBER_SMOKE_LIFE, Vfx.tex("res://assets/vfx/smoke.png"), false)
+		_wisp_spark_mat.color_ramp = Vfx.px_wisp_spark_ramp()
+	var smoke := Vfx.px_particles(_smoke_mat, 10, EMBER_SMOKE_LIFE)
 	smoke.emitting = false
 	_rig_root.add_child(smoke)
-	var sparks := Vfx.particles(_spark_mat, 18, 0.4, Vfx.tex("res://assets/vfx/spark.png"), true)
+	var sparks := Vfx.px_particles(_spark_mat, 18, 0.4)
 	sparks.emitting = false
 	_rig_root.add_child(sparks)
-	var light := Vfx.light(Vfx.tex("res://assets/vfx/glow.png"), EMBER_LIGHT, 0.5)
-	light.visible = false
-	_rig_root.add_child(light)
 	_rig_sparks.append(sparks)
 	_rig_smoke.append(smoke)
-	_rig_light.append(light)
 	_rig_free.append(-1.0)
 	return _rig_free.size() - 1
 

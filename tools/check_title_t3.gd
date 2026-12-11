@@ -36,7 +36,7 @@ func _process(_delta: float) -> bool:
 		push_error("normal %s %s" % [speed, hp])
 		quit(1)
 		return true
-	if mode == "hard" and hp != 45675:
+	if mode == "hard" and hp != int(35.0 * 900.0 * Difficulty.of("hard").boss_hp): # 35 × 900 × vida de chefe do Difícil (data/difficulty.json)
 		push_error("dificil %s" % hp)
 		quit(1)
 		return true

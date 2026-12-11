@@ -1,5 +1,6 @@
 shader_type canvas_item;
 render_mode blend_mix, unshaded;
+global uniform float attack_alpha; // opacidade dos golpes (Configurações)
 
 // Efeitos das formas corrigidas em lote (FireFx, camadas "formas"; plano 2026-12-04-ataques-erros-e-evolucao,
 // T3). Pixel art em células de 2 px nos eixos do mundo, paletas de forms_common.gdshaderinc.
@@ -786,4 +787,5 @@ void fragment() {
 	}
 	if (rank < 0 || alpha <= 0.0) discard;
 	COLOR = vec4(fm_col(rank), alpha);
+	COLOR.a *= attack_alpha;
 }

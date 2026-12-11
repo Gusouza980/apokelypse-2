@@ -272,6 +272,101 @@ static func particles(material: ParticleProcessMaterial, amount: int, life: floa
 	return emit
 
 
+## --- Partículas em pixel art dos golpes de Fogo do jogador (plano 2026-12-10-fogo-pixel-art) ---
+## As de cima (spark_material, soot_material, particles) ficam para o Moltres, o acampamento e as arenas. Estas são
+## quadradinhos de 1–2 pixels de arte (PX = 2 px de mundo), sem filtro, em mistura normal e com a paleta curta e dura dos
+## shaders (fire_pixel.gdshaderinc): troca de tom em degraus, sem degradê nem brilho somado.
+
+const PX := 2.0
+
+static var _px_dot: Texture2D
+
+
+## Textura de 1 pixel de arte (PX × PX px, branca).
+static func px_dot() -> Texture2D:
+	if _px_dot == null:
+		var image := Image.create(int(PX), int(PX), false, Image.FORMAT_RGBA8)
+		image.fill(Color.WHITE)
+		_px_dot = ImageTexture.create_from_image(image)
+	return _px_dot
+
+
+## Rampa em degraus (cada cor vale até o próximo ponto).
+static func px_ramp(stops: PackedColorArray, offsets: PackedFloat32Array) -> GradientTexture1D:
+	var texture := ramp(stops, offsets)
+	texture.gradient.interpolation_mode = Gradient.GRADIENT_INTERPOLATE_CONSTANT
+	return texture
+
+
+## Faísca de 1 ou 2 pixels de arte: amarelo-claro → amarelo → laranja → vermelho e some.
+static func px_spark_material() -> ParticleProcessMaterial:
+	var material := ParticleProcessMaterial.new()
+	material.particle_flag_disable_z = true
+	material.gravity = Vector3(0, -70, 0)
+	material.damping_min = 20.0
+	material.damping_max = 60.0
+	material.scale_min = 1.0
+	material.scale_max = 2.0
+	material.color_ramp = px_ramp(
+		PackedColorArray([
+			Color(1.0, 0.96, 0.74, 1.0),
+			Color(1.0, 0.8, 0.24, 1.0),
+			Color(1.0, 0.47, 0.08, 1.0),
+			Color(0.84, 0.17, 0.04, 1.0),
+			Color(0.84, 0.17, 0.04, 0.0),
+		]),
+		PackedFloat32Array([0.0, 0.2, 0.45, 0.75, 0.92])
+	)
+	return material
+
+
+## Fuligem: grãos de 1–2 pixels de arte em dois tons escuros que sobem e somem.
+static func px_soot_material() -> ParticleProcessMaterial:
+	var material := ParticleProcessMaterial.new()
+	material.particle_flag_disable_z = true
+	material.gravity = Vector3(6, -34, 0)
+	material.damping_min = 10.0
+	material.damping_max = 30.0
+	material.scale_min = 1.0
+	material.scale_max = 2.0
+	material.color_ramp = px_ramp(
+		PackedColorArray([
+			Color(0.33, 0.24, 0.22, 0.8),
+			Color(0.23, 0.15, 0.15, 0.8),
+			Color(0.23, 0.15, 0.15, 0.0),
+		]),
+		PackedFloat32Array([0.0, 0.4, 0.85])
+	)
+	return material
+
+
+## Faíscas do fogo-fátuo em degraus: branco-ciano → ciano → azul → violeta e some.
+static func px_wisp_spark_ramp() -> GradientTexture1D:
+	return px_ramp(
+		PackedColorArray([
+			Color(0.88, 1.0, 1.0, 1.0),
+			Color(0.45, 0.88, 1.0, 1.0),
+			Color(0.3, 0.45, 1.0, 1.0),
+			Color(0.42, 0.18, 0.85, 1.0),
+			Color(0.42, 0.18, 0.85, 0.0),
+		]),
+		PackedFloat32Array([0.0, 0.2, 0.45, 0.75, 0.92])
+	)
+
+
+## Emissor de pixels (material compartilhado; não alocar material por tiro).
+static func px_particles(material: ParticleProcessMaterial, amount: int, life: float) -> GPUParticles2D:
+	var emit := GPUParticles2D.new()
+	emit.amount = amount
+	emit.lifetime = life
+	emit.texture = px_dot()
+	emit.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	emit.visibility_rect = Rect2(-260, -200, 520, 400)
+	emit.local_coords = false
+	emit.process_material = material
+	return emit
+
+
 ## Faíscas do fogo-fátuo: branco → ciano → azul → violeta.
 static func wisp_spark_ramp() -> GradientTexture1D:
 	return ramp(

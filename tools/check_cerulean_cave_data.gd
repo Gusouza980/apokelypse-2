@@ -139,7 +139,8 @@ func _lock_and_wins() -> void:
 	# Derrota: o fim de run não chama record_win; nada muda no save.
 	var lost := _save(8)
 	_check(not Regions.region_done(lost, "kanto") and not Regions.legend_capture_open(lost) and Regions.champion_titles(lost).is_empty(), "antes de vencer: nada")
-	for mode: String in Regions.MODES:
+	# O Fácil não entrega o prêmio do local (plano dificuldades; coberto em check_difficulty): só Normal e Difícil aqui.
+	for mode: String in ["normal", "hard"]:
 		var d := _save(8)
 		var coins := int(d["coins"])
 		var out := Regions.record_win(d, SITE, mode, 5000)

@@ -164,7 +164,7 @@ func _check_power() -> void:
 	# Fórmula de data/regions.json: base 100 + 0,5/ponto + 1,5/nível de maestria + 4/insígnia; recomendado 100 · ameaça² · modo.
 	_check(Regions.player_power(0, 0, 0) == 100, "poder base")
 	_check(Regions.player_power(20, 10, 3) == 100 + 10 + 15 + 12, "poder somado: %d" % Regions.player_power(20, 10, 3))
-	_check(Regions.recommended_power("viridian_forest", "normal") == roundi(100.0 * 0.85 * 0.85), "recomendado Floresta")
+	_check(Regions.recommended_power("viridian_forest", "normal") == roundi(100.0 * 0.85 * 0.85 * 1.15), "recomendado Floresta")
 	_check(Regions.recommended_power("cerulean_cave", "hard") > Regions.recommended_power("cerulean_cave", "normal"), "Difícil pede mais")
 	_check(Regions.recommended_power("cerulean_cave", "easy") < Regions.recommended_power("cerulean_cave", "normal"), "Fácil pede menos")
 	_check(Regions.verdict(100, Regions.recommended_power("viridian_forest", "normal")) == Regions.COMFORTABLE, "jogador novo tranquilo na Floresta")

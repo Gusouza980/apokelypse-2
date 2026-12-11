@@ -23,7 +23,6 @@ const dot_floor := 0.2 ## piso do intervalo entre tiques de queimadura e veneno 
 var burn_first_tick := 0.0
 var burn_damage_per_stack := 0.0
 var hit_flash := 0.0
-var easy_speed_mul := 0.0
 
 # spawn
 var spawn_rate_base := 0.0
@@ -32,7 +31,6 @@ var spawn_rate_exponent := 0.0
 var spawn_rate_curve_weight := 0.0
 var spawn_density := 0.0
 var spawn_boss_pressure := 0.0
-var spawn_alive_cap := 0
 ## Como as melhorias de golpe mexem nos números (moves.js MULT/ADD): quem multiplica, quem soma.
 var move_mult: Array = []
 var move_add: Array = []
@@ -245,7 +243,6 @@ func _init() -> void:
 	burn_first_tick = _num(horde, "burn_first_tick")
 	burn_damage_per_stack = _num(horde, "burn_damage_per_stack")
 	hit_flash = _num(horde, "hit_flash")
-	easy_speed_mul = _num(horde, "easy_speed_mul")
 	var status: Dictionary = parsed.get("status", {})
 	poison_cap = int(_num(status, "poison_cap"))
 	poison_dur = _num(status, "poison_dur")
@@ -354,7 +351,6 @@ func _init() -> void:
 	spawn_rate_curve_weight = _num(spawn, "rate_curve_weight")
 	spawn_density = _num(spawn, "density")
 	spawn_boss_pressure = _num(spawn, "boss_pressure")
-	spawn_alive_cap = int(_num(spawn, "alive_cap"))
 	ring_margin_min = _num(spawn, "ring_margin_min")
 	ring_margin_max = _num(spawn, "ring_margin_max")
 	tide_first = _num(spawn, "tide_first")

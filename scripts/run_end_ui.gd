@@ -288,8 +288,7 @@ func show_result(victory: bool, clock: String, rank: int, kills: int, payout: Di
 	_won = victory
 	_look = WIN_LOOK if victory else LOSE_LOOK
 	var accent: Color = _look[4]
-	var cfg := get_node_or_null("/root/RunConfig")
-	var mode := str(MODE_NAME.get(str(cfg.get("mode")) if cfg else "easy", "Fácil"))
+	var mode := _mode_name()
 	_kicker.text = ("%s · %s" % [mode, clock]) if victory else ("%s · caiu aos %s" % [mode, clock])
 	_kicker.add_theme_color_override("font_color", _look[3])
 	# Sem "…": na Silkscreen a reticência sai como um traço embaixo.
@@ -451,8 +450,12 @@ func _paint_rewards(payout: Dictionary) -> void:
 	_parts.add_theme_color_override("font_color", _look[3])
 	if bool(payout.get("record", false)):
 		_badge("Novo recorde de tempo")
-	if int(payout.get("ticket", 0)) > 0:
-		_badge("+1 ticket")
+	var tickets := int(payout.get("ticket", 0))
+	if tickets > 0:
+		_badge("+%d ticket%s" % [tickets, "s" if tickets > 1 else ""])
+	# Ticket ×10 da vitória no Difícil (data/difficulty.json reward.win_ticket10; plano dificuldades).
+	if int(payout.get("mode_t10", 0)) > 0:
+		_badge("+%d ticket ×10 do %s" % [int(payout["mode_t10"]), _mode_name()])
 	if payout.has("cap"):
 		_badge("Teto de melhorias da linha: %d" % int(payout["cap"]))
 	# Local do mapa regional vencido (Regions.record_win; plano kanto, K1).
@@ -484,6 +487,9 @@ func _paint_rewards(payout: Dictionary) -> void:
 			_badge("+%d moedas do local" % int(site["coins"]))
 		if int(site.get("ticket10", 0)) > 0:
 			_badge("+%d ticket ×10 do local" % int(site["ticket10"]))
+		# Vitória numa dificuldade que não entrega o prêmio do local (Fácil): ele fica guardado (plano dificuldades).
+		if bool(site.get("gift_held", false)):
+			_badge("Prêmio do local guardado: vença no %s" % gift_modes_text())
 
 
 # ---------------------------------------------------------------- animação
@@ -574,6 +580,22 @@ func _make_sparks() -> CPUParticles2D:
 	fade.colors = PackedColorArray([UiStyle.GOLD, Color(UiStyle.GOLD, 0.0)])
 	p.color_ramp = fade
 	return p
+
+
+## Nome da dificuldade da run (RunConfig.mode), como no cabeçalho.
+func _mode_name() -> String:
+	var cfg := get_node_or_null("/root/RunConfig")
+	return str(MODE_NAME.get(str(cfg.get("mode")) if cfg else "easy", "Fácil"))
+
+
+## "Normal ou Difícil": as dificuldades cuja vitória entrega o prêmio do local (difficulty.json reward.site_gift).
+## Também usado pelo painel do mapa regional.
+static func gift_modes_text() -> String:
+	var names: Array[String] = []
+	for m: String in Difficulty.MODES:
+		if Difficulty.of(m).site_gift:
+			names.append(str(MODE_NAME[m]))
+	return " ou ".join(names)
 
 
 func _badge(text: String, icon: Texture2D = null) -> void:

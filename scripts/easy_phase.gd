@@ -2,7 +2,7 @@ class_name EasyPhase
 extends Node
 
 ## Modo Fácil, spawn contínuo num anel logo fora da tela, como o jogo web (js/systems/spawner.js).
-## Sem fenda. Para ao chegar no teto de vivos (data/balance.json, spawn.alive_cap). A espécie sai da sacola do
+## Sem fenda. Para ao chegar no teto de vivos da dificuldade (data/difficulty.json, wild.alive_cap). A espécie sai da sacola do
 ## tempo da run (RunCast.pick) e nasce com a escala de vida, dano e velocidade desse tempo.
 
 const RING_TRIES := 8
@@ -54,10 +54,10 @@ func _process(delta: float) -> void:
 		_tide_t -= delta
 		if _tide_t <= 0.0:
 			_tide()
-	var per_sec := Balance.spawn_rate(_time) * _boss_pressure()
+	var per_sec := Balance.spawn_rate(_time) * _boss_pressure() * RunConfig.diff.spawn
 	_acc += per_sec * delta
 	var alive := _common_alive()
-	while _acc >= 1.0 and alive < Balance.spawn_alive_cap:
+	while _acc >= 1.0 and alive < RunConfig.diff.alive_cap:
 		_acc -= 1.0
 		_spawn_one()
 		alive += 1
@@ -67,7 +67,7 @@ func _process(delta: float) -> void:
 func _tide() -> void:
 	_tide_t = _rng.randf_range(Balance.tide_every_lo, Balance.tide_every_hi)
 	var base := _rng.randf() * TAU
-	var n := mini(Balance.spawn_alive_cap - _common_alive(), roundi(float(Balance.tide_base + int(floorf(_time / Balance.tide_per_secs))) * Balance.tide_k))
+	var n := mini(RunConfig.diff.alive_cap - _common_alive(), roundi(float(Balance.tide_base + int(floorf(_time / Balance.tide_per_secs))) * Balance.tide_k * RunConfig.diff.spawn))
 	for i in n:
 		_spawn_one(base + _rng.randf_range(-Balance.tide_spread, Balance.tide_spread))
 	var run := get_tree().get_first_node_in_group("run")
@@ -96,7 +96,7 @@ func _spawn_one(angle: Variant = null) -> void:
 	if cast != null and _plain(_horde.species_kind[sid]):
 		role = int(HordeSystem.KIND_OF.get(cast.wild_role(_time, _rng, _horde.role_counts()), -1))
 	# Campo cheio: quem nasce com 85% do teto ou mais vem reforçado, para a dificuldade não cair (spawner.js:153).
-	var packed := float(_common_alive()) >= float(Balance.spawn_alive_cap) * Balance.packed_from
+	var packed := float(_common_alive()) >= float(RunConfig.diff.alive_cap) * Balance.packed_from
 	var at := _ring_point(flies, angle)
 	# Brilhante (spawner.js rollShiny): um em `wild_one_in` vira um nó com a folha brilhante, no lugar do inimigo da horda.
 	if ShinyWild.roll(int(_horde.species_dex[sid])):

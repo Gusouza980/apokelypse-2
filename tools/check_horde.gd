@@ -51,8 +51,8 @@ func _check_balance() -> void:
 	var bal: Node = root.get_node("Balance")
 	var expected := {
 		"horde_radius": 14.0, "horde_stop_margin": 12.0, "touch_cooldown": 0.7,
-		"burn_tick": 0.55, "burn_first_tick": 0.2, "burn_damage_per_stack": 3.0, "hit_flash": 0.16, "easy_speed_mul": 0.85,
-		"spawn_density": 0.24, "spawn_boss_pressure": 0.25, "spawn_alive_cap": 96,
+		"burn_tick": 0.55, "burn_first_tick": 0.2, "burn_damage_per_stack": 3.0, "hit_flash": 0.16,
+		"spawn_density": 0.24, "spawn_boss_pressure": 0.25,
 		"ring_margin_min": 10.0, "ring_margin_max": 70.0,
 		"heal_chance": 0.012, "magnet_chance": 0.008, "bomb_chance": 0.006, "ticket_chance": 1.0 / 750.0,
 	}

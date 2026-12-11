@@ -1,10 +1,11 @@
 shader_type canvas_item;
 render_mode blend_premul_alpha, unshaded;
+global uniform float attack_alpha; // opacidade dos golpes (Configurações)
 
 // Bola de fogo da Brasa num quad. UV.x cresce na direção do voo; a cabeça fica em HEAD_X.
 // Base: drawEmber em js/entities/vfx-fire.js:146 (cauda de discos, núcleo branco com k > 0,45).
 
-#include "res://shaders/fire_common.gdshaderinc"
+#include "res://shaders/fire_pixel.gdshaderinc"
 
 uniform vec2 quad_px = vec2(96.0, 48.0); // tamanho do quad em px (sem escala)
 // Uma instância por brasa no lote do ShotSystem (plano 2026-12-09-fogo-no-sistema-comum). Parâmetros na cor da
@@ -14,26 +15,22 @@ varying float v_wisp;
 
 const float HEAD_X = 0.7;
 
-vec4 ball_out(float temp, float a, float glow) {
-	return v_wisp > 0.5 ? wisp_out(temp, a, glow) : fire_out(temp, a, glow);
-}
-
-// 1 no miolo do quad, 0 a menos de `px` px da borda: o brilho nunca termina num corte reto.
-float edge_window(vec2 uv, vec2 size, float px) {
-	vec2 e = min(uv, 1.0 - uv) * size;
-	return smoothstep(0.0, px, min(e.x, e.y));
-}
-
 void vertex() {
 	v_wisp = INSTANCE_CUSTOM.x;
+	fp_world = (MODEL_MATRIX * vec4(VERTEX, 0.0, 1.0)).xy;
 }
 
+// Pixel art (plano 2026-12-10-fogo-pixel-art): a bola é um sprite de poucas poses na grade de arte, cabeça cheia e
+// cauda que se desfaz em pixels soltos; o halo aditivo virou grãos em volta da cabeça.
 void fragment() {
+	vec2 uv = fp_snap(UV);
+	vec2 cell = fp_cell();
+	bool wisp = v_wisp > 0.5;
 	float grow = COLOR.r;
 	float seed = COLOR.g;
 	float fade = COLOR.a;
-	vec2 p = (UV - vec2(HEAD_X, 0.5)) * quad_px;
-	float t = TIME * 1.0 + seed * 17.0;
+	vec2 p = (uv - vec2(HEAD_X, 0.5)) * quad_px;
+	float t = fp_time(TIME) + seed * 17.0;
 	float r_head = 7.0 + 1.5 * grow;
 	float tail_len = 22.0 + 22.0 * grow;
 	float along = clamp(-p.x / tail_len, 0.0, 1.0);
@@ -51,14 +48,17 @@ void fragment() {
 	float temp = body * (1.05 - along * 0.75 - d * 0.35) + grow * 0.12;
 	float white = smoothstep(0.45, 1.0, grow) * (1.0 - smoothstep(0.0, 0.55, d_head));
 	temp += white * 0.5;
-	float a = clamp(body * 1.5, 0.0, 1.0);
-	vec4 c = ball_out(temp, a, 0.45);
-	// Brilho aditivo no formato da chama (glow 22·sc + 8 no web): cai com a distância ao eixo
-	// cabeça→cauda, mais forte na cabeça, e zera antes da borda do quad.
-	vec2 axis = vec2(clamp(p.x, -tail_len * 0.8, 0.0), 0.0);
-	float dg = length((p - axis) * vec2(1.0, 1.15));
-	float halo = exp(-dg / (6.5 + 3.5 * grow)) * (0.42 + 0.2 * grow) * (1.0 - 0.65 * along);
-	halo *= edge_window(UV, quad_px, 10.0);
-	c.rgb += (v_wisp > 0.5 ? vec3(0.4, 0.45, 1.0) : vec3(1.0, 0.5, 0.15)) * halo;
-	COLOR = c * fade;
+	float a = clamp(body * 1.5, 0.0, 1.0) * fade;
+	vec4 c = fp_fire(temp, a, cell, wisp);
+	// Brilho (glow 22·sc + 8 no web) em grãos soltos em volta da cabeça e ao longo da cauda.
+	if (c.a == 0.0) {
+		vec2 axis = vec2(clamp(p.x, -tail_len * 0.8, 0.0), 0.0);
+		float dg = length((p - axis) * vec2(1.0, 1.15));
+		float halo = (1.0 - smoothstep(4.0, 12.0 + 5.0 * grow, dg)) * (0.35 + 0.2 * grow) * (1.0 - 0.6 * along);
+		vec2 e = min(uv, 1.0 - uv) * quad_px;
+		halo *= step(4.0, min(e.x, e.y)) * fade;
+		c = fp_glints(halo, seed * 13.0, t, wisp);
+	}
+	COLOR = c;
+	COLOR *= attack_alpha;
 }

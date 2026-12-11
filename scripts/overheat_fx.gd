@@ -4,6 +4,8 @@ extends Node2D
 ## Charmander e depois um jato curto e grosso, branco-quente com borda laranja (web: BEAM_DRAW.overheat,
 ## js/entities/vfx-fire.js:181). Filho de quem lança, criado pelo AreaSystem. Só visual: o acerto é o
 ## `_overheat_fire` do AreaSystem, na hora do disparo.
+## Pixel art (plano 2026-12-10-fogo-pixel-art): carga e jato nos shaders de pixel; sem luz contínua (o clarão do disparo
+## é o L_FLASH pontilhado do FireFx, em fire_type_fx.overheat_blast).
 
 const Vfx := preload("res://scripts/fire_vfx.gd")
 const JET_SHADER := preload("res://shaders/flame_jet.gdshader")
@@ -27,7 +29,6 @@ var _jet: Sprite2D
 var _jet_mat: ShaderMaterial
 var _haze: Sprite2D
 var _haze_mat: ShaderMaterial
-var _light: PointLight2D
 
 
 func _ready() -> void:
@@ -46,8 +47,6 @@ func _ready() -> void:
 	_jet_mat.set_shader_parameter("heat", 1.0)
 	_jet = Vfx.quad(_jet_mat, Vector2.ONE)
 	add_child(_jet)
-	_light = Vfx.light(Vfx.tex("res://assets/vfx/glow.png"), Color(1.0, 0.6, 0.25), 1.0)
-	add_child(_light)
 	_hide_all()
 
 
@@ -55,7 +54,6 @@ func _hide_all() -> void:
 	_charge.visible = false
 	_jet.visible = false
 	_haze.visible = false
-	_light.visible = false
 
 
 ## Começa a carga de `seconds`, mirando `aim`.
@@ -64,7 +62,6 @@ func charge(seconds: float, aim: float) -> void:
 	_charge_t = 0.0
 	_beam_t = -1.0
 	_charge.visible = true
-	_light.visible = true
 	_aim(aim)
 
 
@@ -75,7 +72,6 @@ func fire(aim: float, reach: float, width: float) -> void:
 	_charge.visible = false
 	_jet.visible = true
 	_haze.visible = true
-	_light.visible = true
 	_aim(aim)
 	var span := maxf(reach - PAD, 20.0)
 	var half := width * 0.5 * 1.35
@@ -85,8 +81,6 @@ func fire(aim: float, reach: float, width: float) -> void:
 	_jet_mat.set_shader_parameter("half_px", half)
 	_haze.position = Vector2(PAD + span * 0.55, 0)
 	_haze.scale = Vector2(span * 1.2, half * 3.2) / Vfx.QUAD_PX
-	_light.position = Vector2(PAD + span * 0.35, 0)
-	_light.texture_scale = 1.0 + span / 140.0
 
 
 func _aim(aim: float) -> void:
@@ -101,9 +95,6 @@ func _process(delta: float) -> void:
 		_charge_mat.set_shader_parameter("u", u)
 		_charge.scale = Vector2.ONE * CHARGE_SIZE * (0.8 + 0.3 * u) / Vfx.QUAD_PX
 		_charge.rotation = -rotation
-		_light.position = Vector2.ZERO
-		_light.texture_scale = 0.4 + 0.5 * u
-		_light.energy = (0.4 + 1.2 * u) * (0.9 + 0.1 * sin(_charge_t * 40.0))
 		var parent := get_parent()
 		if parent and parent.get("aim") != null:
 			_aim(float(parent.get("aim")))
@@ -114,7 +105,6 @@ func _process(delta: float) -> void:
 		_jet_mat.set_shader_parameter("reach", reach)
 		_jet_mat.set_shader_parameter("cut", cut)
 		_haze_mat.set_shader_parameter("fade", reach * (1.0 - cut))
-		_light.energy = 2.0 * reach * (1.0 - cut)
 		if _beam_t >= BEAM:
 			_beam_t = -1.0
 			_hide_all()

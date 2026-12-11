@@ -182,3 +182,60 @@ d'água, ícone de onda, "LENTO NA ÁGUA"), `cerulean-piscina-nado` (Squirtle, s
   espelho, terra fofa, teia, matacão e correnteza só afetam o Pokémon do jogador; nos selvagens, só as armadilhas
   (`trap.gd`). Isso também tira a lentidão na água dos selvagens que vinha do web (`enemy.js:677`). Os textos "Mapa:"
   dos locais foram reescritos sem efeito nos selvagens. `true` volta ao comportamento da fatia.
+
+## Musgo roxo de Fuchsia (2026-12-11)
+
+**Pedido do dono**: na clareira do Ginásio de Fuchsia havia muitas poças com cara de veneno; algumas eram só enfeite, e o
+jogador achava que ia ser envenenado. Tornar todas veneno deixaria o mapa difícil demais. Decisão: as poças que não são o
+líquido de veneno de verdade viram **tapetes de musgo roxo que deixam lento**; o pântano tóxico (`toxic_swamp`, o líquido
+do mapa) fica como está (envenena e freia ×0,45).
+
+**O que eram as poças** (duas origens):
+1. Manchas de lodo do chão (`shaders/terrain.gdshader`, `swamp_ground`: `sc_fbm(p / 46, 654) > 0,71`, com bolhas que
+   estouram): **só desenho**, sem código no `MapFx`. Eram as maiores e as que mais confundiam.
+2. Peça de decoração `OOZE` (`scripts/scenery_deco.gd`, chance 0,018 por tile, ×3 na beira do pântano): ligada ao tipo
+   `ooze` de `data/map_mechanics.json`, que **envenenava** o jogador.
+
+**O que mudou**:
+- `terrain.gdshader`: as manchas de lodo soltas saíram do chão de Fuchsia (o roxo no chão agora é sempre musgo).
+- `OOZE` virou `MOSS` (mesmo índice do atlas) e entrou `MOSS_B` (segunda almofada, outros tufos e sem hastes), as duas
+  ligadas ao tipo novo `moss` (`sites.fuchsia_gym.props`). O tipo `ooze` saiu do `map_mechanics.json`.
+- Colocação (`SceneryDeco._moss`): avulsa (`deco.moss` = 0,006 por tile, ×3 na beira do pântano) ou em **canteiros**
+  (`deco.moss_bed` = 0,76: limiar de `fbm(tx/5, ty/5, SEED + 1013)`; no canteiro, almofada com chance 0,7 por tile e
+  segunda almofada com 0,45), para o musgo formar tapetes. Nunca nas passarelas de tábua (o campo de terra). Contagem em
+  100 × 100 tiles: 475 almofadas (antes: as poças de lodo da decoração e as manchas do shader).
+- Desenho (`_paint_moss`): tufos baixos sobrepostos com luz de cima à esquerda, folhinhas em blocos de 2 px, fiapos soltos
+  na beira (sem contorno duro), beira de baixo escura, sombra no chão e, no `MOSS`, hastes avermelhadas com a cápsula de
+  esporo. Animação no `scenery_deco.gdshader` (`moss_cell`, `moss_cell_b`), sem nó por peça: metade das almofadas
+  espelhada, as hastes balançam com o vento e se afastam do jogador, a almofada afunda 1 px de arte quando pisada, uma
+  faixa de brilho de vento corre pelo tapete (presa ao mundo, pontilhada) e as cápsulas pulsam, cada uma na sua fase.
+- `map_status_view.gd`: no musgo (`look` novo `spore`, `MapFx.LOOK_SPORE`), o ícone de lento fica roxo, o nome "LENTO NO
+  MUSGO" aparece ao pisar e sobem esporos roxos do pé (sem tinta de envenenado).
+- Texto do local: "O pântano envenena (Veneno e Aço imunes) e deixa lento; o musgo roxo deixa lento (×0,7) quem não é
+  Planta nem Voador."
+
+**Números** (`data/map_mechanics.json` `kinds.moss`, novos desta mudança): `slow.k` **0,7** (moderado, igual ao matacão de
+Pewter; teia 0,5, água/espelho 0,6), `foe_k` 0,7 (sem efeito: `wild_feel_ground` é false), `hold` 0,2 s, imunes **Planta e
+Voador** (Planta anda no mato; quem está no ar já ignora o chão pela regra `airborne`). Sem veneno. Pegada `foot`
+[8; 11,2; 7,4; 4,4] (px de arte da célula), a mesma nas duas peças.
+
+**Fora de escopo**: as poças da arena do dojo do Koga (`arena_poison.gd`, peça `ooze` de `gyms.json`), que são do combate do
+ginásio e não do chão da clareira; o lodo pintado no barril de veneno (é a peça do barril).
+
+**Verificação**:
+- `tools/check_map_fx_fuchsia.gd` reescrito: células `MOSS`/`MOSS_B` ligadas a `moss`; `ooze` não existe mais; Charmander no
+  musgo fica com `ground_k` = 0,7 (lido dos dados), conta como efeito e **não** é envenenado; Bulbasaur (Planta) passa sem
+  lentidão; o pântano ainda envenena (o veneno dura e fere) e freia ×0,45; Ekans (Veneno) e Magnemite (Aço) não são
+  envenenados pelo pântano; selvagens parados no musgo não ficam lentos nem envenenados e o pântano não freia selvagens.
+  `check_map_fx_sites.gd` não tem caso de Fuchsia.
+- `tools/run_checks.sh map_fx gym_k5d_data gym_k5e_data gym_k5f_data gym_k5g_data cerulean_cave_data site_k6_data`: 9/9 OK.
+- Estresse (`stress_horde.tscn --fixed-fps 60 --disable-vsync`, `__GL_SYNC_TO_VBLANK=0`, `--count=1000 --horde=1 --fire=1
+  --duration=10 --site=fuchsia_gym`, RTX 3050 Laptop), musgo desligado (`moss` e `moss_bed` = 0) / ligado: avg 27,4 · 27,2 /
+  27,8 · 27,6 · 26,6 · 26,6 ms; phys 15,4 · 15,3 / 15,9 · 15,5 · 15,6 · 15,6 ms; nós 1476, draws 102, mortes 3599 nos dois.
+  Diferença dentro do ruído (o MultiMesh da decoração já existia; o canteiro custa um fbm por tile de chão na carimbagem
+  do pedaço, `stream_max` 0,03 a 0,05 ms). Uma rodada ligada divergiu (1936 nós, 1576 mortes; ms ainda mais baixos, 19,7),
+  como a divergência já anotada em "Medições".
+- Capturas: `docs/map-mechanics/fuchsia-musgo-lento.png` e `-zoom.png` (canteiro de musgo ao lado do pântano, ícone roxo,
+  "LENTO NO MUSGO"), `fuchsia-pantano.png` refeita (`tools/shot_map_fx.gd -- --only=fuchsia`; o caso `moss` procura o trecho
+  com mais musgo). As antigas `fuchsia-lodo-envenenado*.png` ficaram na pasta e mostram o comportamento antigo.
+- Não verificado: jogado à mão (a animação foi vista só em quadro parado) e equilíbrio pelo bot.

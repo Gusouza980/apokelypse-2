@@ -14,6 +14,8 @@ const ARENA_TIME := 150.0
 const RETURN_GRACE := 1.5 ## s sem apanhar ao reaparecer no mapa
 const ARENA_AT := Vector2(1280, 640)
 const TILE := 32.0
+## Meia-largura da zona sem peças do mapa em volta da arena (cobre a maior, a gruta do Articuno: 640 px).
+const ARENA_PROPS_HALF := 704.0
 const LEGENDS: Array[int] = [144, 145, 146, 151]
 const Portal := preload("res://scripts/rift_portal.gd")
 const ANNOUNCE_FOR := 4.5 ## s do aviso "Uma fenda se abriu!" na HUD
@@ -28,10 +30,10 @@ const MewIntro := preload("res://scripts/mew_intro.gd")
 const MOLTRES_DEX := 146
 const MoltresStadium := preload("res://scripts/moltres_stadium.gd")
 const MoltresIntro := preload("res://scripts/moltres_intro.gd")
-## O Articuno também (docs/plans/2026-12-04-articuno-fita-azul-da-nevasca.md): o Passo das Fitas e a cena
-## "A Fita Azul da Nevasca".
+## O Articuno também (docs/plans/2026-12-11-articuno-pixel-art.md): a Câmara Funda das Ilhas Espuma e a cena
+## "O Gelo que Respira".
 const ARTICUNO_DEX := 144
-const ArticunoPass := preload("res://scripts/articuno_pass.gd")
+const ArticunoGrotto := preload("res://scripts/articuno_grotto.gd")
 const ArticunoIntro := preload("res://scripts/articuno_intro.gd")
 ## O Zapdos também (docs/plans/2026-12-11-correcoes-2.md, item 4): a Usina da Ilha do Trovão e a cena
 ## "A Carga do Raio".
@@ -281,7 +283,7 @@ func _arrive() -> void:
 		arena.global_position = ARENA_AT
 		arena.call("mount")
 	elif dex == ARTICUNO_DEX:
-		arena.set_script(ArticunoPass)
+		arena.set_script(ArticunoGrotto)
 		world.add_child(arena)
 		arena.global_position = ARENA_AT
 		arena.call("mount")
@@ -298,6 +300,10 @@ func _arrive() -> void:
 	var map := get_tree().get_first_node_in_group("clearing_map")
 	if map and map.has_method("hold_disc"):
 		map.call("hold_disc", ARENA_AT, 11.0 * TILE)
+	# Sem altares, baús, fontes nem armadilhas do mapa dentro da arena (a gruta do Articuno é a maior: meia-largura 640).
+	var props := get_tree().get_first_node_in_group("prop_stream")
+	if props != null:
+		props.call("hold", ARENA_AT, ARENA_PROPS_HALF)
 	player.global_position = ARENA_AT + Vector2(0, TILE * 3.0)
 	player.set("velocity", Vector2.ZERO)
 	var face := player.get_node_or_null("Sprite")
@@ -556,6 +562,9 @@ func _finish() -> void:
 	var map := get_tree().get_first_node_in_group("clearing_map")
 	if map and map.has_method("release_disc"):
 		map.call("release_disc")
+	var props := get_tree().get_first_node_in_group("prop_stream")
+	if props != null:
+		props.call("release")
 	for node in _stashed:
 		if is_instance_valid(node):
 			node.process_mode = Node.PROCESS_MODE_INHERIT
@@ -590,7 +599,7 @@ func _keep(body: Node2D) -> void:
 	var limit := (11.0 - 1.4) * TILE
 	if off.length() > limit:
 		body.global_position = ARENA_AT + off.normalized() * limit
-	# obstáculos da arena (as estacas do Passo das Fitas): quem tiver `push_out` empurra o corpo para fora
+	# obstáculos da arena (as colunas de gelo do Articuno): quem tiver `push_out` empurra o corpo para fora
 	var world := get_tree().get_first_node_in_group("world")
 	var arena := world.get_node_or_null("RiftArena") if world else null
 	if arena and arena.has_method("push_out"):

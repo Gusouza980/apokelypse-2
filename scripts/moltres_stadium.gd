@@ -5,19 +5,27 @@ extends Node2D
 ## rift_system._finish vale igual). Mesmo raio de movimento da arena genérica (rift_system._keep);
 ## nada aqui tem colisão.
 ##
+## Pixel art no padrão do jogo (revisão de 2026-12-11, no fim do plano): 1 px de arte = 2 px de mundo em
+## tudo (arte, chamas, luzes, partículas, sombras); cores de paleta curta; brilho em degraus com
+## pontilhado Bayer (shaders/moltres_light.gdshader), nunca por textura borrada; fogo no padrão dos
+## golpes de Fogo (shaders/fire_pixel.gdshaderinc); partículas de 1–2 px de arte ou lufadas de folha
+## (puff.png). O roteiro, os tempos e a geometria são os de antes.
+##
 ## A arte estática sai de tools/gen_moltres_art.py (seed 146): piso, pista, três degraus de
-## arquibancada, parapeito, escadaria norte, estrado, entrada sul e penhasco (stadium.png, 1 texel =
-## 2 px), o mosaico de Moltres em voo (mosaic.png, 1 texel = 1 px), a pira, a tocha, o mastro, a
-## bandeirola e as folhas. Os números de geometria abaixo são os mesmos do gerador.
+## arquibancada, parapeito, escadaria norte, estrado, entrada sul e penhasco (stadium.png), o mosaico
+## de Moltres em voo (mosaic.png), a pira, a tocha, o mastro, a bandeirola, as folhas e as lufadas
+## (1 texel = 2 px em todas). Os números de geometria abaixo são os mesmos do gerador.
 ##
 ## Camadas (o nó fica em z −1, como as outras arenas; o que precisa ficar acima do jogador usa z
 ## absoluto — nada disso fica ao alcance do jogador, que para em 9,6 tiles do centro):
 ## - Sky: o vale lá embaixo, com paralaxe (shaders/moltres_sky.gdshader);
 ## - Stadium e Mosaic (shaders/moltres_mosaic.gdshader: cinza, varredura e fosco da luta);
-## - GroundFx: sombra do Moltres, luz da brasa no chão, onda da batida;
+## - GroundFx: sombra do Moltres e marcas de queimado (blocos de arte);
 ## - Torch: a tocha deitada no primeiro degrau, o ponto vermelho, a chama que reacende;
+## - GroundLight: luz da brasa, da pira e da tocha no chão e a onda da batida (moltres_light.gdshader);
 ## - Poles e Pennants: um MultiMesh cada (10 mastros), as bandeirolas tremulam por shader;
-## - PiraBack → PiraFlame → MoltresActor → PiraFront → StairFire (cauda) → Ember → Fx (partículas).
+## - PiraBack → PiraFlame → MoltresActor → PiraFront → StairFire (cauda) → TopLight → Bombs → Ember →
+##   Fx (partículas).
 ## Tudo o que se mexe na cena é função do tempo `t` (moltres_cue.gd): pular cai no estado certo.
 ## Também é dona da música do Moltres (bus Music) e do crepitar da tocha.
 
@@ -28,13 +36,10 @@ const SKY_SHADER := preload("res://shaders/moltres_sky.gdshader")
 const MOSAIC_SHADER := preload("res://shaders/moltres_mosaic.gdshader")
 const PENNANT_SHADER := preload("res://shaders/moltres_pennant.gdshader")
 const FLAME_SHADER := preload("res://shaders/moltres_flame.gdshader")
-const HEAT_SHADER := preload("res://shaders/moltres_heat.gdshader")
 const STAIRFIRE_SHADER := preload("res://shaders/moltres_stairfire.gdshader")
 const ATLAS_SHADER := preload("res://shaders/mew_atlas.gdshader")
 const ART_DIR := "res://assets/arena/moltres/%s.png"
-const GLOW_TEX := preload("res://assets/vfx/glow.png")
-const SMOKE_TEX := preload("res://assets/vfx/smoke.png")
-const SPARK_TEX := preload("res://assets/vfx/spark.png")
+const LIGHT_SHADER := preload("res://shaders/moltres_light.gdshader")
 const THEME_PATH := "res://assets/audio/moltres/moltres_theme.wav"
 const THEME_META := "res://assets/audio/moltres/moltres_theme.json"
 const CRACKLE := "res://assets/audio/moltres/torch_crackle.wav"
@@ -77,7 +82,25 @@ const LAP_A0 := deg_to_rad(76.0)
 const LAP_A1 := deg_to_rad(-300.0)
 const STAIR_FOOT := Vector2(-12.0, -360.0)
 const N_LEAVES := 26
+const LEAF_PX := 20.0 ## lado da folha (10 texels de leaves.png × ART)
 const SEED := 146
+
+## Paleta do fogo (a de shaders/fire_pixel.gdshaderinc) e os tons de cinza, fuligem e queimado.
+const C_PALE := Color(1.0, 0.96, 0.74)
+const C_YEL := Color(1.0, 0.8, 0.24)
+const C_ORG := Color(1.0, 0.47, 0.08)
+const C_RED := Color(0.84, 0.17, 0.04)
+const C_DEEP := Color(0.46, 0.07, 0.04)
+const C_SOOT0 := Color(0.23, 0.15, 0.15)
+const C_SOOT1 := Color(0.33, 0.24, 0.22)
+const C_ASH0 := Color("#c7bfb6")
+const C_ASH1 := Color("#b2aaa2")
+const C_ASH2 := Color("#9a928c")
+const C_BURNT := Color("#2f2026") ## queimado e sombra: o tom mais escuro da pedra (PAL_STONE do gerador)
+## Luz somada (tinta do moltres_light.gdshader)
+const L_FIRE := Color(1.0, 0.5, 0.15)
+const L_HOT := Color(1.0, 0.7, 0.2)
+const L_WAVE := Color(1.0, 0.82, 0.55)
 
 var t := -1.0
 var _cine := false
@@ -95,11 +118,10 @@ var _pennants: MultiMeshInstance2D
 var _pira_back: Node2D
 var _pira_flame: Node2D
 var _pira_flame_mat: ShaderMaterial
-var _pira_glow: Node2D
+var _ground_light: Node2D ## luz no chão (somada, em degraus)
+var _top_light: Node2D ## luz acima do cenário: borda da pira, escadaria, onda no ar, brasa, bombas
 var _front_flame: Node2D ## línguas de fogo na frente da silhueta
 var _front_flame_mat: ShaderMaterial
-var _heat: Node2D
-var _heat_mat: ShaderMaterial
 var _pira_front: Node2D
 var _actor: Node2D
 var _stair_fire: Node2D ## o fogo líquido da escadaria (um quad com shader)
@@ -114,7 +136,12 @@ var _crackle: AudioStreamPlayer2D
 var _atmosphere: CanvasItem ## o ar da clareira (pólen, folhas, fachos): some enquanto o estádio existe
 
 var _tex: Dictionary = {}
-var _shadow_tex: Texture2D
+var _shadow_tex: Array[Texture2D] = [] ## sombra do Moltres em xadrez: perto do chão, a meia altura, no alto
+var _scorch_tex: Array[Texture2D] = [] ## marca de queimado: pequena e grande
+var _puff_mat: CanvasItemMaterial ## toca a folha da lufada uma vez na vida da partícula
+var _quad_pts := PackedVector2Array([Vector2.ZERO, Vector2.ZERO, Vector2.ZERO, Vector2.ZERO])
+var _quad_uvs := PackedVector2Array([Vector2.ZERO, Vector2.ZERO, Vector2.ZERO, Vector2.ZERO])
+var _quad_col := PackedColorArray([Color.WHITE])
 
 # estado por quadro (função de t)
 var _ember_pos := Vector2.ZERO
@@ -180,7 +207,8 @@ var _drop: GPUParticles2D
 func _ready() -> void:
 	z_index = -1
 	process_mode = Node.PROCESS_MODE_ALWAYS
-	_shadow_tex = _soft_disc()
+	_shadow_tex = [_dither_ellipse(36, 11, 0.5, 0.0), _dither_ellipse(30, 9, 0.5, 0.0), _dither_ellipse(24, 7, 0.25, 0.0)]
+	_scorch_tex = [_dither_ellipse(9, 5, 0.5, 0.45), _dither_ellipse(13, 7, 0.5, 0.45)]
 	_build_leaves()
 	_build_bombs()
 	_flag_pass.resize(POLE_ANGLES.size())
@@ -206,7 +234,7 @@ func _ready() -> void:
 	_mosaic_mat.set_shader_parameter("half_size", FIELD_R)
 	_mosaic.material = _mosaic_mat
 	_ground = _layer("GroundFx", _draw_ground)
-	_ground.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
+	_ground.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
 	# a tocha (no primeiro degrau) com a chama que reacende
 	_torch = _layer("Torch", _draw_torch)
 	_torch.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
@@ -218,9 +246,13 @@ func _ready() -> void:
 	# a chama nasce de dentro da taça (a base fica escondida na boca)
 	_torch_flame.position = TORCH_TIP + Vector2(0, 5)
 	_torch.add_child(_torch_flame)
-	# mastros e bandeirolas: um lote cada
-	_poles = _quads("Poles", _art("pole"), Rect2(-12, -POLE_H, 24, 120), POLE_ANGLES.size(), false)
-	_pennants = _strip("Pennants", _art("pennant"), POLE_ANGLES.size())
+	_ground_light = _layer("GroundLight", _draw_ground_light)
+	_ground_light.material = FireVfx.shader_material(LIGHT_SHADER)
+	# mastros e bandeirolas: um lote cada. O quad da bandeirola nasce no ponto de amarração e tem folga
+	# para ela cair pendurada (o shader desloca as colunas da arte em px inteiros)
+	_poles = _quads("Poles", _art("pole"), Rect2(-12, -POLE_H, 24, 120), POLE_ANGLES.size(), false, false)
+	_pennants = _quads("Pennants", _art("pennant"), Rect2(0, -20, 60, 72), POLE_ANGLES.size(), false, true)
+	_pennants.material = FireVfx.shader_material(PENNANT_SHADER)
 	for i in POLE_ANGLES.size():
 		var base := _pole_base(i)
 		_poles.multimesh.set_instance_transform_2d(i, Transform2D(0.0, base))
@@ -229,25 +261,6 @@ func _ready() -> void:
 	_abs_z(_pennants, 1)
 	add_child(_poles)
 	add_child(_pennants)
-	# fumaça escura da erupção, atrás da pira
-	_smoke = FireVfx.particles(FireVfx.soot_material(), 110, 3.8, SMOKE_TEX, false)
-	_smoke.name = "EruptionSmoke"
-	_smoke.emitting = false
-	_smoke.visibility_rect = Rect2(-1600, -1600, 3200, 3200)
-	var sm0 := _smoke.process_material as ParticleProcessMaterial
-	sm0.emission_shape = ParticleProcessMaterial.EMISSION_SHAPE_BOX
-	sm0.emission_box_extents = Vector3(90, 40, 0)
-	sm0.direction = Vector3(0.2, -1, 0)
-	sm0.spread = 26.0
-	sm0.initial_velocity_min = 70.0
-	sm0.initial_velocity_max = 170.0
-	sm0.gravity = Vector3(22, -24, 0)
-	sm0.scale_min = 5.0
-	sm0.scale_max = 9.5
-	# fumaça escura, com a barriga acesa pelo fogo logo ao sair
-	sm0.color_ramp = FireVfx.ramp(PackedColorArray([Color(0.5, 0.2, 0.08, 0.0), Color(0.36, 0.15, 0.07, 0.95), Color(0.12, 0.08, 0.08, 0.9), Color(0.06, 0.05, 0.06, 0.0)]), PackedFloat32Array([0.0, 0.1, 0.5, 1.0]))
-	_abs_z(_smoke, 2)
-	add_child(_smoke)
 	# a pira: fundo da taça, chama, (o Moltres), borda da frente
 	_pira_back = _layer("PiraBack", func() -> void: _sprite_at(_pira_back, "pira_back", PIRA_BASE, 2.0, PIRA_ANCHOR))
 	_pira_back.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
@@ -284,11 +297,6 @@ func _ready() -> void:
 	_front_flame.position = PIRA_RIM + Vector2(0, 10)
 	add_child(_front_flame)
 	_abs_z(_front_flame, 3)
-	_pira_glow = _layer("PiraGlow", _draw_pira_glow)
-	_pira_glow.material = FireVfx.add_blend()
-	_pira_glow.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
-	_abs_z(_pira_glow, 3)
-	# a cauda de fogo que desce a escadaria: uma chama por degrau, num lote
 	# o fogo líquido da escadaria: um quad do topo dos degraus até a pista
 	_stair_fire = Node2D.new()
 	_stair_fire.name = "StairFire"
@@ -300,31 +308,23 @@ func _ready() -> void:
 	_stair_mat.set_shader_parameter("foot", (STAIR_Y.x - top) / span.y)
 	_stair_mat.set_shader_parameter("steps", float(STAIR_N))
 	_stair_fire.material = _stair_mat
-	_stair_fire.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
 	_stair_fire.draw.connect(func() -> void: _stair_fire.draw_texture_rect(FireVfx.white(), Rect2(Vector2(-span.x * 0.5, top), span), false))
 	_stair_fire.visible = false
 	_abs_z(_stair_fire, 3)
 	add_child(_stair_fire)
-	# bombas incandescentes (um _draw para todas)
+	_top_light = _layer("TopLight", _draw_top_light)
+	_top_light.material = FireVfx.shader_material(LIGHT_SHADER)
+	_abs_z(_top_light, 3)
+	# bombas incandescentes (um _draw para todas) e a brasa
 	_bomb_node = _layer("Bombs", _draw_bombs)
-	_bomb_node.material = FireVfx.add_blend()
-	_bomb_node.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
 	_abs_z(_bomb_node, 4)
-	# distorção de calor sobre o jorro (lê a tela: um nó só, escondido fora da erupção)
-	_heat = Node2D.new()
-	_heat.name = "Heat"
-	_heat_mat = ShaderMaterial.new()
-	_heat_mat.shader = HEAT_SHADER
-	_heat.material = _heat_mat
-	_heat.draw.connect(func() -> void: _heat.draw_texture_rect(FireVfx.white(), Rect2(PIRA_RIM + Vector2(-220, -460), Vector2(440, 520)), false))
-	_heat.visible = false
-	add_child(_heat)
-	_abs_z(_heat, 3)
 	_ember = _layer("Ember", _draw_ember)
-	_ember.material = FireVfx.add_blend()
-	_ember.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
 	_abs_z(_ember, 4)
-	_leaves = _batch_atlas("Leaves", _art("leaves"), N_LEAVES)
+	_leaves = _quads("Leaves", _art("leaves"), Rect2(-0.5, -0.5, 1.0, 1.0), N_LEAVES, true, true)
+	_leaves.material = FireVfx.shader_material(ATLAS_SHADER)
+	for i in N_LEAVES:
+		_leaves.multimesh.set_instance_custom_data(i, Color(float(_leaf_kind[i]) / 3.0, 0.0, 1.0 / 3.0, 1.0))
+		_leaves.multimesh.set_instance_color(i, Color(1, 1, 1, 0))
 	_abs_z(_leaves, 4)
 	add_child(_leaves)
 	_fx = Node2D.new()
@@ -434,9 +434,10 @@ func set_time(now: float, prev: float) -> void:
 	_beat_ring = (now - Cue.BEAT) / 0.55 if now >= Cue.BEAT and now < Cue.BEAT + 0.55 else -1.0
 	_update_fx(now, prev, stepped)
 	_ground.queue_redraw()
+	_ground_light.queue_redraw()
 	_ember.queue_redraw()
 	_torch.queue_redraw()
-	_pira_glow.queue_redraw()
+	_top_light.queue_redraw()
 
 
 ## Ângulo da brasa na raia em `now` (rad); ela acelera no começo e depois corre igual.
@@ -559,15 +560,16 @@ func _update_leaves(now: float) -> void:
 			mm.set_instance_transform_2d(i, Transform2D(0.0, Vector2.ZERO, 0.0, Vector2(-9999, -9999)))
 			mm.set_instance_color(i, Color(1, 1, 1, 0))
 			continue
+		# folha de pixel art: na grade de arte, girando de 90° em 90° e virando de lado (o verso é mais
+		# escuro); some inteira ao sair, sem esmaecer
 		var v := _leaf_vel[i]
 		var drift := v * age + Vector2(0, -60.0 * sin(minf(age, 1.2) * 2.6)) + Vector2(18.0 * sin(age * 6.0 + float(i)), 0)
-		var at := _leaf_from[i] + drift
-		var flat := cos(age * 7.0 + float(i) * 1.3)
-		var size := Vector2(30, 30 * maxf(absf(flat), 0.25))
-		var fade := 1.0 - Kit.smooth((age - 1.8) / 0.8)
-		mm.set_instance_transform_2d(i, Transform2D(_leaf_spin[i] * age + float(i), size, 0.0, at))
-		var tint := 1.0 if flat > 0.0 else 0.82
-		mm.set_instance_color(i, Color(tint, tint, tint, fade))
+		var at := ((_leaf_from[i] + drift) / ART).floor() * ART
+		var face := cos(age * 7.0 + float(i) * 1.3) > 0.0
+		var turns := float(int(floorf(_leaf_spin[i] * age + float(i))) & 3)
+		mm.set_instance_transform_2d(i, Transform2D(turns * PI * 0.5, Vector2(LEAF_PX if face else -LEAF_PX, LEAF_PX), 0.0, at))
+		var tint := 1.0 if face else 0.82
+		mm.set_instance_color(i, Color(tint, tint, tint, 1.0))
 
 
 ## Força da erupção em `now`: pega pequena, cresce até o auge, é sugada para dentro na antecipação,
@@ -626,8 +628,6 @@ func _update_fire(now: float, prev: float, stepped: bool) -> void:
 	_front_flame_mat.set_shader_parameter("power", front)
 	_front_flame.scale = Vector2(0.6 + 1.3 * e, 0.45 + 1.5 * e)
 	_front_flame.visible = front > 0.0
-	_heat.visible = e > 0.3
-	_heat_mat.set_shader_parameter("strength", clampf((e - 0.3) * 1.4, 0.0, 1.0))
 	# a cauda: líquido em chamas que escorre degrau a degrau, se espalha no pé e apaga de cima para
 	# baixo quando ele salta, deixando o queimado
 	var flow := Kit.ease_out((now - Cue.TAIL0) / (Cue.TAIL1 - Cue.TAIL0)) if now >= Cue.TAIL0 else 0.0
@@ -639,7 +639,7 @@ func _update_fire(now: float, prev: float, stepped: bool) -> void:
 	_stair_fire.visible = now >= Cue.TAIL0
 	# a tocha: o pavio volta a acender quando a ponta da asa passa
 	_torch_lit = Kit.ease_out((now - Cue.TORCH) / 0.3) if now >= Cue.TORCH else 0.0
-	_torch_flame_mat.set_shader_parameter("power", _torch_lit * (0.85 + 0.15 * sin(now * 7.0)))
+	_torch_flame_mat.set_shader_parameter("power", _torch_lit * (0.85 + 0.15 * sin(floorf(now * 12.0) / 12.0 * 7.0)))
 	_torch_flame.visible = _torch_lit > 0.0
 	if _crackle:
 		var want := _torch_lit > 0.0
@@ -749,6 +749,7 @@ func mosaic_matte() -> float:
 
 # ---------------------------------------------------------------- desenho
 
+
 func _layer(layer_name: String, painter: Callable) -> Node2D:
 	var node := Node2D.new()
 	node.name = layer_name
@@ -778,81 +779,151 @@ func _sprite_at(on: CanvasItem, art_name: String, at: Vector2, scale_: float, an
 	on.draw_texture_rect(tex, Rect2(at - a, size), false)
 
 
+## Um bloco de `w` × `h` px de arte com o canto em `at` (px de mundo), na grade de arte.
+func _px(on: CanvasItem, at: Vector2, w: float, h: float, c: Color) -> void:
+	on.draw_rect(Rect2(floorf(at.x / ART) * ART, floorf(at.y / ART) * ART, w * ART, h * ART), c)
+
+
+## Uma textura de arte (1 texel = 1 px de arte) centrada em `c`, na grade de arte.
+func _stamp(on: CanvasItem, tex: Texture2D, c: Vector2) -> void:
+	var size := Vector2(tex.get_width(), tex.get_height()) * ART
+	var at := ((c - size * 0.5) / ART).floor() * ART
+	on.draw_texture_rect(tex, Rect2(at, size), false)
+
+
+## Um quad do moltres_light.gdshader: `u0` escolhe a forma (0 luz, 2 anel, 4 meio anel).
+func _light_quad(on: CanvasItem, c: Vector2, half: Vector2, col: Color, u0: float) -> void:
+	_quad_pts[0] = c - half
+	_quad_pts[1] = c + Vector2(half.x, -half.y)
+	_quad_pts[2] = c + half
+	_quad_pts[3] = c + Vector2(-half.x, half.y)
+	_quad_uvs[0] = Vector2(u0, 0.0)
+	_quad_uvs[1] = Vector2(u0 + 1.0, 0.0)
+	_quad_uvs[2] = Vector2(u0 + 1.0, 1.0)
+	_quad_uvs[3] = Vector2(u0, 1.0)
+	_quad_col[0] = col
+	on.draw_primitive(_quad_pts, _quad_col, _quad_uvs)
+
+
+## Luz redonda somada, em degraus: cai do centro para a borda da elipse de meio-tamanho `half`.
+func _light(on: CanvasItem, c: Vector2, half: Vector2, col: Color, strength: float) -> void:
+	if strength > 0.02:
+		_light_quad(on, c, half, Color(col.r, col.g, col.b, minf(strength, 1.0)), 0.0)
+
+
+## Onda de choque: anel de raio `radius` com fio de `thick` px e rastro pontilhado para dentro; `level`
+## (0..1) é a luz da onda, que o chamador já dá em degraus.
+func _ring(on: CanvasItem, c: Vector2, radius: float, thick: float, col: Color, level: float, lower_half: bool) -> void:
+	if level > 0.02 and radius > 2.0:
+		_light_quad(on, c, Vector2(radius, radius), Color(col.r * level, col.g * level, col.b * level, clampf(thick / radius, 0.01, 1.0)), 4.0 if lower_half else 2.0)
+
+
+## Quanto o impacto da bomba `i` ainda brilha (1 recém-caída … 0 fria), em 4 degraus; −1 se ainda não caiu.
+func _scorch_hot(i: int) -> float:
+	var age := t - (_bomb_t0[i] + _bomb_dur[i])
+	if age < 0.0:
+		return -1.0
+	return ceilf((1.0 - Kit.smooth(age / SCORCH_COOL)) * 4.0) / 4.0
+
+
 func _draw_ground() -> void:
-	_draw_scorches()
-	# luz da brasa no chão (no ar ela fica mais fraca e larga)
-	if _ember_on:
-		var h := _ember_ground.distance_to(_ember_pos)
-		var r := 46.0 + h * 0.5
-		var hot := _ember_hot
-		_ground.draw_texture_rect(GLOW_TEX, Rect2(_ember_ground - Vector2(r, r * 0.6), Vector2(r * 2.0, r * 1.2)), false, Color(1.0, 0.55, 0.15, 0.35 * hot))
-	# sombra do Moltres
+	# marcas dos impactos: queimado em xadrez, com o miolo em brasa que esfria em degraus (ficam na luta)
+	for i in N_BOMBS:
+		var hot := _scorch_hot(i)
+		if hot < 0.0:
+			continue
+		var c := _bomb_to[i]
+		_stamp(_ground, _scorch_tex[1 if _bomb_size[i] > 1.1 else 0], c)
+		if hot > 0.0:
+			_px(_ground, c - Vector2(ART, ART), 2.0, 2.0, C_YEL if hot > 0.75 else (C_ORG if hot > 0.5 else (C_RED if hot > 0.25 else C_DEEP)))
+	# sombra do Moltres: elipse em xadrez, menor e mais rala com a altura
 	if actor_shadow_a > 0.01:
-		var w := 70.0 + actor_shadow.z * 0.25
-		var a := actor_shadow_a * clampf(1.0 - actor_shadow.z / 260.0, 0.25, 1.0)
-		_ground.draw_texture_rect(_shadow_tex, Rect2(Vector2(actor_shadow.x, actor_shadow.y) - Vector2(w, w * 0.32), Vector2(w * 2.0, w * 0.64)), false, Color(0.12, 0.05, 0.08, 0.55 * a))
-	# onda de calor da batida
-	if _beat_ring >= 0.0:
-		var r2 := lerpf(40.0, 420.0, Kit.ease_out(_beat_ring))
-		var c := Color(1.0, 0.8, 0.55, 0.32 * (1.0 - _beat_ring))
-		_ground.draw_arc(PIRA_BASE + Vector2(0, 40), r2, 0.15, PI - 0.15, 48, c, 10.0 * (1.0 - _beat_ring) + 2.0, true)
-	# luz da pira acesa no estrado
-	if _pira_power > 0.01:
-		var r3 := 120.0 + 60.0 * _pira_power
-		_ground.draw_texture_rect(GLOW_TEX, Rect2(PIRA_BASE + Vector2(-r3, -r3 * 0.5 + 10), Vector2(r3 * 2.0, r3)), false, Color(1.0, 0.5, 0.15, 0.25 * _pira_power))
+		var k := 0 if actor_shadow.z < 60.0 else (1 if actor_shadow.z < 130.0 else 2)
+		_stamp(_ground, _shadow_tex[k], Vector2(actor_shadow.x, actor_shadow.y))
 
 
 func _draw_torch() -> void:
 	_sprite_at(_torch, "torch", TORCH_AT, 2.0)
 	if t < Cue.PLUCK:
-		# o ponto vermelho dentro da boca da taça (o resto da chama), com um brilho fraco no degrau
-		_torch.draw_texture_rect(GLOW_TEX, Rect2(TORCH_TIP + Vector2(-14, -4), Vector2(28, 16)), false, Color(1.0, 0.3, 0.08, 0.35 * _ember_hot))
-		_torch.draw_circle(TORCH_TIP, 2.0, Color(1.0, 0.25 + 0.2 * _ember_hot, 0.08, 0.95))
+		# o ponto vermelho dentro da boca da taça (o resto da chama)
+		_px(_torch, TORCH_TIP - Vector2(ART, ART), 2.0, 2.0, C_DEEP)
+		_px(_torch, TORCH_TIP - Vector2(ART, ART), 1.0, 1.0, C_ORG if _ember_hot > 0.4 else C_RED)
+
+
+func _draw_ground_light() -> void:
+	var step := floorf(t * 12.0)
+	for i in N_BOMBS:
+		var hot := _scorch_hot(i)
+		if hot > 0.0:
+			var r := 13.0 * _bomb_size[i]
+			_light(_ground_light, _bomb_to[i], Vector2(r * 2.2, r * 1.3), L_FIRE, 0.8 * hot)
+	# luz da brasa no chão (no ar ela fica mais fraca e larga)
+	if _ember_on:
+		var h := _ember_ground.distance_to(_ember_pos)
+		var r2 := 46.0 + h * 0.5
+		_light(_ground_light, _ember_ground, Vector2(r2, r2 * 0.6), L_FIRE, 0.6 * _ember_hot)
+	if t < Cue.PLUCK:
+		_light(_ground_light, TORCH_TIP + Vector2(0, 4), Vector2(16, 10), L_FIRE, 0.5 * _ember_hot)
 	if _torch_lit > 0.01:
 		# luz quente projetada no degrau (achatada no piso), mais forte do lado do vento
-		var flick := 0.88 + 0.12 * sin(t * 13.0) * sin(t * 7.3 + 1.0)
-		_torch.draw_texture_rect(GLOW_TEX, Rect2(TORCH_TIP + Vector2(-66, -18), Vector2(150, 56)), false, Color(1.0, 0.5, 0.15, 0.42 * _torch_lit * flick))
-		_torch.draw_texture_rect(GLOW_TEX, Rect2(TORCH_TIP + Vector2(-26, -34), Vector2(60, 50)), false, Color(1.0, 0.7, 0.3, 0.3 * _torch_lit * flick))
+		var flick := 0.86 + 0.14 * (1.0 if int(step) % 3 != 0 else 0.0)
+		_light(_ground_light, TORCH_TIP + Vector2(9, 10), Vector2(76, 30), L_FIRE, 0.62 * _torch_lit * flick)
+		_light(_ground_light, TORCH_TIP + Vector2(4, -8), Vector2(30, 24), L_HOT, 0.5 * _torch_lit * flick)
+	# onda de calor da batida, rente ao chão
+	if _beat_ring >= 0.0:
+		var level := ceilf((1.0 - _beat_ring) * 3.0) / 3.0
+		_ring(_ground_light, PIRA_BASE + Vector2(0, 40), lerpf(40.0, 420.0, Kit.ease_out(_beat_ring)), 10.0 * (1.0 - _beat_ring) + 4.0, L_WAVE, 0.6 * level, true)
+	# luz da pira acesa no estrado
+	if _pira_power > 0.01:
+		var r3 := 120.0 + 60.0 * _pira_power
+		_light(_ground_light, PIRA_BASE + Vector2(0, 10), Vector2(r3, r3 * 0.5), L_FIRE, 0.45 * _pira_power)
 
 
-func _draw_pira_glow() -> void:
+func _draw_top_light() -> void:
 	# o fogo da escadaria acende os degraus em volta
 	var burn := _stair_flow * (1.0 - _stair_fade)
 	if burn > 0.01:
 		var mid := Vector2(0, STAIR_Y.x - 40.0 - 120.0 * (1.0 - _stair_flow) * 0.5)
-		_pira_glow.draw_texture_rect(GLOW_TEX, Rect2(mid - Vector2(150, 110), Vector2(300, 220)), false, Color(1.0, 0.45, 0.12, 0.35 * burn))
-	if _pira_power <= 0.01:
-		return
-	# a chama acende a borda de bronze; na erupção a luz laranja toma o estádio
-	var p := _pira_power
-	var e := _erupt
-	_pira_glow.draw_texture_rect(GLOW_TEX, Rect2(PIRA_RIM - Vector2(110, 54), Vector2(220, 108)), false, Color(1.0, 0.62, 0.22, 0.38 * p + 0.2 * e))
-	_pira_glow.draw_texture_rect(GLOW_TEX, Rect2(PIRA_RIM - Vector2(150, 160), Vector2(300, 260)), false, Color(1.0, 0.45, 0.12, 0.16 * p))
+		_light(_top_light, mid, Vector2(150, 110), L_FIRE, 0.5 * burn)
+	# a chama acende a borda de bronze
+	if _pira_power > 0.01:
+		_light(_top_light, PIRA_RIM, Vector2(110, 54), L_HOT, 0.5 * _pira_power + 0.25 * _erupt)
+		_light(_top_light, PIRA_RIM - Vector2(0, 30), Vector2(150, 130), L_FIRE, 0.3 * _pira_power)
 	if _beat_ring >= 0.0:
-		# onda de choque em volta do Moltres no ar
+		# onda de choque em volta do Moltres no ar: dois anéis
 		var k := Kit.ease_out(_beat_ring)
+		var level := ceilf((1.0 - _beat_ring) * 3.0) / 3.0
 		var c := PIRA_RIM + Vector2(0, -170)
-		_pira_glow.draw_arc(c, lerpf(40.0, 620.0, k), 0.0, TAU, 64, Color(1.0, 0.85, 0.6, 0.55 * (1.0 - _beat_ring)), 22.0 * (1.0 - _beat_ring) + 2.0, true)
-		_pira_glow.draw_arc(c, lerpf(30.0, 520.0, k), 0.0, TAU, 64, Color(1.0, 0.5, 0.15, 0.35 * (1.0 - _beat_ring)), 10.0 * (1.0 - _beat_ring) + 2.0, true)
-	if e > 0.05:
-		var r := 500.0 + 700.0 * e
-		_pira_glow.draw_texture_rect(GLOW_TEX, Rect2(PIRA_RIM + Vector2(-r, -r * 0.7), Vector2(r * 2.0, r * 1.6)), false, Color(1.0, 0.42, 0.1, 0.22 * e))
+		_ring(_top_light, c, lerpf(40.0, 620.0, k), 22.0 * (1.0 - _beat_ring) + 4.0, L_WAVE, level, false)
+		_ring(_top_light, c, lerpf(30.0, 520.0, k), 10.0 * (1.0 - _beat_ring) + 4.0, L_FIRE, 0.75 * level, false)
+	# o halo da brasa e o das bombas no ar
+	if _ember_on:
+		var pulse := 1.0 if int(floorf(t * 12.0)) % 2 == 0 else 0.8
+		_light(_top_light, _ember_pos, Vector2(30, 30), L_HOT, 0.85 * _ember_hot * pulse)
+	for i in N_BOMBS:
+		var u := (t - _bomb_t0[i]) / _bomb_dur[i]
+		if u > 0.0 and u < 1.0:
+			_light(_top_light, _bomb_pos(i, u), Vector2(18, 18) * _bomb_size[i], L_FIRE, 0.75)
 
 
 func _draw_ember() -> void:
-	if not _ember_on:
+	if not _ember_on or t < Cue.PLUCK:
 		return
-	# o único ponto de amarelo vivo do cenário: núcleo claro, halo amarelo, luz larga
-	var c := _ember_pos
-	var hot := _ember_hot
-	var pulse := 0.85 + 0.15 * sin(t * 31.0)
-	_ember.draw_texture_rect(GLOW_TEX, Rect2(c - Vector2(56, 56), Vector2(112, 112)), false, Color(1.0, 0.7, 0.15, 0.5 * hot * pulse))
-	_ember.draw_texture_rect(GLOW_TEX, Rect2(c - Vector2(20, 20), Vector2(40, 40)), false, Color(1.0, 0.95, 0.45, 1.0 * hot))
-	_ember.draw_circle(c, 4.0, Color(1.0, 1.0, 0.8, hot))
+	# o único ponto de amarelo vivo do cenário: miolo claro de 2 × 2 px de arte com borda laranja, que
+	# troca de cruz para quadrado a cada pose
+	var c := _ember_pos - Vector2(ART, ART)
+	if int(floorf(t * 12.0)) % 2 == 0:
+		_px(_ember, c + Vector2(-ART, 0), 4.0, 2.0, C_ORG)
+		_px(_ember, c + Vector2(0, -ART), 2.0, 4.0, C_ORG)
+		_px(_ember, c, 2.0, 2.0, C_YEL)
+		_px(_ember, c, 1.0, 1.0, C_PALE)
+	else:
+		_px(_ember, c + Vector2(-ART, -ART), 4.0, 4.0, C_ORG)
+		_px(_ember, c, 2.0, 2.0, C_PALE)
 
 
-## Quadrados de uma textura num MultiMesh (mastros).
-func _quads(batch_name: String, tex: Texture2D, rect: Rect2, count: int, colors: bool) -> MultiMeshInstance2D:
+## Um quad de textura por instância num MultiMesh (mastros, bandeirolas, folhas).
+func _quads(batch_name: String, tex: Texture2D, rect: Rect2, count: int, colors: bool, custom: bool) -> MultiMeshInstance2D:
 	var quad := ArrayMesh.new()
 	var arrays := []
 	arrays.resize(Mesh.ARRAY_MAX)
@@ -864,6 +935,7 @@ func _quads(batch_name: String, tex: Texture2D, rect: Rect2, count: int, colors:
 	var mm := MultiMesh.new()
 	mm.transform_format = MultiMesh.TRANSFORM_2D
 	mm.use_colors = colors
+	mm.use_custom_data = custom
 	mm.mesh = quad
 	mm.instance_count = count
 	var node := MultiMeshInstance2D.new()
@@ -874,96 +946,46 @@ func _quads(batch_name: String, tex: Texture2D, rect: Rect2, count: int, colors:
 	return node
 
 
-## Faixa subdividida (bandeirolas): 60 × 28 px, o shader dobra ao longo do comprimento.
-func _strip(batch_name: String, tex: Texture2D, count: int) -> MultiMeshInstance2D:
-	var verts := PackedVector2Array()
-	var uvs := PackedVector2Array()
-	var n := 12
-	var length := 60.0
-	var half := 14.0
-	for i in n:
-		var u0 := float(i) / float(n)
-		var u1 := float(i + 1) / float(n)
-		var x0 := u0 * length
-		var x1 := u1 * length
-		verts.append_array(PackedVector2Array([Vector2(x0, -half), Vector2(x1, -half), Vector2(x1, half), Vector2(x0, -half), Vector2(x1, half), Vector2(x0, half)]))
-		uvs.append_array(PackedVector2Array([Vector2(u0, 0), Vector2(u1, 0), Vector2(u1, 1), Vector2(u0, 0), Vector2(u1, 1), Vector2(u0, 1)]))
-	var mesh := ArrayMesh.new()
-	var arrays := []
-	arrays.resize(Mesh.ARRAY_MAX)
-	arrays[Mesh.ARRAY_VERTEX] = verts
-	arrays[Mesh.ARRAY_TEX_UV] = uvs
-	mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays)
-	var mm := MultiMesh.new()
-	mm.transform_format = MultiMesh.TRANSFORM_2D
-	mm.use_custom_data = true
-	mm.mesh = mesh
-	mm.instance_count = count
-	var node := MultiMeshInstance2D.new()
-	node.name = batch_name
-	node.multimesh = mm
-	node.texture = tex
-	node.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
-	var mat := ShaderMaterial.new()
-	mat.shader = PENNANT_SHADER
-	node.material = mat
-	return node
-
-
 ## Uma chama procedural (base no ponto do nó).
 func _flame_node(node_name: String, size: Vector2) -> Node2D:
 	var node := Node2D.new()
 	node.name = node_name
-	var mat := ShaderMaterial.new()
-	mat.shader = FLAME_SHADER
+	var mat := FireVfx.shader_material(FLAME_SHADER)
 	mat.set_shader_parameter("power", 0.0)
 	node.material = mat
-	node.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
 	node.draw.connect(func() -> void: node.draw_texture_rect(FireVfx.white(), Rect2(-size.x * 0.5, -size.y, size.x, size.y), false))
 	return node
 
 
-## Lote de quads que leem pedaços de um atlas (folhas), com cor por instância.
-func _batch_atlas(batch_name: String, tex: Texture2D, count: int) -> MultiMeshInstance2D:
-	var node := _quads(batch_name, tex, Rect2(-0.5, -0.5, 1.0, 1.0), count, true)
-	var mm := MultiMesh.new()
-	mm.transform_format = MultiMesh.TRANSFORM_2D
-	mm.use_custom_data = true
-	mm.use_colors = true
-	mm.mesh = node.multimesh.mesh
-	mm.instance_count = count
-	node.multimesh = mm
-	var mat := ShaderMaterial.new()
-	mat.shader = ATLAS_SHADER
-	node.material = mat
-	node.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
-	for i in count:
-		var k := _leaf_kind[i]
-		mm.set_instance_custom_data(i, Color(float(k) / 3.0, 0.0, 1.0 / 3.0, 1.0))
-		mm.set_instance_color(i, Color(1, 1, 1, 0))
-	return node
-
-
+## Pé do mastro `i` (tela), na grade de arte.
 func _pole_base(i: int) -> Vector2:
 	var a := deg_to_rad(POLE_ANGLES[i])
-	return Vector2(cos(a), sin(a)) * POLE_R - Vector2(0, WALL_H)
+	return ((Vector2(cos(a), sin(a)) * POLE_R - Vector2(0, WALL_H)) / ART).round() * ART
 
 
 # ---------------------------------------------------------------- partículas
 
+## Todas em pixel art: pontos de 1–3 px de arte (FireVfx.px_dot) ou lufadas de folha (puff.png, 6
+## quadros tocados uma vez na vida), sem filtro, sem giro, em mistura normal e com rampa em degraus.
 func _make_fx() -> void:
+	_puff_mat = CanvasItemMaterial.new()
+	_puff_mat.particles_animation = true
+	_puff_mat.particles_anim_h_frames = 6
+	_puff_mat.particles_anim_v_frames = 1
+	_puff_mat.particles_anim_loop = false
+	var spark := FireVfx.px_spark_material().color_ramp as GradientTexture1D
+	var fire := FireVfx.px_ramp(PackedColorArray([C_PALE, C_YEL, C_ORG, C_RED, C_DEEP, Color(C_DEEP, 0.0)]), PackedFloat32Array([0.0, 0.18, 0.42, 0.68, 0.86, 0.96]))
+	var ash := FireVfx.px_ramp(PackedColorArray([C_ASH0, C_ASH1, C_ASH2, Color(C_ASH2, 0.0)]), PackedFloat32Array([0.0, 0.35, 0.7, 0.95]))
 	# duas ou três fagulhas atrás da brasa, que apagam quase de imediato
-	_sparks = _emitter(7, 0.2, SPARK_TEX, true, FireVfx.spark_material().color_ramp)
+	_sparks = _dots(7, 0.2, spark, 1.0, 1.0)
 	var sm := _sparks.process_material as ParticleProcessMaterial
 	sm.spread = 180.0
 	sm.initial_velocity_min = 8.0
 	sm.initial_velocity_max = 30.0
 	sm.gravity = Vector3(0, -40, 0)
-	sm.scale_min = 0.12
-	sm.scale_max = 0.22
 	# as frentes de cinza (uma de cada lado do parceiro)
 	for side in [-1.0, 1.0]:
-		var e := _emitter(70, 0.9, SMOKE_TEX, false, _ramp(Color(0.86, 0.83, 0.8, 0.75), Color(0.75, 0.72, 0.7, 0.45), Color(0.6, 0.58, 0.58, 0.0)))
+		var e := _puffs(70, 0.9, "puff", ash)
 		var m := e.process_material as ParticleProcessMaterial
 		m.emission_shape = ParticleProcessMaterial.EMISSION_SHAPE_BOX
 		m.emission_box_extents = Vector3(130, 8, 0)
@@ -974,9 +996,6 @@ func _make_fx() -> void:
 		m.damping_min = 120.0
 		m.damping_max = 220.0
 		m.gravity = Vector3(0, -24, 0)
-		m.scale_min = 0.5
-		m.scale_max = 1.2
-		e.local_coords = false
 		e.z_as_relative = false
 		e.z_index = -1
 		if side < 0.0:
@@ -987,7 +1006,7 @@ func _make_fx() -> void:
 		_fx.remove_child(e)
 		add_child(e)
 	# pedaços incandescentes lançados em arco pela erupção (caem no estádio)
-	_chunks = _emitter(90, 1.8, _chunk_tex(), true, _ramp(Color(1.0, 0.95, 0.7), Color(1.0, 0.45, 0.1), Color(0.35, 0.08, 0.04)))
+	_chunks = _dots(90, 1.8, FireVfx.px_ramp(PackedColorArray([C_PALE, C_YEL, C_ORG, C_RED, Color(C_RED, 0.0)]), PackedFloat32Array([0.0, 0.15, 0.45, 0.8, 0.97])), 2.0, 3.0)
 	var km := _chunks.process_material as ParticleProcessMaterial
 	km.emission_shape = ParticleProcessMaterial.EMISSION_SHAPE_BOX
 	km.emission_box_extents = Vector3(40, 10, 0)
@@ -996,16 +1015,9 @@ func _make_fx() -> void:
 	km.initial_velocity_min = 260.0
 	km.initial_velocity_max = 520.0
 	km.gravity = Vector3(0, 520, 0)
-	km.scale_min = 1.0
-	km.scale_max = 2.2
-	km.angle_min = -180.0
-	km.angle_max = 180.0
-	km.angular_velocity_min = -360.0
-	km.angular_velocity_max = 360.0
-	km.scale_curve = null
 	_chunks.position = PIRA_RIM + Vector2(0, -30)
 	# o jorro: lufadas de fogo que sobem rolando e se abrem no alto
-	_jet = _emitter(90, 0.9, SMOKE_TEX, true, FireVfx.flame_ramp())
+	_jet = _puffs(90, 0.9, "puff", fire)
 	var jm := _jet.process_material as ParticleProcessMaterial
 	jm.emission_shape = ParticleProcessMaterial.EMISSION_SHAPE_BOX
 	jm.emission_box_extents = Vector3(46, 8, 0)
@@ -1015,13 +1027,11 @@ func _make_fx() -> void:
 	jm.initial_velocity_max = 980.0
 	jm.damping_min = 380.0
 	jm.damping_max = 620.0
-	jm.scale_min = 1.6
-	jm.scale_max = 3.2
 	_jet.position = PIRA_RIM + Vector2(0, -6)
 	_abs_z(_jet, 2)
 	# jorros laterais dos pulsos (um de cada lado da taça)
 	for side in [-1.0, 1.0]:
-		var sj := _emitter(70, 0.65, SMOKE_TEX, true, FireVfx.flame_ramp())
+		var sj := _puffs(70, 0.65, "puff", fire)
 		sj.one_shot = true
 		sj.explosiveness = 0.8
 		var sjm := sj.process_material as ParticleProcessMaterial
@@ -1034,13 +1044,11 @@ func _make_fx() -> void:
 		sjm.damping_min = 420.0
 		sjm.damping_max = 700.0
 		sjm.gravity = Vector3(0, 120, 0)
-		sjm.scale_min = 0.55
-		sjm.scale_max = 1.3
 		sj.position = PIRA_RIM + Vector2(56.0 * side, -6)
 		_side_jets.append(sj)
 	# impactos das bombas (reaproveitados)
 	for i in 6:
-		var hit := _emitter(22, 0.6, SPARK_TEX, true, FireVfx.spark_material().color_ramp)
+		var hit := _dots(22, 0.6, spark, 1.0, 2.0)
 		hit.one_shot = true
 		hit.explosiveness = 1.0
 		var hm := hit.process_material as ParticleProcessMaterial
@@ -1049,11 +1057,9 @@ func _make_fx() -> void:
 		hm.initial_velocity_min = 60.0
 		hm.initial_velocity_max = 190.0
 		hm.gravity = Vector3(0, 380, 0)
-		hm.scale_min = 0.2
-		hm.scale_max = 0.45
 		_impacts.append(hit)
 	# brasas soltas do fogo da escadaria
-	_stair_embers = _emitter(36, 1.1, SPARK_TEX, true, FireVfx.spark_material().color_ramp)
+	_stair_embers = _dots(36, 1.1, spark, 1.0, 2.0)
 	var se := _stair_embers.process_material as ParticleProcessMaterial
 	se.emission_shape = ParticleProcessMaterial.EMISSION_SHAPE_BOX
 	se.emission_box_extents = Vector3(52, 70, 0)
@@ -1062,11 +1068,9 @@ func _make_fx() -> void:
 	se.initial_velocity_min = 25.0
 	se.initial_velocity_max = 80.0
 	se.gravity = Vector3(8, -40, 0)
-	se.scale_min = 0.1
-	se.scale_max = 0.24
 	_stair_embers.position = Vector2(0, (STAIR_Y.x + STAIR_Y.y - DAIS_H) * 0.5)
 	# o fogo sugado para dentro: um anel que converge para o corpo
-	_suck = _emitter(90, 0.42, SMOKE_TEX, true, FireVfx.flame_ramp())
+	_suck = _puffs(90, 0.42, "puff", fire)
 	_suck.one_shot = true
 	_suck.explosiveness = 0.85
 	var um := _suck.process_material as ParticleProcessMaterial
@@ -1077,11 +1081,9 @@ func _make_fx() -> void:
 	um.emission_ring_height = 0.0
 	um.radial_accel_min = -900.0
 	um.radial_accel_max = -700.0
-	um.scale_min = 0.9
-	um.scale_max = 1.8
 	# a batida: o fogo rasgado para os lados em duas frentes
 	for side in [-1.0, 1.0]:
-		var b := _emitter(170, 0.8, SMOKE_TEX, true, FireVfx.flame_ramp())
+		var b := _puffs(170, 0.8, "puff", fire)
 		b.one_shot = true
 		b.explosiveness = 0.92
 		var bm := b.process_material as ParticleProcessMaterial
@@ -1094,14 +1096,12 @@ func _make_fx() -> void:
 		bm.damping_min = 900.0
 		bm.damping_max = 1400.0
 		bm.gravity = Vector3(0, -60, 0)
-		bm.scale_min = 0.8
-		bm.scale_max = 1.9
 		if side < 0.0:
 			_burst_l = b
 		else:
 			_burst_r = b
 	# a cinza do campo empurrada pelo vento quente da erupção
-	_drift = _emitter(40, 1.6, SMOKE_TEX, false, _ramp(Color(0.8, 0.77, 0.74, 0.35), Color(0.72, 0.7, 0.68, 0.22), Color(0.6, 0.58, 0.58, 0.0)))
+	_drift = _dots(40, 1.6, ash, 1.0, 2.0)
 	var am := _drift.process_material as ParticleProcessMaterial
 	am.emission_shape = ParticleProcessMaterial.EMISSION_SHAPE_BOX
 	am.emission_box_extents = Vector3(240, 30, 0)
@@ -1109,13 +1109,11 @@ func _make_fx() -> void:
 	am.spread = 30.0
 	am.initial_velocity_min = 40.0
 	am.initial_velocity_max = 110.0
-	am.scale_min = 0.6
-	am.scale_max = 1.2
 	_drift.position = Vector2(0, -250)
 	_drift.z_as_relative = false
 	_drift.z_index = -1
 	# a brasa cai na taça
-	_drop = _emitter(20, 0.45, SPARK_TEX, true, FireVfx.spark_material().color_ramp)
+	_drop = _dots(20, 0.45, spark, 1.0, 2.0)
 	_drop.one_shot = true
 	_drop.explosiveness = 1.0
 	var dm := _drop.process_material as ParticleProcessMaterial
@@ -1124,10 +1122,8 @@ func _make_fx() -> void:
 	dm.initial_velocity_min = 30.0
 	dm.initial_velocity_max = 90.0
 	dm.gravity = Vector3(0, 140, 0)
-	dm.scale_min = 0.12
-	dm.scale_max = 0.26
 	# brasas subindo da pira acesa
-	_pira_embers = _emitter(40, 1.6, SPARK_TEX, true, FireVfx.spark_material().color_ramp)
+	_pira_embers = _dots(40, 1.6, spark, 1.0, 2.0)
 	var pm := _pira_embers.process_material as ParticleProcessMaterial
 	pm.emission_shape = ParticleProcessMaterial.EMISSION_SHAPE_BOX
 	pm.emission_box_extents = Vector3(52, 6, 0)
@@ -1136,11 +1132,9 @@ func _make_fx() -> void:
 	pm.initial_velocity_min = 40.0
 	pm.initial_velocity_max = 110.0
 	pm.gravity = Vector3(10, -30, 0)
-	pm.scale_min = 0.1
-	pm.scale_max = 0.24
 	_pira_embers.position = PIRA_RIM
 	# rastro de fogo do Moltres em voo
-	_trail = _emitter(90, 0.55, preload("res://assets/vfx/flame.png"), true, FireVfx.flame_ramp())
+	_trail = _puffs(90, 0.55, "puff", fire)
 	var tm := _trail.process_material as ParticleProcessMaterial
 	tm.emission_shape = ParticleProcessMaterial.EMISSION_SHAPE_SPHERE
 	tm.emission_sphere_radius = 16.0
@@ -1148,10 +1142,8 @@ func _make_fx() -> void:
 	tm.initial_velocity_min = 4.0
 	tm.initial_velocity_max = 22.0
 	tm.gravity = Vector3(0, -30, 0)
-	tm.scale_min = 0.25
-	tm.scale_max = 0.6
 	# a tocha reacende e segue acesa
-	_relight = _emitter(30, 0.5, SPARK_TEX, true, FireVfx.spark_material().color_ramp)
+	_relight = _dots(30, 0.5, spark, 1.0, 2.0)
 	_relight.one_shot = true
 	_relight.explosiveness = 0.9
 	var rm := _relight.process_material as ParticleProcessMaterial
@@ -1160,9 +1152,7 @@ func _make_fx() -> void:
 	rm.initial_velocity_max = 120.0
 	rm.damping_min = 60.0
 	rm.damping_max = 120.0
-	rm.scale_min = 0.14
-	rm.scale_max = 0.3
-	_torch_sparks = _emitter(8, 1.1, SPARK_TEX, true, FireVfx.spark_material().color_ramp)
+	_torch_sparks = _dots(8, 1.1, spark, 1.0, 1.0)
 	var ts := _torch_sparks.process_material as ParticleProcessMaterial
 	ts.emission_shape = ParticleProcessMaterial.EMISSION_SHAPE_SPHERE
 	ts.emission_sphere_radius = 5.0
@@ -1171,38 +1161,58 @@ func _make_fx() -> void:
 	ts.initial_velocity_min = 20.0
 	ts.initial_velocity_max = 50.0
 	ts.gravity = Vector3(12, -20, 0)
-	ts.scale_min = 0.08
-	ts.scale_max = 0.18
 	_torch_sparks.position = TORCH_TIP + Vector2(0, -12)
+	# fumaça escura da erupção, atrás da pira (a barriga acesa pelo fogo logo ao sair)
+	_smoke = _puffs(110, 3.8, "puff_big", FireVfx.px_ramp(PackedColorArray([C_DEEP, C_SOOT1, C_SOOT0, Color(C_SOOT0, 0.0)]), PackedFloat32Array([0.0, 0.1, 0.5, 0.96])))
+	var sm0 := _smoke.process_material as ParticleProcessMaterial
+	sm0.emission_shape = ParticleProcessMaterial.EMISSION_SHAPE_BOX
+	sm0.emission_box_extents = Vector3(90, 40, 0)
+	sm0.direction = Vector3(0.2, -1, 0)
+	sm0.spread = 26.0
+	sm0.initial_velocity_min = 70.0
+	sm0.initial_velocity_max = 170.0
+	sm0.gravity = Vector3(22, -24, 0)
+	_fx.remove_child(_smoke)
+	add_child(_smoke)
+	move_child(_smoke, _pira_back.get_index())
+	_abs_z(_smoke, 2)
 
 
-func _emitter(amount: int, life: float, tex: Texture2D, additive: bool, ramp: GradientTexture1D) -> GPUParticles2D:
+func _emitter(amount: int, life: float, tex: Texture2D, ramp: GradientTexture1D, scale_min: float, scale_max: float) -> GPUParticles2D:
 	var e := GPUParticles2D.new()
 	e.amount = amount
 	e.lifetime = life
 	e.texture = tex
-	e.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
+	e.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
 	e.local_coords = false
 	e.emitting = false
 	e.visibility_rect = Rect2(-1600, -1600, 3200, 3200)
-	if additive:
-		e.material = FireVfx.add_blend()
 	var m := ParticleProcessMaterial.new()
 	m.particle_flag_disable_z = true
 	m.gravity = Vector3.ZERO
 	m.color_ramp = ramp
-	m.scale_curve = FireVfx.shrink()
+	m.scale_min = scale_min
+	m.scale_max = scale_max
 	e.process_material = m
 	_fx.add_child(e)
 	return e
 
 
-func _ramp(a: Color, b: Color, c: Color) -> GradientTexture1D:
-	var c0 := a
-	c0.a = 0.0
-	var c3 := c
-	c3.a = 0.0
-	return FireVfx.ramp(PackedColorArray([c0, a, b, c3]), PackedFloat32Array([0.0, 0.12, 0.55, 1.0]))
+## Pontos quadrados de `scale_min`..`scale_max` px de arte.
+func _dots(amount: int, life: float, ramp: GradientTexture1D, scale_min: float, scale_max: float) -> GPUParticles2D:
+	return _emitter(amount, life, FireVfx.px_dot(), ramp, scale_min, scale_max)
+
+
+## Lufadas: a folha `sheet` (puff ou puff_big), 1 texel = 1 px de arte, tocada uma vez na vida.
+func _puffs(amount: int, life: float, sheet: String, ramp: GradientTexture1D) -> GPUParticles2D:
+	var e := _emitter(amount, life, _art(sheet), ramp, ART, ART)
+	e.material = _puff_mat
+	var m := e.process_material as ParticleProcessMaterial
+	m.anim_speed_min = 1.0
+	m.anim_speed_max = 1.0
+	# vidas desiguais: as lufadas de um mesmo jorro não trocam de tom todas juntas
+	m.lifetime_randomness = 0.45
+	return e
 
 
 # ---------------------------------------------------------------- montagem (uma vez, com seed)
@@ -1248,63 +1258,37 @@ func _bomb_pos(i: int, u: float) -> Vector2:
 	return _bomb_from[i].lerp(_bomb_to[i], u) - Vector2(0, _bomb_h[i] * 4.0 * u * (1.0 - u))
 
 
+## Bombas incandescentes em blocos de arte: miolo claro com borda laranja e o rastro do arco em blocos
+## cada vez menores e mais frios.
 func _draw_bombs() -> void:
 	for i in N_BOMBS:
 		var u := (t - _bomb_t0[i]) / _bomb_dur[i]
 		if u <= 0.0 or u >= 1.0:
 			continue
-		var s := _bomb_size[i]
-		# rastro: o arco de onde ela veio, cada vez mais fino e frio
-		var prev := _bomb_pos(i, u)
-		for k in 7:
-			var back := maxf(u - 0.03 * float(k + 1), 0.0)
-			var at := _bomb_pos(i, back)
-			var f := 1.0 - float(k) / 7.0
-			_bomb_node.draw_line(prev, at, Color(1.0, 0.45 + 0.3 * f, 0.12, 0.55 * f), 5.0 * s * f + 1.0, true)
-			prev = at
+		for k in 6:
+			var back := u - 0.03 * float(k + 1)
+			if back <= 0.0:
+				break
+			var side := 2.0 if k < 2 else 1.0
+			_px(_bomb_node, _bomb_pos(i, back) - Vector2(side, side), side, side, C_YEL if k == 0 else (C_ORG if k < 3 else (C_RED if k < 5 else C_DEEP)))
+		var big := _bomb_size[i] > 1.1
 		var c := _bomb_pos(i, u)
-		_bomb_node.draw_texture_rect(GLOW_TEX, Rect2(c - Vector2(22, 22) * s, Vector2(44, 44) * s), false, Color(1.0, 0.55, 0.15, 0.7))
-		_bomb_node.draw_circle(c, 4.5 * s, Color(1.0, 0.9, 0.6))
-		_bomb_node.draw_circle(c + Vector2(1.2, 1.2) * s, 2.6 * s, Color(0.9, 0.3, 0.05))
+		var half := 2.0 if big else 1.0
+		_px(_bomb_node, c - Vector2(half + 1.0, half + 1.0) * ART, half * 2.0 + 2.0, half * 2.0 + 2.0, C_ORG)
+		_px(_bomb_node, c - Vector2(half, half) * ART, half * 2.0, half * 2.0, C_YEL)
+		_px(_bomb_node, c - Vector2(half, half) * ART, half, half, C_PALE)
 
 
-## Marcas dos impactos: brilham e esfriam até virar queimado (ficam na luta).
-func _draw_scorches() -> void:
-	for i in N_BOMBS:
-		var age := t - (_bomb_t0[i] + _bomb_dur[i])
-		if age < 0.0:
-			continue
-		var cool := Kit.smooth(age / SCORCH_COOL)
-		var c := _bomb_to[i]
-		var r := 13.0 * _bomb_size[i]
-		_ground.draw_set_transform(c, 0.0, Vector2(1.0, 0.55))
-		_ground.draw_circle(Vector2.ZERO, r * 1.4, Color(0.1, 0.06, 0.04, 0.22))
-		_ground.draw_circle(Vector2.ZERO, r * 0.85, Color(0.08, 0.04, 0.03, 0.38))
-		_ground.draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
-		if cool < 1.0:
-			var hot := 1.0 - cool
-			_ground.draw_texture_rect(GLOW_TEX, Rect2(c - Vector2(r * 2.2, r * 1.3), Vector2(r * 4.4, r * 2.6)), false, Color(1.0, 0.45, 0.1, 0.75 * hot))
-			_ground.draw_circle(c, r * 0.45 * (0.5 + 0.5 * hot), Color(1.0, 0.7 + 0.3 * hot, 0.3, hot))
-
-
-## Pedaço incandescente (pixel art 6×6, borda dura): o que a erupção atira e cai no estádio.
-func _chunk_tex() -> Texture2D:
-	var rows: Array[String] = [".##...", "####..", "######", ".#####", ".####.", "..##.."]
-	var img := Image.create(6, 6, false, Image.FORMAT_RGBA8)
-	for y in 6:
-		for x in 6:
-			if rows[y][x] == "#":
-				var hot := 1.0 - (float(x) + float(y)) / 12.0
-				img.set_pixel(x, y, Color(1.0, 0.75 + 0.25 * hot, 0.45 + 0.5 * hot, 1.0))
-	var tex := ImageTexture.create_from_image(img)
-	return tex
-
-
-func _soft_disc() -> Texture2D:
-	var img := Image.create(64, 64, false, Image.FORMAT_RGBA8)
-	for y in 64:
-		for x in 64:
-			var d := Vector2(float(x) + 0.5 - 32.0, float(y) + 0.5 - 32.0).length() / 32.0
-			var a := clampf(1.0 - d, 0.0, 1.0)
-			img.set_pixel(x, y, Color(1, 1, 1, a * a * (3.0 - 2.0 * a)))
+## Elipse de pixel art (texels de arte, meio-eixos `w` × `h`) no tom do queimado: o miolo (até `core`
+## do raio) cheio e o resto em pontilhado de cobertura `cover` (0,5 = xadrez). Sombra e marcas no chão.
+func _dither_ellipse(w: int, h: int, cover: float, core: float) -> Texture2D:
+	var img := Image.create(w * 2, h * 2, false, Image.FORMAT_RGBA8)
+	for y in h * 2:
+		for x in w * 2:
+			var e := Vector2((float(x) + 0.5 - float(w)) / float(w), (float(y) + 0.5 - float(h)) / float(h)).length()
+			if e > 1.0:
+				continue
+			var on := (x + y) % 2 == 0 if cover >= 0.5 else (x % 2 == 0 and (y + x / 2) % 2 == 0)
+			if e <= core or on:
+				img.set_pixel(x, y, C_BURNT)
 	return ImageTexture.create_from_image(img)

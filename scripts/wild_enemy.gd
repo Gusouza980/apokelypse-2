@@ -1131,7 +1131,7 @@ func _process(delta: float) -> void:
 			wish = step.normalized()
 		aim = wish * dist
 	elif not harmless and _touch_cd <= 0.0 and _player.has_method("hurt") and not bool(_player.get("down")):
-		_player.hurt(touch * weak_mul(), mon_name, side)
+		_player.hurt(touch * weak_mul(), mon_name, side, -1, -1, Balance.boss_true_frac if _big() else 0.0) # chefe: parte é dano real
 		_touch_cd = Balance.touch_cooldown
 		# Emblema do Espelho (combat.js bounce): devolve parte do toque que entrou.
 		if Traits.reflect > 0.0 and int(_player.get("hit_frame")) == Engine.get_physics_frames():

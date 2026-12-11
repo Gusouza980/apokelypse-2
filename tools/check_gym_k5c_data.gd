@@ -32,7 +32,7 @@ func confuse(s: float) -> void:
 func daze(s: float) -> void:
 	calls += 1
 	daze_t = maxf(daze_t, s)
-func hurt(d: float, _src := "", _side := 0, _type := -1) -> void:
+func hurt(d: float, _src := "", _side := 0, _type := -1, _type_b := -1, _true_frac := 0.0) -> void:
 	calls += 1
 	hurts += 1
 	hp -= d

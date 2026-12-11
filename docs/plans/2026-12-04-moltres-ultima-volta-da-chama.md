@@ -328,3 +328,87 @@ quatro execuções da horda não se repetiu.
   principal e nome legíveis).
 - F5 pelo dono; outras GPUs; Windows; primeiro uso sem cache de shader.
 - O pico pré-existente no começo das lutas de fenda.
+
+## Revisão pixel art (2026-12-11)
+
+### Pedido
+O Estádio das Cinzas e a entrada do Moltres foram feitos no começo do projeto, quando o dono testava o poder do
+Godot: chama, fumaça e brilho suaves, mosaico em resolução dobrada, sprite esticado. Pedido do dono: **manter o mesmo
+roteiro de arena e a mesma animação de chegada, mas com o visual pixel art do jogo**. Referência: a Usina do Zapdos
+(`docs/plans/2026-12-11-correcoes-2.md`, item 4) e os golpes de Fogo (`docs/plans/2026-12-10-fogo-pixel-art.md`).
+
+### O que ficou igual
+- `moltres_cue.gd` inteiro (nenhum tempo mudou), os sons e a música, a geometria da arena, o trajeto da brasa, as
+  bandeirolas em sequência, as folhas, a erupção em pulsos, as 15 bombas (mesma seed, mesmos pontos de queda), a
+  antecipação, a batida de asas, a varredura da cinza, o fogo da escadaria, o rasante, a tocha que reacende, o nome.
+- Os planos de câmera (retângulos de mundo e zoom de cada plano) e o ponto onde o chefe nasce.
+- A luta (a de lendário da fenda), o raio de movimento, a ligação em `rift_system.gd`. Nenhum dado, dano ou balanço.
+- O Moltres continua sendo só o sprite real (`assets/pokemon/146`).
+
+### O que mudou (só o desenho)
+| Peça | Antes | Agora |
+| --- | --- | --- |
+| `stadium.png`, pira, tocha, mastro, bandeirola, folhas | sombreado contínuo (12 384 cores no estádio) | presos a paleta curta por `pixelize` no gerador (16 cores no estádio; 6–10 nas peças), pontilhado 2 × 2 só na beirada das faixas, alfa em tudo ou nada |
+| `mosaic.png` | 576 × 576, 1 texel = 1 px, 32 mil cores, chanfro e ruído por pedra | 288 × 288, **1 texel = 2 px** como o resto; tesselas 1,5× maiores (≈3 texels + 1 de rejunte), cor chapada por pedra tirada da paleta (o degradê das penas vira mistura de pedras) |
+| Vale (`moltres_sky`) | nuvens e cristas em degradê | por texel de arte, 10 tons em faixas, pontilhado na divisa, paralaxe e deriva em passos de 1 px de arte (como `zapdos_sky`) |
+| Cinza do mosaico (`moltres_mosaic`) | ruído liso, frente esfumada | 3 tons chapados + terracota gasta, frente e crista com borda Bayer, fosco em 4 degraus |
+| Chamas da pira, da tocha e do transbordo (`moltres_flame`) | rampa contínua + brilho somado | `fire_pixel.gdshaderinc`: grade de arte do mundo, 5 tons duros, borda Bayer, 12 poses/s |
+| Fogo da escadaria (`moltres_stairfire`) | idem | idem; crosta e queimado em cor chapada, brasas de 1 pixel |
+| Brilhos (`glow.png` em 14 lugares) | textura borrada somada | `moltres_light.gdshader` (novo): luz somada em 4 degraus com pontilhado Bayer na grade de arte, como `fx_glow`; ondas de choque como anel de fio cheio + rastro pontilhado |
+| Luz laranja que tomava o estádio | brilho gigante + véu contínuo | só o véu de tela, em 4 degraus |
+| Distorção de calor (`moltres_heat`) | lia a tela num quad (e deixava um retângulo visível em volta da pira) | **removida** (uma passada de tela a menos) |
+| Partículas (17 emissores) | `smoke.png`/`spark.png`/`flame.png` filtradas, aditivas, com giro e escala contínua | pontos de 1–3 px de arte (`FireVfx.px_dot`) ou lufadas de folha (`puff.png`/`puff_big.png`, 6 quadros tocados uma vez na vida), sem filtro nem giro, mistura normal, rampa em degraus |
+| Bombas, marcas, brasa, ponto vermelho da tocha, sombra | círculos e linhas antisserrilhados | blocos de arte; sombra e queimado em elipse de xadrez |
+| Bandeirolas (`moltres_pennant`) | faixa de 12 segmentos dobrada por vértice | colunas da arte deslocadas em px inteiros, 10 poses/s, dobra escurece um tom |
+| Folhas | giro e achatamento contínuos, filtro linear, 3× | 2× (1 texel = 1 px de arte), na grade, giro de 90° em 90°, verso mais escuro |
+| Moltres (`moltres_actor`, `moltres_body`) | escala 0,72–1,22, achatamento, giro; dissolve e brasa contínuos; aura de `glow.png` | **sempre escala 1 na grade de arte**; silhueta, borda em brasa, rachaduras, troca para as cores e chama decididas por texel com a paleta do fogo; aura em degraus |
+| Diretor (`moltres_intro`) | tremor contínuo, véu e clarão em fade, nome em traços vetoriais com brilho | câmera em px inteiros, tremor em px de arte (troca a cada 2 quadros), véu/clarão/luz em degraus, **nome em blocos 5 × 7** (como ZAPDOS) com subtítulo na Silkscreen |
+
+Arquivos: `scripts/moltres_stadium.gd`, `moltres_actor.gd`, `moltres_intro.gd`; `shaders/moltres_{sky,mosaic,flame,stairfire,body,pennant}.gdshader`
+(reescritos), `shaders/moltres_light.gdshader` (novo), `shaders/moltres_heat.gdshader` (apagado);
+`tools/gen_moltres_art.py` (`pixelize`, mosaico em 2 px, `puff`); `assets/arena/moltres/*` (regerados + `puff.png`,
+`puff_big.png`).
+
+### Desvios desta revisão (substituem os itens 4, 6 e 8 da seção 8)
+1. **Sprite sem esticar**: o Moltres não cresce mais de 0,72 a 1,22 nem volta a 1; fica em 1 o tempo todo. A silhueta
+   "que cresce" virou só o quanto dela aparece; a antecipação é o corpo baixando e esquentando; a batida de asas troca
+   de quadro num **quadro branco** de 2/30 s (no lugar do esticão 1,32 → 1); o agachar antes do salto desce 1–2 px de
+   arte; o giro de −0,22 rad ao passar pelo parceiro saiu (a linha do sprite já vira de lado). O sobressalto do
+   parceiro é só o pulinho, sem achatar.
+2. **Zoom da câmera mantido**: a regra do Zapdos é câmera sempre no zoom da partida; aqui os planos (estádio inteiro,
+   pira de perto) são o próprio roteiro, então ficaram. Em cada plano o mundo inteiro é ampliado junto (não há pixels
+   de tamanhos diferentes no mesmo quadro), mas o pixel de arte muda de tamanho entre planos. **Decisão do dono**: se
+   preferir o padrão do Zapdos (só panorâmica), a cena precisa ser recoreografada.
+3. **Sem distorção de calor** e sem a luz gigante somada da erupção.
+4. As lufadas e os pontos das partículas não ficam presos à grade de arte (andam em subpixel), como as `px_*` dos
+   golpes de Fogo.
+
+### Verificação
+- **Capturas** (`tools/capture_moltres_intro.gd`, 1920 × 1080, `--fixed-fps 60`), todas olhadas uma a uma:
+  `docs/moltres-pixel-art-entrada.png` (12 marcos da cena), `docs/moltres-pixel-art-antes-depois.png` (8 pares),
+  `docs/moltres-pixel-art-comparacao.png` (ao lado do Zapdos), `docs/moltres-pixel-art-detalhe.png` (erupção e luta em
+  resolução nativa).
+- **Checks**: `tools/run_checks.sh moltres legend rift` → 8/8 ok, rodados numa cópia isolada (worktree do `HEAD` + só os
+  arquivos do Moltres). Na árvore de trabalho, no mesmo momento, os mesmos 8 davam 6 falhas, todas por
+  `articuno_sky.gdshader`/`articuno_floor.gdshader` ausentes (o Articuno estava sendo refeito em paralelo; o
+  `rift_system.gd` pré-carrega os scripts dele). **Rodar de novo na árvore quando o Articuno fechar.**
+- **Desempenho** (RTX 3050 Laptop, `__GL_SYNC_TO_VBLANK=0 --fixed-fps 60 --disable-vsync`, 2 rodadas alternadas,
+  antes = `HEAD`, depois = `HEAD` + esta revisão):
+
+| Caso | antes r1 / r2 | depois r1 / r2 |
+| --- | --- | --- |
+| cena 1080p, avg ms | 3,67 / 3,57 | 3,38 / 3,26 |
+| cena, p95 ms | 5,43 / 5,04 | 4,25 / 4,17 |
+| cena, draws | 95 | 62 |
+| luta 1080p (5 s), avg ms | 7,82 / 7,22 | 6,64 / 6,47 |
+| luta, draws | 283 | 91 |
+| horda 1000 no estádio (`stress_horde --count=1000 --horde=1 --fire=1 --duration=10 --garden=3`, 720p), avg ms | 10,34 / 11,92 | 10,70 / 10,91 |
+| horda, draws / nós / mortes | 218 / 1780 / 2712 | 199 / 1780 / 2712 |
+
+  Mais leve na cena e na luta (menos chamadas: as marcas de queimado viraram uma textura cada, saiu a cópia de tela do
+  calor); na horda, dentro do ruído, com nós e mortes iguais. O pico de ~270–400 ms no começo da luta (nascimento do
+  chefe) é o mesmo antes e depois.
+- **Não verificado**: a cena em movimento por olho humano (só quadros parados: o ritmo das poses, das bandeirolas e
+  das lufadas precisa do F5 do dono); 1280 × 720 e celular; outras GPUs; o som (não mudou). O passe HD-2D do jogo
+  (bloom e tilt-shift) continua amaciando as bordas da tela, como no resto do jogo. Os pedestais vermelhos na arena são
+  especiais do mapa da clareira, fora do escopo (como no Zapdos).

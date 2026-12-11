@@ -103,6 +103,7 @@ func _bind_arena() -> void:
 	_center = (arena as Node2D).global_position if arena is Node2D else Vector2.ZERO
 	_points = arena.call("hazard_points") if arena != null and arena.has_method("hazard_points") else PackedVector2Array()
 	hazards.set_arena(_center, 0.0 if finale else _arena_r + 40.0, blocks, _block_hp)
+	if arena != null and arena.has_method("bind_hazards"): arena.call("bind_hazards", hazards) # a arena mostra a vida dos bloqueadores
 
 
 func _exit_tree() -> void:

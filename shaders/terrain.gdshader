@@ -34,8 +34,8 @@ uniform vec3 veil = vec3(0.0, 0.0, -1.0);
 // campo de terra (f_litter 0..2, sulcos ondulados e beira de pedrinhas), pedras de pisar soltas, pétalas de cerejeira
 // caídas (f_litter[3]) e a sombra da armação da estufa; a água vira lago de carpas com ninfeias e beira de pedras; o muro
 // vira cerca-viva podada. Sem sombra de nuvem (estufa).
-// 6 = Fuchsia (K5d): terra de pântano arroxeada em f_moss (5 tons) com rachaduras de lama seca, folhas mortas e manchas de
-// lodo tóxico (f_litter[3]) que borbulham; passarelas de tábua no campo de terra (f_litter 0..2, tábuas com pregos e frestas);
+// 6 = Fuchsia (K5d): terra de pântano arroxeada em f_moss (5 tons) com rachaduras de lama seca e folhas mortas (as manchas
+// de lodo soltas saíram em 2026-12-11: o roxo no chão agora é o musgo da decoração, que deixa lento); passarelas de tábua no campo de terra (f_litter 0..2, tábuas com pregos e frestas);
 // a água vira pântano tóxico roxo com bolhas que estouram e película de gosma; o muro vira paliçada de madeira queimada
 // com telhas cinza no alto. Sem sombra de nuvem (a névoa roxa cobre o céu).
 // 7 = cidade de Saffron (K5e): asfalto em f_moss (5 tons) com o agregado, remendos de piche, ruas com faixa tracejada e
@@ -731,8 +731,7 @@ vec3 steel_wall(vec3 col, ivec2 ap, ivec2 tile, ivec2 lp) {
 }
 
 
-// Fuchsia (ground_style 6): terra de pântano com lama seca rachada, folhas mortas, manchas de lodo que borbulham e as
-// passarelas de tábua no campo de terra.
+// Fuchsia (ground_style 6): terra de pântano com lama seca rachada, folhas mortas e as passarelas de tábua no campo de terra.
 vec3 swamp_ground(ivec2 ap, ivec2 tile, ivec2 lp, float t) {
 	vec2 p = vec2(ap);
 	float b = sc_bayer(ap);
@@ -780,19 +779,8 @@ vec3 swamp_ground(ivec2 ap, ivec2 tile, ivec2 lp, float t) {
 			col = sc_hash(ap, 653) < 0.5 ? vec3(0.36, 0.25, 0.22) : vec3(0.48, 0.33, 0.27);
 		}
 	}
-	// Manchas de lodo tóxico (por cima de tudo, até das tábuas), com a beira escura e bolhas que estouram.
-	float oz = sc_fbm(p / 46.0, 654) + (b - 0.5) * 0.06;
-	if (oz > 0.71) {
-		col = oz > 0.735 ? f_litter[3] * (0.55 + 0.25 * sc_fbm(p / 7.0 + vec2(t * 0.15, 0.0), 655)) : f_moss[0] * 0.6;
-		ivec2 bc = ivec2(floor_div(ap.x, 6), floor_div(ap.y, 6));
-		float ph = fract(t * (0.35 + sc_hash(bc, 656) * 0.4) + sc_hash(bc, 657));
-		vec2 bp = vec2(bc * 6) + vec2(3.0);
-		float br = ph * 2.6;
-		float bd = length(p + 0.5 - bp);
-		if (oz > 0.75 && sc_hash(bc, 658) < 0.5 && abs(bd - br) < 0.6 && ph < 0.85) {
-			col = ph > 0.7 ? vec3(0.71, 0.9, 0.35) : mix(f_litter[3], vec3(1.0), 0.45);
-		}
-	}
+	// Sem manchas de lodo soltas no chão (2026-12-11): pareciam veneno e não faziam nada. O veneno do mapa é só o pântano
+	// (water()); as manchas roxas que restam são o musgo (SceneryDeco MOSS), que deixa lento.
 	if (kind_at(tile + ivec2(0, -1)) == WALL && lp.y == 0) {
 		col = f_moss[0] * 0.5;
 	}

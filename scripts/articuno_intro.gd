@@ -1,75 +1,74 @@
 extends CanvasLayer
 
-## Diretor da entrada do Articuno, "A Fita Azul da Nevasca" (docs/plans/2026-12-04-articuno-fita-azul-da-nevasca.md).
-## Roda com a árvore pausada (como a do Mew e a do Moltres): move o parceiro, o Articuno
-## (articuno_actor.gd), a câmera por planos (a trilha com os picos, parada enquanto a nevasca apaga as
-## referências → a curva azul subindo → a silhueta entre as cortinas → o mirante inteiro → o parceiro),
-## toca os sons no roteiro (articuno_cue.gd; o tac… tac… e o estalo da fita são posicionais) e desenha
-## por cima véu, faixas de cinema e o nome ARTICUNO em letras vetoriais. A arena (articuno_pass.gd)
-## cuida de neve, gelo, fitas vermelhas, cristais, lascas e partículas pelo mesmo relógio. No fim devolve câmera, HUD e
-## controle e emite `finished` com o ponto onde o Articuno pousou (o rift_system cria ali o chefe de
-## verdade). Tudo é função de `t`: pular a cena (Espaço/Esc/Enter só no debug, como nas outras) cai no
-## estado final.
+## Diretor da entrada do Articuno, "O Gelo que Respira" (roteiro no plano
+## docs/plans/2026-12-11-articuno-pixel-art.md). Roda com a árvore pausada (como as do Mew, do Moltres e
+## do Zapdos): move o parceiro, o Articuno (articuno_actor.gd), a câmera (sempre no zoom da partida, só
+## panorâmicas, posição e tremor em px inteiros), toca os sons no roteiro (articuno_cue.gd) e desenha por
+## cima véu, faixas de cinema, clarões e o nome ARTICUNO. A arena (articuno_grotto.gd) cuida da geada, da
+## corrente sob o gelo, da cachoeira, das lascas, das gotas e da neve pelo mesmo relógio.
+## Pixel art: clarões em quadros discretos (2 quadros cheios e depois 4 degraus), luz da cena em degraus,
+## o nome em letras de pixel (bitmap 5 × 7) e nada de brilho suave. No fim devolve câmera, HUD e controle
+## e emite `finished` com o ponto onde o Articuno paira (o rift_system cria ali o chefe de verdade).
+## Tudo é função de `t`: pular a cena (Espaço/Esc/Enter só no debug) cai no estado final.
 
 signal finished(at: Vector2)
 
 const Cue := preload("res://scripts/articuno_cue.gd")
 const Kit := preload("res://scripts/cine_kit.gd")
-const Pass := preload("res://scripts/articuno_pass.gd")
+const Grotto := preload("res://scripts/articuno_grotto.gd")
+const Actor := preload("res://scripts/articuno_actor.gd")
 const CameraFollow := preload("res://scripts/camera_follow.gd")
 const AUDIO := "res://assets/audio/articuno/%s.wav"
-const TITLE_FOR := 2.2
-const STEP_EVERY := 0.36 ## passada do parceiro na trilha (s)
+const TITLE_FONT := preload("res://assets/fonts/Silkscreen-Bold.ttf")
+const ART := PmdSprite.ART
+const TITLE_FOR := 1.8
+const NAME := "ARTICUNO"
+const SUBTITLE := "Ilhas Espuma · O Gelo que Respira"
 
-## Planos de câmera: retângulos de mundo (locais à arena) que precisam caber na tela.
-const SH_STAKE := Rect2(-150, 196, 400, 230) ## a fita da entrada, frouxa, batendo na estaca (o nó em primeiro plano)
-const SH_OPEN := Rect2(-440, -240, 1190, 680) ## a trilha, o parceiro, as estacas e os dois picos (fixo)
-const SH_SHELTER := Rect2(-560, -250, 1150, 660) ## a câmera acompanha o parceiro até o abrigo do paredão
-const SH_RISE := Rect2(-340, -620, 700, 640) ## a curva azul subindo para a metade norte
-const SH_SIL := Rect2(-30, -590, 470, 350) ## a silhueta entre as cortinas, de perto
-const SH_WIDE := Rect2(-420, -700, 1200, 820) ## o mirante inteiro, o Articuno diante dos picos
+const SHADE := Color("#070b16")
+const C_WHITE := Color("#f2fbff")
+const C_FROST := Color("#a8d2e8")
+const C_ICE := Color("#6fa9cc")
+const C_CYAN := Color("#9ff3ff")
+const C_INK := Color("#121a2e")
 
-const SHADE := Color(0.04, 0.06, 0.12)
-const TITLE_INK := Color("#f4faff")
-const TITLE_ICE := Color("#7cc8ff")
-const TITLE_DEEP := Color("#0c2450")
-const LETTERS: Array[String] = ["A", "R", "T", "I", "C", "U", "N", "O"]
-
-## (instante, som, dB, tom)
+## (instante, som, dB, tom). O silêncio do HUSH não tem nada entre Cue.HUSH e Cue.CRACK[0].
 const SOUNDS: Array[Array] = [
-	[Cue.GUST_FAR, "gust_far", -6.0, 1.0], [Cue.STORM0, "gust", -2.0, 1.0], [Cue.WAKE, "gust", -5.0, 0.9],
-	[Cue.WAKE_FILL, "gust", -6.0, 1.05], [Cue.BLUE0 - 0.3, "crystal_lure", -4.0, 1.0], [Cue.RISE0, "crystal_rise", -3.0, 1.0],
-	[Cue.WINGS, "wing_burst", 1.0, 1.0], [Cue.CRY, "articuno_cry", -1.0, 1.0], [Cue.ICE0, "freeze", -4.0, 1.0],
-	[Cue.LAND, "land", -4.0, 1.0], [Cue.STEP_ICE, "ice_step", -2.0, 1.0],
-	[Cue.LOOK, "ice_creak", -12.0, 1.1],
+	[Cue.SING, "ice_sing", -1.0, 1.0],
+	[Cue.DRIP_FREEZE, "drip_freeze", -4.0, 1.0],
+	[Cue.EXHALE[0], "exhale", -3.0, 1.0], [Cue.EXHALE[1], "exhale", -2.0, 0.92],
+	[Cue.HEART[0], "heartbeat", -1.0, 1.0], [Cue.HEART[1], "heartbeat", 1.0, 1.0],
+	[Cue.EYE, "eye_glint", -5.0, 1.0],
+	[Cue.CRACK[0], "wall_crack", -2.0, 1.1], [Cue.CRACK[1], "wall_crack", -1.0, 0.95], [Cue.CRACK[2], "wall_crack", 0.0, 0.8],
+	[Cue.BURST, "shatter", 2.0, 1.0],
+	[Cue.THAW.x, "freeze", -10.0, 1.3],
+	[Cue.WINGS, "wing_burst", 0.0, 1.0], [Cue.CRY, "articuno_cry", 0.0, 1.0],
+	[Cue.PASS - 0.15, "flyover", -1.0, 1.0], [Cue.SETTLE, "settle", -3.0, 1.0],
 ]
+const STICK_N := 6 ## no máximo 6 sons de lasca tocando o gelo
 
 var t := 0.0
 var _on := false
 var _skip_to := -1.0
-var _pass: Node2D
+var _grotto: Node2D
 var _actor: Node2D
 var _player: Node2D
 var _sprite: PmdSprite
 var _camera: Camera2D
+var _atmosphere: Node
+var _atmo_mode := Node.PROCESS_MODE_INHERIT
 var _base_zoom := Vector2.ONE
 var _origin := Vector2.ZERO
 var _view: Control
-var _title: Control
-var _title_group: CanvasGroup
-var _flash := 0.0
-var _shake := 0.0
 var _bank := Kit.Bank.new(AUDIO)
 var _sfx: Array[AudioStreamPlayer] = []
 var _sfx_next := 0
-var _breeze: AudioStreamPlayer
-var _storm: AudioStreamPlayer
-var _whistle: AudioStreamPlayer
-var _hiss: AudioStreamPlayer
-var _tac: AudioStreamPlayer2D
+var _room: AudioStreamPlayer
+var _current: AudioStreamPlayer
+var _frost: AudioStreamPlayer
+var _snow: AudioStreamPlayer
 var _partner_anim := ""
-var _limits := Rect2i()
-var _step_ph := 0.0
+var _limits := Rect2i() ## limites da câmera da partida (a cena enquadra além deles)
 
 
 func _ready() -> void:
@@ -79,31 +78,24 @@ func _ready() -> void:
 	_view.name = "View"
 	_view.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_view.set_anchors_preset(Control.PRESET_FULL_RECT)
+	_view.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
 	_view.draw.connect(_draw_view)
 	add_child(_view)
-	_title_group = CanvasGroup.new()
-	_title_group.name = "TitleGroup"
-	add_child(_title_group)
-	_title = Control.new()
-	_title.name = "Title"
-	_title.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	_title.draw.connect(func() -> void: _draw_title(_title.size))
-	_title_group.add_child(_title)
 	for i in 10:
 		_sfx.append(Kit.sfx_player(self, "Sfx%d" % i))
-	_breeze = Kit.sfx_player(self, "Breeze")
-	_storm = Kit.sfx_player(self, "Storm")
-	_whistle = Kit.sfx_player(self, "Whistle")
-	_hiss = Kit.sfx_player(self, "Hiss")
+	_room = Kit.sfx_player(self, "Room")
+	_current = Kit.sfx_player(self, "Current")
+	_frost = Kit.sfx_player(self, "Frost")
+	_snow = Kit.sfx_player(self, "Snow")
 
 
 ## Começa a cena. A árvore já está pausada pelo rift_system.
-func play(pass_: Node2D) -> void:
-	_pass = pass_
-	_origin = pass_.global_position
+func play(grotto: Node2D) -> void:
+	_grotto = grotto
+	_origin = grotto.global_position
 	_player = get_tree().get_first_node_in_group("player") as Node2D
 	_sprite = _player.get_node_or_null("Sprite") as PmdSprite if _player else null
-	_actor = pass_.call("actor")
+	_actor = grotto.call("actor")
 	_camera = _player.get_node_or_null("Camera") as Camera2D if _player else null
 	if _camera:
 		_base_zoom = CameraFollow.zoom_for(get_viewport().get_visible_rect().size)
@@ -114,25 +106,15 @@ func play(pass_: Node2D) -> void:
 		_camera.limit_top = -10000000
 		_camera.limit_right = 10000000
 		_camera.limit_bottom = 10000000
-	# o tac… tac… e o estalo saem da fita da entrada (o ouvinte é a câmera)
-	_tac = AudioStreamPlayer2D.new()
-	_tac.name = "EntryRibbon"
-	_tac.bus = &"Sfx"
-	_tac.process_mode = Node.PROCESS_MODE_ALWAYS
-	_tac.max_distance = 2600.0
-	_tac.attenuation = 0.8
-	_tac.panning_strength = 1.4
-	_tac.position = pass_.call("stake_knot", Pass.ENTRY_STAKE)
-	pass_.add_child(_tac)
-	pass_.call("begin_cine")
+	var world := get_tree().get_first_node_in_group("world")
+	_atmosphere = world.get_node_or_null("Atmosphere") if world else null
+	if _atmosphere:
+		_atmo_mode = _atmosphere.process_mode
+		_atmosphere.process_mode = Node.PROCESS_MODE_ALWAYS
+	grotto.call("begin_cine")
 	Kit.hide_hud(get_tree(), true)
 	t = 0.0
 	_on = true
-	for p in [[_breeze, "wind_breeze"], [_storm, "wind_storm"], [_whistle, "wind_whistle"], [_hiss, "snow_hiss"]]:
-		var player := p[0] as AudioStreamPlayer
-		player.stream = _bank.looped(str(p[1]))
-		player.volume_db = -60.0
-		player.play()
 	_apply(0.0, 0.0, 0.0)
 
 
@@ -154,6 +136,17 @@ func seek(to: float) -> void:
 		_skip_to = to
 
 
+## Algum som da cena tocando agora (os checks conferem o silêncio do HUSH)?
+func sounding() -> bool:
+	for p in _sfx:
+		if p.playing:
+			return true
+	for p in [_room, _current, _frost, _snow]:
+		if (p as AudioStreamPlayer).playing:
+			return true
+	return false
+
+
 func _unhandled_input(event: InputEvent) -> void:
 	if not _on or not OS.is_debug_build():
 		return
@@ -166,8 +159,6 @@ func _unhandled_input(event: InputEvent) -> void:
 
 
 func _process(delta: float) -> void:
-	_flash = maxf(0.0, _flash - delta * 2.4)
-	_shake = maxf(0.0, _shake - delta * 2.8)
 	if not _on:
 		# depois do controle devolvido, só o nome ARTICUNO termina de sumir
 		t += delta
@@ -188,13 +179,12 @@ func _process(delta: float) -> void:
 
 func _apply(prev: float, now: float, delta: float) -> void:
 	var stepped := now - prev < 0.25 and now > prev
-	_drive_partner(now, delta)
-	_drive_actor(now)
-	_pass.set("partner_at", _player.global_position - _origin if _player else Vector2.ZERO)
-	_pass.call("set_time", now, prev)
+	_grotto.call("set_time", now, prev)
 	if stepped:
 		_cross(prev, now)
-	_ambience(now)
+	_ambience(now, stepped)
+	_drive_partner(now, delta)
+	_drive_actor(now)
 	_drive_camera(now)
 	_view.queue_redraw()
 
@@ -215,141 +205,97 @@ func _cross(prev: float, now: float) -> void:
 		var at := float(cue[0])
 		if prev < at and now >= at:
 			_play(str(cue[1]), float(cue[2]), float(cue[3]))
-	for k in Cue.TAC.size():
-		if prev < Cue.TAC[k] and now >= Cue.TAC[k]:
-			_tac.stream = _bank.get_stream("ribbon_tac")
-			_tac.volume_db = -1.0
-			_tac.pitch_scale = 1.0 - 0.06 * float(k)
-			_tac.play()
-	if prev < Cue.SNAP and now >= Cue.SNAP:
-		_tac.stream = _bank.get_stream("ribbon_snap")
-		_tac.volume_db = 0.0
-		_tac.pitch_scale = 1.0
-		_tac.play()
-	# as outras fitas esticam em onda (estalos mais fracos, cada vez mais longe)
-	for k in 3:
-		var at := Cue.SNAP + 0.2 + Cue.SNAP_WAVE * (0.25 + 0.35 * float(k))
+	# passos: pedra molhada na rampa, gelo a partir de ICE_ON
+	if now <= Cue.WALK1:
+		var k0 := floori((prev - Cue.WALK0) / Cue.STEP)
+		var k1 := floori((now - Cue.WALK0) / Cue.STEP)
+		if k1 > k0 and k1 >= 0:
+			if now < Cue.ICE_ON:
+				_play("gravel_step", -9.0, 0.85)
+			else:
+				_play("ice_step", -8.0, 0.96 + 0.05 * float(k1 % 3))
+	# gotas dos pingentes (o som é do respingo), tom variando; nenhuma depois que a gota congela
+	for i in Cue.DRIPS.size():
+		var at := Cue.DRIPS[i] + Cue.DRIP_FALL
+		if at <= Cue.DRIP_FREEZE and prev < at and now >= at:
+			_play("drip", -7.0, 0.86 + 0.07 * float((i * 3) % 5))
+	# as lascas do estouro tocando o gelo (no máximo STICK_N sons)
+	for k in STICK_N:
+		var at := Cue.SHARD_LAND.x + (Cue.SHARD_LAND.y - Cue.SHARD_LAND.x) * float(k) / float(STICK_N - 1)
 		if prev < at and now >= at:
-			_play("ribbon_snap", -10.0 - 2.0 * float(k), 1.08 + 0.05 * float(k))
-	# passos no cascalho enquanto anda; os três passos atrás da fita
-	if now < Cue.WALK1:
-		var n0 := int(floor(prev / STEP_EVERY))
-		var n1 := int(floor(now / STEP_EVERY))
-		if n1 > n0 and now > 0.2:
-			_play("gravel_step", -7.0 + 2.0 * Kit.smooth((now - Cue.STORM0) / 2.0) * -1.0, 0.92 + 0.08 * float(n1 % 3))
-	for k in Cue.STEPS.size():
-		if prev < Cue.STEPS[k] and now >= Cue.STEPS[k]:
-			_play("gravel_step", -9.0, 0.95 + 0.05 * float(k))
-	# lascas: ricochete na laje ou fincada na neve
-	var hits: Array = _pass.call("shard_hits")
-	for h in hits:
-		var hv := h as Vector2
-		if prev < hv.x and now >= hv.x:
-			_play("shard_stick" if hv.y > 0.5 else "shard_ricochet", -12.0, 0.9 + 0.2 * fmod(hv.x * 37.0, 1.0))
-	if prev < Cue.WINGS and now >= Cue.WINGS:
-		_shake = 1.0
-		_flash = 0.3
-	if prev < Cue.LAND and now >= Cue.LAND:
-		_shake = 0.25
+			_play("shard_stick", -9.0, 1.0 + 0.08 * float(k % 3))
+	# o ar para: corta também o que ainda soava (a cauda da batida, o sino do olho)
+	if prev < Cue.HUSH and now >= Cue.HUSH:
+		for p in _sfx:
+			p.stop()
 	if prev < Cue.MUSIC and now >= Cue.MUSIC:
-		_pass.call("start_music")
+		_grotto.call("start_music")
 
 
-## O vento muda de caráter: brisa → rajada ao longe → nevasca com assobio → no abrigo o assobio
-## diminui (a neve continua) → as asas limpam o ar → a música.
-func _ambience(now: float) -> void:
-	var breeze := clampf(now / 0.6, 0.0, 1.0) * (1.0 - 0.8 * Kit.smooth((now - Cue.STORM0) / 1.5))
-	var storm := 0.25 * Kit.smooth((now - Cue.GUST_FAR) / 1.0)
-	storm = lerpf(storm, 1.0, Kit.smooth((now - Cue.STORM0) / (Cue.STORM1 - Cue.STORM0)))
-	storm *= 1.0 - 0.45 * Kit.smooth((now - Cue.SHELTER + 0.3) / 0.6)
-	storm = lerpf(storm, 0.25, Kit.smooth((now - Cue.WINGS) / 0.4))
-	storm *= 1.0 - Kit.smooth((now - Cue.END + 0.6) / 0.6)
-	var whistle := Kit.smooth((now - Cue.STORM0 - 0.5) / 1.5) * (1.0 - 0.95 * Kit.smooth((now - Cue.SHELTER + 0.3) / 0.7))
-	whistle *= 1.0 - Kit.smooth((now - Cue.WINGS) / 0.3)
-	var hiss := Kit.smooth((now - Cue.GRAINS) / 0.5) * 0.5 + 0.5 * Kit.smooth((now - Cue.STORM0) / 1.5)
-	hiss *= 1.0 - 0.85 * Kit.smooth((now - Cue.WINGS) / 0.5)
-	hiss *= 1.0 - Kit.smooth((now - Cue.END + 0.6) / 0.6)
-	_breeze.volume_db = linear_to_db(maxf(breeze, 0.0001)) - 10.0
-	_storm.volume_db = linear_to_db(maxf(storm, 0.0001)) - 3.0
-	_whistle.volume_db = linear_to_db(maxf(whistle, 0.0001)) - 9.0
-	_hiss.volume_db = linear_to_db(maxf(hiss, 0.0001)) - 11.0
-	if now >= Cue.STORM0 and now < Cue.WINGS:
-		_shake = maxf(_shake, 0.06 * float(_pass.call("storm_density")))
+## Os loops da cena: o ar da gruta e a corrente sob o gelo desde o começo; os estalos da geada enquanto
+## ela cresce; a neve caindo depois do despertar. No HUSH corta tudo de uma vez: silêncio total até o
+## primeiro estalo da cachoeira (e os loops de antes não voltam).
+func _ambience(now: float, stepped: bool) -> void:
+	var hush := now >= Cue.HUSH
+	_loop(_room, "cave_room", not hush and now < Cue.END, -12.0, stepped)
+	# a corrente cala junto com o desenho dela (CURRENT_STOP)
+	var flow := float(_grotto.call("current_speed", now)) / Grotto.CURRENT_SPEED
+	_loop(_current, "under_current", not hush and flow > 0.02, -10.0 - 26.0 * (1.0 - flow), stepped)
+	_loop(_frost, "frost_grow", not hush and now >= Cue.ANSWER and now < Cue.FROST_T.y, -11.0, stepped)
+	_loop(_snow, "snow_fall", now >= Cue.SNOW.x and now < Cue.END, -14.0, stepped)
+
+
+func _loop(p: AudioStreamPlayer, sound: String, on: bool, db: float, stepped: bool) -> void:
+	if on:
+		p.volume_db = db
+		if not p.playing and stepped:
+			p.stream = _bank.looped(sound)
+			p.play()
+	elif p.playing:
+		p.stop()
 
 
 # ---------------------------------------------------------------- parceiro
 
-func _partner_path(u: float) -> Vector2:
-	# sobe a trilha ao lado das estacas, puxando para oeste quando a trilha some
-	var p0 := Pass.PARTNER_FROM
-	var p1 := Vector2(14, 320)
-	var p2 := Vector2(-40, 170)
-	var p3 := Pass.PARTNER_STOP
-	var k := 1.0 - u
-	return p0 * k * k * k + p1 * 3.0 * k * k * u + p2 * 3.0 * k * u * u + p3 * u * u * u
-
-
 func _drive_partner(now: float, delta: float) -> void:
 	if _player == null or _sprite == null:
 		return
-	var at := Pass.PARTNER_STOP
-	var walking := false
-	var face := 4
-	if now < Cue.WALK1:
-		walking = true
-		# anda cada vez mais devagar quando a nevasca chega
-		var u := clampf(now / Cue.WALK1, 0.0, 1.0)
-		at = _partner_path(1.0 - pow(1.0 - u, 1.55))
-		var ahead := _partner_path(minf(1.0 - pow(1.0 - minf(u + 0.02, 1.0), 1.55), 1.0)) - at
-		if ahead.length() > 0.01:
-			face = PmdSprite.dir_from_angle(ahead.angle())
-		walking = u < 0.985
-	elif now < Cue.STEPS[0] - 0.05:
-		# parado: procura a próxima fita (noroeste) e, quando a ponta azul passa, olha para ela
-		face = 5
-		if now >= Cue.BLUE0 + 0.2:
-			var tip: Vector2 = (_pass.call("crystals") as Node2D).call("centroid")
-			if tip != Vector2.INF:
-				face = PmdSprite.dir_from_angle((tip - Pass.PARTNER_STOP).angle())
-	elif now < Cue.SHELTER:
-		# três passos automáticos atrás dela, até o abrigo do paredão
-		var k := 0.0
-		for i in Cue.STEPS.size():
-			k += Kit.smooth((now - Cue.STEPS[i] + 0.05) / 0.26)
-		at = Pass.PARTNER_STOP.lerp(Pass.SHELTER_AT, k / float(Cue.STEPS.size()))
-		walking = true
-		face = PmdSprite.dir_from_angle((Pass.SHELTER_AT - Pass.PARTNER_STOP).angle())
-	else:
-		at = Pass.SHELTER_AT
-		face = PmdSprite.dir_from_angle((Pass.SHELTER_AT - Pass.PARTNER_STOP).angle())
-		if now >= Cue.LOOK_UP:
-			face = PmdSprite.dir_from_angle((Pass.HOVER_FEET - Vector2(0, 200) - Pass.SHELTER_AT).angle())
-		if now >= Cue.STEP_ICE - 0.05:
-			# sai do abrigo e dá um passo no gelo
-			var k := Kit.smooth((now - Cue.STEP_ICE + 0.05) / 0.32)
-			at = Pass.SHELTER_AT.lerp(Pass.PARTNER_END, k)
-			walking = k < 1.0
-			face = PmdSprite.dir_from_angle((Pass.LAND_FEET - Pass.PARTNER_END).angle())
+	var walking := now >= Cue.WALK0 and now < Cue.WALK1
+	var u := clampf((now - Cue.WALK0) / (Cue.WALK1 - Cue.WALK0), 0.0, 1.0)
+	var at: Vector2 = Grotto.PARTNER_FROM.lerp(Grotto.PARTNER_AT, u)
+	# as batidas dentro do gelo: estremece 1 px de arte para o lado, ida e volta
+	for h in Cue.HEART:
+		var k := now - h
+		if k >= 0.0 and k < 0.2:
+			at.x += ART if k < 0.1 else -ART if k < 0.15 else 0.0
 	_player.global_position = _origin + at
 	_player.set("velocity", Vector2.ZERO)
+	var look := Vector2(0, -1)
+	if not walking and now >= Cue.WALK1:
+		# olha em volta enquanto a geada chega; para o norte na segunda batida; segue o Articuno na volta
+		if now >= Cue.TAKEOFF and now < Cue.END - 0.1 and _actor:
+			var d := (_actor.get("feet") as Vector2) - Vector2(0, float(_actor.get("lift"))) - at
+			if d.length() > 30.0:
+				look = d
+		elif now >= Cue.FROST_T.x + 0.9 and now < Cue.HEART[1]:
+			look = Vector2(-1, -1) if int((now - Cue.FROST_T.x) / 1.1) % 2 == 0 else Vector2(1, -1)
+	var face := PmdSprite.dir_from_angle(atan2(-look.y, look.x))
 	_sprite.facing = face
+	_grotto.set("partner_at", at)
+	_grotto.set("partner_face", Vector2(signf(look.x) if absf(look.x) > 0.3 else 0.0, -1.0 if look.y < -0.3 else (1.0 if look.y > 0.3 else 0.0)))
 	var want := "Walk" if walking else "Idle"
 	if want != _partner_anim:
 		_partner_anim = want
 		_sprite.loop(want, 1.0)
 	_sprite.advance(delta)
 	_sprite._apply_frame()
-	# levanta a cabeça quando a fita sobe; encolhe com o golpe das asas
+	# sobressalto quando o Articuno passa por cima (em px de arte inteiros)
 	var lift := 0.0
-	var squash := Vector2.ONE
-	if now >= Cue.LOOK_UP and now < Cue.LOOK_UP + 0.5:
-		var k := sin(PI * (now - Cue.LOOK_UP) / 0.5)
-		lift = 4.0 * k
-		squash = Vector2(1.0 - 0.04 * k, 1.0 + 0.06 * k)
-	if now >= Cue.WINGS and now < Cue.WINGS + 0.35:
-		var k := sin(PI * (now - Cue.WINGS) / 0.35)
-		squash = Vector2(1.0 + 0.08 * k, 1.0 - 0.1 * k)
-	_sprite.set_pose(Vector2(0, -lift), squash)
+	if now >= Cue.PASS - 0.05 and now < Cue.PASS + 0.2:
+		lift = 4.0 if now < Cue.PASS + 0.1 else 2.0
+	_sprite.set_pose(Vector2(0, -lift), Vector2.ONE)
+	# a luz da cena (azulada no escuro, em degraus)
+	_sprite.self_modulate = _grotto.call("tint_for", float(_grotto.call("light")))
 
 
 # ---------------------------------------------------------------- Articuno
@@ -358,171 +304,117 @@ func _drive_actor(now: float) -> void:
 	if _actor == null:
 		return
 	var a := _actor
-	var body_on := now >= Cue.RISE0 - 0.1
-	var feet := Pass.DESCENT_FEET
-	var lift := 300.0
-	var size := 1.28
-	var squash := Vector2.ONE
-	var row := 3
-	var anim := "Idle"
-	var lock := 3
-	var sil := 1.0
-	var c_tail := 0.0
-	var spread := 0.0
-	var rim := 0.0
-	var c_body := 0.0
-	var c_crest := 0.0
-	var veil := 0.0
-	var reveal := 0.0
-	var frost := 0.0
-	var aura := 0.0
-	var shadow := 0.0
-	if body_on:
-		# desce na metade norte com as asas meio recolhidas, a cauda pendendo para o parceiro
-		var d := Kit.ease_out((now - Cue.RISE0) / (Cue.WINGS - Cue.RISE0))
-		feet = Pass.DESCENT_FEET.lerp(Pass.HOVER_FEET, d)
-		lift = lerpf(300.0, Pass.HOVER_LIFT + 10.0, d) + 5.0 * sin(now * 2.2)
-		reveal = Kit.smooth((now - Cue.SIL0) / 0.8)
-		veil = lerpf(0.5, 0.08, Kit.smooth((now - Cue.SIL0) / 1.2))
-		c_tail = Kit.smooth((now - Cue.TAIL_C) / 0.5)
-		c_body = Kit.smooth((now - Cue.BODY_C) / 0.55)
-		c_crest = Kit.smooth((now - Cue.CREST_C) / 0.45)
-		sil = 1.0 - Kit.smooth((now - Cue.CREST_C - 0.35) / 0.3)
-		# a cor corre de forma contínua da ponta da cauda até a crista; a luz de contorno some com ela
-		spread = Kit.smooth((now - Cue.TAIL_C) / (Cue.CREST_C + 0.45 - Cue.TAIL_C))
-		rim = reveal * (1.0 - Kit.smooth((now - Cue.CREST_C) / 0.6))
-		shadow = reveal * 0.6
-		aura = 0.3 * reveal
-		if now >= Cue.WINGS:
-			# abre as duas asas de uma vez para frear: o quadro de asas abertas entra esticado
-			anim = "Charge"
-			lock = 0
-			var b := clampf((now - Cue.WINGS) / 0.3, 0.0, 1.0)
-			squash = Vector2(lerpf(1.22, 1.0, Kit.back_out(b)), lerpf(0.84, 1.0, Kit.ease_out(b)))
-			feet = Pass.HOVER_FEET
-			lift = Pass.HOVER_LIFT + 8.0 * sin((now - Cue.WINGS) * 3.0) - 10.0 * (1.0 - b)
-			frost = 1.0 - Kit.smooth((now - Cue.WINGS) / 0.8)
-			aura = 0.3 + 0.9 * (1.0 - b)
-			veil = 0.0
-		if now >= Cue.LAND0:
-			# pousa na borda norte; vira de frente no caminho (linhas da folha, como nas andanças)
-			var u := clampf((now - Cue.LAND0) / (Cue.LAND - Cue.LAND0), 0.0, 1.0)
-			feet = Pass.HOVER_FEET.lerp(Pass.LAND_FEET, Kit.smooth(u))
-			lift = Pass.HOVER_LIFT * (1.0 - Kit.smooth(u)) + 6.0 * sin(PI * u)
-			size = lerpf(1.28, 1.0, Kit.smooth(u))
-			anim = "Charge" if u < 0.25 else "Idle"
-			lock = 0 if u < 0.25 else 3
-			row = 3 if u < 0.4 else (2 if u < 0.55 else (1 if u < 0.7 else 0))
-			squash = Vector2.ONE
-			aura = 0.3 * (1.0 - u)
-			if now >= Cue.LAND:
-				var k := clampf((now - Cue.LAND) / 0.25, 0.0, 1.0)
-				squash = Vector2(1.0 + 0.08 * sin(PI * k), 1.0 - 0.1 * sin(PI * k))
-			if now >= Cue.LOOK:
-				# ao ouvir o passo, volta a cabeça para o parceiro
-				row = 7
-			if now >= Cue.BATTLE:
-				# assume posição de batalha (de frente, asas abertas)
-				row = 0
-				lock = -1
-				var k := clampf((now - Cue.BATTLE) / 0.3, 0.0, 1.0)
-				squash = Vector2(1.0 - 0.06 * sin(PI * k), 1.0 + 0.08 * sin(PI * k))
-				# e avança em voo baixo até a posição de batalha (onde o chefe nasce)
-				var v := clampf((now - Cue.BATTLE) / (Cue.END - Cue.BATTLE - 0.1), 0.0, 1.0)
-				feet = Pass.LAND_FEET.lerp(Pass.BATTLE_FEET, Kit.smooth(v))
-				lift = 22.0 * sin(PI * v)
-		shadow = maxf(shadow, 1.0 if now >= Cue.WINGS else 0.0)
-	a.set("visible_body", body_on and reveal > 0.0)
+	var feet: Vector2 = Grotto.SLEEP_FEET
+	var lift: float = Grotto.SLEEP_LIFT
+	var anim := Actor.SLEEP_ANIM
+	var lock := Actor.SLEEP_FRAME
+	var row := 0
+	var mode := Actor.MODE_SHADOW
+	var thaw := 0.0
+	var white := false
+	var shadow := false
+	if now >= Cue.TAKEOFF:
+		var p: Vector3 = _grotto.call("lap_at", now)
+		feet = Vector2(p.x, p.y)
+		lift = p.z
+		mode = Actor.MODE_COLOR
+		lock = -1
+		shadow = now >= Cue.TAKEOFF + 0.15
+		if now >= Cue.HOVER:
+			anim = "Idle"
+		else:
+			anim = "Walk"
+			var v: Vector2 = _grotto.call("lap_dir", now)
+			row = PmdSprite.dir_from_angle(atan2(-v.y, v.x))
+	elif now >= Cue.WINGS:
+		# abre as asas de uma vez (o quadro branco esconde a troca de pose)
+		mode = Actor.MODE_COLOR
+		anim = "Charge"
+		lock = -1
+		white = now - Cue.WINGS < Cue.FRAME
+	elif now >= Cue.THAW.y:
+		mode = Actor.MODE_COLOR
+	elif now >= Cue.THAW.x:
+		# a cor volta do peito para fora, em 6 degraus
+		mode = Actor.MODE_THAW
+		thaw = (floorf((now - Cue.THAW.x) / (Cue.THAW.y - Cue.THAW.x) * 6.0) + 1.0) / 6.0
+	elif now >= Cue.BURST:
+		mode = Actor.MODE_FROZEN
+	a.set("visible_body", true)
 	a.set("feet", feet)
 	a.set("lift", lift)
-	a.set("size", size)
-	a.set("squash", squash)
-	a.set("row", row)
 	a.set("anim", anim)
 	a.set("anim_t", now)
 	a.set("frame_lock", lock)
-	a.set("sil", sil)
-	a.set("spread", spread if now < Cue.CREST_C + 0.5 else 1.0)
-	a.set("rim", rim)
-	a.set("c_tail", c_tail)
-	a.set("c_body", c_body)
-	a.set("c_crest", c_crest)
-	a.set("veil", veil)
-	a.set("reveal", reveal)
-	a.set("frost", frost)
-	a.set("aura", aura)
-	a.set("clock", now)
+	a.set("row", row)
+	a.set("mode", mode)
+	a.set("thaw", thaw)
+	a.set("white", white)
 	a.call("refresh")
-	# a fita termina na ponta da cauda do quadro (posada desde RISE0, mesmo invisível)
-	# os cristais conduzem até o corpo (posado desde RISE0, mesmo invisível)
-	_pass.set("bird_at", feet - Vector2(0, lift) if body_on else Vector2.INF)
-	_pass.set("gap_at", feet - Vector2(0, lift + 60.0))
-	_pass.set("actor_shadow", Vector3(feet.x, feet.y, lift))
-	_pass.set("actor_shadow_a", shadow)
+	_grotto.set("actor_shadow", Vector3(feet.x, feet.y, lift))
+	_grotto.set("actor_shadow_on", shadow)
 
 
 # ---------------------------------------------------------------- câmera e fim
 
-func _shot(now: float, view: Vector2) -> Array:
+## Centro da câmera (local à arena) em `now`: panorâmicas entre pontos fixos, sem zoom.
+func _cam_center(now: float) -> Vector2:
 	var keys: Array = [
-		[0.0, SH_OPEN], [0.85, SH_OPEN], [1.4, SH_STAKE], [Cue.SNAP + 0.1, SH_STAKE], [Cue.SNAP + 0.65, SH_OPEN], [Cue.BLUE_STOP, SH_OPEN], [Cue.SHELTER, SH_SHELTER], [Cue.CAM_UP, SH_SHELTER], [Cue.RISE1, SH_RISE], [Cue.SIL0 + 0.5, SH_SIL],
-		[Cue.WINGS, SH_SIL], [Cue.WINGS + 0.75, SH_WIDE], [Cue.LAND0, SH_WIDE],
+		[0.0, Grotto.CAM_FALLS], [Cue.PAN_DOWN.x, Grotto.CAM_FALLS], [Cue.PAN_DOWN.y, Grotto.CAM_PARTNER],
+		[Cue.CAM_LAKE_T.x, Grotto.CAM_PARTNER], [Cue.CAM_LAKE_T.y, Grotto.CAM_LAKE],
+		[Cue.PAN_FALLS.x, Grotto.CAM_LAKE], [Cue.PAN_FALLS.y, Grotto.CAM_FALLS2],
+		[Cue.CAM_WIDE_T.x, Grotto.CAM_FALLS2], [Cue.CAM_WIDE_T.y, Grotto.CAM_WIDE],
 	]
-	var from: Rect2 = keys[0][1]
-	var to: Rect2 = from
-	var k := 0.0
+	var at: Vector2 = keys[0][1]
 	for i in keys.size() - 1:
 		var t0 := float(keys[i][0])
 		var t1 := float(keys[i + 1][0])
 		if now >= t0:
-			from = keys[i][1]
-			to = keys[i + 1][1]
-			k = Kit.smooth((now - t0) / maxf(t1 - t0, 0.001))
-	var za := _fit(from, view)
-	var zb := _fit(to, view)
-	var zoom := exp(lerpf(log(za), log(zb), k))
-	var center := from.get_center().lerp(to.get_center(), k)
-	return [center, zoom]
+			at = (keys[i][1] as Vector2).lerp(keys[i + 1][1], Kit.smooth((now - t0) / maxf(t1 - t0, 0.001)))
+	return at
 
 
-func _fit(r: Rect2, view: Vector2) -> float:
-	return minf(view.x / r.size.x, view.y / r.size.y)
+## Tremor em px de arte inteiros (`passos`), trocando a cada 2 quadros.
+func _shake(now: float) -> Vector2:
+	var amp := 0.0
+	if now >= Cue.CRACK[2] and now < Cue.CRACK[2] + 0.12:
+		amp = 1.0
+	var b := now - Cue.BURST
+	if b >= 0.0 and b < 0.5:
+		amp = 3.0 if b < 0.15 else (2.0 if b < 0.32 else 1.0)
+	if now >= Cue.WINGS and now < Cue.WINGS + 0.1:
+		amp = maxf(amp, 1.0)
+	if amp <= 0.0:
+		return Vector2.ZERO
+	var k := int(now * 30.0)
+	var x := float((k * 7 + 3) % 3 - 1)
+	var y := float((k * 5 + 1) % 3 - 1)
+	return Vector2(x, y) * amp * ART
 
 
 func _drive_camera(now: float) -> void:
 	if _camera == null:
 		return
-	var view := get_viewport().get_visible_rect().size
-	_base_zoom = CameraFollow.zoom_for(view)
-	var shot := _shot(now, view)
-	var at: Vector2 = _origin + (shot[0] as Vector2)
-	var zoom := float(shot[1])
-	# o convite: a câmera desce até o parceiro (o zoom da partida), um pouco a nordeste enquanto o
-	# Articuno pousa e se vira, e termina exatamente no parceiro (sem pulo ao devolver)
-	var back := Kit.smooth((now - Cue.LAND0) / 1.4)
+	_base_zoom = CameraFollow.zoom_for(get_viewport().get_visible_rect().size)
+	var at := _origin + _cam_center(now)
+	# no fim, exatamente no parceiro (a câmera da partida assume sem pulo)
+	var back := Kit.smooth((now - Cue.HOVER) / (Cue.END - 0.05 - Cue.HOVER))
 	if back > 0.0 and _player:
-		var lean := Vector2(110, -120) * (1.0 - Kit.smooth((now - (Cue.END - 0.7)) / 0.7))
-		at = at.lerp(_player.global_position + lean, back)
-		zoom = exp(lerpf(log(zoom), log(_base_zoom.x), back))
-	var kick := Vector2(sin(now * 47.0), sin(now * 41.0 + 1.3)) * 7.0 * _shake
-	_camera.global_position = at + kick
-	_camera.zoom = Vector2(zoom, zoom)
-	_pass.call("sync_camera", at + kick - _origin, zoom)
+		at = at.lerp(_player.global_position, back)
+	_camera.global_position = (at + _shake(now)).round()
+	_camera.zoom = _base_zoom
 
 
 func _finish() -> void:
 	_on = false
-	for p in [_breeze, _storm, _whistle, _hiss]:
+	for p in [_room, _current, _frost, _snow]:
 		(p as AudioStreamPlayer).stop()
-	if _tac and is_instance_valid(_tac):
-		_tac.queue_free()
 	if _sprite:
 		_sprite.set_tilt(0.0, Vector2.ZERO)
 		_sprite.set_pose(Vector2.ZERO, Vector2.ONE)
-		_sprite.facing = PmdSprite.dir_from_angle((Pass.LAND_FEET - Pass.PARTNER_END).angle())
+		_sprite.self_modulate = Color.WHITE
+		_sprite.facing = 4
 		_sprite.loop("Idle", 1.0)
-	if _player:
-		_player.global_position = _origin + Pass.PARTNER_END
 	if _camera:
 		_camera.top_level = false
 		_camera.limit_left = _limits.position.x
@@ -532,91 +424,118 @@ func _finish() -> void:
 		_camera.position = Vector2.ZERO
 		_camera.zoom = _base_zoom
 		_camera.process_mode = Node.PROCESS_MODE_INHERIT
+	if _atmosphere and is_instance_valid(_atmosphere):
+		_atmosphere.process_mode = _atmo_mode
 	if _actor:
 		_actor.set("visible_body", false)
 		_actor.call("refresh")
-	_pass.set("actor_shadow_a", 0.0)
-	_pass.set("bird_at", Vector2.INF)
-	_pass.call("end_cine")
+	_grotto.set("actor_shadow_on", false)
+	_grotto.call("end_cine")
 	# pular a cena também pula o gatilho da música: ela entra aqui se ainda não entrou
-	_pass.call("start_music")
+	_grotto.call("start_music")
 	Kit.hide_hud(get_tree(), false)
-	finished.emit(_origin + Pass.BATTLE_FEET)
+	finished.emit(_origin + Grotto.ARTICUNO_END)
 
 
 # ---------------------------------------------------------------- tela
 
+## Clarão de tela cheia em `now`: quadros cheios e depois degraus (sem fade linear).
+static func flash_at(now: float) -> float:
+	var steps: Array = [
+		[Cue.BURST, [1.0, 1.0, 0.7, 0.5, 0.3, 0.15]],
+		[Cue.WINGS, [0.5, 0.25]],
+		[Cue.SETTLE, [0.2, 0.1]],
+	]
+	for s in steps:
+		var k := int(floorf((now - float(s[0])) / Cue.FRAME + 0.001))
+		var seq: Array = s[1]
+		if k >= 0 and k < seq.size():
+			return float(seq[k])
+	return 0.0
+
+
 func _draw_view() -> void:
 	var box := _view.size
 	if _on:
-		var veil := 1.0 - Kit.smooth(t / 0.7)
-		if veil > 0.0:
-			_view.draw_rect(Rect2(Vector2.ZERO, box), Color(SHADE.r, SHADE.g, SHADE.b, veil * 0.92))
-		# o frio da nevasca: a imagem esfria e escurece um pouco nas bordas
-		var cold := float(_pass.call("storm_density")) * (1.0 - float(_pass.call("east_only")))
-		if cold > 0.01:
-			_view.draw_rect(Rect2(Vector2.ZERO, box), Color(0.55, 0.68, 0.9, 0.08 * cold))
+		# véu da viagem que se abre em 4 degraus
+		var veil := t / 0.6
+		if veil < 1.0:
+			var a := 0.9 - 0.3 * floorf(veil * 4.0)
+			if a > 0.0:
+				_view.draw_rect(Rect2(Vector2.ZERO, box), Color(SHADE.r, SHADE.g, SHADE.b, a))
 	var bars := Kit.smooth(t / 0.5) * (1.0 - Kit.smooth((t - (Cue.END - 0.4)) / 0.4))
 	if bars > 0.01:
-		var bh := box.y * 0.085 * bars
+		var bh := roundf(box.y * 0.085 * bars)
 		_view.draw_rect(Rect2(0, 0, box.x, bh), Color(0, 0, 0, 0.92))
 		_view.draw_rect(Rect2(0, box.y - bh, box.x, bh), Color(0, 0, 0, 0.92))
-	if _flash > 0.0:
-		_view.draw_rect(Rect2(Vector2.ZERO, box), Color(0.85, 0.94, 1.0, _flash))
-	var title := clampf((t - Cue.TITLE) / 0.35, 0.0, 1.0) * clampf((Cue.TITLE + TITLE_FOR - t) / 0.7, 0.0, 1.0)
-	_title_group.self_modulate.a = title
-	_title.position = Vector2.ZERO
-	_title.size = box
-	_title_group.visible = title > 0.0
-	if title > 0.0:
-		_title.queue_redraw()
+	if _on:
+		var fl := flash_at(t)
+		if fl > 0.0:
+			_view.draw_rect(Rect2(Vector2.ZERO, box), Color(C_WHITE.r, C_WHITE.g, C_WHITE.b, fl))
+	_draw_title(box)
 	if _on and OS.is_debug_build() and t > 1.0 and t < Cue.END - 0.6:
-		Kit.text(_view, "Espaço pula a entrada", Vector2(box.x - 150.0, box.y - 22.0), 14, Color(0.92, 0.96, 1.0, 0.6))
+		Kit.text(_view, "Espaço pula a entrada", Vector2(box.x - 150.0, box.y - 22.0), 14, Color(0.91, 0.96, 1.0, 0.6))
 
 
-## Nome ARTICUNO em letras vetoriais (a Silkscreen desenha o M parecido com H; aqui não há M, mas as
-## entradas usam todas o mesmo desenho): traços grossos com halo gelado, sombra funda e um reflexo;
-## cada letra desce com geada, um brilho frio corre pelas letras e cristais caem em volta.
+## Nome ARTICUNO em letras de pixel (bitmap 5 × 7 de cine_kit.gd, blocos inteiros): cada letra cai do alto
+## num quadro branco e assenta em tons de gelo com contorno escuro; uma régua de cristais de geada cresce
+## por baixo. Some em 3 degraus. O subtítulo usa a Silkscreen (a fonte pixel do jogo).
 func _draw_title(box: Vector2) -> void:
-	var ui := clampf(minf(box.x / 1280.0, box.y / 720.0), 0.62, 1.4)
-	var center := Vector2(box.x * 0.5, box.y * 0.77) # abaixo do parceiro e acima do dock da HUD
-	var h := 52.0 * ui
-	var stroke := 8.5 * ui
-	var gap := 0.24 * h
-	var total := -gap
-	for l in LETTERS:
-		total += float(Kit.GLYPH_W[l]) * h + gap
-	var x := center.x - total * 0.5
-	var top := center.y - h
-	for i in LETTERS.size():
-		var w := float(Kit.GLYPH_W[LETTERS[i]]) * h
-		var k := clampf((t - Cue.TITLE - 0.05 * float(i)) / 0.4, 0.0, 1.0)
-		if k <= 0.0:
-			x += w + gap
+	var k := t - Cue.TITLE
+	if k < 0.0 or k > TITLE_FOR:
+		return
+	var fade := 1.0
+	if k > TITLE_FOR - 0.3:
+		fade = 0.33 if k > TITLE_FOR - 0.1 else 0.66
+	var ui := clampf(minf(box.x / 1280.0, box.y / 720.0), 0.62, 1.6)
+	var ps := maxf(4.0, roundf(8.0 * ui)) ## lado do bloco
+	var gap := ps
+	var total := float(NAME.length()) * 5.0 * ps + float(NAME.length() - 1) * gap
+	var x0 := roundf(box.x * 0.5 - total * 0.5)
+	var y0 := roundf(box.y * 0.8 - 7.0 * ps)
+	var ink := Color(C_INK.r, C_INK.g, C_INK.b, fade)
+	for i in NAME.length():
+		var appear := k - 0.04 * float(i)
+		if appear < 0.0:
 			continue
-		var drop := -(1.0 - Kit.back_out(k)) * 20.0 * ui
-		var shine := clampf(1.0 - absf((t - Cue.TITLE - 0.45) * 4.0 - float(i) * 0.55), 0.0, 1.0)
-		var strokes := Kit.glyph(LETTERS[i], Vector2(x, top + drop), w, h)
-		Kit.glyph_pass(_title, strokes, stroke * 3.4, Color(TITLE_ICE.r, TITLE_ICE.g, TITLE_ICE.b, 0.1))
-		Kit.glyph_pass(_title, strokes, stroke * 2.1, Color(TITLE_ICE.r, TITLE_ICE.g, TITLE_ICE.b, 0.24))
-		Kit.glyph_pass(_title, Kit.moved(strokes, Vector2(0, 5.0 * ui)), stroke * 1.3, TITLE_DEEP)
-		Kit.glyph_pass(_title, strokes, stroke * 1.3, TITLE_DEEP)
-		Kit.glyph_pass(_title, strokes, stroke, TITLE_INK.lerp(Color(0.7, 0.9, 1.0), 0.25 + 0.5 * (1.0 - shine)))
-		Kit.glyph_pass(_title, Kit.moved(strokes, Vector2(-stroke * 0.18, -stroke * 0.22)), stroke * 0.3, Color(1, 1, 1, 0.5 + 0.45 * shine))
-		x += w + gap
-	# cristais de neve caindo em volta do nome
-	for s in 10:
-		var ph := float(s) * 1.73
-		var life := fmod((t - Cue.TITLE) * 0.7 + ph * 0.41, 1.0)
-		var at := center + Vector2((float(s) / 9.0 - 0.5) * total * 1.15 + sin(ph * 3.0 + t * 1.6) * 8.0 * ui, -h * 1.5 + life * h * 1.9)
-		var r := (2.0 + 1.4 * (1.0 - life)) * ui
-		var c := Color(0.85, 0.95, 1.0, 0.9 * sin(PI * life))
-		_title.draw_line(at - Vector2(r, 0), at + Vector2(r, 0), c, 1.2 * ui, true)
-		_title.draw_line(at - Vector2(0, r), at + Vector2(0, r), c, 1.2 * ui, true)
-	var line := 210.0 * ui * Kit.ease_out((t - Cue.TITLE - 0.2) / 0.6)
-	var ly := center.y + 16.0 * ui
-	_title.draw_rect(Rect2(center.x - line, ly, line * 2.0, 2.0), Color(TITLE_ICE.r, TITLE_ICE.g, TITLE_ICE.b, 0.85))
-	var sub := "O Passo das Fitas · A Fita Azul da Nevasca"
-	var size := int(17.0 * ui)
-	Kit.text(_title, sub, center + Vector2(0, 44.0 * ui), size, TITLE_DEEP, 0.9)
-	Kit.text(_title, sub, center + Vector2(0, 42.0 * ui), size, Color(0.93, 0.97, 1.0))
+		var drop := 0.0 if appear >= 0.1 else ps * 2.0 * (1.0 if appear < 0.05 else 0.5)
+		var fresh := appear < 2.0 * Cue.FRAME
+		var rows: Array = Kit.BITMAP_GLYPHS[NAME[i]]
+		var lx := x0 + float(i) * (5.0 * ps + gap)
+		for pass_ in 2:
+			for r in 7:
+				var line: String = rows[r]
+				for c in 5:
+					if line[c] != "1":
+						continue
+					var at := Vector2(lx + float(c) * ps, y0 + float(r) * ps - drop)
+					if pass_ == 0:
+						# contorno escuro: o bloco aumentado e a sombra embaixo
+						_view.draw_rect(Rect2(at - Vector2(ps * 0.5, ps * 0.5), Vector2(ps * 2.0, ps * 2.0)), ink)
+					else:
+						var col := C_WHITE if fresh or r < 2 else (C_FROST if r < 5 else C_ICE)
+						_view.draw_rect(Rect2(at, Vector2(ps, ps)), Color(col.r, col.g, col.b, fade))
+	# régua de geada sob o nome: um eixo e farpas alternadas, crescendo do meio para as pontas
+	if k > 0.35:
+		var by := y0 + 9.0 * ps
+		var n := int(total / ps)
+		var shown := mini(n / 2 + 1, int((k - 0.35) / Cue.FRAME) * 2)
+		for pass_ in 2:
+			for j in range(-shown, shown + 1):
+				var at := Vector2(roundf(x0 + total * 0.5) + float(j) * ps, by)
+				var barb := absi(j) % 3 == 1
+				if pass_ == 0:
+					_view.draw_rect(Rect2(at - Vector2(ps * 0.5, ps * 0.5), Vector2(ps * 1.5, ps * 1.5)), ink)
+					if barb:
+						_view.draw_rect(Rect2(at + Vector2(-ps * 0.25, -ps), Vector2(ps, ps * 2.5)), ink)
+				else:
+					_view.draw_rect(Rect2(at, Vector2(ps, roundf(ps * 0.5))), Color(C_CYAN.r, C_CYAN.g, C_CYAN.b, fade))
+					if barb:
+						var up := (absi(j) / 3) % 2 == 0
+						_view.draw_rect(Rect2(at + Vector2(0, -ps * 0.5 if up else ps * 0.5), Vector2(roundf(ps * 0.5), roundf(ps * 0.5))), Color(C_WHITE.r, C_WHITE.g, C_WHITE.b, fade))
+	if k > 0.3:
+		var size := int(roundf(14.0 * ui))
+		var width := TITLE_FONT.get_string_size(SUBTITLE, HORIZONTAL_ALIGNMENT_LEFT, -1, size).x
+		var at := Vector2(roundf(box.x * 0.5 - width * 0.5), roundf(y0 + 12.5 * ps))
+		TITLE_FONT.draw_string(_view.get_canvas_item(), at + Vector2(0, 2), SUBTITLE, HORIZONTAL_ALIGNMENT_LEFT, -1, size, ink)
+		TITLE_FONT.draw_string(_view.get_canvas_item(), at, SUBTITLE, HORIZONTAL_ALIGNMENT_LEFT, -1, size, Color(C_WHITE.r, C_WHITE.g, C_WHITE.b, fade))

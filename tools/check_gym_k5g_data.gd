@@ -34,7 +34,7 @@ var hovers := false
 var hurts := 0
 var dazes := 0
 var calls := 0
-func hurt(d: float, _src := "", _side := 0, _type := -1) -> void:
+func hurt(d: float, _src := "", _side := 0, _type := -1, _type_b := -1, _true_frac := 0.0) -> void:
 	calls += 1
 	hurts += 1
 	hp -= d
@@ -206,7 +206,7 @@ func _theme() -> void:
 	var other := 0
 	for k: int in [D.TUFT, D.TUFT_SMALL, D.TUFT_WARM, D.FLOWER_Y, D.FLOWER_P, D.FLOWER_W, D.REED, D.MUSHROOM, D.FERN, D.GLOW, D.WEB, D.LOG, D.BUSH, D.BOULDER,
 			D.CRACK_TUFT, D.PALM, D.BUOY, D.PUDDLE, D.GENERATOR, D.POLE, D.CABLE, D.SIGN, D.PEBBLE, D.ROCK, D.LANTERN, D.AZALEA, D.BAMBOO, D.IRIS,
-			D.BARREL, D.OOZE, D.BANNER, D.THORN, D.LAMPPOST, D.HYDRANT, D.BENCH, D.CONE, D.FUMAROLE, D.MAGMA_ROCK, D.CHAR_STUMP, D.RUBBLE]:
+			D.BARREL, D.MOSS, D.MOSS_B, D.BANNER, D.THORN, D.LAMPPOST, D.HYDRANT, D.BENCH, D.CONE, D.FUMAROLE, D.MAGMA_ROCK, D.CHAR_STUMP, D.RUBBLE]:
 		other += int(kinds.get(k, 0))
 	var spoil := int(kinds.get(D.SPOIL, 0))
 	var pipes := int(kinds.get(D.PIPES, 0))

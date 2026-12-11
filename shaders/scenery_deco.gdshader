@@ -22,6 +22,11 @@ uniform int ember_mask = 0;
 // Caverna Cerúlea (plano kanto K7): a célula da pedra que flutua (-1 = nenhuma). Ela sobe 0 a 2 px de arte em vaivém, cada uma
 // na sua fase; os pixels de alfa < 0,5 da célula (a sombra) ficam no chão.
 uniform int float_cell = -1;
+// Musgo roxo de Fuchsia (2026-12-11; -1 = nenhum): metade das almofadas espelhada (variedade sem outra célula), a almofada
+// afunda 1 px de arte quando o jogador está em cima, um brilho de vento corre pelo musgo em faixas presas ao mundo (as
+// almofadas vizinhas brilham juntas, como um tapete) e as cápsulas de esporo (alfa 0,75) pulsam devagar, cada uma na sua fase.
+uniform int moss_cell = -1;
+uniform int moss_cell_b = -1; // a segunda almofada (MOSS_B), mesmo tratamento
 const float CELL = 16.0;
 
 varying vec4 cd;
@@ -50,9 +55,19 @@ void fragment() {
 	float sx = tp.x - off;
 	vec4 c = vec4(0.0);
 	int cell_i = int(cd.x + 0.5);
-	if (sx >= 0.0 && sx < CELL) {
+	bool moss = cell_i == moss_cell || cell_i == moss_cell_b;
+	float sy0 = tp.y;
+	if (moss) {
+		if (sc_hash(ivec2(base), 62) < 0.5) {
+			sx = CELL - 1.0 - sx;
+		}
+		if (dist < push_radius * 0.6 && tp.y < 13.0) {
+			sy0 = tp.y - 1.0; // pisada: o alto da almofada desce 1 px
+		}
+	}
+	if (sx >= 0.0 && sx < CELL && sy0 >= 0.0) {
 		vec2 atlas = vec2(textureSize(TEXTURE, 0));
-		c = texture(TEXTURE, (vec2(cd.x * CELL + sx, tp.y) + 0.5) / atlas);
+		c = texture(TEXTURE, (vec2(cd.x * CELL + sx, sy0) + 0.5) / atlas);
 		if (cell_i == float_cell) {
 			float lift = floor(1.0 + 1.45 * sin(t * 1.15 + ph));
 			float sy = tp.y + lift;
@@ -73,6 +88,23 @@ void fragment() {
 	} else if (((blink_mask >> cell_i) & 1) != 0 && c.a > 0.6 && c.a < 0.9) {
 		float on = step(0.45, fract(t * 1.1 + ph * 0.159));
 		c = vec4(c.rgb * mix(0.35, 1.55, on), 1.0);
+	} else if (moss) {
+		ivec2 ap = ivec2(floor(w / SC_PX));
+		if (c.a > 0.6 && c.a < 0.9) {
+			float pulse = 0.5 + 0.5 * sin(t * 1.6 + ph + float(ap.x) * 0.9);
+			c = vec4(c.rgb * mix(0.75, 1.35, pulse), 1.0);
+		} else if (c.a > 0.95) {
+			// Tom de cada almofada e a faixa de vento que corre devagar pelo tapete (pontilhada na borda).
+			c.rgb *= 0.9 + 0.2 * sc_hash(ivec2(base), 63);
+			float wave = sin(dot(w, vec2(0.018, 0.011)) - t * 1.1 + sc_noise(w / 90.0, 64) * 5.0) * 0.5 + 0.5;
+			if (wave > 0.8 + sc_bayer(ap) * 0.15) {
+				c.rgb *= vec3(1.16, 1.1, 1.2);
+			}
+		}
+		c.rgb *= deco_tint;
+		if (sc_cloud(w, t) > sc_bayer(ap + ivec2(2, 1))) {
+			c.rgb *= vec3(0.82, 0.86, 0.95);
+		}
 	} else if (cell_i == glow_cell) {
 		float pulse = 0.5 + 0.5 * sin(t * 1.7 + ph);
 		c.rgb *= 1.0 + 0.55 * pulse * step(0.6, c.g); // só os chapéus claros acendem

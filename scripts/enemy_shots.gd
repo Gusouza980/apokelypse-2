@@ -30,6 +30,8 @@ var color := PackedColorArray()
 var side := PackedInt32Array()
 ## Tipo principal de quem atirou (Journal.types), para a defesa por tipo do jogador; -1 = sem tipo.
 var kind := PackedInt32Array()
+## Parte do dano que é real (ignora a redução do jogador): Balance.boss_true_frac nos tiros de chefe/final; 0 na horda.
+var true_k := PackedFloat32Array()
 var age := PackedFloat32Array()
 var seed_v := PackedFloat32Array()
 var _seq := 0
@@ -51,6 +53,7 @@ func _ready() -> void:
 	color.resize(CAPACITY)
 	side.resize(CAPACITY)
 	kind.resize(CAPACITY)
+	true_k.resize(CAPACITY)
 	age.resize(CAPACITY)
 	seed_v.resize(CAPACITY)
 	cleared.resize(CAPACITY)
@@ -80,7 +83,7 @@ func _ready() -> void:
 
 
 ## Um tiro de `at` na direção `dir` (unitária). `cat`: lado forte do atacante (Stats.PHYSICAL/SPECIAL) para a defesa.
-func add(at: Vector2, dir: Vector2, damage: float, tint: Color, cat: int, type_a := -1) -> void:
+func add(at: Vector2, dir: Vector2, damage: float, tint: Color, cat: int, type_a := -1, true_frac := 0.0) -> void:
 	if count >= CAPACITY:
 		_remove_at(0)
 	var i := count
@@ -92,6 +95,7 @@ func add(at: Vector2, dir: Vector2, damage: float, tint: Color, cat: int, type_a
 	color[i] = tint
 	side[i] = cat
 	kind[i] = type_a
+	true_k[i] = true_frac
 	age[i] = 0.0
 	_seq = (_seq + 1) & 0xFFFF
 	seed_v[i] = fmod(float(_seq) * 0.6180339887, 1.0)
@@ -139,7 +143,7 @@ func _physics_process(delta: float) -> void:
 		if life[i] <= 0.0 or (_map != null and int(_map.call("shot_block", at)) != 0):
 			_remove_at(i)
 		elif alive and at.distance_squared_to(target) < reach2:
-			_player.call("hurt", dmg[i], "Tiro", side[i], kind[i])
+			_player.call("hurt", dmg[i], "Tiro", side[i], kind[i], -1, true_k[i])
 			_remove_at(i)
 		i -= 1
 	_fill()
@@ -157,6 +161,7 @@ func _remove_at(i: int) -> void:
 	color[i] = color[last]
 	side[i] = side[last]
 	kind[i] = kind[last]
+	true_k[i] = true_k[last]
 	age[i] = age[last]
 	seed_v[i] = seed_v[last]
 

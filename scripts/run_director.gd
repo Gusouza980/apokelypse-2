@@ -447,8 +447,8 @@ func debug_moltres_rift() -> void:
 		rift.call("debug_force", 146)
 
 
-## Painel DEV: fenda do Articuno colada no jogador (a entrada "A Fita Azul da Nevasca" começa em
-## seguida; plano 2026-12-04-articuno-fita-azul-da-nevasca).
+## Painel DEV: fenda do Articuno colada no jogador (a entrada "O Gelo que Respira" começa em
+## seguida; plano 2026-12-11-articuno-pixel-art).
 func debug_articuno_rift() -> void:
 	var rift := get_node_or_null("Rift")
 	if state == "playing" and rift and rift.has_method("debug_force"):

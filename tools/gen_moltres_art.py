@@ -9,10 +9,11 @@ Uso:
     python3 tools/gen_moltres_art.py [--out assets/arena/moltres] [--only mosaic,stadium,...]
 
 Saída (PNG):
-- mosaic.png    o mosaico de Moltres em voo que ocupa o campo (1 texel = 1 px de mundo; disco de
+- mosaic.png    o mosaico de Moltres em voo que ocupa o campo (1 texel = 2 px de mundo; disco de
                 raio FIELD_R). Ladrilhos de verdade: contornos em fileiras que seguem a figura
                 (andamento), fileira clara em volta da ave, fundo em anéis concêntricos com raios de
-                sol, borda de ondas. A cinza por cima é do shader (moltres_mosaic.gdshader).
+                sol, borda de ondas. Cada pedra tem uma cor chapada da paleta e o rejunte tem 1 texel.
+                A cinza por cima é do shader (moltres_mosaic.gdshader).
 - stadium.png   piso de terracota, pista escura, três degraus de arquibancada com assentos e capim,
                 parapeito, escadaria ao norte, estrado da pira, entrada ao sul, platô de pedra e o
                 paredão do penhasco (1 texel = 2 px de mundo; alfa 0 onde fica o vazio do vale).
@@ -21,6 +22,12 @@ Saída (PNG):
 - pole.png      mastro com argola (bronze escurecido, volume por sombreamento).
 - pennant.png   bandeirola índigo desbotada (o shader a faz tremular).
 - leaves.png    folhas secas (3 silhuetas: carvalho, oval com cabinho, bordo), atlas.
+- puff.png / puff_big.png  lufada de pixel art (6 quadros de 12 × 12 e de 24 × 24 texels, branca): nasce pequena, enche, a
+                beirada vira pontilhado e ela se desfaz em grãos. As partículas da cena (fogo, fumaça,
+                cinza) tocam a folha uma vez na vida e levam a cor da rampa em degraus.
+
+Revisão pixel art (2026-12-11): tudo em 1 texel = 2 px de mundo e preso a uma paleta curta
+(`pixelize`): faixas chapadas, pontilhado 2 × 2 só na beirada entre duas faixas, alfa em tudo ou nada.
 """
 
 import argparse
@@ -124,6 +131,11 @@ MS = 2  # supersample do desenho
 MW = 576  # lado do mosaico em px de mundo (= texels)
 MC = MW / 2.0
 MR = 286.0  # raio do disco do mosaico
+ART_PX = 2  # 1 texel de arte = 2 px de mundo (PX do jogo): o mosaico sai em MW / 2 texels
+TILE_K = 1.5  # tesselas 1,5× o desenho original (~3 texels de pedra + 1 de rejunte)
+GROUT_PX = 1.5  # rejunte: onde a 2ª pedra mais próxima está a menos disto (px de mundo; ~1 texel)
+MOSAIC_PAL = [T_DARK, T_UMBER, T_RED_DEEP, T_RED, T_ORANGE, T_AMBER, T_GOLD, T_PALE, T_IVORY, T_CREAM, T_SAND, T_OCHRE,
+              T_TERRA, T_ROSE]
 
 
 def _bezier(p0, p1, p2, p3, n):
@@ -381,66 +393,68 @@ def mosaic(out_dir, rng):
             return _grad_color(shapes[k - 1], x, y), k
         return bg_color(x, y), 0
 
-    grid = SeedGrid(6.0)
+    K = TILE_K
+    grid = SeedGrid(6.0 * K)
     # 1. contornos: fileira escura sobre a borda visível de cada forma; fileira clara (halo) fora da ave
     halos = []
     inner_rows = []
     for k, sh in enumerate(shapes):
         if not sh.outline:
             continue
-        for (x, y, nx, ny) in _resample(sh.poly, 4.3):
+        for (x, y, nx, ny) in _resample(sh.poly, 4.3 * K):
             # normal para fora do polígono: confere pelo lado em que fica a forma
-            if shape_at(x + nx * 2.5, y + ny * 2.5) == k + 1:
+            if shape_at(x + nx * 2.5 * K, y + ny * 2.5 * K) == k + 1:
                 nx, ny = -nx, -ny
-            if shape_at(x - nx * 1.6, y - ny * 1.6) != k + 1:
+            if shape_at(x - nx * 1.6 * K, y - ny * 1.6 * K) != k + 1:
                 continue
             if x * x + y * y > (MR - 2) ** 2:
                 continue
-            grid.add(x, y, T_DARK, 'line', 3.3)
-            out_k = shape_at(x + nx * 5.0, y + ny * 5.0)
+            grid.add(x, y, T_DARK, 'line', 3.3 * K)
+            out_k = shape_at(x + nx * 5.0 * K, y + ny * 5.0 * K)
             if out_k == 0:
-                halos.append((x + nx * 4.6, y + ny * 4.6))
+                halos.append((x + nx * 4.6 * K, y + ny * 4.6 * K))
             if sh.inner:
                 for row in range(1 + sh.rows):
-                    d = 4.6 * (row + 1)
+                    d = 4.6 * K * (row + 1)
                     inner_rows.append((x - nx * d, y - ny * d, k + 1))
     # raque das penas: fileira clara no eixo
     for k, sh in enumerate(shapes):
         if sh.axis and sh.shaft:
             pts = sh.axis[3:-4]
-            for (x, y, _nx, _ny) in _resample(pts, 4.2, closed=False):
+            for (x, y, _nx, _ny) in _resample(pts, 4.2 * K, closed=False):
                 if shape_at(x, y) == k + 1 and x * x + y * y < (MR - 2) ** 2:
-                    grid.add(x, y, mixc(sh.shaft, _grad_color(sh, x, y), 0.45), 'line', 3.3)
+                    grid.add(x, y, mixc(sh.shaft, _grad_color(sh, x, y), 0.45), 'line', 3.3 * K)
     for (x, y) in halos:
         if x * x + y * y < (MR - 3) ** 2:
-            grid.add(x, y, T_IVORY, 'halo', 3.6)
+            grid.add(x, y, T_IVORY, 'halo', 3.6 * K)
     for (x, y, k) in inner_rows:
         if shape_at(x, y) == k:
-            grid.add(x, y, None, 'fill', 3.6)
+            grid.add(x, y, None, 'fill', 3.6 * K)
     # 2. miolo das formas: grade com jitter
-    step = 4.6
+    step = 4.6 * K
     y = -MC
     while y < MC:
         x = -MC
         while x < MC:
-            jx = x + rng.uniform(-1.1, 1.1)
-            jy = y + rng.uniform(-1.1, 1.1)
+            jx = x + rng.uniform(-1.1, 1.1) * K
+            jy = y + rng.uniform(-1.1, 1.1) * K
             if shape_at(jx, jy) and jx * jx + jy * jy < (MR - 2) ** 2:
-                grid.add(jx, jy, None, 'fill', 3.7)
+                grid.add(jx, jy, None, 'fill', 3.7 * K)
             x += step
         y += step
     # 3. fundo e borda: fileiras em anéis concêntricos (andamento do fundo)
-    r = MR - 2.6
-    while r > 3.0:
-        n = max(6, int(TAU * r / 5.6))
+    r = MR - 2.6 * K
+    while r > 3.0 * K:
+        n = max(6, int(TAU * r / (5.6 * K)))
         off = rng.random()
         for i in range(n):
             a = TAU * (i + off) / n
             x, y = math.cos(a) * r, math.sin(a) * r
             if shape_at(x, y) == 0:
-                grid.add(x, y, None, 'bg', 4.0)
-        r -= 5.4
-    # cor de cada tessela + variação por pedra
+                grid.add(x, y, None, 'bg', 4.0 * K)
+        r -= 5.4 * K
+    # cor de cada tessela: a cor do desenho com a variação da pedra, presa à paleta do mosaico (o
+    # degradê das penas vira mistura de pedras de dois tons, como num mosaico de verdade)
     tiles = []
     for (x, y, col, kind) in grid.pts:
         if col is None:
@@ -449,19 +463,21 @@ def mosaic(out_dir, rng):
         warm = rng.uniform(-6, 6)
         col = (col[0] * jitter + warm, col[1] * jitter, col[2] * jitter - warm * 0.5)
         missing = kind == 'bg' and rng.random() < 0.012
-        tiles.append((x, y, col, missing))
-    # rasteriza: Voronoi por grade (pixel -> tessela mais próxima), rejunte onde a 2ª está perto
-    img = Image.new('RGBA', (MW, MW), (0, 0, 0, 0))
+        tiles.append((x, y, nearest(col, MOSAIC_PAL), missing))
+    # rasteriza por texel de arte (2 px de mundo): Voronoi por grade (texel -> tessela mais próxima),
+    # rejunte de 1 texel onde a 2ª está perto. Cor chapada por pedra, sem chanfro nem ruído.
+    MT = MW // ART_PX
+    img = Image.new('RGBA', (MT, MT), (0, 0, 0, 0))
     px = img.load()
-    cell = 6.0
+    cell = 6.0 * K
     buckets = {}
     for i, (x, y, _c, _m) in enumerate(tiles):
         buckets.setdefault((int(math.floor(x / cell)), int(math.floor(y / cell))), []).append(i)
-    lx, ly = -0.7071, -0.7071
-    for iy in range(MW):
-        wy = iy + 0.5 - MC
-        for ix in range(MW):
-            wx = ix + 0.5 - MC
+    grout_missing = nearest(mixc(T_GROUT, T_SAND, 0.35), MOSAIC_PAL)
+    for iy in range(MT):
+        wy = (iy + 0.5) * ART_PX - MC
+        for ix in range(MT):
+            wx = (ix + 0.5) * ART_PX - MC
             rr = wx * wx + wy * wy
             if rr > MR * MR:
                 continue
@@ -482,26 +498,63 @@ def mosaic(out_dir, rng):
             if best < 0:
                 continue
             gap = math.sqrt(d2) - math.sqrt(d1)
-            tx, ty, col, missing = tiles[best]
-            if gap < 0.9 or missing:
-                g = T_GROUT if not missing else mixc(T_GROUT, T_SAND, 0.35)
-                n = vnoise(wx * 0.4, wy * 0.4, 7) * 0.2 + 0.9
-                px[ix, iy] = to8(shade(g, n))
-                continue
-            # chanfro: luz de cima à esquerda, sombra embaixo à direita, mais forte na beirada
-            vx, vy = wx - tx, wy - ty
-            dd = math.sqrt(d1)
-            edge = clamp(1.0 - gap / 3.2, 0.0, 1.0)
-            lit = 0.0
-            if dd > 0.01:
-                lit = (vx * lx + vy * ly) / dd
-            k = 1.0 + lit * 0.1 * edge - 0.06 * edge
-            k *= 0.96 + 0.08 * vnoise(wx * 0.9, wy * 0.9, 3)
-            # borda do disco: a última fileira assenta no rejunte
-            if rr > (MR - 1.0) ** 2:
-                k *= 0.8
-            px[ix, iy] = to8(shade(col, k))
+            _tx, _ty, col, missing = tiles[best]
+            if missing:
+                px[ix, iy] = to8(grout_missing)
+            elif gap < GROUT_PX or rr > (MR - ART_PX) ** 2:
+                px[ix, iy] = to8(T_GROUT)
+            else:
+                px[ix, iy] = to8(col)
     img.save(os.path.join(out_dir, 'mosaic.png'))
+    return img
+
+
+# ------------------------------------------------------------------ paleta curta (pixel art)
+
+def nearest(c, pal):
+    """A cor da paleta mais próxima de `c` (distância ponderada pelo olho)."""
+    best = pal[0]
+    bd = 1e18
+    for p in pal:
+        d = 2.0 * (c[0] - p[0]) ** 2 + 4.0 * (c[1] - p[1]) ** 2 + 3.0 * (c[2] - p[2]) ** 2
+        if d < bd:
+            bd = d
+            best = p
+    return best
+
+
+BAYER2 = [[0.125, 0.625], [0.875, 0.375]]
+# pedra e areia (platô, degraus, estrado), pista e terracota, capim
+PAL_STONE = [hexc(h) for h in ['#2f2026', '#422a2c', '#4f3b31', '#5e4836', '#7a6241', '#967751', '#b48c66', '#cd9f75', '#e3bd8e']]
+PAL_TRACK = [hexc(h) for h in ['#4e2c28', '#6b3526', '#905236', '#b25531']]
+PAL_GRASS = [hexc(h) for h in ['#55602a', '#78822f', '#9aa040']]
+# bronze da pira, da tocha e dos mastros (com a pátina), o índigo das bandeirolas, as folhas secas
+PAL_BRONZE = [hexc(h) for h in ['#1c1110', '#2d201b', '#4a2c1a', '#7a4b26', '#a46c34', '#cf9a52', '#f4d79a', '#4f7d6a']]
+PAL_CLOTH = [hexc(h) for h in ['#2b2d52', '#3c3f7c', '#5c5d8e', '#8f845f', '#cdbf9e']]
+PAL_LEAF = [hexc(h) for h in ['#5e3418', '#7a3e1f', '#8a5a2b', '#b55d2c', '#c48a46', '#d1a547']]
+
+
+def pixelize(img, pal, band=0.14):
+    """Prende a imagem a uma paleta curta: cada texel vira a cor mais próxima; só onde ele fica quase a
+    meio caminho de duas cores entra o pontilhado 2 × 2 (faixas chapadas com a beirada pontilhada, sem
+    degradê). Alfa em tudo ou nada."""
+    px = img.load()
+    w, h = img.size
+    cache = {}
+    for y in range(h):
+        for x in range(w):
+            r, g, b, a = px[x, y]
+            if a < 128:
+                px[x, y] = (0, 0, 0, 0)
+                continue
+            e = cache.get((r, g, b))
+            if e is None:
+                ds = sorted((2.0 * (r - p[0]) ** 2 + 4.0 * (g - p[1]) ** 2 + 3.0 * (b - p[2]) ** 2, i) for i, p in enumerate(pal))
+                d1, d2 = math.sqrt(ds[0][0]), math.sqrt(ds[1][0])
+                e = (ds[0][1], ds[1][1], d1 / max(d1 + d2, 1e-6))
+                cache[(r, g, b)] = e
+            c = pal[e[1]] if e[2] > 0.5 - band * BAYER2[y & 1][x & 1] else pal[e[0]]
+            px[x, y] = (int(c[0]), int(c[1]), int(c[2]), 255)
     return img
 
 
@@ -743,7 +796,7 @@ def stadium(out_dir, rng):
             c = (c[0] * warm[0], c[1] * warm[1], c[2] * warm[2])
             c = mixc(c, shade(hexc('#4b3a5c'), 1.0), (1.0 - smooth(lum / 0.45)) * 0.25)
             px[ix, iy] = to8(c, alpha)
-    img.save(os.path.join(out_dir, 'stadium.png'))
+    pixelize(img, PAL_STONE + PAL_TRACK + PAL_GRASS).save(os.path.join(out_dir, 'stadium.png'))
 
 
 # ------------------------------------------------------------------ peças (pixel art, 1 texel = 2 px)
@@ -841,8 +894,8 @@ def pira(out_dir, rng):
                                 target = fp
             if col is not None:
                 target[x, y] = to8(col)
-    back.save(os.path.join(out_dir, 'pira_back.png'))
-    front.save(os.path.join(out_dir, 'pira_front.png'))
+    pixelize(back, PAL_BRONZE).save(os.path.join(out_dir, 'pira_back.png'))
+    pixelize(front, PAL_BRONZE).save(os.path.join(out_dir, 'pira_front.png'))
 
 
 # A tocha repousa no primeiro degrau, a leste da entrada sul, deitada ao longo da curva do degrau
@@ -940,7 +993,7 @@ def torch(out_dir, rng):
                         col = BRONZE[4] if u > -0.2 else BRONZE[3]
             if col is not None and alpha > 0:
                 px[tx, ty] = to8(col, alpha)
-    img.save(os.path.join(out_dir, 'torch.png'))
+    pixelize(img, PAL_BRONZE + PAL_TRACK[2:]).save(os.path.join(out_dir, 'torch.png'))
 
 
 def pole(out_dir, rng):
@@ -971,7 +1024,7 @@ def pole(out_dir, rng):
                 col = bronze(clamp((fx - 0.5) / 4.5, 0, 1), 0.9)
             if col is not None:
                 p[x, y] = to8(col)
-    img.save(os.path.join(out_dir, 'pole.png'))
+    pixelize(img, PAL_BRONZE).save(os.path.join(out_dir, 'pole.png'))
 
 
 def pennant(out_dir, rng):
@@ -995,7 +1048,7 @@ def pennant(out_dir, rng):
             if d > half - 0.9 and x >= 3:
                 col = shade(col, 0.72)
             p[x, y] = to8(col)
-    img.save(os.path.join(out_dir, 'pennant.png'))
+    pixelize(img, PAL_CLOTH).save(os.path.join(out_dir, 'pennant.png'))
 
 
 LEAF_MASKS = [
@@ -1062,12 +1115,40 @@ def leaves(out_dir, rng):
                 if left or right:
                     col = shade(col, 0.82)
                 p[k * S + x, y] = to8(col)
-    img.save(os.path.join(out_dir, 'leaves.png'))
+    pixelize(img, PAL_LEAF, 0.0).save(os.path.join(out_dir, 'leaves.png'))
+
+
+PUFF_FRAMES = 6
+BAYER4 = [[0, 8, 2, 10], [12, 4, 14, 6], [3, 11, 1, 9], [15, 7, 13, 5]]
+
+
+def puff(out_dir, rng):
+    """Lufadas (12 e 24 texels de lado): (raio, raio do miolo cheio, cobertura do pontilhado fora do
+    miolo) por quadro, em fração do meio lado."""
+    frames = [(0.43, 0.43, 1.0), (0.75, 0.75, 1.0), (0.95, 0.7, 0.5), (0.95, 0.5, 0.3), (0.85, 0.3, 0.2), (0.7, 0.0, 0.12)]
+    for name, side in (('puff', 12), ('puff_big', 24)):
+        half = side / 2.0
+        img = Image.new('RGBA', (side * PUFF_FRAMES, side), (0, 0, 0, 0))
+        p = img.load()
+        for k, (rad, core, cover) in enumerate(frames):
+            for y in range(side):
+                for x in range(side):
+                    # contorno torto (lobos), para não parecer um disco perfeito
+                    dx, dy = x + 0.5 - half, y + 0.5 - half
+                    a = math.atan2(dy, dx)
+                    d = (math.hypot(dx, dy) - 0.5 * math.sin(a * 3.0 + k * 1.3) - 0.3 * math.sin(a * 5.0 + 1.0)) / half
+                    if d > rad:
+                        continue
+                    # beirada: xadrez enquanto está cheia; depois, grãos soltos (hash) que rareiam
+                    grain = (BAYER4[y & 3][x & 3] + 0.5) / 16.0 if cover >= 0.5 else hash2(x, y, 11 + k)
+                    if d <= core or grain < cover:
+                        p[k * side + x, y] = (255, 255, 255, 255)
+        img.save(os.path.join(out_dir, name + '.png'))
 
 
 # ------------------------------------------------------------------ main
 
-PARTS = ['mosaic', 'stadium', 'pira', 'torch', 'pole', 'pennant', 'leaves']
+PARTS = ['mosaic', 'stadium', 'pira', 'torch', 'pole', 'pennant', 'leaves', 'puff']
 
 
 def main():

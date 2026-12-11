@@ -3,7 +3,7 @@ extends SceneTree
 ## Defesas (plano ivs-e-bolas-do-gacha, T7): o fator de defesa (stats.js guard) e o lado forte; a horda guarda
 ## 2 fatores e o lado por espécie; golpe do jogador com categoria é reduzido ou aumentado pela Defesa ou
 ## Def. Esp. do alvo (horda e inimigo único), sem categoria passa inteiro; o dano que o parceiro recebe usa a
-## defesa dele (com IV) conforme o lado de quem bate (contato e tiro de chefe). (Com -s o SaveGame fica
+## defesa dele (com IV) conforme o lado de quem bate (contato e tiro de chefe; o tiro de chefe tem parte real). (Com -s o SaveGame fica
 ## desligado: nada é gravado.)
 
 var _scene: Node
@@ -139,7 +139,8 @@ func _process(_delta: float) -> bool:
 			player.set("_hurt_cd", 0.0)
 			shot.call("launch", (player as Node2D).global_position, Vector2.RIGHT, 40.0, Stats.SPECIAL)
 			shot.call("_process", 0.0)
-			if absf((1000.0 - float(player.get("hp"))) - maxf(1.0, 40.0 * (1.0 - reduce) * guard_p[1])) > 0.001:
+			var tf := float(root.get_node("Balance").get("boss_true_frac")) # parte real do dano de chefe (plano 2026-12-11-chefes-dano-real-e-regen)
+			if absf((1000.0 - float(player.get("hp"))) - maxf(1.0, 40.0 * tf + 40.0 * (1.0 - tf) * (1.0 - reduce) * guard_p[1])) > 0.001:
 				return _fail("tiro de chefe: perdeu %s" % (1000.0 - float(player.get("hp"))))
 			print("STATS_T7_OK")
 			quit()

@@ -2,7 +2,7 @@ class_name MapFx
 extends RefCounted
 
 ## Mecânicas do chão dos mapas das fases (plano docs/plans/2026-12-11-mapas-interativos.md): o que o líquido do mapa e
-## certas peças da decoração fazem com quem pisa nelas (água que deixa lento, lodo que envenena, lava que queima...).
+## certas peças da decoração fazem com quem pisa nelas (água que deixa lento, pântano que envenena, musgo que atrasa, lava que queima...).
 ## Lê data/map_mechanics.json UMA vez por local (configure) e converte tudo em arrays tipados por código de efeito
 ## (índice do tipo em `kinds`); listas de imunidade viram máscaras de bits de tipo (bit = índice em Journal.types).
 ##
@@ -85,7 +85,8 @@ const LOOK_FIRE := 3
 const LOOK_SPARK := 4
 const LOOK_HEAL := 5
 const LOOK_DUST := 6
-const LOOKS: Array[String] = ["none", "water", "poison", "fire", "spark", "heal", "dust"]
+const LOOK_SPORE := 7 ## musgo roxo de Fuchsia: esporos que sobem do pé
+const LOOKS: Array[String] = ["none", "water", "poison", "fire", "spark", "heal", "dust", "spore"]
 static var look := PackedByteArray([0])
 ## Efeito que só o jogador sente (sem nada para a horda, fora a lentidão do líquido).
 static var foe_has := PackedByteArray([0])

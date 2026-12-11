@@ -133,6 +133,8 @@ var dev_god := false
 ## Quadro de física do último golpe que feriu de fato (o Emblema do Espelho só devolve dano que entrou).
 var hit_frame := -1
 var _hurt_cd := 0.0
+## Segundos que faltam para a regeneração voltar (Balance.regen_pause depois de cada dano levado).
+var regen_block := 0.0
 ## Cavar: segundos que o Pokémon fica sob a terra (o desenho esconde o corpo).
 var hide_t := 0.0
 ## Combate Corpo a Corpo: defesa que cai por um tempo (plano golpes-lutador, T3).
@@ -259,9 +261,13 @@ func _physics_process(delta: float) -> void:
 	var axis := _axis()
 	if conf_t > 0.0:
 		axis = -axis
-	var regen_now := regen_total()
-	if regen_now > 0.0:
-		hp = minf(max_hp, hp + regen_now * delta)
+	# Regeneração pausa Balance.regen_pause s depois de levar dano; roubo de vida e curas por golpe não (decisão do dono).
+	if regen_block > 0.0:
+		regen_block -= delta
+	else:
+		var regen_now := regen_total()
+		if regen_now > 0.0:
+			hp = minf(max_hp, hp + regen_now * delta)
 	if frenzy_t > 0.0:
 		frenzy_t -= delta
 		if frenzy_t <= 0.0:
@@ -965,9 +971,13 @@ func cooldown_frac(id: String) -> float:
 ## `cat`: o lado do golpe de quem bate (Stats.PHYSICAL ou Stats.SPECIAL); sem categoria, a defesa não entra.
 ## `type_a`/`type_b`: índices de tipo (Journal.types) de quem causou o dano, para a defesa por tipo dos potenciadores
 ## (Lama Esportiva); -1 quando o dano não tem tipo (chefe, perigos do chão).
-func hurt(amount: float, _nome: String = "", cat: int = Stats.NONE, type_a: int = -1, type_b: int = -1) -> void:
+## `true_frac`: parte do golpe que é dano real (chefes, líderes e lendários; Balance.boss_true_frac): ignora toda redução
+## (geral, defesa, clima, tipo, Maestria, traits e escudo de folhas). Esquiva (Balão) e os salva-vidas (Faixa, Pluma) valem.
+func hurt(amount: float, _nome: String = "", cat: int = Stats.NONE, type_a: int = -1, type_b: int = -1, true_frac: float = 0.0) -> void:
 	if dev_god or rift_safe or down or _hurt_cd > 0.0 or shield_t > 0.0:
 		return
+	var true_part := amount * true_frac
+	amount -= true_part
 	var taken := amount * (1.0 - reduction_now()) * (guard[cat] if cat >= 0 else 1.0) * (1.0 + float(Balance.dragon["shed_def"]) * float(shed_n))
 	if type_a >= 0 and Weather.kind != "":
 		taken *= Weather.mult_of(type_a) # clima: o golpe inimigo do tipo certo bate mais (player.js:436)
@@ -979,6 +989,7 @@ func hurt(amount: float, _nome: String = "", cat: int = Stats.NONE, type_a: int 
 	# Trait "contra tipo" do parceiro (player.js:438 traitDefType): à parte, pela melhor das duas tipagens.
 	if type_a >= 0 and Traits.has_type_def:
 		taken *= 1.0 - Traits.def_cut(type_a, type_b)
+	taken += true_part
 	var held := get_node_or_null("HeldBag") as HeldBag
 	if held != null and held.active:
 		taken = held.incoming(taken)
@@ -991,10 +1002,11 @@ func hurt(amount: float, _nome: String = "", cat: int = Stats.NONE, type_a: int 
 			return
 	if leaf_shield > 0:
 		_leaf_hit()
-	taken -= float(leaf_shield) * float(Balance.evo["shield_cut"])
+	taken = maxf(minf(true_part, taken), taken - float(leaf_shield) * float(Balance.evo["shield_cut"]))
 	if taken < 1.0:
 		taken = 1.0
 	hp = maxf(0.0, hp - taken)
+	regen_block = Balance.regen_pause
 	hit_frame = Engine.get_physics_frames()
 	Sfx.ui(Sfx.HURT)
 	Combat.note_hurt(taken) # Retaliação (Sombrio) devolve parte disto
@@ -1015,6 +1027,7 @@ func hurt_area(amount: float, _nome: String = "") -> void:
 	if dev_god or rift_safe or down or _hurt_cd > 0.0 or shield_t > 0.0:
 		return
 	hp = maxf(0.0, hp - maxf(1.0, amount * (1.0 - reduction_now())))
+	regen_block = Balance.regen_pause
 	if hp <= 0.0:
 		Sfx.ui(Sfx.HURT)
 		_fall()

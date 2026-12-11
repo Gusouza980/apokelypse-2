@@ -25,9 +25,10 @@ const INSTANCE_FLOATS := 12 ## transform 2D (8) + dados customizados (4) por pe�
 ## LANTERN, AZALEA, BAMBOO e IRIS são do jardim de Celadon (fatia K5c): lanterna de pedra com a luz acesa, azaleia podada em
 ## bola com flores, touceira de bambu e íris roxas na beira do lago (no lugar dos juncos); ligam com SiteTheme.deco_lantern,
 ## deco_azalea, deco_bamboo e deco_iris.
-## BARREL, OOZE, BANNER e THORN são de Fuchsia (fatia K5d): barril de veneno vazando, poça de lodo tóxico (a bolha pisca no
-## shader, como as lâmpadas: estoura e volta), estandarte ninja roxo numa vara e arbusto seco espinhoso; ligam com
-## SiteTheme.deco_barrel, deco_ooze, deco_banner e deco_thorn.
+## BARREL, MOSS, BANNER e THORN são de Fuchsia (fatia K5d): barril de veneno vazando, almofada de musgo roxo (deixa lento,
+## data/map_mechanics.json `moss`; trocou a poça de lodo em 2026-12-11: no shader, as hastes balançam e se afastam do jogador,
+## a almofada afunda 1 px quando pisada, um brilho de vento corre pelo musgo e as cápsulas de esporo pulsam), estandarte
+## ninja roxo numa vara e arbusto seco espinhoso; ligam com SiteTheme.deco_barrel, deco_moss, deco_banner e deco_thorn.
 ## LAMPPOST, HYDRANT, BENCH e CONE são da cidade de Saffron (fatia K5e): poste de ferro com a lanterna acesa (na calçada e
 ## junto dos prédios), hidrante, banco de praça (na calçada) e cone de trânsito (no asfalto); ligam com
 ## SiteTheme.deco_lamppost, deco_hydrant, deco_bench e deco_cone. (A lanterna não pisca: `blink_mask` só tem 32 bits.)
@@ -45,12 +46,14 @@ const INSTANCE_FLOATS := 12 ## transform 2D (8) + dados customizados (4) por pe�
 ## pulsam no shader (EMBER_CELLS). Ligam com SiteTheme.deco_<nome>.
 ## Fatia K7: SPIRE, FLOATSTONE, SPRING e MONOLITH são da Caverna Cerúlea (agulha de cristal ciano com o miolo violeta, pedra
 ## que flutua sobre a sombra dela — balança no shader, `float_cell` —, nascente que brilha e monólito com a runa psíquica).
-enum { TUFT, TUFT_SMALL, TUFT_WARM, FLOWER_Y, FLOWER_P, FLOWER_W, REED, PEBBLE, ROCK, MUSHROOM, FERN, LOG, BUSH, GLOW, WEB, BOULDER, CRACK_TUFT, PALM, BUOY, PUDDLE, GENERATOR, POLE, CABLE, SIGN, LANTERN, AZALEA, BAMBOO, IRIS, BARREL, OOZE, BANNER, THORN, LAMPPOST, HYDRANT, BENCH, CONE, FUMAROLE, MAGMA_ROCK, CHAR_STUMP, RUBBLE, SPOIL, PIPES, BARRIER, RCRATE, CRYSTAL, GLOWCAP, STALAG, MOONROCK, CONSOLE, BEACON, RACK, VALVE, GRAVE, CANDLES, INCENSE, WREATH, SPIRE, FLOATSTONE, SPRING, MONOLITH, CELLS }
+## MOSS_B (2026-12-11) é a segunda almofada de musgo de Fuchsia (outros tufos, sem hastes): o mesmo tipo de chão `moss` e a
+## mesma pegada do MOSS, para os canteiros não repetirem a mesma peça.
+enum { TUFT, TUFT_SMALL, TUFT_WARM, FLOWER_Y, FLOWER_P, FLOWER_W, REED, PEBBLE, ROCK, MUSHROOM, FERN, LOG, BUSH, GLOW, WEB, BOULDER, CRACK_TUFT, PALM, BUOY, PUDDLE, GENERATOR, POLE, CABLE, SIGN, LANTERN, AZALEA, BAMBOO, IRIS, BARREL, MOSS, BANNER, THORN, LAMPPOST, HYDRANT, BENCH, CONE, FUMAROLE, MAGMA_ROCK, CHAR_STUMP, RUBBLE, SPOIL, PIPES, BARRIER, RCRATE, CRYSTAL, GLOWCAP, STALAG, MOONROCK, CONSOLE, BEACON, RACK, VALVE, GRAVE, CANDLES, INCENSE, WREATH, SPIRE, FLOATSTONE, SPRING, MONOLITH, MOSS_B, CELLS }
 
 ## Quanto cada peça balança (0 = parada).
-const SWAY: Array[float] = [1.0, 0.8, 1.0, 0.7, 0.7, 0.7, 1.2, 0.0, 0.0, 0.0, 0.6, 0.0, 0.35, 0.0, 0.25, 0.0, 0.5, 0.45, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.3, 0.7, 0.9, 0.0, 0.0, 0.6, 0.15, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.15, 0.0, 0.0, 0.0, 0.0]
+const SWAY: Array[float] = [1.0, 0.8, 1.0, 0.7, 0.7, 0.7, 1.2, 0.0, 0.0, 0.0, 0.6, 0.0, 0.35, 0.0, 0.25, 0.0, 0.5, 0.45, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.3, 0.7, 0.9, 0.0, 0.35, 0.6, 0.15, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.15, 0.0, 0.0, 0.0, 0.0, 0.2]
 ## Peças com lâmpada que pisca (bit por célula no uniform `blink_mask` do shader) e o alfa que marca o pixel da lâmpada.
-const BLINK_CELLS: Array[int] = [GENERATOR, POLE, OOZE]
+const BLINK_CELLS: Array[int] = [GENERATOR, POLE]
 ## Peças com brasa que pulsa devagar (células a partir da 32, bit = célula − 32 no uniform `ember_mask`).
 const EMBER_CELLS: Array[int] = [FUMAROLE, MAGMA_ROCK, BARRIER, CRYSTAL, GLOWCAP, MOONROCK, CONSOLE, BEACON, RACK, CANDLES, INCENSE, SPIRE, FLOATSTONE, SPRING, MONOLITH]
 ## Peças que iluminam a escuridão da caverna (fatia K6): raio da luz (px de mundo) e tom (0 frio dos cristais, 2 luar).
@@ -91,7 +94,8 @@ var _p_azalea := 0.0
 var _p_bamboo := 0.0
 var _p_iris := 0.0
 var _p_barrel := 0.0
-var _p_ooze := 0.0
+var _p_moss := 0.0
+var _p_moss_bed := 0.0
 var _p_banner := 0.0
 var _p_thorn := 0.0
 var _p_lamppost := 0.0
@@ -167,7 +171,8 @@ func use_theme(theme: SiteTheme) -> void:
 	_p_bamboo = theme.deco_bamboo
 	_p_iris = theme.deco_iris
 	_p_barrel = theme.deco_barrel
-	_p_ooze = theme.deco_ooze
+	_p_moss = theme.deco_moss
+	_p_moss_bed = theme.deco_moss_bed
 	_p_banner = theme.deco_banner
 	_p_thorn = theme.deco_thorn
 	_p_lamppost = theme.deco_lamppost
@@ -204,6 +209,8 @@ func use_theme(theme: SiteTheme) -> void:
 	if _mat != null:
 		_mat.set_shader_parameter("glow_cell", GLOW if _p_glow > 0.0 else -1)
 		_mat.set_shader_parameter("float_cell", FLOATSTONE if _p_floatstone > 0.0 else -1)
+		_mat.set_shader_parameter("moss_cell", MOSS if _p_moss > 0.0 else -1)
+		_mat.set_shader_parameter("moss_cell_b", MOSS_B if _p_moss > 0.0 else -1)
 		var mask := 0
 		for c in BLINK_CELLS:
 			mask |= 1 << c
@@ -441,12 +448,12 @@ func tile(tx: int, ty: int, spots: Array[Vector3]) -> void:
 	if _p_bamboo > 0.0 and PmdHash.unit(tx, ty, 1008) < _p_bamboo:
 		_add(tx, ty, 24, BAMBOO, spots)
 		return
-	# Fuchsia: barril de veneno, poça de lodo (mais na beira do pântano), estandarte ninja e arbusto seco (0 fora dele).
+	# Fuchsia: barril de veneno, musgo roxo (mais na beira do pântano e em canteiros), estandarte ninja e arbusto seco (0 fora
+	# dele).
 	if _p_barrel > 0.0 and PmdHash.unit(tx, ty, 1009) < _p_barrel:
 		_add(tx, ty, 25, BARREL, spots)
 		return
-	if _p_ooze > 0.0 and PmdHash.unit(tx, ty, 1010) < _p_ooze * (3.0 if near_water else 1.0):
-		_add(tx, ty, 26, OOZE, spots)
+	if _p_moss > 0.0 and not dirt and _moss(tx, ty, near_water, spots):
 		return
 	if _p_banner > 0.0 and PmdHash.unit(tx, ty, 1011) < _p_banner:
 		_add(tx, ty, 27, BANNER, spots)
@@ -527,7 +534,7 @@ const STONE_EDGE := Color("#22262b")
 const CRACK := Color("#2a241d")
 const CRACK_LIP := Color("#b4a88e")
 const STONE_WARM: Array[Color] = [Color("#5b5244"), Color("#7b7060"), Color("#9c917c"), Color("#c2b79e")] ## pedra de Pewter
-const MOSS := Color("#5f9d50")
+const ROCK_MOSS := Color("#5f9d50")
 const STEM := Color("#2f6b2c")
 const REED_C: Array[Color] = [Color("#3d6e33"), Color("#6a9a48"), Color("#5a3a22"), Color("#7a5130")]
 const CAP: Array[Color] = [Color("#b8302a"), Color("#e24a3a"), Color("#f4efe0")]
@@ -563,7 +570,7 @@ func _paint_atlas() -> Image:
 				_stone(8, 12, 5, 3, 93)
 				for x in range(5, 10):
 					if PmdHash.unit(x, 0, 94) < 0.7:
-						_dot(x, 9, MOSS)
+						_dot(x, 9, ROCK_MOSS)
 			MUSHROOM:
 				_mushroom(6, 15, 2)
 				_mushroom(10, 15, 1)
@@ -605,8 +612,10 @@ func _paint_atlas() -> Image:
 				_iris()
 			BARREL:
 				_poison_barrel()
-			OOZE:
-				_ooze()
+			MOSS:
+				_paint_moss(MOSS_LUMPS, MOSS_STALKS)
+			MOSS_B:
+				_paint_moss(MOSS_B_LUMPS, [])
 			BANNER:
 				_banner()
 			THORN:
@@ -1214,22 +1223,78 @@ func _poison_barrel() -> void:
 	_edge(INK_NINJA)
 
 
-## Poça de lodo tóxico: mancha achatada roxa com a beira escura, um brilho e a bolha (pixel de alfa LAMP_A) que estoura.
-func _ooze() -> void:
-	var c0 := Vector2(8.0, 12.5)
-	for y in range(8, 16):
+## Musgo roxo (2026-12-11): do escuro (beira de baixo) ao claro (pontas iluminadas); haste avermelhada e cápsula de esporo.
+const MOSS_C: Array[Color] = [Color("#1d1026"), Color("#3a1a4c"), Color("#5a2a73"), Color("#7a3c94"), Color("#9a55b4"), Color("#bb7bd0"), Color("#e2b2f0")]
+const MOSS_SETA: Array[Color] = [Color("#8a3a6a"), Color("#c8689a")]
+const MOSS_CAP: Array[Color] = [Color("#a04a90"), Color("#ffd2f2")]
+## Tufos do tapete (centro x, centro y, raio x, raio y em px de arte), de trás para a frente: cada um cobre o de trás, e o
+## conjunto vira um tapete baixo e irregular de ~15 × 9 px de arte (as almofadas vizinhas de um canteiro se encostam). A
+## pegada `moss` (map_mechanics.json `foot`: centro 8, 11,2, raios 7,4 × 4,4) cobre essa mancha no chão, nas duas peças.
+const MOSS_LUMPS: Array[Vector4] = [Vector4(8.0, 9.0, 5.0, 2.6), Vector4(4.2, 11.6, 3.8, 3.0), Vector4(11.8, 11.0, 3.9, 3.2), Vector4(8.0, 13.0, 6.6, 2.6)]
+const MOSS_B_LUMPS: Array[Vector4] = [Vector4(6.0, 9.2, 4.4, 2.6), Vector4(11.0, 9.8, 4.4, 2.8), Vector4(3.9, 12.4, 3.6, 2.8), Vector4(10.4, 12.9, 5.2, 2.7)]
+## Hastes com a cápsula de esporo (x, y do pé, altura, inclinação da ponta em px de arte).
+const MOSS_STALKS: Array[Vector4i] = [Vector4i(6, 9, 3, -1), Vector4i(11, 10, 2, 1)]
+## Canteiros de musgo: ruído de baixa frequência por tile (escala em tiles) junta almofadas num tapete onde passa do limiar
+## do tema (SiteTheme.deco_moss_bed); dentro do canteiro, chance de almofada por tile e de uma segunda no mesmo tile.
+const MOSS_BED_SCALE := 5.0
+const MOSS_BED_P := 0.7
+const MOSS_BED_TWIN := 0.45
+
+
+## Tapete de musgo: tufos baixos com luz de cima à esquerda, textura de pontinhos (as folhinhas, sem contorno duro), fiapos
+## soltos na beira, a beira de baixo escura e a sombra no chão; por cima, hastes finas com a cápsula de esporo (pixel de alfa
+## LAMP_A: pulsa no shader, `moss_cell`).
+func _paint_moss(lumps: Array[Vector4], stalks: Array) -> void:
+	# Sombra no chão (alfa < 0,5: o shader não trata como corpo).
+	for y in range(12, 16):
 		for x in range(0, 16):
-			var d := (Vector2(x, y) + Vector2(0.5, 0.5) - c0) / Vector2(7.2, 3.2)
-			var r := d.length() + (PmdHash.unit(x, y, 1201) - 0.5) * 0.16
-			if r > 1.0:
-				continue
-			var c: Color = OOZE_C[0] if r > 0.82 else (OOZE_C[1] if r > 0.6 else (OOZE_C[2] if d.y > -0.2 else OOZE_C[3]))
-			_dot(x, y, Color(c, 0.92))
-	_dot(5, 11, OOZE_C[4])
-	_dot(6, 11, OOZE_C[3])
-	for v: Vector2i in [Vector2i(10, 11), Vector2i(11, 11), Vector2i(10, 10)]:
-		_dot(v.x, v.y, Color(SLIME, LAMP_A))
-	_dot(4, 13, Color(OOZE_C[4], LAMP_A))
+			var d := (Vector2(x, y) + Vector2(0.5, 0.5) - Vector2(8.2, 14.4)) / Vector2(7.8, 1.7)
+			if d.length() <= 1.0:
+				_dot(x, y, Color(MOSS_C[0], 0.4))
+	for lump: Vector4 in lumps:
+		for y in range(0, 16):
+			for x in range(0, 16):
+				var d := (Vector2(x, y) + Vector2(0.5, 0.5) - Vector2(lump.x, lump.y)) / Vector2(lump.z, lump.w)
+				var r := d.length() + (PmdHash.unit(x, y, 1301) - 0.5) * 0.34
+				if r > 1.0:
+					# Fiapo solto na beira de cima e dos lados (sem contorno: o musgo é felpudo).
+					if r < 1.2 and d.y < 0.4 and PmdHash.unit(x, y, 1304) > 0.62 and _get_a(x, y) < 0.5:
+						_dot(x, y, MOSS_C[3] if d.y < -0.3 else MOSS_C[2])
+					continue
+				var lit := -d.x * 0.5 - d.y * 0.85
+				# Folhinhas em tufos de 2 px (hash por bloco) e um pouco de grão por pixel.
+				var grain := (PmdHash.unit(x >> 1, y >> 1, 1302) - 0.5) * 1.1 + (PmdHash.unit(x, y, 1305) - 0.5) * 0.5
+				var tone := 3.1 + lit * 1.3 - r * 0.8 + grain
+				var c: Color = MOSS_C[clampi(int(round(tone)), 1, 5)]
+				if r > 0.72 and d.y > 0.35:
+					c = MOSS_C[1] if r < 0.9 else MOSS_C[0] # beira de baixo, na sombra
+				elif lit > 0.35 and r < 0.8 and PmdHash.unit(x, y, 1303) > 0.88:
+					c = MOSS_C[6] # ponta de folhinha pegando luz
+				_dot(x, y, c)
+	for st: Vector4i in stalks:
+		for k in st.z:
+			var x := st.x + (st.w if k >= st.z - 1 else 0)
+			_dot(x, st.y - k, MOSS_SETA[1] if k >= st.z - 2 else MOSS_SETA[0])
+		var top := Vector2i(st.x + st.w, st.y - st.z)
+		_dot(top.x, top.y, Color(MOSS_CAP[1], LAMP_A))
+		_dot(top.x + (1 if st.w >= 0 else -1), top.y, MOSS_CAP[0])
+
+
+## Musgo roxo no tile (fora das passarelas de tábua, o campo de terra): avulso (chance `_p_moss`, ×3 na beira do pântano) ou
+## em canteiro (MOSS_BED_*). Devolve true se pôs.
+func _moss(tx: int, ty: int, near_water: bool, spots: Array[Vector3]) -> bool:
+	var h := PmdHash.unit(tx, ty, 1010)
+	if h < _p_moss * (3.0 if near_water else 1.0):
+		_add(tx, ty, 26, MOSS, spots)
+		return true
+	if _p_moss_bed <= 0.0 or h >= MOSS_BED_P:
+		return false
+	if Gen._fbm(float(tx) / MOSS_BED_SCALE, float(ty) / MOSS_BED_SCALE, Gen.SEED + 1013) <= _p_moss_bed:
+		return false
+	_add(tx, ty, 26, MOSS if PmdHash.unit(tx, ty, 1015) < 0.4 else MOSS_B, spots)
+	if PmdHash.unit(tx, ty, 1014) < MOSS_BED_TWIN:
+		_add(tx, ty, 37, MOSS_B, spots)
+	return true
 
 
 ## Estandarte ninja: vara escura com a trave no alto e o pano roxo pendurado, com a borda clara e o símbolo branco (losango

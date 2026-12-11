@@ -52,7 +52,7 @@ func _process(delta: float) -> void:
 	global_position = nxt
 	var player := get_tree().get_first_node_in_group("player") as Node2D
 	if player and player.has_method("hurt") and global_position.distance_to(player.global_position) <= 20.0:
-		player.hurt(damage, "Chefe", cat)
+		player.hurt(damage, "Chefe", cat, -1, -1, Balance.boss_true_frac)
 		queue_free()
 		return
 	queue_redraw()

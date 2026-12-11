@@ -42,6 +42,8 @@ var _sting_every := 2.4
 var _sting_n := 3
 var _sting_spread := 0.32
 var _sting_dmg := 10.0
+## Parte real do dano dos ferrões: Balance.boss_true_frac no final (chefe); 0 no evento da Colmeia (elite).
+var _true_frac := 0.0
 var _sting_range2 := 340.0 * 340.0
 var _sting_color := Color("ffd23f")
 var _rage_at := 0.0
@@ -81,6 +83,7 @@ func setup(hive: Dictionary, over: Dictionary, sid: int, hp_mul: float, dmg_mul:
 	_sting_n = int(st["n"])
 	_sting_spread = float(st["spread"])
 	_sting_dmg = sting_dmg
+	_true_frac = 0.0 if over.is_empty() else Balance.boss_true_frac
 	_sting_range2 = float(st["range"]) * float(st["range"])
 	_sting_color = Color(str(st["color"]))
 	_rage_at = float(over.get("rage_at", 0.0))
@@ -171,7 +174,7 @@ func _sting() -> void:
 		body.call("play_attack", "Shoot", 1.3)
 	for k in _sting_n:
 		var off := (float(k) - float(_sting_n - 1) * 0.5) * _sting_spread
-		_horde.shots.add(from, Vector2.from_angle(base + off), _sting_dmg, _sting_color, side, _shot_type)
+		_horde.shots.add(from, Vector2.from_angle(base + off), _sting_dmg, _sting_color, side, _shot_type, _true_frac)
 		stung += 1
 
 

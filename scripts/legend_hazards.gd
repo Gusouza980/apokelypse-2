@@ -81,8 +81,15 @@ var world_r := 0.0
 var center := Vector2.ZERO
 
 
+## Parte real do dano dos golpes (Balance.boss_true_frac): só líderes e lendários usam este sistema.
+var _true_frac := 0.0
+
+
 func _ready() -> void:
 	add_to_group("legend_hazards")
+	# Sem o nome do autoload: checks carregam este script antes dos autoloads existirem.
+	var bal := get_node_or_null("/root/Balance")
+	_true_frac = float(bal.get("boss_true_frac")) if bal != null else 0.0
 	z_index = 3
 	kind.resize(CAP)
 	flags.resize(CAP)
@@ -338,7 +345,7 @@ func _step(i: int, delta: float, p: Vector2) -> void:
 	hit[i] = 1
 	if dmg[i] > 0.0 and _player.has_method("hurt"):
 		hits_taken += 1
-		_player.call("hurt", dmg[i], src, cat, type_a)
+		_player.call("hurt", dmg[i], src, cat, type_a, -1, _true_frac) # golpes de líder e lendário: parte é dano real
 	if k == BOLT:
 		t[i] = tele[i] + act[i]
 

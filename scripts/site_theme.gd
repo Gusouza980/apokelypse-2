@@ -67,10 +67,12 @@ var deco_lantern := 0.0
 var deco_azalea := 0.0
 var deco_bamboo := 0.0
 var deco_iris := 0.0
-## Fuchsia (fatia K5d): barril de veneno, poça de lodo tóxico, estandarte ninja e arbusto seco espinhoso no chão aberto
+## Fuchsia (fatia K5d): barril de veneno, almofada de musgo roxo (deixa lento; era a poça de lodo), estandarte ninja e arbusto seco espinhoso no chão aberto
 ## (chance por tile; 0 fora dele).
 var deco_barrel := 0.0
-var deco_ooze := 0.0
+var deco_moss := 0.0
+## Limiar do ruído dos canteiros de musgo (SceneryDeco._moss; 0 = só almofadas avulsas).
+var deco_moss_bed := 0.0
 var deco_banner := 0.0
 var deco_thorn := 0.0
 ## Saffron (fatia K5e): poste de ferro, hidrante e banco na calçada e cone de trânsito no asfalto (chance por tile; 0 fora
@@ -312,7 +314,8 @@ func _fill(site_id: String, base: Dictionary, over: Dictionary) -> void:
 	deco_bamboo = float(deco.get("bamboo", 0.0))
 	deco_iris = float(deco.get("iris", 0.0))
 	deco_barrel = float(deco.get("barrel", 0.0))
-	deco_ooze = float(deco.get("ooze", 0.0))
+	deco_moss = float(deco.get("moss", 0.0))
+	deco_moss_bed = float(deco.get("moss_bed", 0.0))
 	deco_banner = float(deco.get("banner", 0.0))
 	deco_thorn = float(deco.get("thorn", 0.0))
 	deco_lamppost = float(deco.get("lamppost", 0.0))

@@ -27,7 +27,7 @@ var hold_t := 0.0
 var velocity := Vector2.ZERO
 var hurts := 0
 var calls := 0
-func hurt(d: float, _src := "", _side := 0, _type := -1) -> void:
+func hurt(d: float, _src := "", _side := 0, _type := -1, _type_b := -1, _true_frac := 0.0) -> void:
 	calls += 1
 	hurts += 1
 	hp -= d
@@ -166,17 +166,18 @@ func _theme() -> void:
 			D.CRACK_TUFT, D.PALM, D.BUOY, D.PUDDLE, D.GENERATOR, D.POLE, D.CABLE, D.SIGN, D.PEBBLE, D.ROCK, D.LANTERN, D.AZALEA, D.BAMBOO, D.IRIS]:
 		other += int(kinds.get(k, 0))
 	var barrels := int(kinds.get(D.BARREL, 0))
-	var oozes := int(kinds.get(D.OOZE, 0))
+	var mosses := int(kinds.get(D.MOSS, 0)) + int(kinds.get(D.MOSS_B, 0))
 	var banners := int(kinds.get(D.BANNER, 0))
 	var thorns := int(kinds.get(D.THORN, 0))
-	_check(trees == 0 and other == 0 and barrels > 10 and oozes > 40 and banners > 5 and thorns > 60 and barrels + oozes + banners + thorns < 900,
-		"Fuchsia: árvores %d, peças de outro tema %d, barris %d, poças %d, estandartes %d, arbustos %d" % [trees, other, barrels, oozes, banners, thorns])
-	_check(D.BLINK_CELLS.has(D.OOZE), "a bolha da poça devia piscar no shader")
+	_check(trees == 0 and other == 0 and barrels > 10 and mosses > 40 and banners > 5 and thorns > 60 and barrels + mosses + banners + thorns < 900,
+		"Fuchsia: árvores %d, peças de outro tema %d, barris %d, musgos %d, estandartes %d, arbustos %d" % [trees, other, barrels, mosses, banners, thorns])
+	print("Fuchsia 100×100: barris %d, musgos %d, estandartes %d, arbustos %d" % [barrels, mosses, banners, thorns])
+	_check(not D.BLINK_CELLS.has(D.MOSS) and D.SWAY[D.MOSS] > 0.0, "o musgo não pisca como lâmpada e as hastes balançam")
 	deco.free()
 	WorldGen.configure(SiteTheme.of(""))
 	for id in ["", "viridian_forest", "pewter_gym", "cerulean_gym", "vermilion_gym", "celadon_gym"]:
 		var o := SiteTheme.of(id)
-		_check(o.deco_barrel == 0.0 and o.deco_ooze == 0.0 and o.deco_banner == 0.0 and o.deco_thorn == 0.0 and o.ground_style != 6,
+		_check(o.deco_barrel == 0.0 and o.deco_moss == 0.0 and o.deco_banner == 0.0 and o.deco_thorn == 0.0 and o.ground_style != 6,
 			"%s ganhou peças de Fuchsia" % id)
 	_check(Gyms.counter_text("poison") == "Terra e Psíquico", "dica: %s" % Gyms.counter_text("poison"))
 

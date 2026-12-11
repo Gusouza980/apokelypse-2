@@ -67,7 +67,13 @@
      "k": 1.0,
      "w": 1.0
     }
-   ]
+   ],
+   "arena": {
+    "_doc": "Colunas de gelo da Câmara Funda (docs/plans/2026-12-11-articuno-pixel-art.md): posições em tiles do web (js/systems/rift-boss.js ARTICUNO_PILLARS, centro do tile = (p + 0,5) · tile), raio que bloqueia o Sopro Polar em tiles (1,35 no web) e raio sólido do pé em px de mundo. Quantos sopros a coluna aguenta é o _block_hp do legend_brain (2).",
+    "pillars_tiles": [[-6, -3], [6, -3], [-5, 5], [5, 5]],
+    "pillar_block_r_tiles": 1.35,
+    "pillar_foot_r": 22.0
+   }
   },
   "145": {
    "name": "Zapdos",

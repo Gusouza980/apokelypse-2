@@ -6,7 +6,7 @@ extends SceneTree
 class FakePlayer extends Node2D:
 	var taken := 0.0
 	var hits := 0
-	func hurt(amount: float, _n: String = "", _c: int = 0, _t: int = -1) -> void:
+	func hurt(amount: float, _n: String = "", _c: int = 0, _t: int = -1, _tb: int = -1, _tf: float = 0.0) -> void:
 		taken += amount
 		hits += 1
 

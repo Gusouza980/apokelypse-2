@@ -1,11 +1,17 @@
 #!/usr/bin/env python3
-"""Sons e música da entrada do Articuno (docs/plans/2026-12-04-articuno-fita-azul-da-nevasca.md).
+"""Sons e música da entrada do Articuno, "O Gelo que Respira" (docs/plans/2026-12-11-articuno-pixel-art.md).
 
 Síntese própria, só com a biblioteca padrão do Python, com seed fixa (144): rodar de novo gera os
 mesmos arquivos, byte a byte. Reaproveita as peças de síntese de tools/gen_mew_audio.py (filtros,
 reverb, ruídos, osciladores) e de tools/gen_moltres_audio.py (metais, tímpano, tambor grande, prato).
 Nada é amostrado nem copiado: a música é composição deste arquivo (mi menor com segundo grau frígio,
 sinos de gelo, cordas em ostinato, metais), sem melodia de Pokémon.
+
+Sons da gruta (novos): cave_room, under_current, frost_grow e snow_fall (loops), drip, drip_freeze,
+ice_sing, exhale, heartbeat, eye_glint, wall_crack, shatter, flyover, settle, pillar_crack, pillar_break.
+Reaproveitados do Passo das Fitas: gravel_step, ice_step, shard_stick, wing_burst, freeze e articuno_cry
+(agora com 3 ecos curtos de gruta). crystal_rise, ribbon_snap, freeze e ice_creak ficam também por causa
+de scripts/mega_cinematic.gd. Cada som tem a sua seed (SEED_OF): tirar ou pôr um som não muda os outros.
 
 Uso:
     python3 tools/gen_articuno_audio.py [--out assets/audio/articuno] [--only nome,nome]
@@ -46,88 +52,7 @@ def grains(rng, dur, rate_hz, lo, hi, gain=1.0, d=(0.001, 0.004)):
     return out
 
 
-def wind_body(rng, dur, cut, hp_cut, gust_of, gain=1.0):
-    lo = OnePole(cut, SR)
-    lo2 = OnePole(cut * 1.8, SR)
-    hp = OnePole(hp_cut, SR)
-    out = []
-    for i in range(int(dur * SR)):
-        t = i / SR
-        x = rng.uniform(-1, 1)
-        g = gust_of(t)
-        out.append(hp.hp(lo.lp(x) * 1.6 + lo2.lp(x) * 0.6 * g) * g * gain)
-    return out
-
-
-# ------------------------------------------------------------------ vento (camadas em loop)
-
-def sfx_wind_breeze(rng):
-    """Brisa de altitude (8 s, loop): sopro baixo e largo, respiração lenta."""
-    dur = 8.25
-    out = wind_body(rng, dur, 380.0, 70.0, lambda t: 0.55 + 0.2 * math.sin(TAU * t / 8.0 + 0.3) + 0.1 * math.sin(TAU * t / 2.75))
-    return normalize(loop_seam(out), 0.5)
-
-
-def sfx_wind_storm(rng):
-    """A nevasca (8 s, loop): ronco cheio, rajadas que sobem e descem, faixa média viva."""
-    dur = 8.25
-    bp = Biquad('bp', 700.0, 0.7, SR)
-    body = wind_body(rng, dur, 900.0, 60.0, lambda t: 0.65 + 0.25 * math.sin(TAU * t / 8.0 * 2.0 + 1.0) + 0.12 * math.sin(TAU * t / 1.375 + 0.4))
-    for i in range(len(body)):
-        t = i / SR
-        if i % 64 == 0:
-            bp.set(600.0 + 350.0 * math.sin(TAU * t / 8.0 * 3.0))
-        body[i] += bp.run(rng.uniform(-1, 1)) * 0.35 * (0.6 + 0.4 * math.sin(TAU * t / 4.125))
-    return normalize(loop_seam(body), 0.75)
-
-
-def sfx_wind_whistle(rng):
-    """O assobio do vento nas pedras (6 s, loop): dois passa-faixa estreitos que vagueiam."""
-    dur = 6.25
-    a = Biquad('bp', 1200.0, 22.0, SR)
-    b = Biquad('bp', 1700.0, 26.0, SR)
-    out = []
-    for i in range(int(dur * SR)):
-        t = i / SR
-        if i % 48 == 0:
-            a.set(1150.0 + 260.0 * math.sin(TAU * t / 6.25 * 2.0) + 60.0 * math.sin(TAU * t * 0.9))
-            b.set(1650.0 + 200.0 * math.sin(TAU * t / 6.25 * 3.0 + 1.2))
-        x = rng.uniform(-1, 1)
-        ea = max(0.0, math.sin(TAU * t / 6.25 * 2.0 + 0.5)) ** 2
-        eb = max(0.0, math.sin(TAU * t / 6.25 * 3.0 + 2.1)) ** 2
-        out.append(a.run(x) * ea * 1.3 + b.run(x) * eb)
-    return normalize(loop_seam(out), 0.55)
-
-
-def sfx_snow_hiss(rng):
-    """Neve granulada batendo em tudo (6 s, loop): chuvisco de grãos agudos sobre um chiado."""
-    dur = 6.25
-    out = grains(rng, dur, 900, 3500.0, 9000.0, 0.5)
-    hp = OnePole(4000.0, SR)
-    for i in range(len(out)):
-        t = i / SR
-        out[i] += hp.hp(rng.uniform(-1, 1)) * 0.12 * (0.8 + 0.2 * math.sin(TAU * t / 6.25 * 2.0))
-    return normalize(loop_seam(out), 0.45)
-
-
-def sfx_gust_far(rng):
-    """A primeira rajada, ao longe: um sopro grave e abafado que passa."""
-    out = blank(2.6)
-    mix_into(out, whoosh(rng, 2.4, SR, 160.0, 900.0, 0.7, 0.45), 0, 1.0)
-    lp = OnePole(1200.0, SR)
-    out = [lp.lp(s) for s in out]
-    return fade_edges(normalize(reverb(out, SR, 1.6, 0.5, 0.3), 0.6), SR)
-
-
-def sfx_gust(rng):
-    """Rajada perto: sopro que cresce e passa, com o chiado da neve."""
-    out = blank(1.9)
-    mix_into(out, whoosh(rng, 1.8, SR, 260.0, 2600.0, 0.8, 0.4), 0, 1.0)
-    mix_into(out, whoosh(rng, 1.2, SR, 1800.0, 5200.0, 1.4, 0.35), int(0.25 * SR), 0.3)
-    return fade_edges(normalize(out, 0.8), SR)
-
-
-# ------------------------------------------------------------------ trilha e fitas
+# ------------------------------------------------------------------ passos e peças reaproveitadas
 
 def sfx_gravel_step(rng):
     """Passo no cascalho: punhado de grãos secos e um baque baixo."""
@@ -139,19 +64,6 @@ def sfx_gravel_step(rng):
     return fade_edges(normalize(out, 0.7), SR)
 
 
-def sfx_ribbon_tac(rng):
-    """A fita frouxa bate na madeira: um toque oco de madeira e o pano roçando."""
-    out = blank(0.4)
-    knock = []
-    for i in range(int(0.2 * SR)):
-        t = i / SR
-        knock.append((math.sin(TAU * 620.0 * t) * 0.8 + math.sin(TAU * 1310.0 * t) * 0.35 + math.sin(TAU * 2240.0 * t) * 0.12) * env_ad(t, 0.0005, 0.025))
-    mix_into(out, knock, 0, 1.0)
-    mix_into(out, noise_burst(rng, 0.05, SR, 5000.0, 1200.0, 0.0003, 0.006), 0, 0.6)
-    mix_into(out, F._flutter(rng, 0.25, 22.0, 1800.0), int(0.02 * SR), 0.25)
-    return fade_edges(normalize(out, 0.75), SR)
-
-
 def sfx_ribbon_snap(rng):
     """A fita estica de uma vez: estalo do pano e o tremor tenso que fica."""
     out = blank(1.0)
@@ -159,24 +71,6 @@ def sfx_ribbon_snap(rng):
     mix_into(out, F._flutter(rng, 0.95, 26.0, 1500.0), int(0.02 * SR), 0.6)
     mix_into(out, F._flutter(rng, 0.8, 31.0, 2300.0), int(0.05 * SR), 0.3)
     return fade_edges(normalize(out, 0.8), SR)
-
-
-# ------------------------------------------------------------------ o rastro de cristais
-
-def sfx_crystal_lure(rng):
-    """O rastro de cristais aparece: tilintar cristalino, delicado e misterioso (sinos de vidro
-    minúsculos em grupos, sobre mi–si–fá–ré#: a segunda frígia e a sensível), com reverb longo."""
-    out = blank(4.4)
-    scale = [1318.5, 1975.5, 1396.9, 1244.5, 2637.0, 2093.0, 2959.9]
-    at = 0.0
-    for k in range(22):
-        f = scale[rng.randrange(len(scale))] * rng.choice((1.0, 1.0, 2.0))
-        mix_into(out, chime(SR, f, 1.4, 0.22 * rng.uniform(0.5, 1.0), rng.uniform(0.25, 0.7), 0.9), int(at * SR), 1.0)
-        at += rng.uniform(0.05, 0.22) * (1.0 + k / 14.0)
-        if at > 3.2:
-            break
-    mix_into(out, whoosh(rng, 3.4, SR, 2400.0, 5200.0, 4.0, 0.4), 0, 0.05)
-    return fade_edges(normalize(reverb(out, SR, 2.2, 0.45, 0.42), 0.6), SR, 0.004, 0.6)
 
 
 def sfx_crystal_rise(rng):
@@ -194,7 +88,7 @@ def sfx_crystal_rise(rng):
 
 def sfx_articuno_cry(rng):
     """O chamado do Articuno: voz de ave grande, alta e limpa, com parciais de cristal que a seguem e
-    o eco da serra."""
+    3 ecos curtos da gruta (0,35 s entre eles, cada um mais abafado)."""
     dur = 1.7
 
     def pitch(t):
@@ -219,13 +113,13 @@ def sfx_articuno_cry(rng):
         ph1 += TAU * f * 2.0 / SR
         ph2 += TAU * f * 3.01 / SR
         call[i] += (math.sin(ph1) * 0.16 + math.sin(ph2) * 0.08) * amp(t)
-    total = blank(dur + 3.0)
+    total = blank(dur + 2.2)
     mix_into(total, call, 0, 1.0)
-    for delay, g, cut in ((0.55, 0.38, 3400.0), (1.2, 0.22, 2200.0), (1.95, 0.12, 1300.0)):
+    for delay, g, cut in ((0.35, 0.42, 3200.0), (0.7, 0.26, 2100.0), (1.05, 0.14, 1300.0)):
         lp = OnePole(cut, SR)
         mix_into(total, [lp.lp(s) for s in call], int(delay * SR), g)
     mix_into(total, chime(SR, 1975.5, 2.4, 0.25, 1.2, 0.8), int(0.05 * SR), 1.0)
-    total = reverb(total, SR, 2.2, 0.35, 0.3)
+    total = reverb(total, SR, 1.5, 0.45, 0.28)
     return fade_edges(normalize(total, 0.85), SR, 0.004, 0.4)
 
 
@@ -237,16 +131,6 @@ def sfx_wing_burst(rng):
     mix_into(out, whoosh(rng, 0.9, SR, 2400.0, 300.0, 0.9, 0.12), int(0.01 * SR), 0.55)
     mix_into(out, grains(rng, 0.9, 140, 3000.0, 8000.0, 0.35), int(0.05 * SR), 1.0)
     return fade_edges(normalize(out, 0.95), SR, 0.001, 0.1)
-
-
-def sfx_shard_ricochet(rng):
-    """Lasca de gelo ricocheteando numa laje: tinido de vidro que cai de tom."""
-    out = blank(0.6)
-    f = rng.uniform(2600.0, 3400.0)
-    mix_into(out, chime(SR, f, 0.5, 0.6, 0.18, 1.0), 0, 1.0)
-    mix_into(out, chime(SR, f * 0.82, 0.45, 0.4, 0.14, 0.8), int(0.09 * SR), 0.7)
-    mix_into(out, noise_burst(rng, 0.02, SR, 8000.0, 3000.0, 0.0002, 0.003), 0, 0.5)
-    return fade_edges(normalize(out, 0.6), SR)
 
 
 def sfx_shard_stick(rng):
@@ -279,14 +163,6 @@ def sfx_freeze(rng):
     return fade_edges(normalize(reverb(out, SR, 1.4, 0.4, 0.25), 0.75), SR, 0.004, 0.3)
 
 
-def sfx_land(rng):
-    """O pouso: um baque macio e o sopro de neve em volta."""
-    out = blank(0.9)
-    mix_into(out, F.thump(0.3, 140.0, 60.0, 0.08), 0, 0.7)
-    mix_into(out, whoosh(rng, 0.8, SR, 1600.0, 500.0, 0.8, 0.15), 0, 0.6)
-    return fade_edges(normalize(out, 0.7), SR)
-
-
 def sfx_ice_step(rng):
     """O passo no piso congelado: estalo limpo e uma ressonância de vidro, sem grão nenhum (o
     contrário do cascalho)."""
@@ -309,6 +185,215 @@ def sfx_ice_creak(rng):
         ph += (110.0 + 60.0 * math.sin(TAU * 2.0 * t)) / SR
         out[i] = lp.lp((ph % 1.0) * 2.0 - 1.0) * (1.0 if math.sin(TAU * 19.0 * t) > 0.0 else 0.35) * env_ad(t, 0.08, 0.25)
     return fade_edges(normalize(out, 0.5), SR)
+
+
+# ------------------------------------------------------------------ a gruta
+
+def sfx_cave_room(rng):
+    """O ar da gruta (8 s, loop): um sopro grave e parado, com uma ressonância baixa que respira devagar."""
+    dur = 8.25
+    lo = OnePole(160.0, SR)
+    lo2 = OnePole(420.0, SR)
+    hp = OnePole(35.0, SR)
+    res = Biquad('bp', 92.0, 9.0, SR)
+    out = []
+    for i in range(int(dur * SR)):
+        t = i / SR
+        x = rng.uniform(-1, 1)
+        swell = 0.7 + 0.3 * math.sin(TAU * t / 8.0 + 0.4)
+        out.append(hp.hp(lo.lp(x) * 1.5 + lo2.lp(x) * 0.25) * swell + res.run(x) * 0.5 * (0.6 + 0.4 * math.sin(TAU * t / 4.0)))
+    return normalize(loop_seam(out), 0.5)
+
+
+def sfx_under_current(rng):
+    """A corrente sob o gelo (6 s, loop): água abafada, grave, com borbulhas surdas."""
+    dur = 6.25
+    lo = OnePole(300.0, SR)
+    bp = Biquad('bp', 180.0, 2.0, SR)
+    out = []
+    for i in range(int(dur * SR)):
+        t = i / SR
+        if i % 64 == 0:
+            bp.set(170.0 + 60.0 * math.sin(TAU * t / 6.0 * 2.0) + 30.0 * math.sin(TAU * t / 6.0 * 5.0 + 1.0))
+        x = rng.uniform(-1, 1)
+        out.append(lo.lp(x) * 0.9 * (0.75 + 0.25 * math.sin(TAU * t / 6.0 * 3.0)) + bp.run(x) * 0.6)
+    for _ in range(26):
+        f = rng.uniform(140.0, 320.0)
+        blob = [math.sin(TAU * (f + 260.0 * (j / SR)) * j / SR) * env_ad(j / SR, 0.004, 0.035) for j in range(int(0.09 * SR))]
+        mix_into(out, blob, int(rng.uniform(0.0, dur - 0.4) * SR), rng.uniform(0.08, 0.2))
+    return normalize(loop_seam(out), 0.5)
+
+
+def sfx_drip(rng):
+    """Uma gota no chão da gruta: um "ploc" agudo que sobe de tom e o eco curto das paredes."""
+    out = blank(1.1)
+    drop = []
+    for i in range(int(0.07 * SR)):
+        t = i / SR
+        drop.append(math.sin(TAU * (900.0 + 5200.0 * t) * t) * env_ad(t, 0.001, 0.018))
+    mix_into(out, drop, 0, 1.0)
+    mix_into(out, noise_burst(rng, 0.01, SR, 7000.0, 2500.0, 0.0002, 0.002), 0, 0.3)
+    for delay, g, cut in ((0.11, 0.4, 2600.0), (0.24, 0.2, 1700.0), (0.39, 0.1, 1100.0)):
+        lp = OnePole(cut, SR)
+        mix_into(out, [lp.lp(x) for x in drop], int(delay * SR), g)
+    return fade_edges(normalize(reverb(out, SR, 1.2, 0.4, 0.3), 0.6), SR, 0.002, 0.2)
+
+
+def sfx_drip_freeze(rng):
+    """A gota congela no ar e cai como um cristal: um estalinho e um tilintar de vidro que desce."""
+    out = blank(1.5)
+    mix_into(out, noise_burst(rng, 0.015, SR, 9000.0, 3500.0, 0.0002, 0.003), 0, 0.7)
+    for k, (f, at) in enumerate(((4186.0, 0.0), (3520.0, 0.16), (3951.0, 0.3), (2794.0, 0.52), (3136.0, 0.7))):
+        mix_into(out, chime(SR, f, 0.6, 0.5 - 0.06 * k, 0.16, 0.9), int(at * SR), 1.0)
+    return fade_edges(normalize(reverb(out, SR, 1.4, 0.35, 0.3), 0.6), SR, 0.002, 0.3)
+
+
+def sfx_ice_sing(rng):
+    """O gelo do lago canta: o "piu" metálico descendente que uma placa de gelo faz quando algo bate nela
+    (as frequências altas chegam antes das baixas: dispersão), com o eco da gruta."""
+    dur = 1.5
+    out = blank(dur + 1.0)
+    for k, (f1, f0, g, d) in enumerate(((7200.0, 520.0, 1.0, 0.22), (5200.0, 390.0, 0.6, 0.3), (9400.0, 880.0, 0.35, 0.15))):
+        ph = 0.0
+        chirp = []
+        for i in range(int(dur * SR)):
+            t = i / SR
+            f = f0 + (f1 - f0) * math.exp(-t * (9.0 + 3.0 * k))
+            ph += TAU * f / SR
+            chirp.append((math.sin(ph) + 0.3 * math.sin(ph * 2.01)) * env_ad(t, 0.002, d) * g)
+        mix_into(out, chirp, int(k * 0.012 * SR), 1.0)
+    mix_into(out, noise_burst(rng, 0.02, SR, 9000.0, 2500.0, 0.0002, 0.003), 0, 0.5)
+    lp = OnePole(2400.0, SR)
+    echo = [lp.lp(x) for x in out]
+    mix_into(out, echo, int(0.33 * SR), 0.3)
+    return fade_edges(normalize(reverb(out, SR, 2.0, 0.35, 0.35), 0.8), SR, 0.002, 0.5)
+
+
+def sfx_frost_grow(rng):
+    """A geada crescendo (4 s, loop): estalos finos de cristal, secos e miúdos, em rajadas."""
+    dur = 4.25
+    out = blank(dur)
+    for _ in range(int(dur * 70)):
+        at = rng.uniform(0, dur - 0.05)
+        swell = 0.45 + 0.55 * math.sin(TAU * at / 4.0 * 3.0) ** 2
+        g = noise_burst(rng, 0.008, SR, rng.uniform(5000.0, 11000.0), 2600.0, 0.0002, rng.uniform(0.0008, 0.003))
+        mix_into(out, g, int(at * SR), swell * rng.uniform(0.2, 1.0))
+    for _ in range(14):
+        mix_into(out, chime(SR, rng.uniform(4200.0, 7400.0), 0.12, 0.2, 0.03, 0.6), int(rng.uniform(0, dur - 0.2) * SR), 1.0)
+    return normalize(loop_seam(out), 0.5)
+
+
+def sfx_exhale(rng):
+    """A cachoeira expira: um sopro grave e lento que rola pelo chão."""
+    out = blank(1.7)
+    mix_into(out, whoosh(rng, 1.5, SR, 240.0, 110.0, 0.8, 0.3), 0, 1.0)
+    mix_into(out, whoosh(rng, 1.2, SR, 900.0, 380.0, 1.6, 0.25), int(0.05 * SR), 0.25)
+    lp = OnePole(900.0, SR)
+    out = [lp.lp(x) for x in out]
+    return fade_edges(normalize(reverb(out, SR, 1.8, 0.55, 0.3), 0.75), SR, 0.01, 0.4)
+
+
+def sfx_heartbeat(rng):
+    """Uma batida abafada dentro do gelo: dois golpes graves (tum-tum) e o gelo que range com eles."""
+    out = blank(1.0)
+    mix_into(out, F.thump(0.3, 95.0, 44.0, 0.09), 0, 1.0)
+    mix_into(out, F.thump(0.34, 80.0, 38.0, 0.12), int(0.17 * SR), 0.8)
+    lp = OnePole(420.0, SR)
+    out = [lp.lp(x) for x in out]
+    mix_into(out, noise_burst(rng, 0.03, SR, 2600.0, 700.0, 0.0005, 0.008), int(0.005 * SR), 0.07)
+    return fade_edges(normalize(reverb(out, SR, 1.1, 0.6, 0.2), 0.9), SR, 0.002, 0.2)
+
+
+def sfx_eye_glint(rng):
+    """O olho brilha dentro do gelo: um sino curto e frio."""
+    out = blank(1.2)
+    mix_into(out, chime(SR, 2637.0, 0.9, 0.7, 0.35, 0.8), 0, 1.0)
+    mix_into(out, chime(SR, 3951.0, 0.6, 0.3, 0.2, 0.6), int(0.03 * SR), 1.0)
+    return fade_edges(normalize(reverb(out, SR, 1.6, 0.3, 0.35), 0.6), SR, 0.002, 0.3)
+
+
+def sfx_wall_crack(rng):
+    """A cachoeira racha: estalo seco de gelo grosso (um tiro curto), o corpo grave e cacos miúdos."""
+    out = blank(0.9)
+    mix_into(out, noise_burst(rng, 0.03, SR, 9000.0, 900.0, 0.0002, 0.004), 0, 1.2)
+    mix_into(out, F.thump(0.16, 300.0, 110.0, 0.04), 0, 0.8)
+    for f, g, d in ((1480.0, 0.4, 0.05), (2210.0, 0.3, 0.035), (3350.0, 0.2, 0.025)):
+        ring = [math.sin(TAU * f * i / SR) * env_ad(i / SR, 0.0005, d) for i in range(int(0.25 * SR))]
+        mix_into(out, ring, 0, g)
+    mix_into(out, grains(rng, 0.35, 60, 3500.0, 9000.0, 0.3), int(0.04 * SR), 1.0)
+    return fade_edges(normalize(reverb(out, SR, 1.0, 0.4, 0.18), 0.85), SR, 0.001, 0.15)
+
+
+def sfx_shatter(rng):
+    """A cachoeira estoura: um golpe grave, a parede de gelo se partindo e a chuva de cacos que se espalha."""
+    out = blank(2.6)
+    mix_into(out, F.thump(0.5, 150.0, 40.0, 0.14), 0, 1.0)
+    mix_into(out, noise_burst(rng, 0.5, SR, 7000.0, 180.0, 0.001, 0.09), 0, 1.2)
+    mix_into(out, whoosh(rng, 1.0, SR, 5200.0, 900.0, 0.9, 0.08), 0, 0.6)
+    for _ in range(40):
+        at = rng.uniform(0.03, 1.2) ** 1.4
+        f = rng.uniform(2200.0, 6200.0)
+        mix_into(out, chime(SR, f, 0.35, rng.uniform(0.08, 0.3) * (1.3 - at), 0.07, 0.9), int(at * SR), 1.0)
+    mix_into(out, grains(rng, 1.5, 180, 3000.0, 10000.0, 0.4), int(0.03 * SR), 1.0)
+    for i in range(len(out)):
+        out[i] = math.tanh(out[i] * 1.3)
+    return fade_edges(normalize(reverb(out, SR, 2.0, 0.4, 0.28), 0.95), SR, 0.001, 0.5)
+
+
+def sfx_snow_fall(rng):
+    """Neve caindo na gruta (6 s, loop): um chiado muito suave e grãos esparsos."""
+    dur = 6.25
+    out = grains(rng, dur, 240, 4000.0, 9000.0, 0.3)
+    hp = OnePole(3200.0, SR)
+    lp = OnePole(7000.0, SR)
+    for i in range(len(out)):
+        t = i / SR
+        out[i] += lp.lp(hp.hp(rng.uniform(-1, 1))) * 0.1 * (0.8 + 0.2 * math.sin(TAU * t / 6.0 * 2.0))
+    return normalize(loop_seam(out), 0.35)
+
+
+def sfx_flyover(rng):
+    """O Articuno passa por cima: o sopro das asas que chega e vai embora, com um fio de cristal."""
+    out = blank(1.4)
+    mix_into(out, whoosh(rng, 1.2, SR, 320.0, 1900.0, 0.8, 0.45), 0, 1.0)
+    mix_into(out, whoosh(rng, 0.9, SR, 2600.0, 900.0, 1.4, 0.4), int(0.15 * SR), 0.4)
+    mix_into(out, F.thump(0.3, 110.0, 55.0, 0.1), int(0.42 * SR), 0.35)
+    mix_into(out, chime(SR, 3136.0, 0.7, 0.12, 0.3, 0.6), int(0.5 * SR), 1.0)
+    return fade_edges(normalize(out, 0.8), SR, 0.01, 0.2)
+
+
+def sfx_settle(rng):
+    """A geada assenta: um cintilar que desce, cada nota mais baixa e mais fraca."""
+    out = blank(2.0)
+    for k, f in enumerate((3951.0, 3136.0, 2637.0, 1975.5, 1567.98, 1318.5)):
+        mix_into(out, chime(SR, f, 1.0, 0.4 - 0.04 * k, 0.4, 0.7), int(k * 0.075 * SR), 1.0)
+    mix_into(out, grains(rng, 0.6, 90, 5000.0, 10000.0, 0.12), 0, 1.0)
+    return fade_edges(normalize(reverb(out, SR, 1.8, 0.4, 0.35), 0.65), SR, 0.003, 0.5)
+
+
+def sfx_pillar_crack(rng):
+    """Uma coluna de gelo racha com o Sopro Polar: estalo seco e um rangido curto."""
+    out = blank(0.7)
+    mix_into(out, noise_burst(rng, 0.025, SR, 9000.0, 1200.0, 0.0002, 0.004), 0, 1.0)
+    mix_into(out, F.thump(0.12, 360.0, 150.0, 0.03), 0, 0.5)
+    for f, g, d in ((1860.0, 0.4, 0.06), (2790.0, 0.25, 0.04)):
+        ring = [math.sin(TAU * f * i / SR) * env_ad(i / SR, 0.0005, d) for i in range(int(0.3 * SR))]
+        mix_into(out, ring, 0, g)
+    mix_into(out, grains(rng, 0.25, 50, 4000.0, 9000.0, 0.25), int(0.03 * SR), 1.0)
+    return fade_edges(normalize(reverb(out, SR, 0.9, 0.4, 0.15), 0.8), SR, 0.001, 0.15)
+
+
+def sfx_pillar_break(rng):
+    """Uma coluna de gelo quebra: o golpe, o gelo desabando e os cacos deslizando no lago."""
+    out = blank(1.6)
+    mix_into(out, F.thump(0.3, 180.0, 60.0, 0.09), 0, 0.9)
+    mix_into(out, noise_burst(rng, 0.3, SR, 7500.0, 300.0, 0.0008, 0.06), 0, 1.0)
+    for _ in range(18):
+        at = rng.uniform(0.02, 0.8) ** 1.3
+        mix_into(out, chime(SR, rng.uniform(2400.0, 5600.0), 0.3, rng.uniform(0.1, 0.3), 0.06, 0.9), int(at * SR), 1.0)
+    mix_into(out, grains(rng, 0.9, 150, 3000.0, 9000.0, 0.35), int(0.03 * SR), 1.0)
+    return fade_edges(normalize(reverb(out, SR, 1.3, 0.4, 0.22), 0.9), SR, 0.001, 0.3)
+
 
 
 # ------------------------------------------------------------------ música: mi menor, altitude
@@ -431,12 +516,22 @@ def music(rng):
 
 
 EFFECTS = {
-    'wind_breeze': sfx_wind_breeze, 'wind_storm': sfx_wind_storm, 'wind_whistle': sfx_wind_whistle,
-    'snow_hiss': sfx_snow_hiss, 'gust_far': sfx_gust_far, 'gust': sfx_gust, 'gravel_step': sfx_gravel_step,
-    'ribbon_tac': sfx_ribbon_tac, 'ribbon_snap': sfx_ribbon_snap, 'crystal_lure': sfx_crystal_lure,
-    'crystal_rise': sfx_crystal_rise, 'articuno_cry': sfx_articuno_cry, 'wing_burst': sfx_wing_burst,
-    'shard_ricochet': sfx_shard_ricochet, 'shard_stick': sfx_shard_stick, 'freeze': sfx_freeze,
-    'land': sfx_land, 'ice_step': sfx_ice_step, 'ice_creak': sfx_ice_creak,
+    'gravel_step': sfx_gravel_step, 'ribbon_snap': sfx_ribbon_snap, 'crystal_rise': sfx_crystal_rise,
+    'articuno_cry': sfx_articuno_cry, 'wing_burst': sfx_wing_burst, 'shard_stick': sfx_shard_stick,
+    'freeze': sfx_freeze, 'ice_step': sfx_ice_step, 'ice_creak': sfx_ice_creak,
+    'cave_room': sfx_cave_room, 'under_current': sfx_under_current, 'drip': sfx_drip, 'drip_freeze': sfx_drip_freeze,
+    'ice_sing': sfx_ice_sing, 'frost_grow': sfx_frost_grow, 'exhale': sfx_exhale, 'heartbeat': sfx_heartbeat,
+    'eye_glint': sfx_eye_glint, 'wall_crack': sfx_wall_crack, 'shatter': sfx_shatter, 'snow_fall': sfx_snow_fall,
+    'flyover': sfx_flyover, 'settle': sfx_settle, 'pillar_crack': sfx_pillar_crack, 'pillar_break': sfx_pillar_break,
+}
+# Seed de cada som (SEED * 1000 + número). Os reaproveitados mantêm o número que tinham no gerador do Passo
+# das Fitas (a posição na lista em ordem alfabética de então): os arquivos saem iguais, byte a byte.
+SEED_OF = {
+    'articuno_cry': 0, 'crystal_rise': 2, 'freeze': 3, 'gravel_step': 4, 'ice_creak': 7, 'ice_step': 8,
+    'ribbon_snap': 10, 'shard_stick': 13, 'wing_burst': 18,
+    'cave_room': 20, 'under_current': 21, 'drip': 22, 'drip_freeze': 23, 'ice_sing': 24, 'frost_grow': 25,
+    'exhale': 26, 'heartbeat': 27, 'eye_glint': 28, 'wall_crack': 29, 'shatter': 30, 'snow_fall': 31,
+    'flyover': 32, 'settle': 33, 'pillar_crack': 34, 'pillar_break': 35,
 }
 
 
@@ -447,10 +542,10 @@ def main():
     args = ap.parse_args()
     os.makedirs(args.out, exist_ok=True)
     only = set(x for x in args.only.split(',') if x)
-    for k, (name, fn) in enumerate(sorted(EFFECTS.items())):
+    for name, fn in sorted(EFFECTS.items()):
         if only and name not in only:
             continue
-        rng = random.Random(SEED * 1000 + k)
+        rng = random.Random(SEED * 1000 + SEED_OF[name])
         res = fn(rng)
         M.write_wav(os.path.join(args.out, name + '.wav'), res, SR, 1)
         print('%-15s %.2f s' % (name, len(res) / SR))

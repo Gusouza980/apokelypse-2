@@ -7,7 +7,7 @@ extends SceneTree
 
 const PATTERNS := ["fan", "beam", "cone", "burst", "rain", "nova", "pulse", "mines", "vortex", "quake", "spin", "homing", "dash"]
 const BODY_SRC := "extends Node2D\nvar speed := 60.0\nvar hp := 100.0\nvar max_hp := 100.0\nvar radius := 16.0\nvar side := 0\nvar hold_t := 0.0\n"
-const PLAYER_SRC := "extends Node2D\nvar down := false\nvar hits := 0\nfunc hurt(_a: float, _n: String = \"\", _c: int = 0, _t: int = -1) -> void:\n\thits += 1\n"
+const PLAYER_SRC := "extends Node2D\nvar down := false\nvar hits := 0\nfunc hurt(_a: float, _n: String = \"\", _c: int = 0, _t: int = -1, _tb: int = -1, _tf: float = 0.0) -> void:\n\thits += 1\n"
 
 var _fail := ""
 var _started := false

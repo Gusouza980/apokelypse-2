@@ -33,6 +33,10 @@ var _host: Node
 var _player: Node2D
 var _center := Vector2i(0x7FFFFFFF, 0)
 var _pending: Array[Vector2i] = []
+## Zona sem peças (arena de fenda ou de ginásio): baús, altares, fontes e armadilhas cujo tile cai nela não nascem. Quadrada:
+## centro e meia-largura em px de mundo; `_hold_half` < 0 = sem zona.
+var _hold_at := Vector2.ZERO
+var _hold_half := -1.0
 
 
 ## O fluxo do mundo (cria na primeira vez, filho de `host`).
@@ -69,6 +73,25 @@ func refresh_now() -> void:
 func load_radius() -> int:
 	var map_range := float(Upgrades.run_map_range) if Upgrades != null else 0.0
 	return maxi(LOAD_RADIUS, ceili(map_range / float(WorldGen.CHUNK_PX)) + 1)
+
+
+## Tira as peças da zona quadrada de meia-largura `half` em volta de `center` (a arena cobre o mapa de baixo) e impede que
+## nasçam enquanto ela existir. O que já foi feito com cada peça fica guardado e volta com `release`.
+func hold(center: Vector2, half: float) -> void:
+	_hold_at = center
+	_hold_half = half
+	refresh_now()
+
+
+## Fim da arena: as peças da zona voltam.
+func release() -> void:
+	_hold_half = -1.0
+	refresh_now()
+
+
+## O tile (tx, ty) cai na zona sem peças?
+func _held(tx: int, ty: int) -> bool:
+	return _hold_half >= 0.0 and absf(float(tx) * 32.0 + 16.0 - _hold_at.x) < _hold_half and absf(float(ty) * 32.0 + 16.0 - _hold_at.y) < _hold_half
 
 
 ## Quantos pedaços estão com peças (checks).
@@ -119,7 +142,7 @@ func _load(cx: int, cy: int) -> void:
 			var ty := cy * WorldGen.CHUNK + j
 			var tile_key := _key(tx, ty)
 			var st: float = _state.get(tile_key, 0.0)
-			if st == GONE:
+			if st == GONE or _held(tx, ty):
 				continue
 			if chests_on:
 				var kind := WorldGen.chest_at(tx, ty, chest_mul)

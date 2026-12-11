@@ -1,13 +1,14 @@
 extends RefCounted
 
 ## Peças comuns das entradas de lendário na fenda: Mew (mew_intro.gd, mew_garden.gd), Moltres
-## (moltres_intro.gd, moltres_stadium.gd) e Articuno (articuno_intro.gd, articuno_pass.gd). Saiu do Mew sem mudar o que ele faz
+## (moltres_intro.gd, moltres_stadium.gd) Articuno (articuno_intro.gd, articuno_grotto.gd) e Zapdos (zapdos_intro.gd). Saiu do Mew sem mudar o que ele faz
 ## (docs/plans/2026-12-04-moltres-ultima-volta-da-chama.md, CLAUDE.md 3):
 ## - curvas de easing;
 ## - esconder/mostrar a HUD da partida;
 ## - música do chefe: carregar o tema com o loop do .json e ajustar o volume (pausa, fim de luta);
 ## - banco de sons da cena (cache, cópia em loop, tocadores no bus Sfx);
-## - letras vetoriais do nome do chefe (a Silkscreen desenha o M parecido com H).
+## - letras vetoriais do nome do chefe (a Silkscreen desenha o M parecido com H);
+## - letras de pixel (bitmap 5 × 7) do nome do chefe nas entradas em pixel art (Zapdos, Articuno).
 
 
 static func ease_out(u: float) -> float:
@@ -105,11 +106,26 @@ static func sfx_player(parent: Node, node_name: String) -> AudioStreamPlayer:
 	return p
 
 
+# ---------------------------------------------------------------- nome do chefe em letras de pixel
+
+## Letras em bitmap 5 × 7 (blocos inteiros) das entradas em pixel art: ZAPDOS e ARTICUNO.
+const BITMAP_GLYPHS := {
+	"Z": ["11111", "00001", "00010", "00100", "01000", "10000", "11111"],
+	"A": ["01110", "10001", "10001", "11111", "10001", "10001", "10001"],
+	"P": ["11110", "10001", "10001", "11110", "10000", "10000", "10000"],
+	"D": ["11110", "10001", "10001", "10001", "10001", "10001", "11110"],
+	"O": ["01110", "10001", "10001", "10001", "10001", "10001", "01110"],
+	"S": ["01111", "10000", "10000", "01110", "00001", "00001", "11110"],
+	"R": ["11110", "10001", "10001", "11110", "10100", "10010", "10001"],
+	"T": ["11111", "00100", "00100", "00100", "00100", "00100", "00100"],
+	"I": ["11111", "00100", "00100", "00100", "00100", "00100", "11111"],
+	"C": ["01110", "10001", "10000", "10000", "10000", "10001", "01110"],
+	"U": ["10001", "10001", "10001", "10001", "10001", "10001", "01110"],
+	"N": ["10001", "11001", "10101", "10101", "10011", "10001", "10001"],
+}
+
+
 # ---------------------------------------------------------------- nome do chefe em letras vetoriais
-
-## Largura de cada letra (fração da altura).
-const GLYPH_W := {"M": 0.82, "E": 0.58, "W": 0.9, "O": 0.84, "L": 0.56, "T": 0.72, "R": 0.7, "S": 0.66, "A": 0.8, "I": 0.24, "C": 0.72, "U": 0.74, "N": 0.74}
-
 
 ## Traços de uma letra numa caixa w × h a partir do canto `o`.
 static func glyph(letter: String, o: Vector2, w: float, h: float) -> Array[PackedVector2Array]:
@@ -122,39 +138,6 @@ static func glyph(letter: String, o: Vector2, w: float, h: float) -> Array[Packe
 			out.append(_pts(o, w, h, [0.0, 0.5, 0.8, 0.5]))
 		"W":
 			out.append(_pts(o, w, h, [0.0, 0.0, 0.22, 1.0, 0.5, 0.36, 0.78, 1.0, 1.0, 0.0]))
-		"O":
-			out.append(_arc(o, w, h, Vector2(0.5, 0.5), Vector2(0.5, 0.5), 0.0, TAU, 28))
-		"L":
-			out.append(_pts(o, w, h, [0.0, 0.0, 0.0, 1.0, 1.0, 1.0]))
-		"T":
-			out.append(_pts(o, w, h, [0.0, 0.0, 1.0, 0.0]))
-			out.append(_pts(o, w, h, [0.5, 0.0, 0.5, 1.0]))
-		"R":
-			var bowl := _arc(o, w, h, Vector2(0.6, 0.26), Vector2(0.38, 0.26), -PI * 0.5, PI * 0.5, 12)
-			var r := PackedVector2Array([o + Vector2(0.0, h), o])
-			r.append_array(bowl)
-			r.append(o + Vector2(0.0, 0.52 * h))
-			out.append(r)
-			out.append(_pts(o, w, h, [0.44, 0.52, 1.0, 1.0]))
-		"S":
-			var s := _arc(o, w, h, Vector2(0.5, 0.26), Vector2(0.46, 0.26), -PI / 6.0, -PI * 1.5, 14)
-			s.append_array(_arc(o, w, h, Vector2(0.5, 0.76), Vector2(0.48, 0.24), -PI * 0.5 + 0.12, PI * 0.85, 14))
-			out.append(s)
-		# letras do Articuno (docs/plans/2026-12-04-articuno-fita-azul-da-nevasca.md)
-		"A":
-			out.append(_pts(o, w, h, [0.0, 1.0, 0.5, 0.0, 1.0, 1.0]))
-			out.append(_pts(o, w, h, [0.22, 0.62, 0.78, 0.62]))
-		"I":
-			out.append(_pts(o, w, h, [0.5, 0.0, 0.5, 1.0]))
-		"C":
-			out.append(_arc(o, w, h, Vector2(0.56, 0.5), Vector2(0.5, 0.5), -PI * 0.24, -PI * 1.76, 24))
-		"U":
-			var u := _pts(o, w, h, [0.0, 0.0, 0.0, 0.6])
-			u.append_array(_arc(o, w, h, Vector2(0.5, 0.6), Vector2(0.5, 0.4), PI, 0.0, 14))
-			u.append(o + Vector2(w, 0.0))
-			out.append(u)
-		"N":
-			out.append(_pts(o, w, h, [0.0, 1.0, 0.0, 0.0, 1.0, 1.0, 1.0, 0.0]))
 	return out
 
 
@@ -162,14 +145,6 @@ static func _pts(o: Vector2, w: float, h: float, uv: Array) -> PackedVector2Arra
 	var line := PackedVector2Array()
 	for i in range(0, uv.size(), 2):
 		line.append(o + Vector2(float(uv[i]) * w, float(uv[i + 1]) * h))
-	return line
-
-
-static func _arc(o: Vector2, w: float, h: float, c: Vector2, r: Vector2, a0: float, a1: float, n: int) -> PackedVector2Array:
-	var line := PackedVector2Array()
-	for i in n + 1:
-		var a := lerpf(a0, a1, float(i) / float(n))
-		line.append(o + Vector2((c.x + cos(a) * r.x) * w, (c.y + sin(a) * r.y) * h))
 	return line
 
 

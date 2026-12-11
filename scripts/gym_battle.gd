@@ -112,16 +112,12 @@ func _sweep() -> void:
 		elites.call("reset")
 
 
-## Peças do mapa que caíram dentro do disco (altar, armadilha, baú): somem e param durante a luta (o chão da arena cobre
-## o terreno de baixo; a run acaba na luta, então não voltam).
+## Peças do mapa que caíram dentro do disco (altar, armadilha, baú, fonte): somem e não nascem durante a luta (o chão da
+## arena cobre o terreno de baixo; a run acaba na luta, então não voltam). Zona quadrada que cobre o disco.
 func _hide_props() -> void:
-	var reach := arena.radius + 48.0
-	for group: StringName in [&"special", &"chest"]:
-		for node in get_tree().get_nodes_in_group(group):
-			var n2 := node as Node2D
-			if n2 != null and n2.global_position.distance_to(arena.center) < reach:
-				n2.visible = false
-				n2.process_mode = Node.PROCESS_MODE_DISABLED
+	var props := get_tree().get_first_node_in_group("prop_stream")
+	if props != null:
+		props.call("hold", arena.center, arena.radius + 48.0)
 
 
 func _start_intro() -> void:

@@ -3,7 +3,7 @@ extends Node2D
 ## Indicadores das mecânicas do chão no jogador (plano docs/plans/2026-12-11-mapas-interativos.md): ícone de pixel art
 ## sobre a cabeça (5 × 5 px de arte, um por efeito ativo, lado a lado), o nome do efeito por FLASH_S s ao pisar pela
 ## primeira vez em cada trecho, tinta roxa no sprite enquanto está Envenenado e partículas de 1 px de arte (bolhas de
-## veneno, círculos e gotas na água, brasas na lava, faíscas no choque, motas verdes na cura, poeira na terra/teia).
+## veneno, círculos e gotas na água, brasas na lava, faíscas no choque, motas verdes na cura, poeira na terra/teia, esporos roxos no musgo de Fuchsia).
 ## Só lê o estado do jogador e do MapMechanics (`mech`); não muda nada do jogo. Nada cobre o sprite: o ícone fica acima.
 
 const Parts := preload("res://scripts/fx_particles.gd")
@@ -25,6 +25,8 @@ const C_FIRE_HI := Color("#ffd46a")
 const C_SPARK := Color("#ffe14d")
 const C_HEAL := Color("#7ee08a")
 const C_DUST := Color("#c8b48a")
+const C_MOSS := Color("#a964c4") ## musgo roxo de Fuchsia: ícone de lento e esporos na cor do musgo
+const C_MOSS_HI := Color("#ecc4ff")
 const C_INK := Color("#120d16")
 ## Ícones 5 × 5 (linha a linha, '#' = cor, '+' = luz).
 const ICON_PSN := ["..+..", ".+#+.", ".###.", "#####", ".###."] # gota de veneno
@@ -49,6 +51,7 @@ var _flash_code := 0
 var _flash_cool := 0.0
 var _last_code := 0
 var _was_psn := false
+var _moss := false ## o trecho sob o jogador é musgo (look spore): o ícone de lento fica roxo
 var _tinted := false
 ## O que está desenhado (para só pedir redesenho quando muda).
 var _icons: Array[int] = []
@@ -79,6 +82,7 @@ func _process(delta: float) -> void:
 	var swim := bool(mech.get("player_swim")) if is_instance_valid(mech) else false
 	var psn := float(_player.get("map_psn_t")) > 0.0
 	shown.resize(0)
+	_moss = code != 0 and MapFx.look[code] == MapFx.LOOK_SPORE
 	if psn:
 		shown.append(0)
 	if code != 0 and hit:
@@ -111,6 +115,7 @@ func _process(delta: float) -> void:
 	for s in shown:
 		sig = sig * 8 + s + 1
 	sig = sig * 2 + (1 if _flash_t > 0.0 else 0)
+	sig = sig * 2 + (1 if _moss else 0)
 	if sig != _sig or _flash_t > 0.0:
 		_sig = sig
 		queue_redraw()
@@ -160,6 +165,8 @@ func _particles(delta: float, code: int, hit: bool, swim: bool, psn: bool) -> vo
 			Parts.burst(tree, Parts.BUBBLE, p + Vector2(_rng.randf_range(-8.0, 8.0), 0.0), 1, 14.0, -PI * 0.5, 0.6, C_PSN, PX, 0.6)
 		MapFx.LOOK_DUST:
 			Parts.burst(tree, Parts.DUST, p + Vector2(_rng.randf_range(-8.0, 8.0), 0.0), 1, 16.0, -PI * 0.5, 1.4, C_DUST, PX, 0.5)
+		MapFx.LOOK_SPORE:
+			Parts.burst(tree, Parts.MOTE, p + Vector2(_rng.randf_range(-10.0, 10.0), -2.0), 1, 22.0, -PI * 0.5, 1.1, C_MOSS_HI if _rng.randf() < 0.4 else C_MOSS, PX, 0.9)
 
 
 func _icon_color(kind: int) -> Color:
@@ -174,7 +181,7 @@ func _icon_color(kind: int) -> Color:
 			return C_SPARK
 		5:
 			return C_HEAL
-	return C_WATER
+	return C_MOSS_HI if _moss else C_WATER
 
 
 func _draw() -> void:
@@ -196,8 +203,8 @@ func _draw() -> void:
 
 func _icon(kind: int, at: Vector2) -> void:
 	var rows: Array = ICON_SLOW
-	var base := C_WATER
-	var hi := C_WATER_HI
+	var base := C_MOSS if _moss else C_WATER
+	var hi := C_MOSS_HI if _moss else C_WATER_HI
 	match kind:
 		0:
 			rows = ICON_PSN

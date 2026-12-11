@@ -46,8 +46,8 @@ func _process(_delta: float) -> bool:
 			quit(1)
 			return true
 		var arena := player.global_position - Vector2(1280, 640)
-		# dentro do limite de movimento da arena (rift_system._keep): a entrada do Articuno deixa o
-		# parceiro no abrigo do paredão, a ~207 px do centro
+		# dentro do limite de movimento da arena (rift_system._keep): as entradas deixam o parceiro onde a
+		# cena o parou (a do Articuno, no lago, a 120 px do centro)
 		if arena.length() > (11.0 - 1.4) * 32.0:
 			push_error("arena %s" % str(player.global_position))
 			quit(1)

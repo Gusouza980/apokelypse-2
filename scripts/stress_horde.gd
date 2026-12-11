@@ -15,8 +15,8 @@ extends Node
 ## arena genérica da fenda (rift_arena.gd), para comparar (plano 2026-12-04-mew-jogo-da-imitacao).
 ## --garden=3 monta o Estádio das Cinzas do Moltres (moltres_stadium.gd) já na luta (plano
 ## 2026-12-04-moltres-ultima-volta-da-chama).
-## --garden=4 monta o Passo das Fitas do Articuno (articuno_pass.gd) já na luta (plano
-## 2026-12-04-articuno-fita-azul-da-nevasca).
+## --garden=4 monta a Câmara Funda das Ilhas Espuma do Articuno (articuno_grotto.gd) já na luta (plano
+## 2026-12-11-articuno-pixel-art).
 ## --garden=5 monta a Usina da Ilha do Trovão do Zapdos (zapdos_stadium.gd) já na luta (plano
 ## 2026-12-11-correcoes-2, item 4).
 ## --size=LxA (ou --size=full) escolhe a janela; sem ele, 1280×720. Os ajustes de janela de quem joga não valem aqui.
@@ -182,7 +182,7 @@ func _ready() -> void:
 		if garden == 3:
 			arena_script = "res://scripts/moltres_stadium.gd"
 		elif garden == 4:
-			arena_script = "res://scripts/articuno_pass.gd"
+			arena_script = "res://scripts/articuno_grotto.gd"
 		elif garden == 5:
 			arena_script = "res://scripts/zapdos_stadium.gd"
 		arena.set_script(load(arena_script))

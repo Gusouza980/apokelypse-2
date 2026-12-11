@@ -346,7 +346,7 @@ func _dash_tick(delta: float) -> void:
 		var reach := float(body.get("radius")) + PLAYER_R
 		if body.global_position.distance_squared_to(_player.global_position) < reach * reach:
 			_dash_hit = true
-			_player.call("hurt", _dash_dmg, member.name, int(body.get("side")), _type)
+			_player.call("hurt", _dash_dmg, member.name, int(body.get("side")), _type, -1, Balance.boss_true_frac)
 			Cam.kick_in(get_tree(), 1.2)
 	if _dash_left <= 0.0:
 		_dash_phase = 0

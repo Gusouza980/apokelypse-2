@@ -1,72 +1,92 @@
 shader_type canvas_item;
 
-// O sprite real do Articuno (assets/pokemon/144) saindo da nevasca (plano
-// 2026-12-04-articuno-fita-azul-da-nevasca). O quadro da folha é a máscara: nada de anatomia
-// desenhada; só a cor e a visibilidade dos pixels do próprio quadro mudam.
-// - sil: 1 = silhueta na tempestade (azul-ardósia com volume pela luminância do quadro), 0 = cores;
-// - rim: luz de contorno fria do lado de cima (o contraste com o fundo escuro do vão);
-// - spread: a cor se espalha de forma contínua da ponta da cauda (tail_tip) até a crista (crest_c),
-//   por uma frente com ruído que deixa um rastro de geada (sem corte reto entre cor e cinza);
-// - veil: estrias de neve passando por cima; frost: brilho frio no contorno (asas abrindo);
-// - reveal: a silhueta nasce da neve, de dentro para fora, e as bordas se desfazem em neve enquanto
-//   ela ainda é silhueta; fade: alfa final.
-// COLOR já vem multiplicado pela textura no Godot 4: não multiplicar de novo. GL Compatibility.
+// O Articuno da entrada (roteiro "Articuno — O Gelo que Respira", plano
+// docs/plans/2026-12-11-articuno-pixel-art.md). Só o quadro real da folha (assets/pokemon/144), decidido
+// texel a texel, sem degradê:
+// - mode 0: as cores do sprite (white = 1 pinta o corpo inteiro de branco no quadro do clarão);
+// - mode 1: congelado: a luminância do quadro em 4 tons de gelo (#33476a, #3f7ea6, #6fa9cc, #dcecf6),
+//   geada em xadrez por cima e um contorno de 1 px de arte em branco gelado;
+// - mode 2: degelo: a cor volta a partir do peito (`chest`, em texels do quadro), com a frente em Bayer
+//   4 × 4; `thaw` vai de 0 a 1 em degraus (o script dá 6);
+// - mode 3: a sombra azul dentro do gelo da cachoeira (2 tons de gelo fundo, sem contorno).
+// GL Compatibility.
 
-#include "res://shaders/fire_common.gdshaderinc"
+uniform vec4 frame_rect = vec4(0.0, 0.0, 1.0, 1.0); // UV do quadro na folha (x, y, w, h)
+uniform int mode = 0;
+uniform float thaw = 0.0;
+uniform vec2 chest = vec2(44.0, 38.0);
+uniform float reach = 40.0; // texels do peito até a ponta mais distante do corpo
+uniform float white = 0.0;
+uniform vec3 tint = vec3(1.0);
+uniform vec4 c_shade0 : source_color = vec4(0.165, 0.333, 0.471, 1.0);  // #2a5578
+uniform vec4 c_shade1 : source_color = vec4(0.247, 0.494, 0.651, 1.0);  // #3f7ea6
+uniform vec4 c_ice_a : source_color = vec4(0.200, 0.278, 0.416, 1.0);   // #33476a
+uniform vec4 c_ice_b : source_color = vec4(0.247, 0.494, 0.651, 1.0);   // #3f7ea6
+uniform vec4 c_ice_c : source_color = vec4(0.435, 0.663, 0.800, 1.0);   // #6fa9cc
+uniform vec4 c_ice_d : source_color = vec4(0.863, 0.925, 0.965, 1.0);   // #dcecf6
+uniform vec4 c_frost : source_color = vec4(0.659, 0.824, 0.910, 1.0);   // #a8d2e8
+uniform vec4 c_light_a : source_color = vec4(0.949, 0.984, 1.0, 1.0);   // #f2fbff
 
-uniform vec4 frame_rect = vec4(0.0, 0.0, 1.0, 1.0);
-uniform vec2 tail_tip = vec2(0.25, 0.65); // ponta da cauda, no quadro (0..1)
-uniform vec2 crest_c = vec2(0.58, 0.24);  // crista, no quadro (0..1)
-uniform float spread = 1.0;
-uniform float sil = 0.0;
-uniform float rim = 0.0;
-uniform float veil = 0.0;
-uniform float frost = 0.0;
-uniform float reveal = 1.0;
-uniform float fade = 1.0;
-uniform float wind_t = 0.0;
+float hash(vec2 p) {
+	p = fract(p * vec2(123.34, 456.21));
+	p += dot(p, p + 45.32);
+	return fract(p.x * p.y);
+}
+
+float bayer4(vec2 p) {
+	const int m[16] = int[16](0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15, 7, 13, 5);
+	int x = int(mod(p.x, 4.0));
+	int y = int(mod(p.y, 4.0));
+	return (float(m[y * 4 + x]) + 0.5) / 16.0;
+}
+
+// 1 dentro do quadro da folha, 0 fora (o vizinho de fora do quadro conta como vazio)
+float in_frame(vec2 uv) {
+	vec2 lo = frame_rect.xy;
+	vec2 hi = frame_rect.xy + frame_rect.zw;
+	return (uv.x < lo.x || uv.y < lo.y || uv.x > hi.x || uv.y > hi.y) ? 0.0 : 1.0;
+}
 
 void fragment() {
 	vec4 c = texture(TEXTURE, UV);
-	vec2 px = UV / TEXTURE_PIXEL_SIZE;
-	vec2 local = (UV - frame_rect.xy) / frame_rect.zw;
-	float n = fire_fbm(px * 0.11 + vec2(wind_t * 0.6, 0.0));
-	float n2 = fire_noise(px * 0.35 + vec2(0.0, wind_t * 2.0));
-	// a ordem da cor: 0 na ponta da cauda … 1 na crista (projeção no eixo cauda → crista)
-	vec2 axis = crest_c - tail_tip;
-	float order = clamp(dot(local - tail_tip, axis) / dot(axis, axis), 0.0, 1.0);
-	float wave = spread * 1.3 - 0.15 - order + (n - 0.5) * 0.25;
-	float shown = smoothstep(-0.06, 0.06, wave);
-	float front = smoothstep(-0.16, 0.0, wave) * (1.0 - smoothstep(0.0, 0.12, wave));
-	if (spread >= 0.999) {
-		shown = 1.0;
-		front = 0.0;
+	vec2 px = TEXTURE_PIXEL_SIZE;
+	vec2 texel = floor(UV / px);
+	vec2 local = texel - floor(frame_rect.xy / px); // texel dentro do quadro
+	bool solid = c.a >= 0.5;
+	// ainda congelado neste texel? (modo 2: a frente do degelo avança do peito para fora)
+	bool frozen = mode == 1;
+	if (mode == 2) {
+		float d = distance(local, chest) / reach;
+		frozen = d + (bayer4(local) - 0.5) * 0.3 > thaw * 1.3 - 0.1;
 	}
-	vec2 tp = TEXTURE_PIXEL_SIZE;
-	float around = min(min(texture(TEXTURE, UV + vec2(tp.x, 0.0)).a, texture(TEXTURE, UV - vec2(tp.x, 0.0)).a),
-		min(texture(TEXTURE, UV + vec2(0.0, tp.y)).a, texture(TEXTURE, UV - vec2(0.0, tp.y)).a));
-	float edge = c.a * (1.0 - around);
-	// contorno do lado da luz (de cima e da direita): 1–2 texels
-	float lit_side = c.a * (1.0 - min(texture(TEXTURE, UV + vec2(tp.x, -tp.y)).a, texture(TEXTURE, UV + vec2(0.0, -tp.y * 2.0)).a));
-	float lum = dot(c.rgb, vec3(0.3, 0.59, 0.11));
-	// silhueta na tempestade: ardósia fria com o volume do próprio quadro (não é recorte chapado)
-	vec3 s = mix(vec3(0.07, 0.1, 0.17), vec3(0.36, 0.46, 0.62), smoothstep(0.15, 0.95, lum) * 0.85 + 0.15 * n);
-	s += vec3(0.75, 0.88, 1.0) * (lit_side * 0.75 + edge * 0.2) * rim;
-	float k = sil * (1.0 - shown);
-	vec3 col = mix(c.rgb, s, k);
-	// a frente da cor deixa um rastro de geada brilhante
-	col = mix(col, vec3(0.86, 0.96, 1.0), front * 0.8 * sil);
-	// estrias de neve passando por cima
-	float streak = smoothstep(0.62, 0.9, fire_noise(vec2(px.x * 0.05 + wind_t * 2.5, (px.y - px.x * 0.3) * 0.4)));
-	col = mix(col, vec3(0.93, 0.96, 1.0), veil * streak * 0.7);
-	col = mix(col, vec3(0.88, 0.93, 1.0), veil * 0.18);
-	col += vec3(0.5, 0.75, 1.0) * frost * edge * 0.6;
-	// nasce da neve: de dentro para fora; enquanto é silhueta, as bordas se desfazem em flocos
-	float d = length(local - vec2(0.5, 0.5)) * 1.6;
-	float rv = smoothstep(n - 0.1, n + 0.1, reveal * 1.4 - d * 0.5);
-	if (reveal >= 0.999) {
-		rv = 1.0;
+	vec3 col = c.rgb;
+	if (!solid) {
+		if (!frozen) {
+			discard;
+		}
+		// contorno de 1 px de arte em volta do corpo congelado
+		vec2 ux = vec2(px.x, 0.0);
+		vec2 uy = vec2(0.0, px.y);
+		float n = texture(TEXTURE, UV + ux).a * in_frame(UV + ux);
+		n = max(n, texture(TEXTURE, UV - ux).a * in_frame(UV - ux));
+		n = max(n, texture(TEXTURE, UV + uy).a * in_frame(UV + uy));
+		n = max(n, texture(TEXTURE, UV - uy).a * in_frame(UV - uy));
+		if (n < 0.5) {
+			discard;
+		}
+		col = c_light_a.rgb;
+	} else if (mode == 3) {
+		float lum = dot(c.rgb, vec3(0.3, 0.59, 0.11));
+		col = lum > 0.45 ? c_shade1.rgb : c_shade0.rgb;
+	} else if (frozen) {
+		float lum = dot(c.rgb, vec3(0.3, 0.59, 0.11));
+		col = lum < 0.2 ? c_ice_a.rgb : (lum < 0.42 ? c_ice_b.rgb : (lum < 0.68 ? c_ice_c.rgb : c_ice_d.rgb));
+		// geada em xadrez por cima, em manchas
+		if (mod(local.x + local.y, 2.0) < 0.5 && hash(floor(local / 3.0)) < 0.45) {
+			col = c_frost.rgb;
+		}
+	} else if (white > 0.5) {
+		col = c_light_a.rgb;
 	}
-	float erode = 1.0 - k * (1.0 - around) * smoothstep(0.35, 0.75, n2) * 0.9;
-	COLOR = vec4(col, c.a * rv * erode * fade);
+	COLOR = vec4(col * tint, 1.0);
 }

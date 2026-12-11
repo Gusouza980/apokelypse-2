@@ -6,7 +6,9 @@ extends CanvasLayer
 ## (moltres_cue.gd; os de lugar certo — brasa, bandeirolas, argola — são posicionais e dão a volta
 ## na arena) e desenha por cima véu, faixas de cinema, clarão e o nome MOLTRES. A arena
 ## (moltres_stadium.gd) cuida de brasa, bandeirolas, folhas, cinza, chamas e partículas pelo mesmo
-## relógio. No fim devolve câmera, HUD e controle e emite `finished` com o ponto onde o Moltres paira
+## relógio. Pixel art (revisão de 2026-12-11): o Moltres fica sempre em escala 1 na grade de arte, o
+## tremor anda em px de arte inteiros, véu, clarão e luz da erupção mudam em degraus e o nome é de
+## blocos (bitmap 5 × 7). No fim devolve câmera, HUD e controle e emite `finished` com o ponto onde o Moltres paira
 ## (o rift_system cria ali o chefe de verdade). Tudo é função de `t`: pular a cena (Espaço/Esc/Enter
 ## só no debug, como no Mew) cai no estado final.
 
@@ -38,11 +40,26 @@ const SH_ERUPT := Rect2(-560, -1290, 1120, 830) ## a erupção inteira, com o to
 const SH_SIL := Rect2(-370, -1150, 740, 570) ## perto da silhueta, até a sucção
 const SH_TABLEAU := Rect2(-560, -860, 1120, 1190)
 
+const ART := PmdSprite.ART
+const FRAME := 1.0 / 30.0 ## um "quadro" de pixel art dos degraus (clarões, letras)
 const SHADE := Color(0.08, 0.03, 0.02)
-const TITLE_INK := Color("#fff3dc")
-const TITLE_FIRE := Color("#ff8a2a")
-const TITLE_DEEP := Color("#5c1a08")
-const LETTERS: Array[String] = ["M", "O", "L", "T", "R", "E", "S"]
+const TITLE_FONT := preload("res://assets/fonts/Silkscreen-Bold.ttf")
+const TITLE_PALE := Color("#fff5bd")
+const TITLE_YEL := Color("#ffcc3d")
+const TITLE_FIRE := Color("#ff7814")
+const TITLE_RED := Color("#d62b0a")
+const TITLE_INK := Color("#2f0f0a")
+const NAME := "MOLTRES"
+## Letras de pixel (5 × 7).
+const GLYPHS := {
+	"M": ["10001", "11011", "10101", "10101", "10001", "10001", "10001"],
+	"O": ["01110", "10001", "10001", "10001", "10001", "10001", "01110"],
+	"L": ["10000", "10000", "10000", "10000", "10000", "10000", "11111"],
+	"T": ["11111", "00100", "00100", "00100", "00100", "00100", "00100"],
+	"R": ["11110", "10001", "10001", "11110", "10100", "10010", "10001"],
+	"E": ["11111", "10000", "10000", "11110", "10000", "10000", "11111"],
+	"S": ["01111", "10000", "10000", "01110", "00001", "00001", "11110"],
+}
 
 ## (instante, som, dB, tom)
 const SOUNDS: Array[Array] = [
@@ -105,7 +122,7 @@ func _ready() -> void:
 	_title = Control.new()
 	_title.name = "Title"
 	_title.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	_title.draw.connect(func() -> void: _draw_title(_title.size))
+	_title.draw.connect(_draw_title)
 	_title_group.add_child(_title)
 	for i in 10:
 		_sfx.append(Kit.sfx_player(self, "Sfx%d" % i))
@@ -361,13 +378,12 @@ func _drive_partner(now: float, delta: float) -> void:
 	_sprite.advance(delta)
 	_sprite._apply_frame()
 	# sobressalto quando o Moltres passa rente
-	var squash := Vector2.ONE
 	var lift := 0.0
 	if now >= Cue.PASS - 0.08 and now < Cue.PASS + 0.22:
+		# um pulinho em px de arte inteiros (o sprite não estica)
 		var k := (now - Cue.PASS + 0.08) / 0.3
-		lift = 9.0 * sin(PI * k)
-		squash = Vector2(1.0 - 0.08 * sin(PI * k), 1.0 + 0.1 * sin(PI * k))
-	_sprite.set_pose(Vector2(0, -lift), squash)
+		lift = roundf(9.0 * sin(PI * k) / ART) * ART
+	_sprite.set_pose(Vector2(0, -lift), Vector2.ONE)
 
 
 # ---------------------------------------------------------------- Moltres
@@ -379,9 +395,7 @@ func _drive_actor(now: float) -> void:
 	var body_on := false
 	var feet := RIM_FEET
 	var lift := 0.0
-	var size := 1.22 ## na pira ele é a peça principal; no fim volta ao tamanho do chefe (1)
-	var squash := Vector2.ONE
-	var spin := 0.0
+	var white := false
 	var row := 0
 	var anim := "Idle"
 	var lock := 3
@@ -399,14 +413,13 @@ func _drive_actor(now: float) -> void:
 	var cracks := 0.0
 	if now >= Cue.SIL0 and now < Cue.LEAP:
 		body_on = true
-		# a silhueta evolui o tempo todo dentro do jorro: surge pequena e longe, fragmentada; os
-		# pulsos a engolem e a devolvem mais nítida; cresce e sobe; respira; mexe as asas a cada
-		# pulso; penacho e olhos acendem; rachaduras de brasa se espalham. Na batida já está no
-		# tamanho, no lugar e no quadro em que ganha as cores.
+		# a silhueta evolui o tempo todo dentro do jorro: surge fragmentada; os pulsos a engolem e a
+		# devolvem mais nítida; sobe; mexe as asas num pulso; penacho e olhos acendem; rachaduras de
+		# brasa se espalham. Na batida já está no lugar e no quadro em que ganha as cores. (Pixel art:
+		# o sprite fica em escala 1 o tempo todo; quem cresce é o quanto dele aparece.)
 		var grow := Kit.smooth((now - Cue.SIL0) / (Cue.SUCK - Cue.SIL0))
 		var hover := lerpf(64.0, 120.0, grow) + 6.0 * sin(now * 2.3)
 		lift = hover
-		size = lerpf(0.72, 1.22, grow)
 		if now < Cue.BEAT:
 			z = 3
 			var base := Kit.smooth((now - Cue.SIL0) / (Cue.SIL1 - Cue.SIL0))
@@ -419,29 +432,25 @@ func _drive_actor(now: float) -> void:
 			crest = Kit.smooth((now - Cue.CREST) / 0.6)
 			cracks = Kit.smooth((now - Cue.CREST - 0.2) / 1.4)
 			aura = 0.4 + 0.6 * reveal
-			var breathe := sin(now * 3.4)
-			squash = Vector2(1.0 + 0.03 * breathe, 1.0 - 0.035 * breathe)
 			# as asas se agitam com os pulsos (outro quadro da folha, por um instante)
 			# (só no pulso de 9,0 s; o quadro das asas estendidas fica guardado para a batida)
 			if now >= Cue.PULSES[3] + 0.05 and now < Cue.PULSES[3] + 0.32:
 				lock = 1
 			if now >= Cue.SUCK:
-				# antecipação: encolhe e puxa o fogo para dentro
+				# antecipação: baixa um pouco e puxa o fogo para dentro
 				var k := Kit.ease_out((now - Cue.SUCK) / (Cue.HUSH - Cue.SUCK))
-				size = 1.22 * (1.0 - 0.14 * k)
-				squash = Vector2(1.0 - 0.06 * k, 1.0 - 0.08 * k)
 				heat = 0.9 * k
 				lift = hover - 8.0 * k
 				crest = 1.0
 				cracks = 1.0
 		else:
-			# abre as asas com força: o quadro de asas estendidas entra escondido pelo clarão e pelo
-			# fogo rasgado, esticado para os lados, e volta ao normal; a cor chega sem corte
+			# abre as asas com força: o quadro de asas estendidas entra num quadro branco, escondido
+			# pelo clarão e pelo fogo rasgado; a cor chega texel a texel
 			anim = "Charge"
 			lock = 0
+			white = now < Cue.BEAT + 2.0 * FRAME
 			cracks = 1.0 - Kit.smooth((now - Cue.BEAT) / 0.6)
 			var b := clampf((now - Cue.BEAT) / 0.32, 0.0, 1.0)
-			squash = Vector2(lerpf(1.32, 1.0, Kit.back_out(b)), lerpf(0.86, 1.0, Kit.ease_out(b)))
 			sil = 1.0 - Kit.smooth((now - Cue.BEAT - 0.05) / (Cue.COLOR1 - Cue.BEAT - 0.05))
 			crest = 1.0
 			burn = 0.55 * (1.0 - Kit.smooth((now - Cue.BEAT) / 0.45))
@@ -449,11 +458,9 @@ func _drive_actor(now: float) -> void:
 			aura = 1.0 + 0.8 * (1.0 - b)
 			lift = hover * (1.0 - Kit.smooth((now - Cue.SETTLE0) / (Cue.SETTLE1 - Cue.SETTLE0)))
 			z = 4
-			if now >= Cue.SETTLE1:
-				squash = Vector2(1.0, 1.0 + 0.015 * sin(now * 2.6))
 			if now >= Cue.LEAP - 0.15:
-				var k := (now - Cue.LEAP + 0.15) / 0.15
-				squash = Vector2(1.0 + 0.1 * k, 1.0 - 0.14 * k)
+				# agacha para saltar: desce 1 e depois 2 px de arte
+				lift -= ART * ceilf((now - Cue.LEAP + 0.15) / 0.15 * 2.0)
 	elif now >= Cue.LEAP:
 		body_on = true
 		aura = 0.8
@@ -471,13 +478,11 @@ func _drive_actor(now: float) -> void:
 			vel = _bez(DIVE_FROM, Vector2(-14, -230), Vector2(-14, -10), _pass_at, minf(e + 0.03, 1.0)) - g
 			anim = "Charge"
 			lock = 0
-			size = lerpf(1.22, 1.12, e)
 			if u > 0.78:
 				# vira o corpo de lado para passar pelo parceiro
 				anim = "Walk"
 				lock = -1
 				row = 1
-				spin = -0.22 * Kit.smooth((u - 0.78) / 0.22)
 		elif now < Cue.TORCH:
 			var u := (now - Cue.PASS) / (Cue.TORCH - Cue.PASS)
 			g = _pass_at.lerp(TORCH_PASS, u)
@@ -485,8 +490,6 @@ func _drive_actor(now: float) -> void:
 			vel = TORCH_PASS - _pass_at
 			anim = "Walk"
 			lock = -1
-			spin = -0.22 * (1.0 - u)
-			size = 1.12
 		elif now < Cue.HALF1:
 			# meia volta pela pista (leste), até a frente da pira
 			var u := (now - Cue.TORCH) / (Cue.HALF1 - Cue.TORCH)
@@ -506,13 +509,11 @@ func _drive_actor(now: float) -> void:
 				h = lerpf(30.0, 42.0, e)
 			anim = "Walk"
 			lock = -1
-			size = 1.12 - 0.08 * u
 		else:
 			# paira diante da pira, de frente para a arena, e baixa até o ponto do chefe
 			var u := clampf((now - Cue.HALF1) / (Cue.END - Cue.HALF1), 0.0, 1.0)
 			g = MOLTRES_END
 			h = 42.0 * (1.0 - Kit.smooth(u))
-			size = 1.04 - 0.04 * u
 			vel = Vector2(0, 1)
 			anim = "Idle"
 			lock = -1
@@ -529,9 +530,7 @@ func _drive_actor(now: float) -> void:
 	a.set("visible_body", body_on)
 	a.set("feet", feet)
 	a.set("lift", lift)
-	a.set("size", size)
-	a.set("squash", squash)
-	a.set("spin", spin)
+	a.set("white", white)
 	a.set("row", row)
 	a.set("anim", anim)
 	a.set("anim_t", anim_t)
@@ -606,8 +605,10 @@ func _drive_camera(now: float) -> void:
 		north += Vector2(0, 48) * Kit.smooth((now - Cue.PASS + 0.3) / 0.35) * (1.0 - Kit.smooth((now - Cue.TORCH - 0.25) / 0.5))
 		at = at.lerp(_player.global_position + north, back)
 		zoom = exp(lerpf(log(zoom), log(_base_zoom.x), back))
-	var kick := Vector2(sin(now * 47.0), sin(now * 41.0 + 1.3)) * 7.0 * _shake
-	_camera.global_position = at + kick
+	# tremor em px de arte inteiros (até 3), trocando a cada 2 quadros
+	var beat := int(now * 30.0)
+	var kick := Vector2(float((beat * 7 + 3) % 3 - 1), float((beat * 5 + 1) % 3 - 1)) * ceilf(3.0 * minf(_shake, 1.0)) * ART
+	_camera.global_position = (at + kick).round()
 	_camera.zoom = Vector2(zoom, zoom)
 
 
@@ -655,74 +656,105 @@ func _finish() -> void:
 func _draw_view() -> void:
 	var box := _view.size
 	if _on:
-		# véu da viagem que se abre e faixas de cinema
-		var veil := 1.0 - Kit.smooth(t / 0.7)
-		if veil > 0.0:
-			_view.draw_rect(Rect2(Vector2.ZERO, box), Color(SHADE.r, SHADE.g, SHADE.b, veil * 0.92))
+		# véu da viagem que se abre em 4 degraus
+		var veil := t / 0.7
+		if veil < 1.0:
+			var va := 0.92 - 0.23 * floorf(veil * 4.0)
+			_view.draw_rect(Rect2(Vector2.ZERO, box), Color(SHADE.r, SHADE.g, SHADE.b, va))
 	var bars := Kit.smooth(t / 0.5) * (1.0 - Kit.smooth((t - (Cue.END - 0.4)) / 0.4))
 	if bars > 0.01:
-		var bh := box.y * 0.085 * bars
+		var bh := roundf(box.y * 0.085 * bars)
 		_view.draw_rect(Rect2(0, 0, box.x, bh), Color(0, 0, 0, 0.92))
 		_view.draw_rect(Rect2(0, box.y - bh, box.x, bh), Color(0, 0, 0, 0.92))
 	if _on and _stadium:
-		# a luz laranja da erupção toma tudo (e some de uma vez na antecipação)
+		# a luz laranja da erupção toma tudo, em 4 degraus (e some de uma vez na antecipação)
 		var glow := float(_stadium.call("erupt")) if t < Cue.BEAT else 0.0
-		if glow > 0.02:
-			_view.draw_rect(Rect2(Vector2.ZERO, box), Color(1.0, 0.42, 0.08, 0.13 * glow))
+		var level := minf(floorf(glow * 4.0 + 0.5), 4.0)
+		if level > 0.0:
+			_view.draw_rect(Rect2(Vector2.ZERO, box), Color(1.0, 0.42, 0.08, 0.045 * level))
 	if _flash > 0.0:
-		_view.draw_rect(Rect2(Vector2.ZERO, box), Color(1.0, 0.9, 0.7, _flash))
-	var title := clampf((t - Cue.TITLE) / 0.35, 0.0, 1.0) * clampf((Cue.TITLE + TITLE_FOR - t) / 0.7, 0.0, 1.0)
-	_title_group.self_modulate.a = title
-	_title.position = Vector2.ZERO
-	_title.size = box
-	_title_group.visible = title > 0.0
-	if title > 0.0:
+		# clarão em degraus de 1/8
+		_view.draw_rect(Rect2(Vector2.ZERO, box), Color(1.0, 0.9, 0.7, ceilf(_flash * 8.0) / 8.0))
+	var k := t - Cue.TITLE
+	var shown := k >= 0.0 and k <= TITLE_FOR
+	_title_group.visible = shown
+	if shown:
+		# o nome some em 3 degraus
+		_title_group.self_modulate.a = 1.0 if k < TITLE_FOR - 0.3 else (0.66 if k < TITLE_FOR - 0.15 else 0.33)
+		_title.position = Vector2.ZERO
+		_title.size = box
 		_title.queue_redraw()
 	if _on and OS.is_debug_build() and t > 1.0 and t < Cue.END - 0.6:
 		Kit.text(_view, "Espaço pula a entrada", Vector2(box.x - 150.0, box.y - 22.0), 14, Color(1, 0.92, 0.8, 0.6))
 
 
-## Nome MOLTRES em letras vetoriais (a Silkscreen desenha o M parecido com H): traços grossos com
-## brilho de fogo, sombra funda e um reflexo; cada letra sobe da brasa com um quique, um brilho
-## quente corre pelas letras e fagulhas sobem em volta. O subtítulo usa a fonte padrão.
-func _draw_title(box: Vector2) -> void:
-	var ui := clampf(minf(box.x / 1280.0, box.y / 720.0), 0.62, 1.4)
-	var center := Vector2(box.x * 0.5, box.y * 0.72)
-	var h := 54.0 * ui
-	var stroke := 9.0 * ui
-	var gap := 0.24 * h
-	var total := -gap
-	for l in LETTERS:
-		total += float(Kit.GLYPH_W[l]) * h + gap
-	var x := center.x - total * 0.5
-	var top := center.y - h
-	for i in LETTERS.size():
-		var w := float(Kit.GLYPH_W[LETTERS[i]]) * h
-		var k := clampf((t - Cue.TITLE - 0.06 * float(i)) / 0.4, 0.0, 1.0)
-		if k <= 0.0:
-			x += w + gap
-			continue
-		var rise := (1.0 - Kit.back_out(k)) * 22.0 * ui
-		var shine := clampf(1.0 - absf((t - Cue.TITLE - 0.45) * 4.0 - float(i) * 0.6), 0.0, 1.0)
-		var strokes := Kit.glyph(LETTERS[i], Vector2(x, top + rise), w, h)
-		Kit.glyph_pass(_title, strokes, stroke * 3.4, Color(TITLE_FIRE.r, TITLE_FIRE.g, TITLE_FIRE.b, 0.1))
-		Kit.glyph_pass(_title, strokes, stroke * 2.1, Color(TITLE_FIRE.r, TITLE_FIRE.g, TITLE_FIRE.b, 0.24))
-		Kit.glyph_pass(_title, Kit.moved(strokes, Vector2(0, 5.0 * ui)), stroke * 1.3, TITLE_DEEP)
-		Kit.glyph_pass(_title, strokes, stroke * 1.3, TITLE_DEEP)
-		Kit.glyph_pass(_title, strokes, stroke, TITLE_INK.lerp(Color(1.0, 0.86, 0.5), 0.35 + 0.65 * shine))
-		Kit.glyph_pass(_title, Kit.moved(strokes, Vector2(-stroke * 0.18, -stroke * 0.22)), stroke * 0.3, Color(1, 1, 0.92, 0.5 + 0.45 * shine))
-		x += w + gap
-	# fagulhas subindo em volta do nome
+## Nome MOLTRES em letras de pixel (bitmap 5 × 7, blocos inteiros, como o do Zapdos): cada letra sobe da
+## brasa num quadro claro, quica um bloco e assenta em degradê de blocos (claro em cima, amarelo,
+## laranja, vermelho embaixo) com contorno escuro; um brilho corre letra a letra, fagulhas quadradas
+## sobem em degraus e uma linha de brasas se abre por baixo. O subtítulo usa a Silkscreen (a fonte pixel
+## do jogo). O grupo (CanvasGroup) some em degraus.
+func _draw_title() -> void:
+	var box := _title.size
+	var k := t - Cue.TITLE
+	var ui := clampf(minf(box.x / 1280.0, box.y / 720.0), 0.62, 1.6)
+	var ps := maxf(4.0, roundf(9.0 * ui)) ## lado do bloco
+	var gap := ps
+	var total := float(NAME.length()) * 5.0 * ps + float(NAME.length() - 1) * gap
+	var x0 := roundf(box.x * 0.5 - total * 0.5)
+	var y0 := roundf(box.y * 0.8 - 7.0 * ps)
+	# fagulhas quadradas subindo em volta do nome (atrás das letras)
 	for s in 9:
 		var ph := float(s) * 1.91
-		var life := fmod((t - Cue.TITLE) * 0.9 + ph * 0.37, 1.0)
-		var at := center + Vector2((float(s) / 8.0 - 0.5) * total * 1.15 + sin(ph * 3.0 + t * 2.0) * 6.0 * ui, -h * 0.2 - life * h * 1.3)
-		var r := (2.2 + 1.6 * (1.0 - life)) * ui
-		_title.draw_circle(at, r, Color(1.0, 0.7 + 0.25 * (1.0 - life), 0.3, 0.9 * (1.0 - life)))
-	var line := 200.0 * ui * Kit.ease_out((t - Cue.TITLE - 0.2) / 0.6)
-	var ly := center.y + 16.0 * ui
-	_title.draw_rect(Rect2(center.x - line, ly, line * 2.0, 2.0), Color(TITLE_FIRE.r, TITLE_FIRE.g, TITLE_FIRE.b, 0.85))
-	var sub := "Estádio das Cinzas · A Última Volta da Chama"
-	var size := int(17.0 * ui)
-	Kit.text(_title, sub, center + Vector2(0, 44.0 * ui), size, TITLE_DEEP, 0.9)
-	Kit.text(_title, sub, center + Vector2(0, 42.0 * ui), size, Color(1, 0.92, 0.8))
+		var life := floorf(fmod(k * 0.9 + ph * 0.37, 1.0) * 8.0) / 8.0
+		var sx := x0 + roundf((float(s) / 8.0 * 1.1 - 0.05) * total / ps) * ps
+		var sy := y0 + 6.0 * ps - roundf(life * 9.0) * ps
+		var half := roundf(ps * 0.5)
+		_title.draw_rect(Rect2(sx, sy, half, half), TITLE_PALE if life < 0.25 else (TITLE_YEL if life < 0.6 else TITLE_FIRE))
+	for i in NAME.length():
+		var appear := k - 0.06 * float(i)
+		if appear < 0.0:
+			continue
+		# sobe da brasa em degraus e quica um bloco
+		var rise := 2.0 if appear < 0.05 else (1.0 if appear < 0.1 else (-1.0 if appear < 0.16 else 0.0))
+		var fresh := appear < 2.0 * FRAME
+		var shine := absf((k - 0.6) * 5.0 - float(i)) < 0.5
+		var rows: Array = GLYPHS[NAME[i]]
+		var lx := x0 + float(i) * (5.0 * ps + gap)
+		for pass_ in 2:
+			for r in 7:
+				var line: String = rows[r]
+				for c in 5:
+					if line[c] != "1":
+						continue
+					var at := Vector2(lx + float(c) * ps, y0 + (float(r) + rise) * ps)
+					if pass_ == 0:
+						# contorno escuro: o bloco aumentado e a sombra embaixo
+						_title.draw_rect(Rect2(at - Vector2(ps * 0.5, ps * 0.5), Vector2(ps * 2.0, ps * 2.5)), TITLE_INK)
+					else:
+						var col := TITLE_PALE
+						if not fresh and not shine and r > 0:
+							col = TITLE_YEL if r < 3 else (TITLE_FIRE if r < 5 else TITLE_RED)
+						_title.draw_rect(Rect2(at, Vector2(ps, ps)), col)
+	# linha de brasas sob o nome: abre do meio para os lados, 2 blocos por quadro
+	if k > 0.3:
+		var by := y0 + 9.0 * ps
+		var n := int(total / ps)
+		var open := mini(n / 2 + 1, int((k - 0.3) / FRAME) * 2)
+		var mid := n / 2
+		var thick := roundf(ps * 0.5)
+		for j in range(mid - open, mid + open):
+			if j < 0 or j >= n:
+				continue
+			var at := Vector2(x0 + float(j) * ps, by)
+			_title.draw_rect(Rect2(at - Vector2(0, thick), Vector2(ps, thick * 3.0)), TITLE_INK)
+		for j in range(mid - open, mid + open):
+			if j < 0 or j >= n:
+				continue
+			_title.draw_rect(Rect2(x0 + float(j) * ps, by, ps, thick), TITLE_YEL if (j + int(k * 12.0)) % 4 == 0 else TITLE_FIRE)
+	if k > 0.42:
+		var sub := "Estádio das Cinzas · A Última Volta da Chama"
+		var size := int(roundf(14.0 * ui))
+		var width := TITLE_FONT.get_string_size(sub, HORIZONTAL_ALIGNMENT_LEFT, -1, size).x
+		var at := Vector2(roundf(box.x * 0.5 - width * 0.5), roundf(y0 + 12.5 * ps))
+		TITLE_FONT.draw_string(_title.get_canvas_item(), at + Vector2(0, 2), sub, HORIZONTAL_ALIGNMENT_LEFT, -1, size, TITLE_INK)
+		TITLE_FONT.draw_string(_title.get_canvas_item(), at, sub, HORIZONTAL_ALIGNMENT_LEFT, -1, size, TITLE_PALE)

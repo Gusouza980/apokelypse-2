@@ -28,15 +28,6 @@ const C_YELLOW := Color("#ffe14d")
 const C_COPPER := Color("#c07a3e")
 const C_INK := Color("#1b2334")
 
-## Letras do nome em bitmap 5 × 7 (a Silkscreen desenha o Z e o D bem, mas a cena quer blocos grandes).
-const GLYPHS := {
-	"Z": ["11111", "00001", "00010", "00100", "01000", "10000", "11111"],
-	"A": ["01110", "10001", "10001", "11111", "10001", "10001", "10001"],
-	"P": ["11110", "10001", "10001", "11110", "10000", "10000", "10000"],
-	"D": ["11110", "10001", "10001", "10001", "10001", "10001", "11110"],
-	"O": ["01110", "10001", "10001", "10001", "10001", "10001", "01110"],
-	"S": ["01111", "10000", "10000", "01110", "00001", "00001", "11110"],
-}
 const NAME := "ZAPDOS"
 
 ## (instante, som, dB, tom)
@@ -527,7 +518,7 @@ func _draw_view() -> void:
 		Kit.text(_view, "Espaço pula a entrada", Vector2(box.x - 150.0, box.y - 22.0), 14, Color(0.91, 0.96, 1.0, 0.6))
 
 
-## Nome ZAPDOS em letras de pixel (bitmap 5 × 7, blocos inteiros): cada letra cai do alto num quadro
+## Nome ZAPDOS em letras de pixel (bitmap 5 × 7 de cine_kit.gd, blocos inteiros): cada letra cai do alto num quadro
 ## branco e assenta amarela com contorno escuro; um raio em zigue-zague de blocos corre por baixo. Some em
 ## 3 degraus. O subtítulo usa a Silkscreen (a fonte pixel do jogo).
 func _draw_title(box: Vector2) -> void:
@@ -549,7 +540,7 @@ func _draw_title(box: Vector2) -> void:
 			continue
 		var drop := 0.0 if appear >= 0.1 else ps * 2.0 * (1.0 if appear < 0.05 else 0.5)
 		var fresh := appear < 2.0 * Cue.FRAME
-		var rows: Array = GLYPHS[NAME[i]]
+		var rows: Array = Kit.BITMAP_GLYPHS[NAME[i]]
 		var lx := x0 + float(i) * (5.0 * ps + gap)
 		for pass_ in 2:
 			for r in 7:

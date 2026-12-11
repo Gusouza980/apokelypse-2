@@ -40,6 +40,10 @@ static var text := ""
 static var foe_check := 8
 ## A horda tem algo além da lentidão do líquido (que fica no WildEnemy.free_step)? Senão o laço dela nem roda.
 static var foe_any := false
+## Os selvagens sentem o chão do mapa? (map_mechanics.json `wild_feel_ground`.) Decisão do dono (2026-12-11): não, para a
+## horda não ficar fraca; só as armadilhas (trap.gd) os afetam. Desligado, a horda e os selvagens em nó ignoram poças,
+## água, lava, correnteza etc.
+static var wild_feel := false
 ## Código do líquido do mapa (0 = o líquido não faz nada) e de cada célula da decoração (0 = nenhum).
 static var liquid_code := NONE
 static var cell_code := PackedByteArray()
@@ -173,19 +177,21 @@ static func configure(site_id: String) -> void:
 			push_error("map_mechanics.json: célula de decoração desconhecida %s" % cell_name)
 			continue
 		cell_code[cell] = _add_kind(str(props[cell_name]), kinds, by_kind)
+	wild_feel = bool(_raw.get("wild_feel_ground", false))
 	foe_any = false
 	for c in range(1, names.size()):
-		if foe_has[c] == 1:
+		if foe_has[c] == 1 and wild_feel:
 			foe_any = true
 	active = names.size() > 1
 	# A lentidão e a correnteza do líquido para quem anda sozinho (horda e selvagens em nó) ficam no free_step.
 	# load (não preload): o WildEnemy usa autoloads, e as ferramentas `--script` compilam este arquivo antes deles existirem.
 	var w: GDScript = load("res://scripts/wild_enemy.gd")
-	w.liquid_slow = slow_foe[liquid_code] if liquid_code != NONE else (w.WATER_SLOW if force_off else 1.0)
-	w.liquid_slow_imm = slow_imm[liquid_code] if liquid_code != NONE else 0
-	w.liquid_swim = swim_k[liquid_code] if liquid_code != NONE else 1.0
-	w.liquid_swim_types = swim_types[liquid_code] if liquid_code != NONE else 0
-	w.liquid_push = push[liquid_code] if liquid_code != NONE else Vector2.ZERO
+	var wild_liq := liquid_code != NONE and wild_feel
+	w.liquid_slow = slow_foe[liquid_code] if wild_liq else (w.WATER_SLOW if force_off else 1.0)
+	w.liquid_slow_imm = slow_imm[liquid_code] if wild_liq else 0
+	w.liquid_swim = swim_k[liquid_code] if wild_liq else 1.0
+	w.liquid_swim_types = swim_types[liquid_code] if wild_liq else 0
+	w.liquid_push = push[liquid_code] if wild_liq else Vector2.ZERO
 	veil = Vector3(0.0, 0.0, -1.0)
 	clear()
 

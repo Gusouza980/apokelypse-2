@@ -4,7 +4,8 @@ extends SceneTree
 ## Uso: godot --headless --fixed-fps 60 --path . --script res://tools/check_map_fx_fuchsia.gd
 ## Confere, na clareira do Ginásio de Fuchsia: a grade do chão marca as poças de lodo (OOZE) e o pântano; o jogador que não é
 ## de Veneno fica Envenenado na poça (o estado dura depois de sair e fere a cada tique), o de Veneno e o de Aço não; o
-## pântano envenena e deixa lento (×0,45); um selvagem que não é de Veneno parado na poça ganha veneno, um de Veneno não.
+## pântano envenena e deixa lento (×0,45); selvagens parados na poça NÃO ganham veneno (decisão do dono: o chão não afeta
+## os selvagens, só as armadilhas).
 
 const SITE := "fuchsia_gym"
 
@@ -60,7 +61,7 @@ func _process(_delta: float) -> bool:
 			_player = _scene.get_node("Charmander") as Node2D
 			_mech = _scene.get_node("ClearingMap").get_node_or_null("MapMechanics")
 			_check(_mech != null, "o mapa de Fuchsia devia ter o MapMechanics")
-			_check(MapFx.active and MapFx.foe_any and MapFx.site == SITE, "MapFx configurado para Fuchsia")
+			_check(MapFx.active and not MapFx.foe_any and MapFx.site == SITE, "MapFx configurado para Fuchsia (selvagens não sentem o chão)")
 			var ooze := MapFx.code_of("ooze")
 			var swamp := MapFx.code_of("toxic_swamp")
 			_check(ooze > 0 and MapFx.cell_code[preload("res://scripts/scenery_deco.gd").OOZE] == ooze, "célula OOZE ligada ao lodo")
@@ -127,11 +128,11 @@ func _process(_delta: float) -> bool:
 				return false
 			if _foe_bad >= 0:
 				var i: int = _horde.index_of(_foe_bad)
-				_check(i >= 0 and _horde.poison[i] > 0, "selvagem que não é de Veneno na poça devia ter veneno")
+				_check(i >= 0 and _horde.poison[i] == 0, "selvagem na poça não pode ganhar veneno (só as armadilhas afetam os selvagens)")
 			if _foe_ok >= 0:
 				var j: int = _horde.index_of(_foe_ok)
 				_check(j >= 0 and _horde.poison[j] == 0, "selvagem de Veneno na poça não devia ter veneno")
-			_check(int(_mech.get("foe_poisoned")) > 0, "contador de selvagens envenenados")
+			_check(int(_mech.get("foe_poisoned")) == 0, "nenhum selvagem envenenado pelo chão")
 			return _finish()
 	return false
 

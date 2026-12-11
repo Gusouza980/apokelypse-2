@@ -174,3 +174,11 @@ d'água, ícone de onda, "LENTO NA ÁGUA"), `cerulean-piscina-nado` (Squirtle, s
   (fenda, arena do Mewtwo), onde o terreno de baixo está escondido.
 - Checks: `tools/check_map_fx_fuchsia.gd`, `tools/check_map_fx_water.gd`, `tools/check_map_fx_sites.gd` (no `FIXED` do
   `run_checks.sh`, rodam com `--fixed-fps 60`).
+
+## Revisão do dono (2026-12-11)
+- **Imunidade ao chão**: só quem está no ar (tipo Voador ou habilidade Levitação, `airborne` em `map_mechanics.json`). O
+  sprite flutuar (`hovers.json`, ex.: Abra) não dá mais imunidade; vale só para passar por cima de muro e árvore.
+- **Selvagens não sentem o chão** (`wild_feel_ground: false`): a horda ficava fraca. Água, poças, pântano, lava, choque,
+  espelho, terra fofa, teia, matacão e correnteza só afetam o Pokémon do jogador; nos selvagens, só as armadilhas
+  (`trap.gd`). Isso também tira a lentidão na água dos selvagens que vinha do web (`enemy.js:677`). Os textos "Mapa:"
+  dos locais foram reescritos sem efeito nos selvagens. `true` volta ao comportamento da fatia.

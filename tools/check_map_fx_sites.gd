@@ -122,9 +122,10 @@ func _process(_delta: float) -> bool:
 				return false
 			var field: String = CASES[_case][3]
 			if field != "":
-				_check(_foe >= 0, "elenco com selvagem que sente")
+				# Decisão do dono: o chão do mapa não afeta selvagens (só as armadilhas); nenhum pode ganhar o estado.
+				_check(_foe >= 0, "elenco com selvagem sem imunidade de tipo")
 				if _foe >= 0:
-					_check(_state(_foe) > 0.0, "selvagem que sente devia ter %s" % field)
+					_check(_state(_foe) == 0.0, "o chão não pode dar %s a selvagem" % field)
 				if _foe_imm >= 0:
 					_check(_state(_foe_imm) == 0.0, "selvagem imune não devia ter %s" % field)
 			_step = 9

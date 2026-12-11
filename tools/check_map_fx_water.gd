@@ -5,7 +5,8 @@ extends SceneTree
 ## Confere: a janela do MapFx bate com a do ClearingMap; a grade marca os tiles de líquido; o jogador de Fogo (Charmander)
 ## fica lento na água (×0,6) e volta ao normal fora dela; o de Água (Squirtle) e o Voador (Pidgey) não; os selvagens do
 ## elenco da run (máscara de tipos da horda) andam ×0,55 na água se são de Fogo e ×1 se são de Água ou Voadores
-## (WildEnemy.free_step com a máscara), e o selvagem de Fogo na água anda menos que o de Água no mesmo tempo.
+## (WildEnemy.free_step com a máscara); os selvagens NÃO sentem a água (decisão do dono: o chão só afeta o jogador; nos
+## selvagens, só as armadilhas), então o de Fogo anda como o de Água.
 
 var _scene: Node
 var _run: Node
@@ -110,7 +111,7 @@ func _process(_delta: float) -> bool:
 				var b: int = _horde.index_of(_foe_swim)
 				var da: float = _horde.pos[a].distance_to(_fire_at) / float(_horde.speed[a])
 				var db: float = _horde.pos[b].distance_to(_swim_at) / float(_horde.speed[b])
-				_check(da < db * 0.8, "na água o selvagem de Fogo anda menos (por velocidade) que o de Água (%.3f × %.3f)" % [da, db])
+				_check(absf(da - db) <= db * 0.2, "na água o selvagem de Fogo anda como o de Água (o chão não afeta selvagens) (%.3f × %.3f)" % [da, db])
 			return _finish()
 	return false
 
@@ -135,7 +136,7 @@ func _foes() -> void:
 	_check(sf >= 0 and sw >= 0 and sy >= 0, "elenco com Fogo, Água e Voador que andam (achou %d, %d, %d)" % [sf, sw, sy])
 	var dt := 1.0 / 60.0
 	var Wild := load("res://scripts/wild_enemy.gd")
-	for pair: Array in [[sf, Wild.WATER_SLOW, "Fogo"], [sw, 1.0, "Água"], [sy, 1.0, "Voador"]]:
+	for pair: Array in [[sf, 1.0, "Fogo"], [sw, 1.0, "Água"], [sy, 1.0, "Voador"]]: # o chão não afeta selvagens (decisão do dono)
 		var sid := int(pair[0])
 		if sid < 0:
 			continue

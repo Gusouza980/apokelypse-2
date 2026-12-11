@@ -64,6 +64,10 @@ class Site:
 	var badge_bonus := 0.0
 	## Retrato do líder (fatia K4, painel de insígnias); "" sem retrato.
 	var portrait := ""
+	## Derivados de `requires` no carregamento (plano mapa-kanto): os locais que exigem este, e se ele é opcional
+	## (não é o final, nenhum local o exige e, sendo ginásio, a região não cobra insígnias de ninguém).
+	var unlocks: Array[String] = []
+	var optional := false
 
 
 ## Bônus de conjunto da região (fatia K4): vale com `need` insígnias dela no save (qualquer dificuldade), só para o
@@ -174,6 +178,14 @@ static func ensure() -> void:
 			index[s.id] = r.sites.size()
 			r.sites.append(s)
 			_site_by[s.id] = s
+		var counts_badges := false
+		for s in r.sites:
+			counts_badges = counts_badges or s.req_badges > 0
+			for need in s.req_sites:
+				if index.has(need):
+					r.sites[int(index[need])].unlocks.append(s.id)
+		for s in r.sites:
+			s.optional = s.id != r.final_site and s.unlocks.is_empty() and not (s.kind == KIND_GYM and counts_badges)
 		for pair: Array in rd["links"]:
 			r.links.append(Vector2i(int(index[str(pair[0])]), int(index[str(pair[1])])))
 		for bd: Dictionary in rd.get("badge_sets", []):

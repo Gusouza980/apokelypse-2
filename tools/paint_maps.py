@@ -6,10 +6,13 @@ FireRed + HeartGold, dithering Bayer 4x4, relevo sombreado e sem anti-aliasing
 borrado nem texto dentro das imagens):
   - assets/maps/world_map.png (616x256 arte -> 1232x512 em 2x)
   - assets/maps/kanto_map.png (400x280 arte -> 800x560 em 2x)
+e data/map_trails.json (o caminho pela estrada entre os locais de Kanto, para a tela do mapa).
+Lê os pontos e os requisitos dos locais de data/regions.json.
 """
 
 from __future__ import annotations
 
+import json
 import math
 from pathlib import Path
 from PIL import Image
@@ -72,6 +75,58 @@ PALETTE_HEX = {
     "GOLD_DARK": "#8a5c1d",
     "CLOUD_WHITE": "#f5fcff",
     "CLOUD_SHADE": "#bde3f2",
+    # Mapa-múndi (plano 2026-12-11): cores novas sempre no FIM, para não mudar os índices
+    # usados pelo mapa de Kanto. Nenhuma delas cai nas regras de água/lava do shader
+    # pixel_map (ver wm_shader_water / wm_shader_lava), menos CRYSTAL, que é de propósito.
+    "SNOW_SOFT": "#d6e2ea",
+    "SNOW_BLUE": "#b9c3cf",
+    "TUNDRA_MOSS": "#9cc48c",
+    "DUNE_SHADE": "#cf9a5a",
+    "CANYON_LITE": "#e0b070",
+    "CANYON_RED": "#b5653f",
+    "CANYON_DARK": "#8a4a35",
+    "CLIFF_TAN": "#a88562",
+    "MTN_DEEP": "#4a3d55",
+    "PINE_DARK": "#17463a",
+    "PINE_MID": "#226052",
+    "PINE_LITE": "#4a8a5a",
+    "JUNGLE_LITE": "#8fd94f",
+    "AUTUMN_DARK": "#7a3524",
+    "AUTUMN_MID": "#b5552e",
+    "AUTUMN_LITE": "#e0a04e",
+    "GLOOM_DARK": "#1c3a3a",
+    "GLOOM_MID": "#2d5a4e",
+    "GLOOM_LITE": "#5a8a6a",
+    "GLOOM_GLOW": "#e58fd0",
+    "SWAMP_MID": "#3f7a4a",
+    "VOLC_LIT": "#9a5a4c",
+    "ROOF_RED": "#b43c3a",
+    "WALL_CREAM": "#f0e6c8",
+    "STONE_GREY": "#9aa0a8",
+    "STONE_DARK": "#5c6068",
+    "GOLD_SAFE": "#d9a44c",
+    "FLOWER_PINK": "#f08fb0",
+    "CRYSTAL": "#7ef0e0",
+    # Mapa de Kanto (plano 2026-12-11-mapa-kanto): trilhas, pontes, calçamento e telhados por cidade.
+    # Nenhuma cai nas regras de água/lava do shader (a auditoria confere a cada geração).
+    "PATH_LITE": "#ecd9a0",
+    "PATH_SHADE": "#c9a86a",
+    "PLANK_LITE": "#c99458",
+    "PLANK_DARK": "#8a5a34",
+    "PAVE_LITE": "#d8ceb0",
+    "PAVE_MID": "#bfb394",
+    "ROOF_RED_LT": "#d86858",
+    "ROOF_GREEN": "#2f7f4f",
+    "ROOF_GREEN_LT": "#58a860",
+    "ROOF_SLATE": "#8c97a2",
+    "ROOF_SLATE_DK": "#5f6873",
+    "ROOF_ORANGE": "#e8804c",
+    "ROOF_ORANGE_DK": "#b0563c",
+    "ROOF_LILAC": "#a88bb5",
+    "ROOF_PLUM": "#6e4f7c",
+    "ROOF_MINT": "#a8d890",
+    "ROOF_MINT_DK": "#6fa860",
+    "ROOF_PINK_DK": "#c0607f",
 }
 
 PAL_NAMES = list(PALETTE_HEX.keys())
@@ -362,8 +417,9 @@ class PixelCanvas:
 
     # --- Desenho cartográfico base ---
 
-    def paint_ocean_and_coast(self, wave_seed: int = 77) -> tuple[list[int], list[int]]:
-        """Pinta oceano em camadas Bayer 4x4, espuma costeira em 2 níveis e contorno 1px."""
+    def paint_ocean_and_coast(self, wave_seed: int = 77, edge_outline: bool = True) -> tuple[list[int], list[int]]:
+        """Pinta oceano em camadas Bayer 4x4, espuma costeira em 2 níveis e contorno 1px.
+        : a terra que encosta na borda do quadro não ganha contorno (ela continua para fora)."""
         d_land = chamfer_dist(self.land, self.w, self.h, 1)
         d_water = chamfer_dist(self.land, self.w, self.h, 0)
 
@@ -382,16 +438,21 @@ class PixelCanvas:
                 i = row + x
                 if self.land[i] == 1:
                     # Contorno escuro marinho 1px (4-vizinhos com água)
-                    adj_water = (
-                        x == 0
-                        or y == 0
-                        or x == self.w - 1
-                        or y == self.h - 1
-                        or self.land[i - 1] == 0
-                        or self.land[i + 1] == 0
-                        or self.land[i - self.w] == 0
-                        or self.land[i + self.w] == 0
-                    )
+                    at_edge = x == 0 or y == 0 or x == self.w - 1 or y == self.h - 1
+                    if at_edge:
+                        adj_water = edge_outline or (
+                            (x > 0 and self.land[i - 1] == 0)
+                            or (x < self.w - 1 and self.land[i + 1] == 0)
+                            or (y > 0 and self.land[i - self.w] == 0)
+                            or (y < self.h - 1 and self.land[i + self.w] == 0)
+                        )
+                    else:
+                        adj_water = (
+                            self.land[i - 1] == 0
+                            or self.land[i + 1] == 0
+                            or self.land[i - self.w] == 0
+                            or self.land[i + self.w] == 0
+                        )
                     if adj_water:
                         self.buf[i] = c_outline
                     continue
@@ -448,142 +509,6 @@ class PixelCanvas:
 
         return d_land, d_water
 
-    def draw_road(
-        self,
-        pts: list[tuple[int, int]],
-        width: int = 1,
-        color: str = "ROAD_MAIN",
-        border: str | None = "ROAD_EDGE",
-        land_only: bool = True,
-    ) -> None:
-        """Desenha estradas nítidas em pixel art sem anti-aliasing."""
-        c_main = IDX[color]
-        c_edge = IDX[border] if border else None
-        road_px: set[tuple[int, int]] = set()
-        for idx in range(len(pts) - 1):
-            x0, y0 = pts[idx]
-            x1, y1 = pts[idx + 1]
-            steps = max(1, max(abs(x1 - x0), abs(y1 - y0)))
-            for s in range(steps + 1):
-                cx = round(x0 + (x1 - x0) * s / steps)
-                cy = round(y0 + (y1 - y0) * s / steps)
-                if width == 1:
-                    road_px.add((cx, cy))
-                elif width == 2:
-                    road_px.add((cx, cy))
-                    road_px.add((cx + 1, cy))
-                    road_px.add((cx, cy + 1))
-                else:
-                    for dy in range(-1, 2):
-                        for dx in range(-1, 2):
-                            if abs(dx) + abs(dy) <= 1 or width >= 4:
-                                road_px.add((cx + dx, cy + dy))
-        if c_edge is not None:
-            for px, py in road_px:
-                for dx, dy in ((-1, 0), (1, 0), (0, -1), (0, 1)):
-                    nx, ny = px + dx, py + dy
-                    if (nx, ny) in road_px or not self.in_bounds(nx, ny):
-                        continue
-                    if land_only and not self.is_land(nx, ny):
-                        continue
-                    if self.get_px(nx, ny) == IDX["COAST_OUTLINE"]:
-                        continue
-                    self.set_px(nx, ny, c_edge)
-        for px, py in road_px:
-            if not self.in_bounds(px, py):
-                continue
-            if land_only and not self.is_land(px, py):
-                continue
-            if self.get_px(px, py) == IDX["COAST_OUTLINE"]:
-                continue
-            self.set_px(px, py, c_main)
-
-    def draw_sea_route(self, pts: list[tuple[int, int]], period: int = 5) -> None:
-        """Desenha rota marítima pontilhada nítida (estilo Pokémon GBA/DS)."""
-        c_dot = IDX["SEA_DOT"]
-        c_sh = IDX["SEA_DOT_SHADE"]
-        step_idx = 0
-        for idx in range(len(pts) - 1):
-            x0, y0 = pts[idx]
-            x1, y1 = pts[idx + 1]
-            steps = max(1, max(abs(x1 - x0), abs(y1 - y0)))
-            for s in range(steps + 1):
-                cx = round(x0 + (x1 - x0) * s / steps)
-                cy = round(y0 + (y1 - y0) * s / steps)
-                if (step_idx % period) in (0, 1) and self.in_bounds(cx, cy) and not self.is_land(cx, cy):
-                    if self.in_bounds(cx, cy + 1) and not self.is_land(cx, cy + 1):
-                        self.set_px(cx, cy + 1, c_sh)
-                    self.set_px(cx, cy, c_dot)
-                step_idx += 1
-
-    def draw_bridge(
-        self, pts: list[tuple[int, int]], deck: str = "BRIDGE_WOOD", rail: str = "BRIDGE_RAIL", wide: bool = True
-    ) -> None:
-        """Desenha ponte elevada sobre água ou rio com corrimão e sombra."""
-        c_deck = IDX[deck]
-        c_rail = IDX[rail]
-        c_sh = IDX["SEA_DOT_SHADE"]
-        for idx in range(len(pts) - 1):
-            x0, y0 = pts[idx]
-            x1, y1 = pts[idx + 1]
-            horiz = abs(x1 - x0) >= abs(y1 - y0)
-            steps = max(1, max(abs(x1 - x0), abs(y1 - y0)))
-            for s in range(steps + 1):
-                cx = round(x0 + (x1 - x0) * s / steps)
-                cy = round(y0 + (y1 - y0) * s / steps)
-                plank = IDX["SAND_MID"] if (s % 4 == 0) else c_deck
-                if horiz:
-                    self.set_px(cx, cy - 2, c_rail)
-                    self.set_px(cx, cy - 1, plank)
-                    self.set_px(cx, cy, c_deck)
-                    if wide:
-                        self.set_px(cx, cy + 1, plank)
-                        self.set_px(cx, cy + 2, c_rail)
-                        if not self.is_land(cx, cy + 3):
-                            self.set_px(cx, cy + 3, c_sh)
-                    else:
-                        self.set_px(cx, cy + 1, c_rail)
-                else:
-                    self.set_px(cx - 2, cy, c_rail)
-                    self.set_px(cx - 1, cy, plank)
-                    self.set_px(cx, cy, c_deck)
-                    if wide:
-                        self.set_px(cx + 1, cy, plank)
-                        self.set_px(cx + 2, cy, c_rail)
-                        if not self.is_land(cx + 3, cy):
-                            self.set_px(cx + 3, cy, c_sh)
-                    else:
-                        self.set_px(cx + 1, cy, c_rail)
-
-    def draw_river(self, pts: list[tuple[int, int]], width: int = 2) -> None:
-        c_dk = IDX["RIVER_DARK"]
-        c_mn = IDX["RIVER_MAIN"]
-        c_lt = IDX["RIVER_LITE"]
-        river_px: set[tuple[int, int]] = set()
-        for idx in range(len(pts) - 1):
-            x0, y0 = pts[idx]
-            x1, y1 = pts[idx + 1]
-            steps = max(1, max(abs(x1 - x0), abs(y1 - y0)))
-            for s in range(steps + 1):
-                cx = round(x0 + (x1 - x0) * s / steps)
-                cy = round(y0 + (y1 - y0) * s / steps)
-                for dy in range(-width // 2, width // 2 + 1):
-                    for dx in range(-width // 2, width // 2 + 1):
-                        if abs(dx) + abs(dy) <= width // 2 + 1:
-                            river_px.add((cx + dx, cy + dy))
-        for px, py in river_px:
-            if not self.is_land(px, py):
-                continue
-            if self.get_px(px, py) == IDX["COAST_OUTLINE"]:
-                continue
-            # Borda superior/esquerda mais escura para sensação de leito escavado
-            if (px - 1, py) not in river_px or (px, py - 1) not in river_px:
-                self.set_px(px, py, c_dk)
-            elif ((px + py) & 3) == 0:
-                self.set_px(px, py, c_lt)
-            else:
-                self.set_px(px, py, c_mn)
-
     def stamp(
         self,
         cx: int,
@@ -628,151 +553,8 @@ class PixelCanvas:
 
 
 # ---------------------------------------------------------------------------
-# Sprites em pixel art (montanhas, árvores, cidades, marcos, rosa dos ventos)
+# Sprites em pixel art (rosa dos ventos, nuvens)
 # ---------------------------------------------------------------------------
-
-MTN_CMAP = {
-    "o": "MTN_OUTLINE",
-    "L": "MTN_LIT",
-    "M": "MTN_MID",
-    "s": "MTN_SHADE",
-    "W": "SNOW_BRIGHT",
-    "I": "SNOW_SHADE",
-}
-
-MTN_SM = [
-    "...o...",
-    "..oLs..",
-    ".oLMss.",
-    "oLLMMss",
-    ".ooooo.",
-]
-
-MTN_MD = [
-    ".....o.....",
-    "....oLs....",
-    "...oLLss...",
-    "..oLLMMss..",
-    ".oLLLMMsss.",
-    "oLLLLMMMsss",
-    ".ooooooooo.",
-]
-
-MTN_MD_SNOW = [
-    ".....o.....",
-    "....oWI....",
-    "...oWWII...",
-    "..oLLMMss..",
-    ".oLLLMMsss.",
-    "oLLLLMMMsss",
-    ".ooooooooo.",
-]
-
-MTN_LG_SNOW = [
-    ".......o.......",
-    "......oWI......",
-    ".....oWWII.....",
-    "....oWWWIII....",
-    "...oLLWMMIss...",
-    "..oLLLMMMssss..",
-    ".oLLLLMMMMssss.",
-    "oLLLLLMMMMMssss",
-    ".ooooooooooooo.",
-]
-
-MTN_LG = [
-    ".......o.......",
-    "......oLs......",
-    ".....oLLss.....",
-    "....oLLMMss....",
-    "...oLLLMMsss...",
-    "..oLLLLMMMsss..",
-    ".oLLLLMMMMssss.",
-    "oLLLLLMMMMMssss",
-    ".ooooooooooooo.",
-]
-
-VOLCANO_CMAP = {
-    "o": "VOLC_DARK",
-    "r": "VOLC_ROCK",
-    "m": "MTN_MID",
-    "s": "MTN_SHADE",
-    "f": "LAVA_GLOW",
-    "y": "LAVA_CORE",
-}
-
-VOLCANO_SM = [
-    "...ooyoo...",
-    "..orfffro..",
-    ".orrfffrro.",
-    "oorrrrrrroo",
-    ".ooooooooo.",
-]
-
-VOLCANO_LG = [
-    ".....oooyyooo.....",
-    "....oorffffroo....",
-    "...oorrffffrroo...",
-    "..ooorrrffrrrooo..",
-    ".oorrrrrrrrrrssso.",
-    "oorrrrrrrrrsssssso",
-    ".oooooooooooooooo.",
-]
-
-TREE_CMAP = {
-    "k": "FOREST_DARK",
-    "d": "FOREST_MID",
-    "g": "GRASS_MID",
-    "l": "FOREST_LITE",
-    "b": "GRASS_BRIGHT",
-}
-
-TREE_TINY = [
-    ".bl.",
-    "lggd",
-    "gddk",
-    ".kk.",
-]
-
-TREE_SM = [
-    ".lll.",
-    "llggd",
-    "lggdd",
-    "gdddk",
-    ".kkk.",
-]
-
-TREE_MD = [
-    "..lll..",
-    ".lbggl.",
-    "llgggdd",
-    "lggggdk",
-    "gddddkk",
-    ".kkkkk.",
-]
-
-# Cidades e marcos para o Mapa-Múndi (sem texto!)
-WM_TOWN_RED = [
-    ".kkk.",
-    "krrrk",
-    "kpppk",
-    ".kkk.",
-]
-
-WM_TOWN_BLUE = [
-    ".kkk.",
-    "kbbbk",
-    "kpppk",
-    ".kkk.",
-]
-
-WM_HUB = [
-    "..kkkk..",
-    ".krrlrk.",
-    "kppppppk",
-    "kpbbpbbk",
-    ".kkkkkk.",
-]
 
 COMPASS_WORLD = [
     ".............kkk.............",
@@ -836,512 +618,1301 @@ CLOUD_PUFF = [
     ".kkkkkkkkkk.",
 ]
 
-CLOUD_CMAP = {
-    "k": "COAST_OUTLINE",
-    "W": "CLOUD_WHITE",
-    "S": "CLOUD_SHADE",
-}
 
 # ---------------------------------------------------------------------------
 # GERADOR 1: MAPA-MÚNDI (616x256 arte -> 1232x512 em 2x)
+# Plano: docs/plans/2026-12-11-mapa-mundi.md. Sem estradas nem pontos de cidade:
+# biomas pintados por zonas com borda de ruído, cordilheiras procedurais (cada
+# pico com silhueta própria, face clara a oeste e sombra a leste) e marcos.
 # ---------------------------------------------------------------------------
+
+# Pinos das regiões em px de arte (= world_pos de data/regions.json / 2).
+WORLD_PINS = {
+    "Galar": (78, 59),
+    "Paldea": (72, 172),
+    "Kalos": (165, 100),
+    "Unova": (172, 152),
+    "Alola": (235, 226),
+    "Hoenn": (272, 170),
+    "Johto": (360, 189),
+    "Kanto": (462, 178),
+    "Sinnoh": (468, 114),
+}
+
+# Biomas do mapa-múndi
+(
+    WB_GRASS, WB_FOREST, WB_JUNGLE, WB_TAIGA, WB_AUTUMN, WB_GLOOM, WB_DESERT, WB_BADLAND,
+    WB_SNOW, WB_TUNDRA, WB_SWAMP, WB_HIGHLAND, WB_FIELDS, WB_VOLCANIC, WB_MEADOW, WB_PLAZA,
+    WB_SUNFIELD, WB_PAVED,
+) = range(18)
+
+# Copas: (clara, média, escura, clara alternativa)
+WM_CANOPY = {
+    WB_FOREST: ("FOREST_LITE", "FOREST_MID", "FOREST_DARK", "GRASS_MID"),
+    WB_JUNGLE: ("JUNGLE_LITE", "GRASS_SHADE", "FOREST_DARK", "GRASS_BRIGHT"),
+    WB_TAIGA: ("PINE_LITE", "PINE_MID", "PINE_DARK", "PINE_LITE"),
+    WB_AUTUMN: ("AUTUMN_LITE", "AUTUMN_MID", "AUTUMN_DARK", "GOLD_LIGHT"),
+    WB_GLOOM: ("GLOOM_LITE", "GLOOM_MID", "GLOOM_DARK", "GLOOM_LITE"),
+}
+
+# Paletas de rocha: (contorno, face clara, meio-tom, sombra, sombra funda)
+WM_ROCK_GREY = ("MTN_OUTLINE", "MTN_LIT", "MTN_MID", "MTN_SHADE", "MTN_DEEP")
+WM_ROCK_BROWN = ("VOLC_DARK", "CANYON_LITE", "OCHRE_WARM", "CANYON_RED", "CANYON_DARK")
+WM_ROCK_GREEN = ("FOREST_DARK", "GRASS_BRIGHT", "HIGHLAND_OLIVE", "GRASS_SHADE", "FOREST_MID")
+
+# Um degrau mais escuro de cada cor de chão (sombra projetada das montanhas)
+WM_DARKEN = {
+    "GRASS_BRIGHT": "GRASS_MID", "GRASS_MID": "GRASS_SHADE", "GRASS_SHADE": "FOREST_MID",
+    "HIGHLAND_GOLD": "HIGHLAND_OLIVE", "HIGHLAND_OLIVE": "GRASS_SHADE",
+    "SAND_LIGHT": "SAND_MID", "SAND_MID": "DUNE_SHADE", "DUNE_SHADE": "CANYON_RED",
+    "SNOW_BRIGHT": "SNOW_SOFT", "SNOW_SOFT": "SNOW_BLUE", "TUNDRA_MOSS": "PINE_LITE",
+    "CANYON_LITE": "OCHRE_WARM", "OCHRE_WARM": "CANYON_RED", "CANYON_RED": "CANYON_DARK",
+    "FOREST_LITE": "FOREST_MID", "FOREST_MID": "FOREST_DARK", "JUNGLE_LITE": "GRASS_SHADE",
+    "PINE_LITE": "PINE_MID", "PINE_MID": "PINE_DARK", "SWAMP_MID": "FOREST_MID",
+    "VOLC_LIT": "VOLC_ROCK", "VOLC_ROCK": "VOLC_DARK",
+}
+
+WM_LANDMARK_CMAP = {
+    "k": "TOWN_INK", "w": "WALL_CREAM", "g": "STONE_GREY", "d": "STONE_DARK", "r": "ROOF_RED",
+    "y": "GOLD_LIGHT", "o": "GOLD_SAFE", "W": "CLOUD_WHITE", "s": "SNOW_SOFT", "p": "FLOWER_PINK",
+    "f": "FOAM_WHITE", "c": "FOAM_INNER",
+}
+
+WM_PRISM_TOWER = [
+    "..y..",
+    "..w..",
+    "..g..",
+    ".kwk.",
+    "..g..",
+    ".kwk.",
+    ".wgw.",
+    "kdgdk",
+]
+WM_PAGODA = [
+    "..y..",
+    ".rrr.",
+    "..w..",
+    "rrrrr",
+    ".kwk.",
+]
+WM_LIGHTHOUSE = [
+    ".y.",
+    ".w.",
+    ".r.",
+    ".w.",
+    "kwk",
+]
+WM_TOWER = [
+    ".w.",
+    ".g.",
+    ".w.",
+    ".g.",
+    "kdk",
+]
+WM_SKYLINE = [
+    "....g....",
+    ".g..wd.g.",
+    ".wd.gd.wd",
+    "gwdgwdgwd",
+    "wgdwgdwgd",
+    "kkkkkkkkk",
+]
+WM_CASTLE = [
+    "g.g.g",
+    "wgwgw",
+    "wdkdw",
+]
+WM_AETHER = [
+    "...WWWWW...",
+    ".WWsWWWsWW.",
+    "WWWWWgWWWWW",
+    ".sWWWWWWWs.",
+    "...sgggs...",
+]
+WM_DOME = [
+    ".W.",
+    "WWs",
+    "kgk",
+]
+WM_WHIRLPOOL = [
+    ".fff.",
+    "f..cf",
+    "f.f.f",
+    "fc..f",
+    ".fff.",
+]
+WM_WORLD_CLOUD_CMAP = {"k": "COAST_OUTLINE", "W": "CLOUD_WHITE", "S": "SNOW_SOFT"}
+WM_COMPASS_CMAP = dict(COMPASS_CMAP, G="GOLD_SAFE")
+
+
+def wm_shader_water(rgb: tuple[int, int, int]) -> bool:
+    """Regra de água de shaders/pixel_map.gdshader (brilho de ondas)."""
+    r, g, b = rgb[0] / 255.0, rgb[1] / 255.0, rgb[2] / 255.0
+    return b > r + 0.10 and b > 0.35
+
+
+def wm_shader_lava(rgb: tuple[int, int, int]) -> bool:
+    """Regra de lava de shaders/pixel_map.gdshader (pulso vulcânico)."""
+    r, g, b = rgb[0] / 255.0, rgb[1] / 255.0, rgb[2] / 255.0
+    return r > 0.72 and 0.20 < g < 0.75 and b < 0.28
+
+
+class WorldPainter:
+    """Pinta biomas, água doce, relevo e marcos do mapa-múndi sobre um PixelCanvas."""
+
+    def __init__(self, c: PixelCanvas, d_water: list[int]) -> None:
+        self.c = c
+        self.w = c.w
+        self.h = c.h
+        self.dw = d_water
+        n = c.w * c.h
+        self.bio = bytearray(n)
+        self.beachy = bytearray(n)
+        self.fx_ok = bytearray(n)  # pixels de terra que PODEM cair nas regras do shader
+        self.mtn = bytearray(n)
+        self.fresh = bytearray(n)  # lagos e rios
+        self.peaks: list[tuple] = []
+        self.out = IDX["COAST_OUTLINE"]
+        # Relevo suave: mapa de altura e inclinação (luz de noroeste)
+        hm = [0.0] * n
+        for y in range(c.h):
+            row = y * c.w
+            for x in range(c.w):
+                if c.land[row + x]:
+                    hm[row + x] = fbm(x * 0.055, y * 0.055, 6101, 3)
+        self.hm = hm
+        sl = [0.0] * n
+        for y in range(1, c.h - 1):
+            row = y * c.w
+            for x in range(1, c.w - 1):
+                i = row + x
+                if c.land[i] and c.land[i - c.w - 1] and c.land[i + c.w + 1]:
+                    sl[i] = hm[i - c.w - 1] - hm[i + c.w + 1]
+        self.sl = sl
+
+    # --- Zonas de bioma (borda orgânica por ruído, franja em dithering) ---
+
+    def _zone(self, biome: int, bbox: tuple[float, float, float, float], sfunc, amp: float, soft: float,
+              seed: int, mask: bytearray | None = None) -> None:
+        c = self.c
+        x0 = max(0, int(bbox[0]))
+        y0 = max(0, int(bbox[1]))
+        x1 = min(c.w - 1, int(bbox[2]) + 1)
+        y1 = min(c.h - 1, int(bbox[3]) + 1)
+        target = self.bio if mask is None else mask
+        for y in range(y0, y1 + 1):
+            row = y * c.w
+            for x in range(x0, x1 + 1):
+                i = row + x
+                if not c.land[i]:
+                    continue
+                s = sfunc(x + 0.5, y + 0.5)
+                if s < -amp * 1.6:
+                    continue
+                v = s + (fbm(x * 0.12, y * 0.12, seed, 3) - 0.5) * amp * 3.0
+                if v <= 0.0:
+                    continue
+                if soft > 0.0 and v < soft:
+                    thresh = (BAYER_4X4[y & 3][x & 3] + 0.5) / 16.0
+                    if v / soft <= thresh:
+                        continue
+                target[i] = biome
+
+    def zone(self, biome: int, cx: float, cy: float, rx: float, ry: float, amp: float = 0.35,
+             soft: float = 0.0, seed: int = 0, mask: bytearray | None = None) -> None:
+        pad = 1.0 + amp * 1.7
+
+        def sfunc(px: float, py: float) -> float:
+            dx = (px - cx) / rx
+            dy = (py - cy) / ry
+            return 1.0 - math.sqrt(dx * dx + dy * dy)
+
+        sd = seed or (int(cx) * 31 + int(cy) * 17 + biome * 7)
+        self._zone(biome, (cx - rx * pad, cy - ry * pad, cx + rx * pad, cy + ry * pad), sfunc, amp, soft, sd, mask)
+
+    def zone_cap(self, biome: int, x0: float, y0: float, x1: float, y1: float, r: float, amp: float = 0.35,
+                 soft: float = 0.0, seed: int = 0) -> None:
+        vx, vy = x1 - x0, y1 - y0
+        len2 = vx * vx + vy * vy
+        pad = r * (1.0 + amp * 1.7)
+
+        def sfunc(px: float, py: float) -> float:
+            t = 0.0 if len2 < 1e-6 else max(0.0, min(1.0, ((px - x0) * vx + (py - y0) * vy) / len2))
+            dx = px - (x0 + t * vx)
+            dy = py - (y0 + t * vy)
+            return 1.0 - math.sqrt(dx * dx + dy * dy) / r
+
+        sd = seed or (int(x0) * 31 + int(y1) * 17 + biome * 7)
+        self._zone(biome, (min(x0, x1) - pad, min(y0, y1) - pad, max(x0, x1) + pad, max(y0, y1) + pad),
+                   sfunc, amp, soft, sd)
+
+    def snow(self, cx: float, cy: float, rx: float, ry: float, amp: float = 0.4) -> None:
+        """Neve com anel de tundra: as duas bordas são de ruído + dithering, nunca retas."""
+        self.zone(WB_TUNDRA, cx, cy, rx * 1.3 + 1.5, ry * 1.3 + 1.5, amp, 0.45)
+        self.zone(WB_SNOW, cx, cy, rx, ry, amp, 0.35)
+
+    def beach(self, cx: float, cy: float, rx: float, ry: float, thin: bool = False) -> None:
+        """Litoral de areia: faixa larga, ou (thin) só um anel de 1 px em ilhotas."""
+        self.zone(2 if thin else 1, cx, cy, rx, ry, 0.3, 0.0, 0, self.beachy)
+
+    # --- Cores de cada bioma ---
+
+    def _grass(self, x: int, y: int, i: int) -> int:
+        v = 0.5 + self.sl[i] * 7.0 + (self.hm[i] - 0.5) * 0.9
+        if self.dw[i] <= 7:
+            v += 0.10
+        if v > 0.50:
+            return bayer_pick(x, y, (v - 0.50) / 0.08, IDX["GRASS_MID"], IDX["GRASS_BRIGHT"])
+        if v > 0.27:
+            if (ihash(x, y, 4441) % 31) == 0:
+                return IDX["GRASS_BRIGHT"]
+            return IDX["GRASS_MID"]
+        return bayer_pick(x, y, (v - 0.17) / 0.10, IDX["GRASS_SHADE"], IDX["GRASS_MID"])
+
+    def _canopy(self, x: int, y: int, biome: int, snowy: bool) -> int:
+        lite, mid, dark, lite2 = WM_CANOPY[biome]
+        ty = y // 3
+        xo = (ty & 1) * 2
+        tx = (x + xo) >> 2
+        ch = "MLLMLMMKMMKK"[(y % 3) * 4 + ((x + xo) & 3)]
+        hsh = ihash(tx, ty, 977 + biome)
+        if ch == "L":
+            if snowy and hsh % 3 != 0:
+                return IDX["SNOW_BRIGHT"]
+            return IDX[lite2] if hsh % 4 == 0 else IDX[lite]
+        if ch == "M":
+            if biome == WB_GLOOM and (ihash(x, y, 7717) % 41) == 0:
+                return IDX["GLOOM_GLOW"]
+            return IDX[dark] if hsh % 7 == 0 else IDX[mid]
+        return IDX[dark]
+
+    def _is_tree(self, x: int, y: int) -> bool:
+        if not self.c.is_land(x, y):
+            return False
+        return self.bio[y * self.w + x] in WM_CANOPY
+
+    def _color(self, x: int, y: int, i: int) -> int:
+        b = self.bio[i]
+        hm = self.hm[i]
+        sl = self.sl[i]
+        if b == WB_GRASS:
+            return self._grass(x, y, i)
+        if b in WM_CANOPY:
+            # Borda da mata: sul/leste escuro (volume), norte claro
+            lite, mid, dark, _ = WM_CANOPY[b]
+            if not self._is_tree(x, y + 1) or not self._is_tree(x + 1, y):
+                return IDX[dark]
+            if not self._is_tree(x, y - 1):
+                return IDX[lite]
+            snowy = b == WB_TAIGA and (
+                self.bio[i - self.w] in (WB_SNOW, WB_TUNDRA) or self.bio[i - 3 * self.w] in (WB_SNOW, WB_TUNDRA)
+                or self.bio[i + 3 * self.w] in (WB_SNOW, WB_TUNDRA) or self.bio[i - 4] in (WB_SNOW, WB_TUNDRA)
+                or self.bio[i + 4] in (WB_SNOW, WB_TUNDRA)
+            )
+            return self._canopy(x, y, b, snowy)
+        if b == WB_DESERT:
+            d = x * 0.55 + y * 1.05 + 7.0 * fbm(x * 0.06, y * 0.06, 3301, 2)
+            ph = d % 6.0
+            if ph < 1.0:
+                return IDX["SAND_LIGHT"]
+            if ph < 2.1:
+                return IDX["DUNE_SHADE"]
+            return bayer_pick(x, y, 0.5 + sl * 8.0, IDX["SAND_MID"], IDX["SAND_LIGHT"])
+        if b == WB_BADLAND:
+            d = (y * 0.9 + 5.0 * fbm(x * 0.09, y * 0.05, 3407, 2) + x * 0.12) % 7.0
+            if d < 1.0:
+                return IDX["CANYON_RED"]
+            if d < 3.0:
+                return bayer_pick(x, y, 0.4 + sl * 8.0, IDX["OCHRE_WARM"], IDX["CANYON_LITE"])
+            if d < 4.0:
+                return IDX["CANYON_LITE"]
+            return IDX["OCHRE_WARM"] if (ihash(x, y, 3413) % 9) else IDX["CANYON_DARK"]
+        if b == WB_SNOW:
+            v = 0.55 + sl * 9.0 + (hm - 0.5) * 0.5
+            if v > 0.46:
+                return IDX["SNOW_BRIGHT"]
+            if v > 0.26:
+                return bayer_pick(x, y, (v - 0.26) / 0.20, IDX["SNOW_SOFT"], IDX["SNOW_BRIGHT"])
+            return bayer_pick(x, y, (v - 0.10) / 0.16, IDX["SNOW_BLUE"], IDX["SNOW_SOFT"])
+        if b == WB_TUNDRA:
+            v = fbm(x * 0.2, y * 0.2, 3511, 2)
+            if v > 0.56:
+                return IDX["SNOW_SOFT"]
+            if v > 0.44:
+                return bayer_pick(x, y, (v - 0.44) / 0.12, IDX["TUNDRA_MOSS"], IDX["SNOW_SOFT"])
+            return IDX["TUNDRA_MOSS"] if (ihash(x, y, 3517) % 7) else IDX["PINE_LITE"]
+        if b == WB_SWAMP:
+            hsh = ihash(x, y, 3613) % 13
+            if hsh == 0 or (hsh == 1 and (ihash(x - 1, y, 3613) % 13) == 0):
+                self.fx_ok[i] = 1
+                return IDX["RIVER_DARK"]
+            if hsh == 2:
+                return IDX["HIGHLAND_OLIVE"]
+            return bayer_pick(x, y, 0.5 + sl * 8.0, IDX["GRASS_SHADE"], IDX["SWAMP_MID"])
+        if b == WB_HIGHLAND:
+            v = 0.5 + sl * 7.0 + (hm - 0.5) * 0.9
+            if (ihash(x, y, 3719) % 23) == 0:
+                return IDX["GRASS_SHADE"]
+            if v > 0.55:
+                return bayer_pick(x, y, (v - 0.55) / 0.10, IDX["HIGHLAND_OLIVE"], IDX["HIGHLAND_GOLD"])
+            return bayer_pick(x, y, (v - 0.30) / 0.10, IDX["GRASS_MID"], IDX["HIGHLAND_OLIVE"])
+        if b == WB_FIELDS:
+            # Lavouras em retalhos com cercas-vivas escuras
+            fy = y // 3
+            fxo = ihash(fy, 0, 3821) % 5
+            fx = (x + fxo) // 5
+            pick = ihash(fx, fy, 3823) % 6
+            if pick == 0:
+                return IDX["HIGHLAND_GOLD"]
+            if pick == 1:
+                return IDX["HIGHLAND_OLIVE"]
+            if pick == 2:
+                return IDX["HIGHLAND_GOLD"] if (y & 1) else IDX["HIGHLAND_OLIVE"]
+            if pick == 3:
+                return IDX["GRASS_MID"] if (x & 1) else IDX["GRASS_BRIGHT"]
+            if pick == 4:
+                return IDX["GRASS_MID"]
+            return IDX["GRASS_BRIGHT"]
+        if b == WB_SUNFIELD:
+            if (x + y * 2) % 4 == 0:
+                return IDX["GOLD_LIGHT"]
+            return IDX["HIGHLAND_GOLD"] if (x + y) & 1 else IDX["GRASS_MID"]
+        if b == WB_VOLCANIC:
+            v = 0.5 + sl * 8.0 + (fbm(x * 0.3, y * 0.3, 3911, 2) - 0.5) * 0.8
+            if v > 0.62:
+                return IDX["VOLC_LIT"]
+            if v > 0.36:
+                return IDX["VOLC_ROCK"]
+            return IDX["VOLC_DARK"]
+        if b == WB_MEADOW:
+            hsh = ihash(x, y, 4013) % 17
+            if hsh == 0:
+                return IDX["FLOWER_PINK"]
+            if hsh == 1:
+                return IDX["GOLD_LIGHT"]
+            if hsh == 2:
+                return IDX["CLOUD_WHITE"]
+            return IDX["GRASS_BRIGHT"]
+        if b == WB_PLAZA:
+            hsh = ihash(x >> 1, y >> 1, 4111) % 8
+            if hsh < 3:
+                return IDX["WALL_CREAM"]
+            if hsh < 5:
+                return IDX["STONE_GREY"]
+            if hsh == 5:
+                return IDX["ROOF_RED"]
+            if hsh == 6:
+                return IDX["GOLD_SAFE"]
+            return IDX["STONE_DARK"]
+        if b == WB_PAVED:
+            # Calçamento de cidade (mapa de Kanto): lajotas claras com juntas
+            hsh = ihash(x >> 1, y >> 1, 4211) % 6
+            return IDX["PAVE_MID"] if hsh == 1 else IDX["PAVE_LITE"]
+        return self._grass(x, y, i)
+
+    def paint_terrain(self) -> None:
+        c = self.c
+        w = self.w
+        no_beach = (WB_SNOW, WB_TUNDRA, WB_VOLCANIC, WB_SWAMP, WB_TAIGA, WB_GLOOM, WB_PLAZA)
+        for y in range(c.h):
+            row = y * w
+            for x in range(w):
+                i = row + x
+                if not c.land[i] or c.buf[i] == self.out:
+                    continue
+                b = self.bio[i]
+                dwv = self.dw[i]
+                # Praias: onde a zona é praiana ou o ruído deixa; o resto do litoral é falésia
+                if dwv <= 6 and b not in no_beach:
+                    bn = fbm(x * 0.09, y * 0.09, 5501, 2)
+                    lim = 6 if self.beachy[i] == 1 else 4
+                    if dwv <= lim and (self.beachy[i] or bn > 0.60 or b in (WB_DESERT, WB_BADLAND)):
+                        c.buf[i] = IDX["SAND_LIGHT"] if dwv <= 4 or (x + y) & 1 else IDX["SAND_MID"]
+                        self.bio[i] = WB_GRASS if b in WM_CANOPY else b
+                        continue
+                c.buf[i] = self._color(x, y, i)
+        # Falésias: 1 px de rocha nas costas voltadas para o sul (dá altura à terra)
+        for y in range(1, c.h - 2):
+            row = y * w
+            for x in range(w):
+                i = row + x
+                if not c.land[i] or c.buf[i] == self.out:
+                    continue
+                if c.buf[i + w] == self.out and not c.land[i + 2 * w]:
+                    b = self.bio[i]
+                    if c.buf[i] in (IDX["SAND_LIGHT"], IDX["SAND_MID"]):
+                        continue
+                    if b in (WB_SNOW, WB_TUNDRA):
+                        c.buf[i] = IDX["SNOW_BLUE"]
+                    elif b in (WB_DESERT, WB_BADLAND):
+                        c.buf[i] = IDX["CANYON_RED"]
+                    elif b == WB_VOLCANIC:
+                        c.buf[i] = IDX["VOLC_DARK"]
+                    else:
+                        c.buf[i] = IDX["CLIFF_TAN"]
+
+    # --- Água doce ---
+
+    def lake(self, cx: float, cy: float, rx: float, ry: float, seed: int = 0, frozen: bool = False) -> None:
+        c = self.c
+        sd = seed or int(cx * 13 + cy * 7)
+        inside: set[tuple[int, int]] = set()
+        for y in range(int(cy - ry - 2), int(cy + ry + 3)):
+            for x in range(int(cx - rx - 2), int(cx + rx + 3)):
+                if not c.is_land(x, y) or c.get_px(x, y) == self.out:
+                    continue
+                dx = (x + 0.5 - cx) / rx
+                dy = (y + 0.5 - cy) / ry
+                if math.sqrt(dx * dx + dy * dy) + (fbm(x * 0.3, y * 0.3, sd, 2) - 0.5) * 0.7 <= 1.0:
+                    inside.add((x, y))
+        for x, y in inside:
+            i = y * self.w + x
+            self.fresh[i] = 1
+            if frozen:
+                c.buf[i] = IDX["SNOW_SOFT"] if (x + 2 * y) % 5 else IDX["SNOW_BRIGHT"]
+                if (x, y - 1) not in inside:
+                    c.buf[i] = IDX["SNOW_BLUE"]
+                continue
+            self.fx_ok[i] = 1
+            if (x, y - 1) not in inside or (x - 1, y) not in inside:
+                c.buf[i] = IDX["RIVER_DARK"]
+            elif (x, y + 1) not in inside:
+                c.buf[i] = IDX["RIVER_LITE"]
+            else:
+                c.buf[i] = IDX["RIVER_LITE"] if (ihash(x, y, sd) % 6) == 0 else IDX["RIVER_MAIN"]
+
+    def river(self, pts: list[tuple[int, int]], seed: int = 0) -> None:
+        """Rio de 1 px com meandro leve; margem norte/oeste mais escura."""
+        c = self.c
+        sd = seed or (pts[0][0] * 11 + pts[0][1] * 5)
+        px_list: list[tuple[int, int]] = []
+        for idx in range(len(pts) - 1):
+            x0, y0 = pts[idx]
+            x1, y1 = pts[idx + 1]
+            steps = max(1, max(abs(x1 - x0), abs(y1 - y0)))
+            horiz = abs(x1 - x0) > abs(y1 - y0)
+            for s in range(steps + 1):
+                fx = x0 + (x1 - x0) * s / steps
+                fy = y0 + (y1 - y0) * s / steps
+                wob = (fbm(fx * 0.25, fy * 0.25, sd, 2) - 0.5) * 3.2 * math.sin(math.pi * s / steps)
+                if horiz:
+                    fy += wob
+                else:
+                    fx += wob
+                p = (int(round(fx)), int(round(fy)))
+                if not px_list or px_list[-1] != p:
+                    # Fecha saltos diagonais para o rio ficar contínuo (4-conexo)
+                    if px_list and px_list[-1][0] != p[0] and px_list[-1][1] != p[1]:
+                        px_list.append((p[0], px_list[-1][1]))
+                    px_list.append(p)
+        for k, (x, y) in enumerate(px_list):
+            if not c.is_land(x, y) or c.get_px(x, y) == self.out:
+                continue
+            i = y * self.w + x
+            if self.fresh[i]:
+                continue
+            self.fresh[i] = 1
+            self.fx_ok[i] = 1
+            c.buf[i] = IDX["RIVER_LITE"] if k % 5 == 2 else IDX["RIVER_MAIN"]
+
+    # --- Relevo ---
+
+    def _shade_ground(self, x: int, y: int) -> None:
+        c = self.c
+        if not c.is_land(x, y):
+            return
+        i = y * self.w + x
+        if self.mtn[i] or self.fresh[i] or c.buf[i] == self.out:
+            return
+        name = PAL_NAMES[c.buf[i]]
+        if name in WM_DARKEN:
+            c.buf[i] = IDX[WM_DARKEN[name]]
+
+    def peak(self, cx: int, by: int, h: int, wl: float, wr: float, pal: tuple[str, ...], snow_rows: int = 0,
+             seed: int = 0, sharp: float = 1.0) -> None:
+        """Um pico com silhueta própria: encostas irregulares, crista que serpenteia,
+        face oeste clara, face leste em sombra, base que se desfaz no terreno."""
+        c = self.c
+        out, lit, mid, sh, deep = (IDX[n] for n in pal)
+        snow_b, snow_s = IDX["SNOW_BRIGHT"], IDX["SNOW_BLUE"]
+        hl_prev = 0
+        hr_prev = 0
+        drift = ((ihash(cx, by, seed) % 5) - 2) * 0.13
+        for r in range(h):
+            t = (r + 0.6) / h
+            jl = ((ihash(r, seed, 11) % 3) - 1) * 0.6 if r > 1 else 0.0
+            jr = ((ihash(r, seed, 23) % 3) - 1) * 0.6 if r > 1 else 0.0
+            hl = max(hl_prev, int(round(wl * t ** sharp + jl)))
+            hr = max(hr_prev, int(round(wr * t ** sharp + jr)))
+            if r == 0:
+                hl = hr = 0
+            hl = min(hl, hl_prev + 2)
+            hr = min(hr, hr_prev + 2)
+            hl_prev, hr_prev = hl, hr
+            y = by - h + 1 + r
+            ridge = cx + int(round(drift * r + (((ihash(r // 2, seed, 37) % 3) - 1) * 0.6 if r > 2 else 0.0)))
+            ridge = max(cx - hl + 1, min(cx + hr, ridge))
+            last = r == h - 1
+            for x in range(cx - hl, cx + hr + 1):
+                if not c.is_land(x, y) or c.get_px(x, y) == self.out:
+                    continue
+                i = y * self.w + x
+                if last and ((x + y) & 1):
+                    continue
+                snow_here = r < snow_rows + (ihash(x, seed, 5) & 1)
+                if r == 0 or (x == cx - hl and not last):
+                    col = out
+                elif x == cx + hr and not last:
+                    col = deep
+                elif x < ridge:
+                    col = lit
+                    if r >= h - 2 or (r > h * 0.55 and ((x + y) & 1)) or ((x - cx) + r) % 4 == seed % 4:
+                        col = mid
+                    if snow_here and (r < snow_rows - 1 or col == lit):
+                        col = snow_b
+                else:
+                    col = sh
+                    if ((x - cx) - r) % 5 == seed % 5:
+                        col = deep
+                    # Na face de sombra a neve só cobre o alto: a rocha aparece e dá volume
+                    if r < (snow_rows + 1) // 2 + (ihash(x, seed, 7) & 1):
+                        col = snow_s
+                c.buf[i] = col
+                self.mtn[i] = 1
+            if r >= h // 2:
+                self._shade_ground(cx + hr + 1, y)
+                if r >= h - 2:
+                    self._shade_ground(cx + hr + 2, y)
+
+    def sierra(self, pts: list[tuple[float, float]], n: int, hmin: int, hmax: int, pal: tuple[str, ...] = WM_ROCK_GREY,
+              snowline: int = 99, seed: int = 0, spread: float = 1.5, sharp: float = 1.0, wide: float = 1.0) -> None:
+        """Enfileira `n` picos ao longo da linha: altura maior no meio da serra, larguras
+        e posições variadas. Desenhados depois de norte a sul (os da frente cobrem os de trás)."""
+        seg: list[float] = []
+        total = 0.0
+        for k in range(len(pts) - 1):
+            d = math.hypot(pts[k + 1][0] - pts[k][0], pts[k + 1][1] - pts[k][1])
+            seg.append(d)
+            total += d
+        for k in range(n):
+            u = (k + 0.5 + ((ihash(k, seed, 1) % 100) / 100.0 - 0.5) * 0.6) / n
+            dist = u * total
+            px, py = pts[-1]
+            for s, d in enumerate(seg):
+                if dist <= d or s == len(seg) - 1:
+                    f = 0.0 if d < 1e-6 else min(1.0, dist / d)
+                    px = pts[s][0] + (pts[s + 1][0] - pts[s][0]) * f
+                    py = pts[s][1] + (pts[s + 1][1] - pts[s][1]) * f
+                    break
+                dist -= d
+            px += ((ihash(k, seed, 2) % 100) / 100.0 - 0.5) * 2.0 * spread
+            py += ((ihash(k, seed, 3) % 100) / 100.0 - 0.5) * 2.0 * spread
+            env = 0.5 + 0.5 * math.sin(math.pi * u)
+            hh = hmin + (hmax - hmin) * env * (0.35 + 0.65 * (ihash(k, seed, 4) % 100) / 100.0)
+            hgt = max(3, int(round(hh)))
+            wl = hgt * (0.50 + 0.55 * (ihash(k, seed, 5) % 100) / 100.0) * wide
+            wr = hgt * (0.50 + 0.55 * (ihash(k, seed, 6) % 100) / 100.0) * wide
+            shp = sharp * (0.8 + 0.5 * (ihash(k, seed, 7) % 100) / 100.0)
+            self.peaks.append((int(round(py)), int(round(px)), hgt, wl, wr, pal, max(0, hgt - snowline),
+                               seed * 31 + k, shp))
+
+    def flush_peaks(self) -> None:
+        for by, cx, hgt, wl, wr, pal, snow_rows, sd, shp in sorted(self.peaks, key=lambda p: (p[0], p[1])):
+            self.peak(cx, by, hgt, wl, wr, pal, snow_rows, sd, shp)
+        self.peaks = []
+
+    def volcano(self, cx: int, by: int, h: int, w: int, seed: int = 0, lava: bool = True) -> None:
+        """Cone truncado com cratera, fio de lava e fumaça em poucos pixels."""
+        c = self.c
+        tw = max(1, w // 4)
+        for r in range(h):
+            t = r / max(1, h - 1)
+            hw = int(round(tw + (w - tw) * t ** 1.25))
+            y = by - h + 1 + r
+            for x in range(cx - hw, cx + hw + 1):
+                if not c.is_land(x, y) or c.get_px(x, y) == self.out:
+                    continue
+                i = y * self.w + x
+                if r == h - 1 and ((x + y) & 1):
+                    continue
+                if r == 0:
+                    if abs(x - cx) < tw and lava:
+                        col = "LAVA_CORE"
+                        self.fx_ok[i] = 1
+                    else:
+                        col = "VOLC_DARK"
+                elif x == cx - hw or x == cx + hw:
+                    col = "VOLC_DARK"
+                elif x < cx - hw * 0.25:
+                    col = "VOLC_LIT" if ((x + r) % 4) else "VOLC_ROCK"
+                elif x <= cx + hw * 0.3:
+                    col = "VOLC_ROCK"
+                else:
+                    col = "VOLC_DARK" if ((x - r) % 3) else "VOLC_ROCK"
+                if lava and 0 < r <= int(h * 0.6) and x == cx + ((ihash(r, seed, 3) % 3) - 1 if r > 1 else 0):
+                    col = "LAVA_GLOW"
+                    self.fx_ok[i] = 1
+                c.buf[i] = IDX[col]
+                self.mtn[i] = 1
+            if r >= h // 2:
+                self._shade_ground(cx + hw + 1, y)
+        # Fumaça: sobe e deriva para leste
+        top = by - h
+        for k, (dx, dy, col) in enumerate([(0, 0, "MTN_LIT"), (1, -1, "CLOUD_WHITE"), (1, -2, "MTN_LIT"),
+                                            (2, -3, "CLOUD_WHITE"), (3, -3, "CLOUD_WHITE"), (3, -4, "MTN_LIT")]):
+            if k >= 3 + h // 3:
+                break
+            c.set_px(cx + dx, top + dy, col)
+
+    def mesa(self, cx: int, by: int, hw: int, h: int, seed: int = 0) -> None:
+        """Mesa de arenito: topo plano claro, paredão em estratos."""
+        c = self.c
+        for r in range(h):
+            y = by - h + 1 + r
+            w2 = hw + (1 if r >= h - 2 else 0) - (1 if r == 0 else 0)
+            for x in range(cx - w2, cx + w2 + 1):
+                if not c.is_land(x, y) or c.get_px(x, y) == self.out:
+                    continue
+                i = y * self.w + x
+                if r == h - 1 and ((x + y) & 1):
+                    continue
+                if r == 0:
+                    col = "VOLC_DARK" if abs(x - cx) == w2 else "CANYON_LITE"
+                elif r == 1:
+                    col = "SAND_LIGHT" if x < cx else "CANYON_LITE"
+                elif x == cx - w2:
+                    col = "VOLC_DARK"
+                elif x < cx - w2 * 0.3:
+                    col = "OCHRE_WARM" if r % 2 else "CANYON_LITE"
+                else:
+                    col = "CANYON_RED" if ((x + ihash(r, seed, 1)) % 3) else "CANYON_DARK"
+                c.buf[i] = IDX[col]
+                self.mtn[i] = 1
+            if r >= 1:
+                self._shade_ground(cx + w2 + 1, y)
+
+    def crater(self, cx: int, cy: int, rx: float, ry: float, inner: str, seed: int,
+               pal: tuple[str, ...] = WM_ROCK_GREY, hmin: int = 4, hmax: int = 7) -> None:
+        """Anel de montanhas com um vão no meio (Grande Cratera de Paldea, Abismo Gigante)."""
+        c = self.c
+        n = max(8, int((rx + ry) * 1.1))
+
+        def ring(lo: float, hi: float) -> None:
+            pk = []
+            for k in range(n):
+                a = 2.0 * math.pi * (k + 0.5) / n
+                sa = math.sin(a)
+                if not (lo <= sa < hi):
+                    continue
+                hgt = hmin + ihash(k, seed, 1) % (hmax - hmin + 1)
+                pk.append((int(round(cy + ry * sa)) + 2, int(round(cx + rx * math.cos(a))), hgt, k))
+            for by, px, hgt, k in sorted(pk):
+                wl = hgt * (0.45 + 0.35 * (ihash(k, seed, 2) % 100) / 100.0)
+                wr = hgt * (0.45 + 0.35 * (ihash(k, seed, 3) % 100) / 100.0)
+                self.peak(px, by, hgt, wl, wr, pal, max(0, hgt - 6), seed * 13 + k)
+
+        ring(-1.01, 0.15)
+        irx, iry = rx - 3.0, ry - 2.2
+        for y in range(int(cy - iry - 1), int(cy + iry + 2)):
+            for x in range(int(cx - irx - 1), int(cx + irx + 2)):
+                dx = (x + 0.5 - cx) / irx
+                dy = (y + 0.5 - cy) / iry
+                q = dx * dx + dy * dy
+                if q > 1.0 or not c.is_land(x, y):
+                    continue
+                i = y * self.w + x
+                self.mtn[i] = 1
+                if inner == "mist":
+                    # Parede do fundo iluminada, abismo escuro e um mar de nuvens no meio
+                    mq = q + (fbm(x * 0.3, y * 0.45, seed + 5, 2) - 0.5) * 0.7
+                    if mq < 0.40:
+                        col = "SNOW_SOFT" if dy > 0.12 and mq > 0.22 else "CLOUD_WHITE"
+                    elif dy < -0.45:
+                        col = "MTN_MID" if dx < 0.25 else "MTN_SHADE"
+                    else:
+                        col = "MTN_DEEP" if (q > 0.72 or dy < -0.2) else "MTN_OUTLINE"
+                        if (ihash(x, y, seed + 9) % 9) == 0 and mq < 0.8:
+                            col = "CRYSTAL"
+                            self.fx_ok[i] = 1
+                elif inner == "forest":
+                    col = "PINE_DARK" if dy < -0.3 else ("PINE_MID" if (x + y) & 1 else "PINE_LITE")
+                    if q < 0.25:
+                        col = "SNOW_BRIGHT" if dx < 0 else "SNOW_SOFT"
+                else:
+                    col = "RIVER_DARK" if dy < -0.4 else "RIVER_MAIN"
+                    self.fx_ok[i] = 1
+                c.buf[i] = IDX[col]
+        ring(0.15, 1.01)
+
+    def audit_shader_rules(self) -> None:
+        """Garante que só água de verdade cai na regra de ondas do shader e só lava na de pulso."""
+        c = self.c
+        bad: dict[str, int] = {}
+        for i, cidx in enumerate(c.buf):
+            rgb = PAL_RGB[cidx]
+            if c.land[i]:
+                if (wm_shader_water(rgb) or wm_shader_lava(rgb)) and not self.fx_ok[i]:
+                    bad["terra:" + PAL_NAMES[cidx]] = bad.get("terra:" + PAL_NAMES[cidx], 0) + 1
+            elif wm_shader_lava(rgb) and not self.fx_ok[i]:
+                bad["mar:" + PAL_NAMES[cidx]] = bad.get("mar:" + PAL_NAMES[cidx], 0) + 1
+        if bad:
+            raise AssertionError(f"Cores do mapa-múndi nas regras do shader fora de água/lava: {bad}")
+
+
+def _wm_landmasses(c: PixelCanvas) -> None:
+    """Contornos. Os pinos (WORLD_PINS) ficam protegidos do recorte de ruído."""
+    # GALAR: comprida de sul a norte; Isle of Armor a leste; Crown Tundra ao sul
+    c.add_poly([
+        (70, 8), (80, 10), (86, 18), (90, 28), (88, 38), (93, 48), (92, 60), (88, 70), (90, 80),
+        (84, 90), (72, 93), (60, 90), (54, 80), (56, 68), (50, 58), (52, 46), (56, 36), (54, 24), (60, 14),
+    ])
+    c.add_ellipse(105, 49, 7, 8)
+    c.add_ellipse(109, 44, 4, 4)
+    c.add_poly([(46, 101), (60, 98), (78, 99), (92, 102), (97, 110), (88, 117), (70, 119), (52, 117), (44, 110)])
+    c.protect_water_capsule(42, 95.5, 100, 95.5, 1.6)
+    c.protect_water_capsule(95, 40, 96, 60, 1.6)
+    c.add_reef_zone(104, 50, 18, 16)
+
+    # PALDEA: quadrada e recortada, com a Grande Cratera no centro
+    c.add_poly([
+        (34, 134), (40, 126), (52, 124), (60, 128), (70, 124), (84, 123), (98, 126), (108, 124), (114, 132),
+        (110, 142), (116, 152), (114, 164), (108, 172), (110, 180), (100, 186), (88, 184), (78, 190),
+        (64, 188), (52, 190), (42, 184), (34, 178), (28, 166), (30, 154), (26, 146), (30, 140),
+    ])
+    c.protect_water_capsule(24, 121, 118, 121, 1.4)
+    for ix, iy, rx, ry in [(21, 176, 2.5, 2), (119, 177, 3, 2), (97, 192, 3, 2)]:
+        c.add_ellipse(ix, iy, rx, ry)
+
+    # KALOS: estrela de cinco pontas
+    c.add_poly([
+        (166, 56), (176, 72), (198, 68), (214, 74), (203, 90), (208, 104), (202, 122), (186, 112),
+        (168, 116), (150, 112), (136, 122), (134, 104), (138, 94), (120, 82), (140, 76), (154, 72),
+    ])
+    c.add_ellipse(186, 61, 2.5, 2)
+    c.add_ellipse(193, 63, 2, 1.5)
+    c.add_reef_zone(186, 62, 16, 9)
+    c.protect_water_capsule(128, 124, 214, 124, 1.6)
+
+    # UNOVA: bloco com duas baías ao sul e a península de Castelia entre elas
+    c.add_poly([
+        (124, 132), (138, 128), (156, 130), (176, 127), (196, 129), (212, 127), (224, 132), (228, 144),
+        (224, 154), (228, 164), (220, 174), (206, 180), (198, 188), (186, 184), (172, 193), (160, 184),
+        (148, 190), (134, 188), (126, 180), (122, 168), (118, 154), (122, 142),
+    ])
+    c.protect_water_capsule(158, 180, 156, 196, 3.2)
+    c.protect_water_capsule(187, 180, 189, 196, 3.6)
+    c.add_reef_zone(232, 156, 10, 14)
+
+    # CONTINENTE CENTRAL (Orre, Holon e planícies): liga Unova a Johto/Kanto
+    c.add_poly([
+        (224, 134), (238, 122), (260, 114), (284, 112), (304, 118), (314, 108), (330, 104), (344, 110),
+        (348, 124), (366, 128), (386, 122), (404, 116), (424, 120), (438, 130), (440, 144), (430, 152),
+        (420, 158), (410, 170), (340, 170), (328, 166), (318, 156), (300, 150), (270, 148), (250, 146),
+        (240, 142), (232, 140),
+    ])
+    c.sub_ellipse(308, 110, 5, 7)
+
+    # JOHTO (a oeste) e o maciço do Monte Prateado na divisa
+    c.add_poly([
+        (328, 170), (336, 162), (350, 158), (370, 160), (390, 158), (410, 156), (420, 160), (424, 190),
+        (418, 198), (404, 202), (392, 198), (380, 204), (366, 202), (352, 206), (340, 200), (332, 192),
+        (326, 182),
+    ])
+    for ix, iy, rx, ry in [(323, 203, 2.5, 2), (328, 209, 2.5, 1.8), (319, 209, 2, 1.5)]:
+        c.add_ellipse(ix, iy, rx, ry)  # Ilhas Redemoinho
+
+    # KANTO: mesma silhueta do mapa regional (build_kanto_map), reduzida
+    def kt(x: float, y: float) -> tuple[float, float]:
+        return (414.0 + x * 0.225, 148.0 + y * 0.225)
+
+    kanto_main = [
+        (16, 36), (48, 30), (88, 34), (156, 30), (206, 30), (242, 24), (260, 44), (296, 32), (308, 18),
+        (330, 18), (336, 40), (374, 48), (382, 86), (378, 140), (350, 152), (344, 194), (318, 198),
+        (290, 196), (258, 198), (246, 182), (244, 152), (204, 152), (182, 172), (144, 172), (112, 158),
+        (94, 186), (92, 218), (60, 222), (46, 198), (44, 162), (22, 156), (14, 112),
+    ]
+    c.add_poly([kt(x, y) for x, y in kanto_main])
+    c.add_capsule(*kt(288, 34), *kt(318, 22), 2.4)
+    c.add_poly([kt(x, y) for x, y in [
+        (178, 228), (194, 218), (218, 204), (242, 208), (248, 226), (294, 222), (344, 214), (364, 216),
+        (362, 232), (316, 236), (244, 242), (218, 246), (178, 240),
+    ]])
+    c.protect_water_capsule(*kt(252, 206), *kt(376, 204), 1.9)
+    c.protect_water_ellipse(*kt(140, 212), 7.5, 5.0)
+    c.protect_water_capsule(*kt(104, 184), *kt(146, 200), 2.6)
+    c.protect_water_ellipse(*kt(276, 16), 4.0, 2.4)
+    c.add_ellipse(430, 209, 9, 5.5)     # Cinnabar
+    c.protect_water_capsule(424, 201, 437, 202, 1.2)
+    c.add_ellipse(446, 209, 3.2, 2.4)   # Ilhas Espuma
+    c.add_ellipse(453, 208, 2.8, 2.2)
+    c.add_reef_zone(446, 207, 12, 8)
+    c.add_reef_zone(478, 196, 20, 8)
+
+    # HOENN: ilha larga com o mar de ilhas a leste
+    c.add_poly([
+        (236, 172), (244, 164), (258, 162), (272, 163), (284, 161), (292, 165), (296, 173), (292, 181),
+        (296, 189), (288, 197), (278, 195), (268, 201), (256, 199), (246, 201), (238, 193), (234, 183),
+    ])
+    c.add_ellipse(308, 167, 5, 3)       # Mossdeep
+    c.add_ellipse(305, 181, 5, 4)       # Sootopolis
+    c.add_ellipse(314, 192, 5, 3.5)     # Ever Grande
+    c.add_ellipse(243, 205, 3, 2)       # Dewford
+    c.add_ellipse(288, 204, 2.2, 1.8)   # Pilar Celeste
+    c.add_reef_zone(306, 184, 20, 20)
+    c.add_reef_zone(262, 204, 26, 6)
+
+    # SINNOH: losango com o Coronet no meio; Zona de Batalha a nordeste
+    c.add_poly([
+        (470, 64), (482, 62), (490, 70), (500, 74), (508, 84), (520, 90), (524, 100), (516, 108),
+        (510, 120), (498, 128), (482, 132), (466, 130), (454, 124), (446, 114), (440, 104), (446, 96),
+        (456, 94), (458, 84), (464, 74),
+    ])
+    c.add_poly([(524, 62), (536, 58), (546, 64), (548, 74), (540, 81), (528, 79), (522, 71)])
+    c.protect_water_capsule(512, 80, 524, 86, 1.6)
+    c.add_ellipse(438, 87, 3, 2.2)      # Ilha de Ferro
+    c.add_ellipse(447, 73, 2, 1.6)      # Ilha da Lua Cheia
+    c.add_ellipse(532, 99, 3, 2)        # Liga Pokémon
+
+    # ALOLA: quatro ilhas e a plataforma Aether no meio
+    c.add_ellipse(204, 216, 11, 6)
+    c.add_ellipse(212, 213, 5, 4)       # Melemele
+    c.add_ellipse(254, 216, 11, 7)
+    c.add_ellipse(248, 221, 6, 4)       # Akala
+    c.add_ellipse(274, 239, 15, 10)
+    c.add_ellipse(266, 233, 8, 6)       # Ula'ula
+    c.add_ellipse(200, 240, 11, 6)
+    c.add_ellipse(193, 237, 5, 4)       # Poni
+    c.add_ellipse(235, 226, 6.5, 3.5)   # Aether
+    c.add_ellipse(185, 247, 2, 1.6)
+    c.add_reef_zone(238, 229, 58, 26)
+
+    # Terras menores, sem pino ------------------------------------------------
+    # Ransei
+    c.add_poly([
+        (194, 26), (206, 18), (222, 22), (236, 16), (252, 20), (262, 30), (256, 42), (242, 48), (228, 44),
+        (214, 50), (200, 44), (192, 36),
+    ])
+    # Continente frio do nordeste (Fiore / Almia)
+    c.add_poly([
+        (346, 22), (362, 14), (386, 18), (408, 12), (440, 14), (474, 10), (512, 14), (544, 20), (560, 32),
+        (552, 44), (530, 50), (506, 46), (486, 54), (462, 48), (446, 56), (424, 54), (408, 46), (396, 54),
+        (380, 48), (376, 36), (356, 34),
+    ])
+    c.sub_ellipse(430, 56, 5, 5)
+    islets = [
+        # Oblivia
+        (376, 92, 6, 4), (392, 88, 5, 3), (402, 98, 6, 4), (386, 102, 4, 3),
+        # Ilhas a leste (TCG / Lental)
+        (562, 94, 6, 4), (571, 108, 5, 3), (536, 136, 6, 3), (549, 133, 4, 3), (512, 208, 5, 3),
+        # Ilhas Laranja
+        (340, 224, 5, 3), (358, 221, 6, 3), (368, 233, 5, 4), (358, 245, 6, 3), (340, 243, 5, 3), (334, 233, 4, 3),
+        # Ilhas Sevii
+        (432, 224, 5, 4), (450, 222, 4, 3), (442, 233, 5, 3), (457, 237, 4, 3), (434, 243, 5, 4), (449, 247, 5, 3),
+        # Decolore e ilhotas do sudoeste
+        (132, 206, 5, 3), (149, 214, 6, 4), (165, 207, 5, 3), (140, 223, 5, 3), (48, 207, 5, 3), (75, 211, 6, 4),
+    ]
+    for ix, iy, rx, ry in islets:
+        c.add_ellipse(ix, iy, rx, ry)
+    for zx, zy, rx, ry in [(390, 96, 24, 16), (566, 101, 16, 16), (352, 233, 28, 20), (444, 235, 24, 20),
+                           (148, 214, 28, 16), (542, 135, 16, 8)]:
+        c.add_reef_zone(zx, zy, rx, ry)
+
+    for px, py in WORLD_PINS.values():
+        c.protect_land_ellipse(px, py, 5, 4)
+
+
+def _wm_biomes(p: WorldPainter) -> None:
+    """Biomas por região. Fonte de cada escolha: notas de pesquisa do plano."""
+    z = p.zone
+
+    # Matas espontâneas: manchas de ruído em toda terra (taiga no norte frio, selva no sul quente)
+    c = p.c
+    for y in range(c.h):
+        for x in range(c.w):
+            i = y * c.w + x
+            if c.land[i] and fbm(x * 0.085, y * 0.085, 7001, 3) > 0.635:
+                if y < 58 and x > 340:
+                    p.bio[i] = WB_TAIGA
+                else:
+                    p.bio[i] = WB_JUNGLE if y > 203 else WB_FOREST
+
+    # --- GALAR ---
+    p.snow(77, 22, 12, 9)                         # Circhester e Rota 10
+    z(WB_GLOOM, 57, 43, 5, 5)                     # Glimwood Tangle
+    z(WB_BADLAND, 54, 57, 3.5, 4)                 # Stow-on-Side
+    z(WB_HIGHLAND, 64, 60, 7, 5, soft=0.3)        # Wild Area: campos secos
+    z(WB_FOREST, 74, 46, 4, 3)
+    z(WB_FOREST, 86, 52, 3, 4)
+    z(WB_MEADOW, 70, 54, 4, 2, soft=0.3)
+    z(WB_FIELDS, 72, 80, 12, 7)                   # fazendas do sul
+    z(WB_GLOOM, 65, 88, 8, 3)                     # Slumbering Weald
+    z(WB_JUNGLE, 104, 48, 5, 5)                   # Isle of Armor
+    p.beach(105, 49, 12, 12)
+    p.snow(70, 108, 30, 12, 0.2)                  # Crown Tundra inteira
+    z(WB_TAIGA, 60, 114, 7, 3)
+    z(WB_TAIGA, 86, 104, 4, 2)
+
+    # --- PALDEA ---
+    p.snow(82, 132, 15, 6)                        # Monte Glaseado
+    z(WB_TAIGA, 72, 139, 6, 2)
+    z(WB_BADLAND, 59, 131, 5, 3)                  # Trilha Socarrat
+    z(WB_DESERT, 41, 153, 11, 9, 0.3)             # Deserto de Asado
+    z(WB_HIGHLAND, 43, 176, 10, 6, soft=0.3)      # planalto de Alfornada
+    z(WB_HIGHLAND, 57, 169, 6, 4, soft=0.4)       # olivais de Cortondo
+    z(WB_FOREST, 56, 177, 4, 2)
+    z(WB_MEADOW, 86, 178, 8, 4, soft=0.3)         # Província Sul
+    z(WB_SUNFIELD, 97, 169, 6, 4)                 # girassóis de Artazon
+    z(WB_FOREST, 100, 136, 8, 5)                  # Tagtree Thicket
+    z(WB_JUNGLE, 108, 129, 4, 3)                  # bambuzal do nordeste
+    z(WB_FOREST, 90, 160, 5, 4)
+    z(WB_PLAZA, 72, 173, 4, 2.5, 0.15)            # Mesagoza
+    p.beach(66, 189, 30, 6)
+    p.beach(29, 160, 6, 14)
+    p.beach(112, 160, 5, 10)
+
+    # --- KALOS ---
+    p.snow(200, 77, 10, 6)                        # Dendemille e Caverna Gelada
+    p.snow(196, 111, 7, 6)                        # Snowbelle
+    z(WB_TAIGA, 193, 108, 6, 4)                   # Bosque Sinuoso
+    z(WB_BADLAND, 184, 82, 9, 5)                  # Badlands de Lumiose
+    z(WB_FOREST, 155, 106, 8, 5)                  # Floresta de Santalune
+    z(WB_FIELDS, 147, 93, 8, 5)                   # vinhedos e campos do oeste
+    z(WB_MEADOW, 177, 73, 6, 3, soft=0.3)         # pastos da Rota 12
+    z(WB_MEADOW, 169, 113, 5, 2, soft=0.3)
+    z(WB_FOREST, 160, 66, 4, 3)
+    z(WB_PLAZA, 165, 85, 6, 3.5, 0.12)            # Lumiose
+    p.beach(136, 112, 8, 10)
+    p.beach(126, 84, 6, 6)
+
+    # --- UNOVA ---
+    z(WB_SWAMP, 159, 136, 6, 3)                   # Charneca de Icirrus
+    z(WB_DESERT, 156, 158, 8, 6, 0.3)             # Resort do Deserto
+    z(WB_TAIGA, 212, 137, 9, 6)                   # mata em volta do Abismo Gigante
+    z(WB_VOLCANIC, 215, 157, 6, 4)                # Montanha Reversa
+    z(WB_FOREST, 206, 169, 7, 5)                  # Floresta Branca
+    z(WB_FOREST, 200, 181, 6, 4)                  # Floresta Pinwheel
+    z(WB_FOREST, 187, 147, 4, 3)                  # Floresta Lostlorn
+    z(WB_FIELDS, 136, 180, 8, 5)                  # Rancho Floccesy
+    z(WB_HIGHLAND, 132, 160, 7, 6, soft=0.4)
+    z(WB_PLAZA, 172, 186, 4, 3, 0.15)             # Castelia
+    p.beach(226, 152, 5, 12)                      # Undella
+
+    # --- CONTINENTE CENTRAL ---
+    z(WB_HIGHLAND, 270, 131, 32, 15, soft=0.5)    # cerrado em volta de Orre
+    z(WB_DESERT, 268, 131, 22, 9, 0.3)
+    z(WB_BADLAND, 286, 126, 9, 6)
+    z(WB_FOREST, 243, 130, 5, 6)
+    z(WB_JUNGLE, 330, 114, 11, 7)                 # Holon
+    z(WB_FOREST, 368, 142, 13, 7)
+    z(WB_FOREST, 408, 134, 9, 5)
+    z(WB_FIELDS, 414, 148, 8, 5)
+    z(WB_MEADOW, 350, 150, 7, 4, soft=0.3)
+    z(WB_FOREST, 330, 150, 6, 4)
+    z(WB_SWAMP, 304, 142, 5, 3)
+
+    # --- JOHTO ---
+    z(WB_FOREST, 384, 168, 9, 5)                  # mata do Lago da Fúria
+    z(WB_AUTUMN, 356, 174, 4, 2.5)                  # Ecruteak
+    z(WB_FOREST, 344, 195, 8, 5)                  # Bosque de Ilex
+    z(WB_MEADOW, 349, 183, 4, 3, soft=0.3)        # Parque Nacional
+    z(WB_FIELDS, 377, 193, 7, 4)
+    z(WB_FOREST, 398, 195, 4, 3)
+    p.beach(372, 204, 14, 4)
+
+    # --- KANTO ---
+    z(WB_FOREST, 431, 173, 5, 5)                  # Floresta de Viridian
+    z(WB_FOREST, 440, 165, 5, 3)
+    z(WB_FOREST, 484, 186, 5, 4)
+    z(WB_FOREST, 464, 201, 5, 2)                  # Zona do Safári
+    z(WB_HIGHLAND, 420, 166, 4, 8, soft=0.4)      # Planalto Índigo
+    z(WB_MEADOW, 448, 172, 5, 3, soft=0.3)
+    z(WB_PLAZA, 477, 177, 4, 2.5, 0.12)           # Saffron
+    p.beach(430, 209, 12, 8)                      # Cinnabar
+    z(WB_SNOW, 449, 208, 8, 4, 0.1)               # Ilhas Espuma
+    p.beach(430, 196, 5, 4)
+    p.beach(478, 198, 18, 5)
+
+    # --- HOENN ---
+    z(WB_VOLCANIC, 252, 172, 6, 4)                # cinzas do Monte Chaminé
+    z(WB_DESERT, 261, 166, 5, 3, 0.3)             # deserto da Rota 111
+    z(WB_JUNGLE, 285, 170, 8, 7)                  # floresta de Fortree
+    z(WB_JUNGLE, 290, 190, 4, 4)
+    z(WB_FOREST, 240, 186, 5, 5)                  # Bosque de Petalburg
+    z(WB_FOREST, 255, 194, 6, 3)
+    z(WB_MEADOW, 314, 192, 5, 3)                  # Ever Grande
+    z(WB_JUNGLE, 308, 167, 3, 2)
+    p.beach(266, 200, 22, 5)
+    p.beach(308, 180, 16, 18)
+    p.beach(243, 205, 4, 3)
+
+    # --- SINNOH ---
+    p.snow(478, 74, 19, 12)                       # norte nevado até Snowpoint
+    z(WB_TAIGA, 468, 82, 5, 3)
+    z(WB_TAIGA, 492, 80, 4, 3)
+    z(WB_FOREST, 463, 92, 6, 4)                   # Floresta de Eterna
+    z(WB_SWAMP, 498, 121, 6, 4)                   # Grande Pântano
+    z(WB_FIELDS, 499, 102, 6, 4)                  # fazendas de Solaceon
+    z(WB_FOREST, 510, 104, 3, 3)
+    z(WB_FOREST, 452, 118, 4, 3)
+    z(WB_MEADOW, 486, 126, 5, 2, soft=0.3)
+    z(WB_VOLCANIC, 536, 68, 7, 5)                 # Monte Stark
+    z(WB_JUNGLE, 530, 76, 5, 3)
+    z(WB_HIGHLAND, 438, 87, 4, 3, 0.1)
+    p.beach(470, 130, 14, 4)
+    p.beach(520, 102, 4, 6)
+
+    # --- ALOLA ---
+    for cx, cy, rx, ry in [(206, 216, 16, 9), (253, 217, 14, 10), (273, 238, 18, 13), (199, 240, 15, 9)]:
+        p.beach(cx, cy, rx, ry)
+    z(WB_JUNGLE, 200, 215, 5, 3)
+    z(WB_MEADOW, 210, 213, 3, 2)
+    z(WB_JUNGLE, 248, 219, 5, 3)                  # Selva Exuberante
+    z(WB_VOLCANIC, 258, 214, 5, 3)                # Vulcão Wela
+    p.snow(270, 232, 5, 3)                        # Monte Lanakila
+    z(WB_DESERT, 282, 243, 6, 3, 0.3)             # Deserto Haina
+    z(WB_MEADOW, 263, 241, 4, 3, soft=0.3)        # Jardim de Malie
+    z(WB_JUNGLE, 275, 247, 5, 2)
+    z(WB_BADLAND, 198, 239, 7, 4)                 # Cânion de Poni
+    z(WB_MEADOW, 208, 242, 3, 2)
+    z(WB_PLAZA, 235, 226, 8, 5, 0.05)             # plataforma Aether
+
+    # --- Terras menores ---
+    z(WB_FOREST, 206, 30, 7, 5)                   # Ransei
+    z(WB_FIELDS, 247, 35, 6, 4)
+    z(WB_AUTUMN, 232, 41, 4, 3)
+    p.snow(382, 20, 20, 7)                        # continente frio: neve em manchas, não em faixa
+    p.snow(432, 22, 28, 13)
+    p.snow(482, 17, 26, 9)
+    p.snow(526, 24, 20, 8)
+    z(WB_TAIGA, 400, 40, 14, 6)
+    z(WB_TAIGA, 470, 42, 12, 5)
+    z(WB_TAIGA, 362, 26, 8, 4)
+    z(WB_FOREST, 532, 42, 9, 4)
+    for cx, cy in [(376, 92), (392, 88), (402, 98), (358, 221), (368, 233), (340, 243), (149, 214), (75, 211),
+                   (536, 136), (442, 233), (434, 243)]:
+        z(WB_JUNGLE, cx, cy, 3.5, 2)
+    for cx, cy in [(562, 94), (571, 108), (512, 208), (132, 206), (48, 207)]:
+        z(WB_FOREST, cx, cy, 3.5, 2)
+    for cx, cy, rx, ry in [(390, 96, 26, 16), (352, 233, 28, 20), (444, 235, 24, 20), (148, 214, 28, 16),
+                           (60, 209, 26, 8), (542, 135, 16, 8), (566, 101, 16, 16)]:
+        p.beach(cx, cy, rx, ry, thin=True)
+
+
+def _wm_water_and_relief(p: WorldPainter) -> None:
+    rg = p.sierra
+    grey, brown, green = WM_ROCK_GREY, WM_ROCK_BROWN, WM_ROCK_GREEN
+
+    # --- Lagos e rios ---
+    p.lake(64, 50, 5, 3)                          # Galar: lagos da Wild Area
+    p.lake(82, 43, 4, 2)
+    p.lake(80, 85, 3, 1.6)
+    p.lake(84, 113, 4, 2, frozen=True)            # Crown Tundra
+    p.lake(46, 136, 8, 5)                         # Paldea: Lago Casseroya
+    p.river([(38, 137), (31, 139)])
+    p.river([(92, 139), (101, 145), (112, 147)])
+    p.river([(170, 71), (174, 84), (180, 94), (184, 104), (187, 114)])   # Kalos
+    p.river([(150, 131), (146, 146), (150, 162), (157, 177)])           # Unova: dois rios
+    p.river([(194, 130), (200, 146), (194, 162), (188, 177)])
+    p.lake(256, 135, 3, 2)                        # oásis de Orre
+    p.lake(390, 143, 6, 3)
+    p.river([(392, 140), (396, 130), (392, 121)])
+    p.lake(384, 167, 5, 3)                        # Johto: Lago da Fúria
+    p.river([(384, 170), (382, 180), (386, 192), (384, 203)])
+    p.river([(405, 192), (404, 201)])
+    p.river([(474, 156), (472, 164), (476, 171)])                       # Kanto: rio de Cerulean
+    p.river([(286, 163), (283, 176), (287, 188), (284, 197)])           # Hoenn: Rota 119
+    p.lake(466, 76, 3, 2, frozen=True)            # Sinnoh: Acuity, Verity e Valor
+    p.lake(451, 110, 3.2, 2.2)
+    p.lake(506, 111, 3.2, 2.2)
+    p.river([(490, 100), (498, 107), (503, 110)])
+    p.lake(216, 38, 3, 2)                         # Ransei
+    p.lake(444, 40, 5, 3, frozen=True)            # continente frio
+    p.lake(266, 245, 2, 1.4)
+
+    # --- Cordilheiras ---
+    # Galar
+    rg([(60, 25), (72, 21), (84, 26), (89, 35)], 7, 5, 10, grey, 3, seed=11)
+    rg([(57, 71), (66, 67)], 3, 4, 6, grey, seed=12)
+    rg([(104, 47), (108, 50)], 2, 5, 7, green, seed=13)
+    rg([(52, 109), (64, 104), (78, 106), (91, 109)], 7, 5, 10, grey, 4, seed=14, spread=2.2)
+    # Paldea
+    rg([(66, 134), (78, 130), (92, 133), (101, 137)], 8, 6, 12, grey, 4, seed=21)
+    rg([(54, 146), (56, 159)], 3, 4, 6, brown, seed=22)
+    rg([(37, 175), (48, 181)], 3, 4, 6, brown, seed=23, wide=1.2)
+    rg([(96, 149), (104, 157)], 3, 4, 6, grey, seed=24)
+    # Kalos
+    rg([(189, 75), (199, 73), (208, 79)], 5, 5, 9, grey, 3, seed=31)
+    rg([(192, 89), (202, 96), (203, 104)], 5, 5, 9, grey, 6, seed=32)
+    rg([(130, 81), (143, 78), (154, 75)], 5, 4, 7, grey, seed=33)
+    # Unova
+    rg([(126, 139), (136, 135), (147, 137)], 5, 5, 9, grey, 5, seed=41)
+    rg([(124, 151), (128, 161)], 3, 4, 6, grey, seed=42)
+    rg([(180, 131), (188, 133)], 2, 4, 5, green, seed=43)
+    # Continente central
+    rg([(350, 133), (374, 128), (400, 128), (430, 137)], 10, 4, 9, grey, 7, seed=51)
+    rg([(326, 111), (336, 116)], 3, 5, 8, green, seed=52)
+    rg([(300, 124), (308, 134)], 3, 4, 7, brown, seed=53)
+    # Johto / divisa
+    rg([(334, 167), (352, 162), (372, 163), (396, 161), (414, 159)], 9, 4, 7, green, seed=61)
+    rg([(366, 176), (376, 174)], 2, 5, 6, grey, seed=62)
+    rg([(392, 172), (397, 182)], 3, 5, 8, grey, 6, seed=63)
+    rg([(402, 180), (410, 190)], 4, 7, 13, grey, 6, seed=64, spread=2.0)   # Monte Prateado
+    # Kanto
+    rg([(434, 160), (450, 159), (466, 160)], 6, 4, 7, grey, seed=71)       # Monte Lua
+    rg([(420, 162), (421, 178)], 4, 4, 7, grey, seed=72)                   # Estrada Vitória
+    rg([(492, 162), (495, 171)], 3, 4, 6, grey, seed=73)                   # Túnel de Pedra
+    # Hoenn
+    rg([(239, 178), (243, 170), (248, 166)], 4, 4, 7, grey, seed=81)        # Cachoeira do Meteoro
+    rg([(292, 184), (293, 185)], 1, 6, 6, grey, seed=82)                   # Monte Pyre
+    # Sinnoh: o Coronet corta a região de norte a sul
+    rg([(477, 71), (481, 83), (486, 96), (485, 110), (481, 124)], 11, 6, 14, grey, 4, seed=91)
+    rg([(511, 94), (516, 98)], 2, 4, 5, grey, seed=92)
+    rg([(437, 87), (439, 88)], 1, 4, 4, brown, seed=93)
+    # Alola
+    rg([(207, 215), (209, 216)], 1, 5, 5, green, seed=101)                 # Colina Dez Quilates
+    rg([(267, 235), (274, 232)], 3, 8, 11, grey, 4, seed=102, spread=1.0)  # Lanakila
+    rg([(283, 235), (284, 236)], 1, 6, 6, grey, seed=103)                  # Hokulani
+    rg([(193, 239), (203, 239)], 4, 4, 7, brown, seed=104)                 # Cânion de Poni
+    # Terras menores
+    rg([(224, 27), (240, 35)], 4, 5, 8, grey, 6, seed=111)
+    rg([(370, 27), (390, 20), (410, 25)], 5, 5, 9, grey, 4, seed=112, spread=2.0)
+    rg([(428, 30), (446, 21), (466, 25), (480, 34)], 7, 6, 12, grey, 4, seed=116, spread=2.5)
+    rg([(498, 21), (516, 26), (532, 23), (546, 31)], 6, 5, 9, grey, 4, seed=117, spread=2.0)
+    rg([(402, 98), (403, 99)], 1, 4, 4, green, seed=113)
+    rg([(562, 94), (563, 95)], 1, 4, 4, grey, seed=114)
+    rg([(358, 221), (359, 222)], 1, 4, 4, green, seed=115)
+    p.flush_peaks()
+
+    # --- Mesas, vulcões e crateras (peças únicas) ---
+    p.mesa(54, 58, 2, 4, 1)                       # Stow-on-Side
+    p.mesa(183, 83, 3, 4, 2)                      # Badlands de Lumiose
+    p.mesa(190, 85, 2, 3, 3)
+    p.mesa(262, 128, 4, 5, 4)                     # Orre
+    p.mesa(276, 126, 3, 4, 5)
+    p.mesa(284, 134, 3, 4, 6)
+    p.mesa(250, 132, 2, 3, 7)
+    p.volcano(252, 173, 8, 7, 1)                  # Monte Chaminé
+    p.volcano(430, 210, 6, 4, 2)                  # Cinnabar
+    p.volcano(536, 69, 8, 7, 3)                   # Monte Stark
+    p.volcano(258, 215, 6, 5, 4)                  # Vulcão Wela
+    p.volcano(216, 158, 6, 5, 5)                  # Montanha Reversa
+    p.volcano(291, 121, 6, 5, 6, lava=False)      # Monte Batalha (Orre)
+    p.volcano(432, 225, 4, 2, 7)                  # Monte Brasa (Sevii)
+    p.crater(72, 150, 12, 8, "mist", 771, hmin=4, hmax=6)         # Grande Cratera de Paldea
+    p.crater(212, 137, 7, 5, "forest", 772, hmin=3, hmax=5)   # Abismo Gigante
+    # Sootopolis: anel de rocha branca com o lago dentro
+    c = p.c
+    for y in range(177, 186):
+        for x in range(299, 312):
+            if not c.is_land(x, y) or c.get_px(x, y) == p.out:
+                continue
+            dx = (x + 0.5 - 305) / 5.0
+            dy = (y + 0.5 - 181) / 4.0
+            q = dx * dx + dy * dy
+            i = y * c.w + x
+            if q < 0.22:
+                c.buf[i] = IDX["RIVER_MAIN"] if dy > -0.1 else IDX["RIVER_DARK"]
+                p.fx_ok[i] = 1
+            elif q < 0.95:
+                c.buf[i] = IDX["CLOUD_WHITE"] if dx + dy < -0.1 else (IDX["SNOW_SOFT"] if dx + dy < 0.6 else IDX["STONE_GREY"])
+
+
+def _wm_landmarks(p: WorldPainter) -> None:
+    c = p.c
+    lm = WM_LANDMARK_CMAP
+
+    def put(cx: int, cy: int, rows: list[str]) -> None:
+        c.stamp(cx, cy, rows, lm, land_only=False, skip_outline=False)
+
+    put(165, 81, WM_PRISM_TOWER)                  # Torre Prisma (Lumiose)
+    put(166, 63, WM_TOWER)                        # Torre da Maestria (Shalour)
+    put(172, 185, WM_SKYLINE)                     # Castelia
+    put(160, 131, WM_TOWER)                       # Torre Dragonspiral
+    put(356, 169, WM_PAGODA)                      # Torre do Sino (Ecruteak)
+    put(331, 178, WM_LIGHTHOUSE)                  # Farol de Olivine
+    put(477, 175, WM_TOWER)                       # Silph (Saffron)
+    put(494, 177, WM_TOWER)                       # Torre Pokémon (Lavender)
+    put(423, 161, WM_CASTLE)                      # Planalto Índigo
+    put(70, 39, WM_CASTLE)                        # Hammerlocke
+    put(74, 13, WM_SKYLINE[2:])                   # Wyndon
+    put(100, 55, WM_TOWER)                        # Torre dos Dois Punhos
+    put(81, 186, WM_LIGHTHOUSE)                   # farol do Caminho Poco
+    put(521, 101, WM_LIGHTHOUSE)                  # Farol Vista (Sunyshore)
+    put(532, 98, WM_TOWER)                        # Liga de Sinnoh
+    put(288, 203, WM_TOWER)                       # Pilar Celeste
+    put(308, 166, WM_DOME)                        # Centro Espacial de Mossdeep
+    put(284, 233, WM_DOME)                        # Observatório Hokulani
+    put(235, 226, WM_AETHER)                      # Paraíso Aether
+    # Ponte Skyarrow: fio claro sobre a baía, com pilares
+    for k in range(13):
+        x = 177 + k
+        y = 186 - (k // 5)
+        if not c.is_land(x, y):
+            c.set_px(x, y, "WALL_CREAM")
+            if k % 4 == 1:
+                c.set_px(x, y + 1, "STONE_DARK")
+    # Pedras: Geosenge (Kalos), Ruínas de Alph (Johto), Templo de Snowpoint (Sinnoh)
+    for sx, sy in [(141, 88), (144, 90), (139, 91), (371, 186), (374, 187), (482, 67), (484, 67)]:
+        if c.is_land(sx, sy):
+            c.set_px(sx, sy, "STONE_GREY")
+            c.set_px(sx, sy + 1, "STONE_DARK")
+    # Árvore Dyna (Crown Tundra)
+    for dx, dy, col in [(0, 0, "FLOWER_PINK"), (1, 0, "FLOWER_PINK"), (0, -1, "FLOWER_PINK"), (0, 1, "VOLC_ROCK")]:
+        c.set_px(70 + dx, 115 + dy, col)
+
+
+def _wm_sea_details(p: WorldPainter, d_land: list[int]) -> None:
+    c = p.c
+    lm = WM_LANDMARK_CMAP
+    # Redemoinhos das Ilhas Redemoinho
+    for wx, wy in [(318, 202), (325, 214)]:
+        c.stamp(wx, wy, WM_WHIRLPOOL, lm, land_only=False, skip_outline=False)
+    # Pacifidlog: casinhas flutuantes
+    for dx, dy in [(0, 0), (3, 1), (1, 3), (5, 3)]:
+        if not c.is_land(297 + dx, 200 + dy):
+            c.set_px(297 + dx, 200 + dy, "WALL_CREAM")
+            c.set_px(297 + dx, 201 + dy, "STONE_DARK")
+    # Banquisa no mar do norte: placas de gelo de formas diferentes
+    for k in range(46):
+        fx = 300 + ihash(k, 1, 8801) % 300
+        fy = 3 + ihash(k, 2, 8801) % 9
+        if fx > 520:
+            fy += 10 + ihash(k, 5, 8801) % 30
+        fw = 1 + ihash(k, 3, 8801) % 4
+        if d_land[fy * c.w + fx] < 7:
+            continue
+        for dx in range(-fw, fw + 1):
+            top = (ihash(k, dx, 8803) % 2) if abs(dx) < fw else 1
+            for dy in range(top, 2 + (1 if abs(dx) < fw - 1 else 0)):
+                x, y = fx + dx, fy + dy
+                if c.in_bounds(x, y) and not c.is_land(x, y) and d_land[y * c.w + x] >= 5:
+                    c.set_px(x, y, "SNOW_BRIGHT" if dy <= 1 else "SNOW_BLUE")
 
 
 def build_world_map() -> PixelCanvas:
     W, H = 616, 256
     c = PixelCanvas(W, H)
 
-    # 1. Massas de terra fiéis à geografia da referência ---------------------
-
-    # GALAR (Noroeste vertical, centro em 78, 59) + Crown Tundra + Isle of Armor
-    c.add_poly([
-        (46, 22), (62, 14), (80, 20), (88, 34), (82, 50), (84, 68),
-        (76, 86), (88, 98), (82, 114), (66, 118), (48, 114), (38, 102),
-        (44, 86), (48, 66), (40, 44),
-    ])
-    c.protect_land_ellipse(78, 59, 6, 6)
-    c.protect_land_ellipse(62, 102, 12, 8)
-    # Estreito separando Isle of Armor
-    c.protect_water_capsule(86, 44, 88, 76, 3.0)
-    # Isle of Armor
-    c.add_poly([(94, 46), (106, 48), (112, 60), (104, 72), (92, 66), (92, 52)])
-    c.protect_land_ellipse(100, 59, 5, 6)
-    c.add_reef_zone(98, 59, 22, 18)
-
-    # PALDEA (Oeste extremo, centro em 72, 149 - integrada naturalmente ao oceano)
-    c.add_poly([
-        (36, 134), (56, 122), (82, 124), (104, 132), (112, 150),
-        (106, 174), (86, 186), (56, 184), (34, 172), (28, 152),
-    ])
-    c.protect_land_ellipse(72, 149, 14, 12)
-    # Canal oeste separando Paldea de Galar acima e do continente a leste
-    c.protect_water_capsule(26, 120, 116, 120, 3.2)
-    c.protect_water_capsule(115, 130, 117, 178, 3.0)
-
-    # RANSEI (Ilha norte estilo Arceus, centro ~222, 33)
-    c.add_poly([
-        (174, 24), (192, 16), (212, 26), (226, 16), (242, 24), (256, 14),
-        (274, 22), (266, 36), (274, 48), (256, 56), (240, 48), (224, 56),
-        (206, 48), (186, 52), (170, 42),
-    ])
-    c.sub_ellipse(202, 18, 8, 6)
-    c.sub_ellipse(250, 56, 8, 5)
-    c.protect_land_ellipse(224, 34, 12, 8)
-
-    # CONTINENTE CENTRAL (Kalos + White City + Unova + Carmonte + Orre + Holon + Pasio/Tokyo/Ferrum + Hoenn + Johto + Kanto)
-    # Kalos (silhueta estrelada, centro 165, 89)
-    c.add_poly([
-        (124, 84), (144, 76), (156, 62), (174, 68), (196, 64), (212, 74),
-        (202, 90), (212, 108), (194, 118), (174, 114), (152, 120), (130, 112),
-        (134, 96),
-    ])
-    c.protect_land_ellipse(165, 89, 12, 10)
-    # White City / ponte continental oeste -> Unova
-    c.add_poly([
-        (120, 118), (150, 116), (188, 116), (212, 122), (226, 148),
-        (222, 174), (194, 186), (168, 176), (144, 186), (124, 172), (118, 144),
-    ])
-    c.protect_land_ellipse(172, 158, 10, 7)
-    # Baía central de Unova (Skyarrow Bay)
-    c.protect_water_capsule(174, 170, 176, 196, 5.5)
-
-    # Carmonte Island / ligação central -> Orre
-    c.add_poly([
-        (210, 128), (246, 118), (282, 114), (308, 126), (316, 152),
-        (304, 168), (254, 168), (220, 160),
-    ])
-    # Golfo ao norte de Carmonte
-    c.sub_ellipse(230, 114, 14, 14)
-
-    # Holon (península norte-central)
-    c.add_poly([(308, 122), (324, 108), (342, 116), (344, 134), (328, 144), (312, 136)])
-    c.sub_capsule(305, 118, 312, 132, 3.0)
-
-    # Planície central (Pasio / Tokyo / Ferrum / Milote)
-    c.add_poly([
-        (302, 138), (338, 136), (368, 132), (402, 120), (432, 124),
-        (456, 136), (484, 144), (488, 158), (464, 168), (420, 172),
-        (360, 172), (304, 168),
-    ])
-
-    # HOENN (península sul-central, centro 272, 184)
-    c.add_poly([
-        (234, 166), (264, 164), (294, 168), (302, 182), (294, 198),
-        (274, 202), (252, 202), (236, 192), (232, 178),
-    ])
-    c.protect_land_ellipse(272, 184, 10, 7)
-    # Baía entre Hoenn e Johto
-    c.protect_water_capsule(314, 180, 326, 208, 5.0)
-    # Ilhas orientais de Hoenn (Mossdeep / Sootopolis / Pacifidlog)
-    c.add_ellipse(308, 176, 5, 4)
-    c.add_ellipse(314, 188, 5, 4)
-    c.add_ellipse(300, 198, 4, 3)
-    c.add_reef_zone(306, 186, 22, 18)
-
-    # JOHTO (centro 360, 189) & KANTO (centro 445, 186)
-    c.add_poly([
-        (332, 168), (398, 166), (456, 162), (474, 164), (488, 176),
-        (486, 198), (468, 206), (456, 194), (442, 194), (434, 206),
-        (414, 200), (398, 198), (376, 204), (350, 204), (334, 192),
-    ])
-    # Cabo de Cerulean + Baía de Vermilion + Baía de Olivine
-    c.add_ellipse(464, 164, 7, 5)
-    c.protect_water_capsule(448, 195, 450, 210, 4.5)
-    c.protect_water_capsule(344, 198, 344, 212, 3.8)
-    c.protect_land_ellipse(360, 189, 10, 7)
-    c.protect_land_ellipse(445, 186, 10, 7)
-    # Cinnabar, Whirl Islands e Pokémon Island
-    c.add_ellipse(414, 206, 5, 4)
-    c.add_ellipse(330, 198, 4, 4)
-    c.add_ellipse(502, 194, 7, 4)
-
-    # ALOLA (Arquipélago tropical ao sul, centro 235, 226)
-    c.add_ellipse(210, 220, 9, 6)    # Melemele
-    c.add_ellipse(234, 224, 10, 7)   # Akala
-    c.add_ellipse(268, 232, 13, 9)   # Ula'ula
-    c.add_ellipse(210, 238, 10, 6)   # Poni
-    c.add_ellipse(244, 238, 4, 3)    # Aether
-    c.protect_land_ellipse(235, 226, 6, 5)
-    c.add_reef_zone(238, 229, 52, 24)
-
-    # DECALORE ISLANDS (corrente de ilhas abaixo de Unova)
-    for ix, iy, rx, ry in [
-        (140, 204, 7, 4), (158, 212, 6, 4), (176, 210, 7, 5),
-        (194, 218, 6, 4), (168, 224, 6, 4), (146, 222, 5, 3),
-    ]:
-        c.add_ellipse(ix, iy, rx, ry)
-    c.add_reef_zone(168, 214, 38, 18)
-
-    # GUYANA & FARAWAY ISLAND (pequenas ilhotas sudoeste)
-    c.add_ellipse(48, 204, 5, 3)
-    c.add_ellipse(74, 208, 6, 4)
-
-    # ORANGE ISLANDS (sul de Johto)
-    for ix, iy, rx, ry in [
-        (340, 222, 5, 3), (358, 220, 6, 3), (368, 232, 5, 4),
-        (358, 244, 6, 3), (340, 242, 5, 3), (334, 232, 4, 3),
-    ]:
-        c.add_ellipse(ix, iy, rx, ry)
-    c.add_reef_zone(352, 232, 28, 20)
-
-    # SEVII ISLANDS (sul de Kanto)
-    for ix, iy, rx, ry in [
-        (434, 222, 5, 4), (450, 220, 4, 3), (442, 232, 5, 3),
-        (456, 236, 4, 3), (434, 242, 5, 4), (448, 246, 5, 3),
-    ]:
-        c.add_ellipse(ix, iy, rx, ry)
-    c.add_reef_zone(444, 233, 24, 20)
-
-    # CONTINENTE ÁRTICO NORDESTE (Fiore / Ryme City / Almia)
-    c.add_poly([
-        (338, 24), (356, 16), (380, 22), (402, 14), (434, 18), (470, 12),
-        (512, 16), (546, 22), (566, 36), (558, 52), (534, 58), (508, 52),
-        (488, 62), (464, 54), (448, 72), (424, 68), (406, 54), (398, 68),
-        (382, 62), (382, 44), (356, 38),
-    ])
-    # Cabo de Almia sudeste
-    c.add_ellipse(556, 66, 9, 7)
-    # Lago interior em Fiore
-    c.sub_ellipse(442, 46, 6, 5)
-
-    # OBLIVIA (arquipélago ao sul de Ryme City)
-    for ix, iy, rx, ry in [(374, 96, 6, 4), (392, 92, 6, 4), (404, 102, 6, 4), (386, 106, 5, 3)]:
-        c.add_ellipse(ix, iy, rx, ry)
-    c.add_reef_zone(390, 98, 24, 16)
-
-    # SINNOH (ilha montanhosa nordeste, centro 482, 99)
-    c.add_poly([
-        (458, 70), (484, 70), (498, 86), (496, 114), (504, 126),
-        (484, 132), (460, 128), (452, 112), (462, 92), (452, 78),
-    ])
-    c.protect_land_ellipse(482, 99, 10, 9)
-    # Battle Zone / Stark Mountain (ilha nordeste de Sinnoh)
-    c.add_poly([(506, 84), (528, 82), (534, 98), (522, 108), (506, 100)])
-    # Iron Island (oeste de Sinnoh)
-    c.add_ellipse(444, 96, 4, 3)
-
-    # TCG ISLANDS & LENTAL
-    c.add_ellipse(560, 94, 7, 5)
-    c.add_ellipse(570, 108, 6, 4)
-    c.add_reef_zone(564, 100, 18, 16)
-    c.add_ellipse(534, 134, 6, 3)
-    c.add_ellipse(548, 132, 4, 3)
-
-    # Contornos orgânicos ---------------------------------------------------
+    # 1. Contornos e recorte orgânico da costa
+    _wm_landmasses(c)
     c.roughen_coast(seed=404, scale=0.16)
 
-    # 2. Oceano em camadas + contornos 1px + espuma costeira ---------------
-    _, d_water = c.paint_ocean_and_coast(wave_seed=77)
+    # 2. Oceano em camadas, espuma e contorno de 1 px
+    d_land, d_water = c.paint_ocean_and_coast(wave_seed=77)
 
-    # 3. Biomas, relevo e dither Bayer 4x4 nas terras -----------------------
-    c_gr_br = IDX["GRASS_BRIGHT"]
-    c_gr_md = IDX["GRASS_MID"]
-    c_gr_sh = IDX["GRASS_SHADE"]
-    c_oliv = IDX["HIGHLAND_OLIVE"]
-    c_gold = IDX["HIGHLAND_GOLD"]
-    c_snd_lt = IDX["SAND_LIGHT"]
-    c_snd_md = IDX["SAND_MID"]
-    c_snd_dk = IDX["SAND_DARK"]
-    c_ochre = IDX["OCHRE_WARM"]
-    c_snow_b = IDX["SNOW_BRIGHT"]
-    c_snow_s = IDX["SNOW_SHADE"]
-    c_out = IDX["COAST_OUTLINE"]
+    # 3. Biomas, água doce, relevo e marcos (sem estradas nem pontos de cidade)
+    p = WorldPainter(c, d_water)
+    _wm_biomes(p)
+    p.paint_terrain()
+    _wm_water_and_relief(p)
+    _wm_landmarks(p)
+    _wm_sea_details(p, d_land)
 
-    for y in range(H):
-        row = y * W
-        for x in range(W):
-            i = row + x
-            if c.land[i] == 0 or c.buf[i] == c_out:
-                continue
-            dw = d_water[i]
-            n1 = fbm(x * 0.08, y * 0.08, 101, 3)
-            n2 = fbm(x * 0.14, y * 0.14, 202, 2)
-
-            # A) Continente Ártico (Fiore/Almia) -> neve no norte, taiga verde-oliva ao sul
-            if x >= 332 and y <= 76:
-                snow_t = (52 - y) / 22.0 + (n1 - 0.5) * 0.9
-                if x > 496 and y > 40:
-                    snow_t -= 0.55  # Almia sul é mais verde
-                if snow_t > 0.75:
-                    c.buf[i] = bayer_pick(x, y, (snow_t - 0.75) * 2.2, c_snow_s, c_snow_b)
-                elif snow_t > 0.25:
-                    c.buf[i] = bayer_pick(x, y, (snow_t - 0.25) * 2.0, c_gr_md, c_snow_s)
-                else:
-                    c.buf[i] = bayer_pick(x, y, n2, c_gr_md, c_gr_br)
-                if x > 546 and y > 58:
-                    c.buf[i] = bayer_pick(x, y, n1, c_snd_md, c_gold)
-                continue
-
-            # B) Galar (Crown Tundra nevada no sul, praias nas bordas, grama viva no norte)
-            if x <= 116 and y <= 119:
-                if y >= 92 + (n1 - 0.5) * 10:
-                    t = (y - 92) / 14.0 + (n2 - 0.5) * 0.6
-                    c.buf[i] = bayer_pick(x, y, t, c_snow_s, c_snow_b)
-                elif dw <= 2:
-                    c.buf[i] = c_snd_lt
-                elif 52 <= x <= 72 and 56 <= y <= 74:
-                    c.buf[i] = bayer_pick(x, y, n1, c_oliv, c_gold)
-                else:
-                    c.buf[i] = bayer_pick(x, y, n1 * 1.15, c_gr_md, c_gr_br)
-                continue
-
-            # C) Paldea (platô dourado/ocre ensolarado, neve em Glaseado NE, Grande Cratera central!)
-            if x <= 116 and y >= 121 and y <= 190:
-                dx = x - 72
-                dy = y - 151
-                r2 = dx * dx + dy * dy
-                if r2 <= 20:
-                    c.buf[i] = IDX["OCEAN_REEF"] if r2 <= 8 else IDX["OCEAN_MID"]
-                elif r2 <= 49:
-                    c.buf[i] = IDX["MTN_SHADE"] if dx + dy > 0 else IDX["MTN_LIT"]
-                elif x >= 80 and y <= 138 and n1 > 0.35:
-                    c.buf[i] = bayer_pick(x, y, n2 + 0.3, c_snow_s, c_snow_b)
-                elif dw <= 3:
-                    c.buf[i] = bayer_pick(x, y, n2, c_gr_md, c_oliv)
-                else:
-                    c.buf[i] = bayer_pick(x, y, n1, c_ochre, c_snd_md)
-                continue
-
-            # D) Sinnoh (neve ao norte + espinha central Mt. Coronet)
-            if x >= 440 and y >= 68 and y <= 135:
-                if y <= 84 + (n1 - 0.5) * 8:
-                    c.buf[i] = bayer_pick(x, y, (86 - y) / 12.0 + n2 * 0.4, c_snow_s, c_snow_b)
-                elif dw <= 2:
-                    c.buf[i] = c_snd_lt
-                elif x >= 505 and y <= 108:
-                    c.buf[i] = bayer_pick(x, y, n1, c_gr_sh, c_oliv)
-                else:
-                    c.buf[i] = bayer_pick(x, y, n1, c_gr_md, c_gr_br)
-                continue
-
-            # E) Deserto de Orre + transição Bayer para planícies ao redor
-            d_orre = math.hypot((x - 266) / 36.0, (y - 144) / 22.0)
-            if d_orre < 1.35:
-                t = max(0.0, 1.0 - d_orre / 1.35) + (n1 - 0.5) * 0.35
-                if t > 0.62:
-                    c.buf[i] = bayer_pick(x, y, n2 * 1.1, c_snd_md, c_snd_lt)
-                elif t > 0.32:
-                    c.buf[i] = bayer_pick(x, y, (t - 0.32) * 3.0, c_gold, c_snd_md)
-                else:
-                    c.buf[i] = bayer_pick(x, y, t * 3.0, c_gr_md, c_oliv)
-                continue
-
-            # F) Kalos canto nevado NE
-            if 182 <= x <= 212 and 64 <= y <= 84 and n1 > 0.36:
-                c.buf[i] = bayer_pick(x, y, n2 + 0.25, c_snow_s, c_snow_b)
-                continue
-
-            # G) Praias douradas nas ilhas tropicais (Alola, Hoenn, Orange, Sevii, Decalore, Oblivia, Lental)
-            is_trop = (y >= 198) or (232 <= x <= 324 and y >= 164) or (366 <= x <= 412 and 86 <= y <= 112)
-            if is_trop and dw <= 2:
-                c.buf[i] = bayer_pick(x, y, n2, c_snd_md, c_snd_lt)
-                continue
-            if dw <= 2 and ((x + y) & 1 == 0):
-                c.buf[i] = c_snd_lt
-                continue
-
-            # H) Gradiente geral de planícies verdes e colinas verde-oliva
-            biome = fbm(x * 0.055, y * 0.055, 505, 3)
-            if biome > 0.63:
-                c.buf[i] = bayer_pick(x, y, (biome - 0.63) * 2.8, c_oliv, c_gold)
-            elif biome > 0.45:
-                c.buf[i] = bayer_pick(x, y, (biome - 0.45) * 5.0, c_gr_md, c_oliv)
-            elif biome > 0.25:
-                c.buf[i] = bayer_pick(x, y, (biome - 0.25) * 5.0, c_gr_sh, c_gr_md)
-            else:
-                c.buf[i] = bayer_pick(x, y, n2, c_gr_md, c_gr_br)
-
-    # Pequenos lagos interiores cartográficos (Casseroya, Unova, Lake of Rage, Paldea já tem cratera)
-    for lx, ly, rx, ry in [(52, 138, 4, 3), (364, 174, 4, 2), (242, 46, 4, 3), (324, 126, 3, 2)]:
-        for dy in range(-ry, ry + 1):
-            for dx in range(-rx, rx + 1):
-                if dx * dx / (rx * rx) + dy * dy / (ry * ry) <= 1.0 and c.is_land(lx + dx, ly + dy):
-                    c.set_px(lx + dx, ly + dy, "RIVER_MAIN" if dx + dy <= 0 else "RIVER_DARK")
-
-    # 4. Árvores em pixel art (florestas ordenadas de norte a sul) ----------
-    forest_zones = [
-        # Galar norte
-        (54, 34, 70, 52, 0.45),
-        # Kalos oeste e sul
-        (134, 82, 158, 108, 0.42),
-        # Unova / Carmonte
-        (132, 140, 160, 174, 0.40),
-        (190, 134, 218, 156, 0.38),
-        # Holon & Planícies
-        (314, 118, 338, 138, 0.45),
-        (378, 132, 424, 158, 0.36),
-        (442, 144, 474, 162, 0.38),
-        # Johto & Kanto
-        (342, 170, 382, 196, 0.35),
-        (414, 168, 476, 186, 0.32),
-        # Hoenn
-        (246, 176, 290, 196, 0.32),
-        # Ransei
-        (184, 26, 256, 46, 0.35),
-        # Almia sul / Fiore
-        (498, 46, 550, 62, 0.42),
-        # Sinnoh florestas do sul
-        (460, 106, 496, 126, 0.36),
-    ]
-    trees: list[tuple[int, int, int]] = []
-    for x0, y0, x1, y1, dens in forest_zones:
-        for y in range(y0, y1, 5):
-            for x in range(x0, x1, 5):
-                px = x + (ihash(x, y, 811) % 4)
-                py = y + (ihash(x, y, 823) % 4)
-                if not c.is_land(px, py):
-                    continue
-                if d_water[py * W + px] < 4:
-                    continue
-                if (ihash(px, py, 839) & 255) < int(dens * 255):
-                    trees.append((py, px, ihash(px, py, 853) & 1))
-    for py, px, kind in sorted(trees):
-        c.stamp(px, py, TREE_SM if kind else TREE_TINY, TREE_CMAP, land_only=True)
-
-    # 5. Cordilheiras e vulcões em pixel art -------------------------------
-    mountains: list[tuple[int, int, list[str], dict[str, str]]] = [
-        # Continente ártico (Fiore/Almia)
-        (410, 26, MTN_MD_SNOW, MTN_CMAP),
-        (434, 24, MTN_LG_SNOW, MTN_CMAP),
-        (462, 20, MTN_LG_SNOW, MTN_CMAP),
-        (488, 24, MTN_LG_SNOW, MTN_CMAP),
-        (514, 28, MTN_MD_SNOW, MTN_CMAP),
-        (536, 32, MTN_MD_SNOW, MTN_CMAP),
-        (388, 30, MTN_MD_SNOW, MTN_CMAP),
-        (360, 26, MTN_SM, MTN_CMAP),
-        # Crown Tundra (Galar sul)
-        (52, 102, MTN_MD_SNOW, MTN_CMAP),
-        (68, 104, MTN_MD_SNOW, MTN_CMAP),
-        (58, 92, MTN_SM, MTN_CMAP),
-        # Kalos pico nevado NE
-        (192, 72, MTN_MD_SNOW, MTN_CMAP),
-        (202, 78, MTN_SM, MTN_CMAP),
-        # Paldea Glaseado
-        (88, 130, MTN_MD_SNOW, MTN_CMAP),
-        # White City / Serra oeste
-        (128, 128, MTN_SM, MTN_CMAP),
-        # Ransei
-        (224, 30, MTN_MD, MTN_CMAP),
-        # Orre mesas
-        (272, 132, MTN_MD, MTN_CMAP),
-        (256, 136, MTN_SM, MTN_CMAP),
-        # Hoenn Mt. Chimney
-        (252, 174, VOLCANO_SM, VOLCANO_CMAP),
-        # Alola vulcão e pico Ula'ula
-        (234, 222, VOLCANO_SM, VOLCANO_CMAP),
-        (270, 230, MTN_MD_SNOW, MTN_CMAP),
-        # Mt. Silver (entre Johto e Kanto) & Norte Kanto
-        (398, 180, MTN_MD, MTN_CMAP),
-        (396, 170, MTN_SM, MTN_CMAP),
-        (430, 166, MTN_MD, MTN_CMAP),
-        (450, 166, MTN_SM, MTN_CMAP),
-        # Cinnabar vulcão
-        (414, 205, VOLCANO_SM, VOLCANO_CMAP),
-        # Sinnoh espinha Mt. Coronet + Stark Mountain
-        (476, 78, MTN_MD_SNOW, MTN_CMAP),
-        (478, 92, MTN_LG_SNOW, MTN_CMAP),
-        (478, 106, MTN_MD_SNOW, MTN_CMAP),
-        (478, 118, MTN_MD, MTN_CMAP),
-        (520, 92, VOLCANO_SM, VOLCANO_CMAP),
-    ]
-    for mx, my, spr, cmap in sorted(mountains, key=lambda m: (m[1], m[0])):
-        c.stamp(mx, my, spr, cmap, land_only=True)
-
-    # 6. Estradas douradas continentais & rotas marítimas ------------------
-    land_roads = [
-        # Galar -> Crown Tundra
-        [(62, 24), (62, 58), (78, 59), (62, 78), (62, 104)],
-        [(62, 58), (82, 58)],
-        # Paldea circuito
-        [(52, 134), (72, 132), (94, 142), (94, 168), (68, 174), (44, 164), (46, 142)],
-        # Kalos estrela
-        [(136, 86), (165, 89), (192, 76)],
-        [(162, 70), (165, 89), (190, 108)],
-        [(142, 108), (165, 89)],
-        # Kalos -> Unova -> Orre -> Pasio -> Johto -> Kanto
-        [(142, 108), (140, 136), (138, 166), (156, 172), (172, 158), (206, 162)],
-        [(165, 89), (200, 110), (202, 142), (242, 142), (266, 148), (304, 152)],
-        [(266, 148), (266, 178), (272, 184), (294, 184)],
-        [(304, 152), (350, 152), (402, 148), (448, 148), (470, 156)],
-        [(350, 152), (356, 174), (360, 189), (384, 188), (420, 188), (445, 186), (472, 184)],
-        [(445, 186), (462, 168)],
-        # Ransei
-        [(184, 34), (222, 34), (260, 32)],
-        [(222, 22), (222, 48)],
-        # Ártico
-        [(352, 26), (398, 28), (438, 30), (484, 34), (528, 42), (552, 62)],
-        [(396, 56), (438, 52), (456, 44)],
-        # Sinnoh
-        [(472, 78), (482, 99), (474, 122)],
-        [(464, 104), (492, 104)],
-    ]
-    for rpts in land_roads:
-        c.draw_road(rpts, width=1, color="ROAD_MAIN", border="ROAD_EDGE", land_only=True)
-
-    sea_routes = [
-        # Galar <-> Kalos & Paldea <-> Unova
-        [(72, 112), (110, 106), (136, 90)],
-        [(78, 59), (100, 59)],
-        [(98, 150), (138, 150)],
-        # Ransei <-> Kalos / Ártico
-        [(214, 48), (194, 68)],
-        [(266, 36), (344, 28)],
-        # Unova <-> Decalore <-> Alola <-> Hoenn
-        [(154, 178), (144, 204), (176, 210), (196, 220), (210, 222), (235, 226), (268, 232)],
-        [(235, 226), (256, 200)],
-        # Johto <-> Orange Islands
-        [(360, 189), (358, 220), (364, 240), (340, 242), (340, 222)],
-        # Kanto <-> Sevii Islands & Pokémon Island
-        [(445, 186), (414, 206), (434, 222), (446, 242)],
-        [(472, 184), (500, 194)],
-        # Sinnoh <-> Kanto / Ártico / TCG
-        [(474, 122), (468, 156)],
-        [(482, 99), (518, 94), (558, 96)],
-        [(496, 86), (528, 48)],
-        [(392, 96), (394, 64)],
-    ]
-    for spts in sea_routes:
-        c.draw_sea_route(spts, period=5)
-
-    # 7. Pequenas cidades em pixel art nos centros regionais e rotas ------
-    towns = [
-        (78, 59, True), (62, 34, False), (62, 102, False), (100, 59, False),
-        (72, 162, True), (50, 144, False), (96, 152, False), (78, 134, False),
-        (165, 89, True), (138, 86, False), (190, 106, False),
-        (172, 158, True), (142, 168, False), (206, 152, False),
-        (234, 224, False), (210, 220, False), (268, 234, False), (210, 238, False),
-        (272, 184, True), (244, 182, False), (308, 178, False),
-        (360, 189, True), (344, 176, False), (382, 186, False),
-        (445, 186, True), (420, 184, False), (464, 166, False), (464, 188, False),
-        (486, 104, True), (468, 120, False), (492, 114, False),
-        (222, 34, True), (262, 148, True), (394, 58, False), (440, 54, False), (526, 46, False),
-    ]
-    town_cmap = {
-        "k": "TOWN_INK",
-        "r": "TOWN_RED",
-        "l": "TOWN_ROOF_LT",
-        "b": "TOWN_BLUE",
-        "p": "ROAD_PAVED",
-    }
-    for tx, ty, is_hub in towns:
-        spr = WM_HUB if is_hub else (WM_TOWN_RED if (tx + ty) % 2 == 0 else WM_TOWN_BLUE)
-        c.stamp(tx, ty, spr, town_cmap, land_only=True)
-
-    # 8. Pequenos detalhes atmosféricos (nuvens discretas no mar aberto & Rosa dos Ventos)
-    for cx, cy in [(22, 24), (298, 22), (32, 232)]:
-        c.stamp(cx, cy, CLOUD_PUFF, CLOUD_CMAP, land_only=False, skip_outline=False)
-
-    # Rosa dos Ventos pixel art no canto inferior direito (arte: 575, 221 -> 2x: 1150, 442)
-    c.stamp(575, 221, COMPASS_WORLD, COMPASS_CMAP, land_only=False, skip_outline=False)
-    # Pequena letra "N" pixel art 3x5 no topo da Rosa dos Ventos
-    n_glyph = [
-        "k...k",
-        "kk..k",
-        "k.k.k",
-        "k..kk",
-        "k...k",
-    ]
-    # Borda escura atrás do N + preenchimento ouro claro
+    # 4. Nuvens discretas no mar aberto e rosa dos ventos
+    for cx, cy in [(22, 24), (294, 84), (30, 234)]:
+        c.stamp(cx, cy, CLOUD_PUFF, WM_WORLD_CLOUD_CMAP, land_only=False, skip_outline=False)
+    c.stamp(575, 221, COMPASS_WORLD, WM_COMPASS_CMAP, land_only=False, skip_outline=False)
+    n_glyph = ["k...k", "kk..k", "k.k.k", "k..kk", "k...k"]
     for dy in range(5):
         for dx in range(5):
             if n_glyph[dy][dx] == "k":
@@ -1352,560 +1923,710 @@ def build_world_map() -> PixelCanvas:
             if n_glyph[dy][dx] == "k":
                 c.set_px(573 + dx, 200 + dy, "GOLD_LIGHT")
 
+    p.audit_shader_rules()
     return c
 
 
 # ---------------------------------------------------------------------------
 # GERADOR 2: MAPA DE KANTO (400x280 arte -> 800x560 em 2x)
+# Plano: docs/plans/2026-12-11-mapa-kanto.md. Mesmas técnicas do mapa-múndi
+# (WorldPainter: biomas por zona, serras procedurais, litoral, auditoria do
+# shader), mais uma malha de estradas em curva, cidades com cor própria e
+# marcos. Os pontos dos locais vêm de data/regions.json (pos / 2); a malha
+# também gera data/map_trails.json (caminho pela estrada entre cada local e os
+# que ele exige), que a tela usa para acender a estrada do local escolhido.
 # ---------------------------------------------------------------------------
 
-# Coordenadas exatas (em arte 1x = metade de data/regions.json 800x560):
-KANTO_SITES = {
-    "viridian_forest": (78, 116),
-    "pewter_gym": (78, 61),
-    "mt_moon": (162, 54),
-    "cerulean_cave": (222, 34),
-    "cerulean_gym": (276, 69),
-    "saffron_gym": (276, 125),
-    "celadon_gym": (186, 122),
-    "rocket_hideout": (158, 163),
-    "pokemon_tower": (355, 125),
-    "vermilion_gym": (276, 187),
-    "fuchsia_gym": (218, 234),
-    "cinnabar_gym": (78, 248),
-    "viridian_gym": (78, 170),
+REGIONS_JSON = ROOT / "data" / "regions.json"
+TRAILS_JSON = ROOT / "data" / "map_trails.json"
+
+# Nós da malha que não são locais (px de arte). Os locais entram pelo id.
+KT_NODES = {
+    "pallet": (78, 208),
+    "r22": (50, 169),
+    "vr_south": (43, 100),
+    "vr_north": (37, 64),
+    "indigo": (31, 47),
+    "moon_w": (146, 59),
+    "moon_e": (178, 59),
+    "nugget_s": (276, 51),
+    "nugget_n": (276, 31),
+    "bill": (326, 23),
+    "rt_north": (328, 70),
+    "rt_south": (349, 106),
+    "r12_shore": (355, 151),
+    "r12_land": (354, 180),
+    "j12": (351, 187),
+    "r13": (354, 216),
+    "cyc_n": (150, 175),
+    "cyc_s": (178, 238),
+    "seafoam": (150, 262),
 }
-PALLET_TOWN = (78, 208)
+
+# Malha: (de, para, tipo, pontos de controle no meio). Tipos: dirt (trilha de terra), plank (passarela de
+# madeira sobre a água), cycle (ponte da Rota de Bicicleta), sea (rota de mar: pontilhado na água, trilha na
+# areia) e tunnel (por dentro da montanha: não aparece; só as bocas).
+KT_EDGES = [
+    ("pallet", "viridian_gym", "dirt", [(76, 197), (80, 184)]),                       # Rota 1
+    ("viridian_gym", "viridian_forest", "dirt", [(81, 154), (75, 138), (79, 126)]),  # Rota 2
+    ("viridian_forest", "pewter_gym", "dirt", [(81, 100), (75, 82)]),
+    ("viridian_gym", "r22", "dirt", [(64, 172)]),                                    # Rota 22
+    ("r22", "vr_south", "dirt", [(43, 152), (47, 126)]),                             # Rota 23
+    ("vr_south", "vr_north", "tunnel", []),                                          # Estrada Vitória
+    ("vr_north", "indigo", "dirt", [(35, 56)]),
+    ("pewter_gym", "moon_w", "dirt", [(100, 64), (124, 57)]),                        # Rota 3
+    ("moon_w", "mt_moon", "tunnel", []),
+    ("mt_moon", "moon_e", "tunnel", []),
+    ("moon_e", "cerulean_gym", "dirt", [(198, 64), (224, 71), (252, 73)]),           # Rota 4
+    ("cerulean_gym", "nugget_s", "dirt", [(278, 60)]),                               # Rota 24
+    ("nugget_s", "nugget_n", "plank", []),                                           # Ponte Pepita
+    ("nugget_n", "bill", "dirt", [(284, 25), (306, 24)]),                            # Rota 25
+    ("nugget_s", "cerulean_cave", "sea", [(266, 44), (250, 42), (238, 40)]),         # travessia até a caverna
+    ("cerulean_gym", "saffron_gym", "dirt", [(273, 86), (279, 105)]),                # Rota 5
+    ("saffron_gym", "vermilion_gym", "dirt", [(279, 146), (273, 166)]),              # Rota 6
+    ("saffron_gym", "celadon_gym", "dirt", [(250, 123), (226, 119), (206, 124)]),    # Rota 7
+    ("saffron_gym", "pokemon_tower", "dirt", [(300, 127), (328, 130)]),              # Rota 8
+    ("cerulean_gym", "rt_north", "dirt", [(296, 66), (314, 69)]),                    # Rota 9
+    ("rt_north", "rt_south", "tunnel", []),                                          # Túnel de Pedra
+    ("rt_south", "pokemon_tower", "dirt", [(353, 115)]),                             # Rota 10
+    ("celadon_gym", "rocket_hideout", "dirt", [(173, 128), (163, 138)]),
+    ("rocket_hideout", "cyc_n", "dirt", [(152, 163)]),                               # Rota 16
+    ("cyc_n", "cyc_s", "cycle", [(140, 190), (137, 210), (147, 229), (164, 238)]),   # Rota 17
+    ("cyc_s", "fuchsia_gym", "dirt", [(198, 239)]),                                  # Rota 18
+    ("vermilion_gym", "j12", "dirt", [(298, 190), (320, 187), (338, 189)]),          # Rota 11
+    ("pokemon_tower", "r12_shore", "dirt", [(357, 140)]),                            # Rota 12
+    ("r12_shore", "r12_land", "plank", [(357, 166)]),
+    ("r12_land", "j12", "dirt", []),
+    ("j12", "r13", "dirt", [(356, 201)]),
+    ("r13", "fuchsia_gym", "dirt", [(332, 223), (302, 228), (270, 234), (244, 236)]),  # Rotas 13 a 15
+    ("fuchsia_gym", "seafoam", "sea", [(221, 250), (204, 264), (176, 265)]),         # Rotas 19 e 20
+    ("seafoam", "cinnabar_gym", "sea", [(128, 263), (108, 257)]),
+    ("cinnabar_gym", "pallet", "sea", [(82, 238), (79, 226)]),                       # Rota 21
+]
+
+KT_CMAP = {
+    "k": "TOWN_INK", "w": "WALL_CREAM", "g": "STONE_GREY", "d": "STONE_DARK", "r": "ROOF_RED", "R": "ROOF_RED_LT",
+    "y": "GOLD_LIGHT", "o": "GOLD_SAFE", "p": "ROOF_LILAC", "P": "ROOF_PLUM", "s": "ROOF_SLATE", "S": "ROOF_SLATE_DK",
+    "W": "CLOUD_WHITE", "l": "MTN_LIT", "m": "MTN_MID", "M": "MTN_OUTLINE", "b": "PLANK_LITE", "B": "PLANK_DARK",
+    "f": "FOAM_WHITE", "c": "SNOW_SOFT",
+}
+
+KT_CAVE_MOUTH = [
+    ".lll.",
+    "lMkMl",
+    "lkkkl",
+]
+KT_POKEMON_TOWER = [
+    "...y...",
+    "..kpk..",
+    "..kPk..",
+    ".kpppk.",
+    ".kpkPk.",
+    ".kpPPk.",
+    "kpppppk",
+    "kpkPkPk",
+    "kpPPPPk",
+    "kpkPkPk",
+    "kPPkPPk",
+]
+KT_MUSEUM = [
+    "....kkkkk....",
+    "..kkgggggkk..",
+    "kkgggggggggkk",
+    "kwwwwwwwwwwwk",
+    "kwdwdwkwdwdwk",
+    "kwdwdwkwdwdwk",
+]
+KT_LEAGUE = [
+    "......kyk......",
+    ".....krRrk.....",
+    "..kkkrRRRrkkk..",
+    ".krRRRRRRRRRrk.",
+    "krrrrrrrrrrrrrk",
+    "kwwdwwwywwwdwwk",
+    "kwwdwwkkkwwdwwk",
+    "kgggggkkkgggggk",
+]
+KT_POWER_PLANT = [
+    ".d...d.....",
+    ".g...g..kk.",
+    "kgkkkgkkSsk",
+    "kssssssssSk",
+    "kgygggygggk",
+    "kgggkkgggdk",
+]
+KT_SHIP = [
+    "......kk..kk.....",
+    ".....krk..krk....",
+    "...kkkwkkkkwkkk..",
+    "..kwwdwdwdwdwwwk.",
+    "kkwwwwwwwwwwwwwkk",
+    "krrrrrrrrrrrrrrk.",
+    ".kkkkkkkkkkkkkk..",
+]
+KT_SAILBOAT = [
+    "..k..",
+    ".kWk.",
+    ".kWWk",
+    "kbbbk",
+    ".kkk.",
+]
+
+# Telhados por cidade (cor da cidade nos jogos): (claro, base)
+KT_ROOFS = {
+    "pallet": ("ROOF_RED_LT", "ROOF_RED"),
+    "viridian": ("ROOF_GREEN_LT", "ROOF_GREEN"),
+    "pewter": ("MTN_LIT", "STONE_GREY"),
+    "cerulean": ("ROOF_SLATE", "ROOF_SLATE_DK"),
+    "vermilion": ("ROOF_ORANGE", "ROOF_ORANGE_DK"),
+    "lavender": ("ROOF_LILAC", "ROOF_PLUM"),
+    "celadon": ("ROOF_MINT", "ROOF_MINT_DK"),
+    "fuchsia": ("FLOWER_PINK", "ROOF_PINK_DK"),
+    "saffron": ("GOLD_LIGHT", "GOLD_SAFE"),
+    "cinnabar": ("ROOF_RED_LT", "ROOF_RED"),
+    "dark": ("STONE_DARK", "MTN_OUTLINE"),
+}
 
 
-def build_kanto_map() -> PixelCanvas:
+def load_kanto_sites() -> tuple[dict[str, tuple[int, int]], dict[str, list[str]]]:
+    """Pontos dos locais em px de arte (pos / 2) e os locais que cada um exige, de data/regions.json."""
+    data = json.loads(REGIONS_JSON.read_text(encoding="utf-8"))
+    region = next(r for r in data["regions"] if r["id"] == "kanto")
+    pos = {s["id"]: (int(s["pos"][0]) // 2, int(s["pos"][1]) // 2) for s in region["sites"]}
+    req = {s["id"]: [str(x) for x in s["requires"]["sites"]] for s in region["sites"]}
+    return pos, req
+
+
+def smooth_path(pts: list[tuple[float, float]], step: float = 0.5) -> list[tuple[float, float]]:
+    """Curva Catmull-Rom pelos pontos de controle, amostrada a cada ~`step` px."""
+    if len(pts) < 2:
+        return list(pts)
+    ext = [pts[0]] + list(pts) + [pts[-1]]
+    out: list[tuple[float, float]] = []
+    for k in range(1, len(ext) - 2):
+        p0, p1, p2, p3 = ext[k - 1], ext[k], ext[k + 1], ext[k + 2]
+        n = max(2, int(math.hypot(p2[0] - p1[0], p2[1] - p1[1]) / step))
+        for s in range(n):
+            t = s / n
+            t2, t3 = t * t, t * t * t
+            out.append(tuple(
+                0.5 * (2.0 * p1[a] + (p2[a] - p0[a]) * t + (2.0 * p0[a] - 5.0 * p1[a] + 4.0 * p2[a] - p3[a]) * t2
+                       + (3.0 * p1[a] - p0[a] - 3.0 * p2[a] + p3[a]) * t3)
+                for a in (0, 1)
+            ))
+    out.append((float(pts[-1][0]), float(pts[-1][1])))
+    return out
+
+
+class KantoRoads:
+    """Malha de estradas de Kanto: curvas, pixels de cada trecho, desenho por tipo e o grafo das trilhas."""
+
+    def __init__(self, sites: dict[str, tuple[int, int]]) -> None:
+        self.nodes: dict[str, tuple[int, int]] = dict(KT_NODES)
+        self.nodes.update(sites)
+        self.edges: list[tuple[str, str, str, list[tuple[float, float]]]] = []
+        for a, b, kind, mid in KT_EDGES:
+            ctrl = [self.nodes[a]] + list(mid) + [self.nodes[b]]
+            self.edges.append((a, b, kind, smooth_path(ctrl)))
+
+    @staticmethod
+    def pixels(dense: list[tuple[float, float]]) -> list[tuple[int, int]]:
+        """Pincel 2×2 ao longo da curva (2 px de largura, na ordem do caminho, sem repetir)."""
+        seen: set[tuple[int, int]] = set()
+        out: list[tuple[int, int]] = []
+        for fx, fy in dense:
+            bx, by = int(round(fx - 0.5)), int(round(fy - 0.5))
+            for q in ((bx, by), (bx + 1, by), (bx, by + 1), (bx + 1, by + 1)):
+                if q not in seen:
+                    seen.add(q)
+                    out.append(q)
+        return out
+
+    def carve(self, p: WorldPainter) -> None:
+        """Abre a mata 1 px em volta das trilhas (antes de pintar o terreno)."""
+        for _, _, kind, dense in self.edges:
+            if kind == "tunnel":
+                continue
+            for x, y in self.pixels(dense):
+                for dy in (-1, 0, 1):
+                    for dx in (-1, 0, 1):
+                        if p.c.is_land(x + dx, y + dy) and p.bio[(y + dy) * p.w + x + dx] in WM_CANOPY:
+                            p.bio[(y + dy) * p.w + x + dx] = WB_GRASS
+
+    def draw(self, p: WorldPainter) -> None:
+        for _, _, kind, dense in self.edges:
+            if kind in ("dirt", "sea"):
+                self._draw_dirt(p, dense)
+        for _, _, kind, dense in self.edges:
+            if kind == "sea":
+                self._draw_sea(p, dense)
+            elif kind == "plank":
+                self._draw_deck(p, dense, "PLANK_LITE", "PLANK_DARK", "BRIDGE_RAIL", 3)
+            elif kind == "cycle":
+                self._draw_deck(p, dense, "WALL_CREAM", "STONE_GREY", "STONE_DARK", 5)
+
+    def _draw_dirt(self, p: WorldPainter, dense: list[tuple[float, float]]) -> None:
+        """Trilha de terra de 2 px: claro em cima, sombra embaixo/à direita; some dentro da montanha (túnel) e
+        vira pinguela onde cruza um riacho."""
+        c = p.c
+        px = [q for q in self.pixels(dense) if c.is_land(q[0], q[1]) and c.get_px(q[0], q[1]) != p.out
+              and not p.mtn[q[1] * p.w + q[0]]]
+        road = set(px)
+        for x, y in px:
+            i = y * p.w + x
+            if p.fresh[i]:
+                c.buf[i] = IDX["PLANK_LITE"] if (x + y) & 1 else IDX["PLANK_DARK"]
+                p.fx_ok[i] = 0
+                continue
+            edge = (x, y + 1) not in road or ((x + 1, y) not in road and (x, y - 1) in road)
+            c.buf[i] = IDX["PATH_SHADE"] if edge else IDX["PATH_LITE"]
+        for x, y in px:
+            if (x, y + 1) not in road:
+                p._shade_ground(x, y + 1)
+
+    def _draw_sea(self, p: WorldPainter, dense: list[tuple[float, float]]) -> None:
+        """Rota de mar: tracinhos claros com sombra, só sobre a água."""
+        c = p.c
+        dist = 0.0
+        last = dense[0]
+        done: set[tuple[int, int]] = set()
+        for fx, fy in dense:
+            dist += math.hypot(fx - last[0], fy - last[1])
+            last = (fx, fy)
+            x, y = int(round(fx)), int(round(fy))
+            if (dist % 6.0) >= 2.6 or (x, y) in done or not c.in_bounds(x, y) or c.is_land(x, y):
+                continue
+            done.add((x, y))
+            if c.in_bounds(x, y + 1) and not c.is_land(x, y + 1) and (x, y + 1) not in done:
+                c.set_px(x, y + 1, "SEA_DOT_SHADE")
+            c.set_px(x, y, "SEA_DOT")
+
+    def _draw_deck(self, p: WorldPainter, dense: list[tuple[float, float]], lite: str, mark: str, rail: str,
+                   every: int) -> None:
+        """Ponte: tabuleiro de 2 px com marcas regulares, guarda-corpo de 1 px e sombra na água."""
+        c = p.c
+        px = self.pixels(dense)
+        deck = set(px)
+        for x, y in px:
+            for dx, dy in ((-1, 0), (1, 0), (0, -1), (0, 1)):
+                q = (x + dx, y + dy)
+                if q not in deck and c.in_bounds(q[0], q[1]) and not c.is_land(q[0], q[1]):
+                    c.set_px(q[0], q[1], rail)
+                    if dy == 1 and c.in_bounds(q[0], q[1] + 1) and not c.is_land(q[0], q[1] + 1) and (q[0], q[1] + 1) not in deck:
+                        c.set_px(q[0], q[1] + 1, "SEA_DOT_SHADE")
+        for k, (x, y) in enumerate(px):
+            if c.in_bounds(x, y):
+                c.set_px(x, y, mark if (k // 4) % every == 0 and (k % 4) < 2 else lite)
+
+    def trails(self, requires: dict[str, list[str]]) -> dict[str, dict[str, list[int]]]:
+        """Para cada local, o caminho pela malha desde cada local exigido: lista plana [x0, y0, x1, y1, ...] em px
+        do quadro 2× (o de `pos` em data/regions.json)."""
+        adj: dict[str, list[tuple[str, float, list[tuple[float, float]]]]] = {}
+        for a, b, _, dense in self.edges:
+            length = sum(math.hypot(dense[k + 1][0] - dense[k][0], dense[k + 1][1] - dense[k][1])
+                         for k in range(len(dense) - 1))
+            adj.setdefault(a, []).append((b, length, dense))
+            adj.setdefault(b, []).append((a, length, dense[::-1]))
+        out: dict[str, dict[str, list[int]]] = {}
+        for site in sorted(requires):
+            for need in requires[site]:
+                best: dict[str, float] = {need: 0.0}
+                prev: dict[str, tuple[str, list[tuple[float, float]]]] = {}
+                todo = [need]
+                while todo:
+                    todo.sort(key=lambda n: (best[n], n))
+                    cur = todo.pop(0)
+                    for nxt, length, dense in adj.get(cur, []):
+                        d = best[cur] + length
+                        if d < best.get(nxt, 1e18) - 1e-9:
+                            best[nxt] = d
+                            prev[nxt] = (cur, dense)
+                            if nxt not in todo:
+                                todo.append(nxt)
+                if site not in prev:
+                    raise AssertionError(f"Sem estrada entre {need} e {site}")
+                chain: list[list[tuple[float, float]]] = []
+                cur = site
+                while cur != need:
+                    cur, dense = prev[cur]
+                    chain.append(dense)
+                flat: list[int] = []
+                for dense in reversed(chain):
+                    for k in range(0, len(dense), 6):
+                        flat += [int(round(dense[k][0] * 2.0)), int(round(dense[k][1] * 2.0))]
+                end = self.nodes[site]
+                flat += [end[0] * 2, end[1] * 2]
+                out.setdefault(site, {})[need] = flat
+        return out
+
+
+def _kt_house(p: WorldPainter, x: int, by: int, w: int, floors: int, roof: str, lit: bool = False,
+              emblem: bool = False) -> None:
+    """Casa ou prédio com contorno: `x` = borda esquerda, `by` = linha do chão, `w` = largura total.
+    1 andar = casa (telhado de 2 linhas, parede de 2); mais andares = prédio com fileiras de janelas."""
+    c = p.c
+    hi, base = KT_ROOFS[roof]
+    house = floors == 1
+    roof_rows = 2 if house else 1
+    walls = 2 if house else floors + 1
+    top = by - walls - roof_rows
+    for xx in range(x + 1, x + w - 1):
+        c.set_px(xx, top, "TOWN_INK")
+    for r in range(roof_rows):
+        y = top + 1 + r
+        c.set_px(x, y, "TOWN_INK")
+        c.set_px(x + w - 1, y, "TOWN_INK")
+        for xx in range(x + 1, x + w - 1):
+            c.set_px(xx, y, hi if (r == 0 and xx < x + w - 2) else base)
+    door = x + w // 2
+    for f in range(walls):
+        y = by - walls + 1 + f
+        c.set_px(x, y, "TOWN_INK")
+        c.set_px(x + w - 1, y, "TOWN_INK")
+        ground = f == walls - 1
+        for xx in range(x + 1, x + w - 1):
+            col = "WALL_CREAM"
+            k = xx - x - 1
+            if ground:
+                if xx == door:
+                    col = "TOWN_INK"
+                elif emblem and xx in (door - 2, door + 2):
+                    col = "GOLD_LIGHT"
+            elif house:
+                if xx == x + 2 and w >= 7 and not emblem:
+                    col = "STONE_DARK"
+            elif k & 1:
+                col = "GOLD_LIGHT" if (lit and ihash(xx, y, 5) % 3 == 0) else "STONE_DARK"
+            c.set_px(xx, y, col)
+    for xx in range(x + 1, x + w + 1):
+        p._shade_ground(xx, by + 1)
+
+
+def _kt_landmasses(c: PixelCanvas, sites: dict[str, tuple[int, int]]) -> None:
+    """Kanto é a ponta leste de um continente: a terra segue para fora do quadro a oeste (serra da divisa
+    com Johto) e ao norte; mar a nordeste, a leste e ao sul."""
+    c.add_poly([
+        (-6, -6), (300, -6), (312, 6), (336, 8), (352, 17), (350, 28), (334, 33), (314, 33), (314, 49),
+        (330, 50), (356, 53), (374, 64), (383, 84), (381, 108), (376, 128), (373, 142), (363, 150),
+        (351, 152), (344, 160), (345, 172), (353, 180), (365, 190), (369, 206), (363, 222), (342, 233),
+        (302, 240), (264, 247), (240, 253), (214, 255), (192, 249), (180, 240), (183, 226), (196, 215),
+        (214, 206), (232, 209), (246, 219), (266, 228), (298, 226), (326, 216), (338, 204),
+        (334, 199), (318, 201), (298, 199), (288, 203), (262, 201), (249, 193), (245, 175), (240, 158),
+        (214, 157), (196, 167), (176, 174), (152, 180), (128, 174), (112, 162), (105, 184), (101, 206),
+        (97, 223), (74, 229), (52, 223), (30, 211), (8, 207), (-6, 205),
+    ])
+    # Enseada de Cerulean: braço de mar a oeste da Ponte Pepita, até o paredão da Caverna Cerúlea
+    c.protect_water_capsule(243, 40, 320, 41, 7.0)
+    c.protect_water_ellipse(246, 39, 9, 8)
+    # Baía de Vermilion e o mar a oeste da Rota de Bicicleta
+    c.protect_water_capsule(262, 211, 322, 209, 5.5)
+    c.protect_water_capsule(140, 194, 150, 222, 10.0)
+    # Lagoa da Rota 12 (a passarela passa por cima)
+    c.protect_water_ellipse(357, 166, 7, 10)
+    # Cinnabar e Ilhas Espuma
+    c.add_ellipse(76, 250, 25, 15)
+    c.protect_land_ellipse(76, 250, 21, 11)
+    c.protect_water_capsule(46, 231, 108, 232, 2.5)
+    c.add_ellipse(141, 255, 9, 6)
+    c.add_ellipse(160, 253, 8, 5)
+    c.protect_land_ellipse(141, 255, 6, 3)
+    c.protect_land_ellipse(160, 253, 5, 3)
+    c.protect_water_capsule(128, 264, 176, 266, 2.0)
+    # Ilhotas e rochedos
+    for ix, iy, rx, ry in [(380, 176, 5, 4), (118, 208, 4, 3), (298, 262, 6, 3), (24, 236, 6, 4), (388, 232, 5, 6)]:
+        c.add_ellipse(ix, iy, rx, ry)
+    # Locais, nós da malha e marcos ficam a salvo do recorte de ruído
+    for sx, sy in sites.values():
+        c.protect_land_ellipse(sx, sy, 13, 10)
+    for name in ("pallet", "bill", "j12", "r13", "cyc_n", "cyc_s", "nugget_s", "nugget_n", "r12_shore", "r12_land"):
+        nx, ny = KT_NODES[name]
+        c.protect_land_ellipse(nx, ny, 5, 4)
+    c.protect_water_capsule(276, 36, 276, 46, 4.0)
+    for cx, cy, rx, ry in [(78, 250, 30, 20), (150, 256, 30, 16), (290, 210, 44, 12), (372, 180, 20, 44),
+                           (270, 42, 34, 10), (140, 208, 22, 30)]:
+        c.add_reef_zone(cx, cy, rx, ry)
+
+
+def _kt_biomes(p: WorldPainter, roads: KantoRoads, sites: dict[str, tuple[int, int]]) -> None:
+    z = p.zone
+    c = p.c
+    # Matas espontâneas por ruído; pinheiros no alto da serra do oeste
+    for y in range(c.h):
+        for x in range(c.w):
+            i = y * c.w + x
+            if c.land[i] and fbm(x * 0.07, y * 0.07, 7301, 3) > 0.615:
+                p.bio[i] = WB_TAIGA if x < 44 or y < 20 else WB_FOREST
+
+    # Serras: chão de planalto por baixo dos picos
+    p.zone_cap(WB_HIGHLAND, 16, 0, 20, 196, 22, 0.3, 0.4)          # divisa com Johto
+    p.zone_cap(WB_HIGHLAND, 40, 12, 240, 12, 16, 0.3, 0.4)         # serra do norte
+    z(WB_HIGHLAND, 162, 50, 30, 16, soft=0.4)                      # Monte Lua
+    z(WB_HIGHLAND, 342, 80, 18, 30, soft=0.4)                      # Túnel de Pedra
+    z(WB_TAIGA, 22, 150, 12, 30)
+    z(WB_TAIGA, 60, 30, 14, 8)
+    z(WB_TAIGA, 206, 22, 12, 6)
+
+    # Matas com nome
+    z(WB_FOREST, 78, 116, 25, 24, 0.3)                             # Floresta de Viridian
+    z(WB_FOREST, 112, 92, 10, 8)
+    z(WB_FOREST, 318, 22, 12, 6)                                   # Rota 25
+    z(WB_FOREST, 232, 96, 12, 9)                                   # entre Cerulean e Celadon
+    z(WB_FOREST, 318, 150, 14, 10)                                 # sul de Lavender
+    z(WB_FOREST, 216, 172, 10, 5)
+    z(WB_FOREST, 300, 233, 16, 4)                                  # Rotas 14 e 15
+    z(WB_JUNGLE, 218, 214, 15, 6, 0.2)                             # Zona do Safári
+    z(WB_GLOOM, 368, 112, 7, 7)                                    # bosque sombrio de Lavender
+
+    # Campos, flores e lavouras
+    z(WB_MEADOW, 100, 196, 8, 7, soft=0.4)                         # campos de Pallet
+    z(WB_MEADOW, 206, 140, 10, 5, soft=0.4)                        # jardins de Celadon
+    z(WB_MEADOW, 300, 104, 9, 5, soft=0.4)
+    z(WB_MEADOW, 250, 60, 7, 4, soft=0.4)
+    z(WB_FIELDS, 110, 150, 12, 8)                                  # lavouras de Viridian
+    z(WB_FIELDS, 250, 164, 9, 8)                                   # Rota 6
+    z(WB_FIELDS, 312, 172, 10, 5)                                  # Rota 11
+    z(WB_HIGHLAND, 232, 138, 10, 6, soft=0.5)
+    z(WB_HIGHLAND, 310, 84, 9, 6, soft=0.5)
+
+    # Ilhas
+    z(WB_VOLCANIC, 66, 247, 13, 9, 0.2)                            # Cinnabar
+    p.beach(76, 250, 30, 20)
+    z(WB_SNOW, 141, 255, 12, 8, 0.05)                              # Ilhas Espuma
+    z(WB_SNOW, 160, 253, 11, 7, 0.05)
+    # Praias
+    p.beach(78, 224, 26, 6)                                        # Pallet
+    p.beach(292, 201, 44, 4)                                       # Vermilion
+    p.beach(222, 252, 30, 6)                                       # Fuchsia
+    p.beach(330, 232, 34, 8)                                       # Rotas 13 a 15
+    p.beach(336, 24, 20, 12)                                       # Cabo de Cerulean
+    p.beach(376, 120, 8, 30)
+    p.beach(196, 162, 26, 6)
+    for ix, iy in [(380, 176), (118, 208), (298, 262), (24, 236), (388, 232)]:
+        p.beach(ix, iy, 8, 7, thin=True)
+        z(WB_JUNGLE, ix, iy, 2.5, 1.5)
+
+    # Clareiras das cidades e calçamento
+    for name, (sx, sy) in sorted(sites.items()):
+        if name in ("viridian_forest", "mt_moon", "cerulean_cave"):
+            continue
+        z(WB_GRASS, sx, sy, 17, 13, 0.2)
+    z(WB_GRASS, 78, 208, 15, 11, 0.2)
+    z(WB_GRASS, 31, 44, 12, 8, 0.2)
+    z(WB_GRASS, 366, 88, 8, 6, 0.2)
+    for name, rx, ry in [("pewter_gym", 7, 5), ("viridian_gym", 7, 5), ("cerulean_gym", 8, 6),
+                         ("saffron_gym", 19, 13), ("celadon_gym", 13, 7), ("rocket_hideout", 6, 4),
+                         ("pokemon_tower", 7, 5), ("vermilion_gym", 8, 5), ("fuchsia_gym", 8, 5),
+                         ("cinnabar_gym", 6, 4)]:
+        z(WB_PAVED, sites[name][0], sites[name][1], rx, ry, 0.18)
+    z(WB_PAVED, 78, 209, 7, 5, 0.18)
+    z(WB_PAVED, 31, 45, 10, 5, 0.15)
+    roads.carve(p)
+
+
+def _kt_water_and_relief(p: WorldPainter) -> None:
+    rg = p.sierra
+    grey, green = WM_ROCK_GREY, WM_ROCK_GREEN
+    p.lake(63, 181, 4, 2.5)                                        # lago de Viridian
+    p.lake(229, 213, 5, 2.5)                                       # Zona do Safári
+    p.lake(203, 109, 3.5, 2)                                       # Celadon
+    p.lake(302, 148, 4, 2.5)
+    p.river([(250, 2), (253, 14), (249, 24), (251, 33)])           # riacho que desce para a enseada
+    p.river([(182, 64), (190, 80), (204, 94), (203, 107)])         # do Monte Lua a Celadon
+    p.river([(204, 111), (212, 128), (222, 142), (226, 157)])
+    p.river([(352, 72), (362, 80), (372, 86), (382, 90)])          # rio da Usina
+
+    rg([(8, 4), (14, 40), (9, 80), (15, 118), (10, 156), (17, 196)], 17, 8, 16, grey, 13, seed=301, spread=4.5)
+    rg([(30, 14), (48, 26)], 3, 7, 11, grey, seed=302, spread=2.0)
+    rg([(33, 76), (40, 96)], 4, 10, 15, grey, 13, seed=303, spread=2.5)        # Estrada Vitória
+    rg([(60, 15), (96, 11), (132, 16), (170, 12), (206, 15), (238, 10)], 15, 7, 14, grey, seed=304, spread=3.5)
+    rg([(144, 55), (153, 50), (162, 46), (171, 50), (180, 55)], 7, 14, 24, grey, 21, seed=305, spread=1.2)  # Monte Lua
+    rg([(120, 38), (134, 44)], 3, 7, 11, grey, seed=306)
+    rg([(190, 40), (200, 46)], 3, 6, 10, grey, seed=307)
+    rg([(213, 31), (228, 29)], 3, 7, 11, grey, seed=308, spread=1.0)             # paredão da Caverna Cerúlea
+    rg([(331, 64), (339, 82), (348, 102)], 7, 9, 14, grey, seed=309, spread=3.0)  # Túnel de Pedra
+    rg([(97, 84), (98, 85)], 1, 6, 6, grey, seed=310)                           # Caverna Diglett (Rota 2)
+    rg([(320, 179), (321, 180)], 1, 6, 6, grey, seed=311)                       # Caverna Diglett (Rota 11)
+    rg([(232, 146), (240, 150)], 2, 4, 6, green, seed=312)
+    rg([(108, 124), (114, 130)], 2, 4, 6, green, seed=313)
+    rg([(300, 92), (308, 96)], 2, 4, 6, green, seed=314)
+    rg([(141, 256), (142, 257)], 1, 8, 8, grey, 3, seed=315)                    # Ilhas Espuma
+    rg([(160, 254), (161, 255)], 1, 7, 7, grey, 3, seed=316)
+    p.flush_peaks()
+    p.volcano(63, 249, 12, 9, 9)                                   # vulcão de Cinnabar
+
+
+def _kt_landmarks(p: WorldPainter, sites: dict[str, tuple[int, int]]) -> None:
+    c = p.c
+
+    def put(cx: int, cy: int, rows: list[str]) -> None:
+        c.stamp(cx, cy, rows, KT_CMAP, land_only=False, skip_outline=False)
+
+    def at(site: str, dx: int, dy: int) -> tuple[int, int]:
+        return sites[site][0] + dx, sites[site][1] + dy
+
+    # Bocas de caverna e túnel
+    for nx, ny in [(146, 56), (178, 56), (43, 97), (37, 67), (328, 67), (349, 103), (97, 84), (320, 179)]:
+        put(nx, ny, KT_CAVE_MOUTH)
+    cx, cy = sites["cerulean_cave"]
+    put(cx + 7, cy + 4, KT_CAVE_MOUTH)
+    for dx, dy in [(-9, 7), (-6, 9), (11, 8), (2, 10), (-11, 3)]:
+        if c.is_land(cx + dx, cy + dy):
+            c.set_px(cx + dx, cy + dy, "CRYSTAL")
+            p.fx_ok[(cy + dy) * p.w + cx + dx] = 1
+
+    # Pallet: duas casas e o laboratório
+    _kt_house(p, 63, 206, 7, 1, "pallet")
+    _kt_house(p, 83, 204, 7, 1, "pallet")
+    _kt_house(p, 82, 217, 11, 1, "pewter")
+    # Viridian
+    x, y = at("viridian_gym", 0, 0)
+    _kt_house(p, x - 20, y - 5, 7, 1, "viridian")
+    _kt_house(p, x + 10, y - 3, 9, 1, "viridian", emblem=True)
+    _kt_house(p, x + 11, y + 9, 7, 1, "viridian")
+    # Pewter: museu ao norte
+    x, y = at("pewter_gym", 0, 0)
+    put(x - 14, y - 10, KT_MUSEUM)
+    _kt_house(p, x + 10, y - 4, 9, 1, "pewter", emblem=True)
+    _kt_house(p, x - 19, y + 9, 7, 1, "pewter")
+    _kt_house(p, x + 11, y + 11, 7, 1, "pewter")
+    # Cerulean
+    x, y = at("cerulean_gym", 0, 0)
+    _kt_house(p, x - 18, y - 4, 7, 1, "cerulean")
+    _kt_house(p, x + 10, y - 6, 9, 1, "cerulean", emblem=True)
+    _kt_house(p, x - 17, y + 12, 7, 1, "cerulean")
+    _kt_house(p, x + 11, y + 10, 7, 1, "cerulean")
+    _kt_house(p, 323, 19, 7, 1, "pallet")                          # chalé do Cabo de Cerulean
+    # Saffron: quarteirões e a torre da Silph
+    x, y = at("saffron_gym", 0, 0)
+    _kt_house(p, x - 21, y - 4, 7, 2, "saffron")
+    _kt_house(p, x - 13, y - 10, 6, 3, "saffron", lit=True)
+    _kt_house(p, x + 10, y - 4, 9, 9, "cerulean", lit=True)        # Silph
+    _kt_house(p, x + 20, y - 3, 6, 2, "saffron")
+    _kt_house(p, x - 22, y + 11, 8, 1, "saffron", emblem=True)
+    _kt_house(p, x - 12, y + 13, 6, 2, "saffron")
+    _kt_house(p, x + 10, y + 12, 7, 3, "saffron", lit=True)
+    _kt_house(p, x + 18, y + 9, 7, 1, "saffron")
+    # Celadon: loja de departamentos e mansão
+    x, y = at("celadon_gym", 0, 0)
+    _kt_house(p, x - 22, y - 3, 11, 5, "celadon", lit=True)
+    _kt_house(p, x - 9, y - 10, 7, 1, "celadon")
+    _kt_house(p, x + 10, y - 4, 8, 3, "celadon")
+    _kt_house(p, x + 9, y + 11, 7, 1, "celadon")
+    # Esconderijo Rocket: o cassino por cima
+    x, y = at("rocket_hideout", 0, 0)
+    _kt_house(p, x - 22, y + 2, 12, 1, "fuchsia", emblem=True)
+    for k in range(5):
+        c.set_px(x - 20 + k * 2, y - 2, "GOLD_LIGHT")
+    _kt_house(p, x + 10, y + 3, 7, 1, "dark")
+    # Lavender e a Torre Pokémon
+    x, y = at("pokemon_tower", 0, 0)
+    put(x + 13, y - 5, KT_POKEMON_TOWER)
+    _kt_house(p, x - 17, y - 4, 7, 1, "lavender")
+    _kt_house(p, x - 15, y + 12, 7, 1, "lavender")
+    # Vermilion: porto, píer e navio
+    x, y = at("vermilion_gym", 0, 0)
+    _kt_house(p, x - 20, y - 2, 9, 1, "vermilion", emblem=True)
+    _kt_house(p, x + 10, y - 6, 7, 1, "vermilion")
+    _kt_house(p, x - 14, y - 12, 7, 1, "vermilion")
+    for yy in range(y + 12, y + 21):
+        for xx in (x + 5, x + 6):
+            if not c.is_land(xx, yy):
+                c.set_px(xx, yy, "PLANK_DARK" if yy % 3 == 0 else "PLANK_LITE")
+    put(x + 18, y + 19, KT_SHIP)
+    # Fuchsia e a Zona do Safári
+    x, y = at("fuchsia_gym", 0, 0)
+    _kt_house(p, x - 19, y - 5, 7, 1, "fuchsia")
+    _kt_house(p, x + 10, y - 6, 9, 1, "fuchsia", emblem=True)
+    _kt_house(p, x + 12, y + 10, 7, 1, "fuchsia")
+    for fx in range(203, 236, 2):
+        for fy in (207, 221):
+            if c.is_land(fx, fy) and not p.fresh[fy * p.w + fx]:
+                c.set_px(fx, fy, "BRIDGE_RAIL")
+    for fy in range(207, 222, 2):
+        for fx in (203, 235):
+            if c.is_land(fx, fy):
+                c.set_px(fx, fy, "BRIDGE_RAIL")
+    # Cinnabar: laboratório e a mansão queimada
+    x, y = at("cinnabar_gym", 0, 0)
+    _kt_house(p, x + 9, y - 1, 7, 1, "cerulean")
+    _kt_house(p, x - 6, y + 9, 8, 2, "dark")
+    # Planalto Índigo e Usina
+    put(31, 41, KT_LEAGUE)
+    put(366, 88, KT_POWER_PLANT)
+    c.set_px(363, 83, "CLOUD_WHITE")
+    c.set_px(367, 82, "CLOUD_WHITE")
+    c.set_px(368, 81, "MTN_LIT")
+
+
+def _kt_sea_details(p: WorldPainter, d_land: list[int]) -> None:
+    c = p.c
+    for bx, by in [(196, 196), (52, 252), (330, 256), (386, 140)]:
+        if d_land[by * c.w + bx] > 8:
+            c.stamp(bx, by, KT_SAILBOAT, KT_CMAP, land_only=False, skip_outline=False)
+    # Pedras à flor d'água
+    for k in range(40):
+        rx = 10 + ihash(k, 1, 9101) % 380
+        ry = 150 + ihash(k, 2, 9101) % 124
+        if 6 <= d_land[ry * c.w + rx] <= 16 and not c.is_land(rx + 1, ry):
+            c.set_px(rx, ry, "STONE_GREY")
+            c.set_px(rx + 1, ry, "STONE_DARK")
+            c.set_px(rx, ry + 1, "FOAM_WHITE")
+    c.stamp(376, 258, COMPASS_KANTO, WM_COMPASS_CMAP, land_only=False, skip_outline=False)
+
+
+def build_kanto_map() -> tuple[PixelCanvas, dict[str, dict[str, list[int]]]]:
     W, H = 400, 280
     c = PixelCanvas(W, H)
+    sites, requires = load_kanto_sites()
+    roads = KantoRoads(sites)
 
-    # 1. Silhueta geográfica fiel de Kanto (FireRed / LeafGreen) -------------
-
-    # Planalto oeste + Cordilheira Norte + Planalto Central + Costa Leste
-    c.add_poly([
-        (16, 36), (48, 30), (88, 34), (156, 30), (206, 30), (242, 24),
-        (260, 44), (296, 32), (308, 18), (330, 18), (336, 40), (374, 48),
-        (382, 86), (378, 140), (350, 152), (344, 194), (318, 198),
-        (290, 196), (258, 198), (246, 182), (244, 152), (204, 152),
-        (182, 172), (144, 172), (112, 158), (94, 186), (92, 218),
-        (60, 222), (46, 198), (44, 162), (22, 156), (14, 112),
-    ])
-    # Cabo Cerúleo (Bill's Cottage no topo nordeste)
-    c.add_capsule(288, 34, 318, 22, 10)
-    # Baía a noroeste de Cerulean (entre Mt. Moon e Cerulean Cape)
-    c.protect_water_ellipse(276, 18, 18, 12)
-
-    # Península de Fuchsia / Safari Zone + Rota 18 (oeste) + Faixa costeira Rota 13-15
-    c.add_poly([
-        (178, 228), (194, 218), (218, 204), (242, 208), (248, 226), (294, 222),
-        (344, 214), (364, 216), (362, 232), (316, 236), (244, 242),
-        (218, 246), (178, 240),
-    ])
-
-    # Baía de Vermilion (entre Vermilion/Rota 11 e Rota 13-15, abrindo sob a Silence Bridge)
-    c.protect_water_capsule(248, 204, 376, 204, 10.0)
-    c.protect_water_ellipse(278, 206, 24, 11)
-    # Baía Oeste (sob a Cycling Road, leste de Pallet e oeste de Fuchsia)
-    c.protect_water_ellipse(140, 212, 36, 26)
-    c.protect_water_capsule(100, 180, 146, 200, 14.0)
-
-    # Ilha Cinnabar (vulcânica, centro 78, 248)
-    c.add_ellipse(78, 248, 20, 14)
-    c.protect_land_ellipse(78, 248, 16, 11)
-    # Estreito Rota 21 entre Pallet e Cinnabar
-    c.protect_water_capsule(52, 226, 102, 231, 4.5)
-
-    # Ilhas Seafoam (duas ilhotas no mar sul, Rota 20)
-    c.add_ellipse(144, 252, 9, 7)
-    c.add_ellipse(158, 250, 8, 6)
-    c.protect_land_ellipse(150, 251, 8, 4)
-
-    # Proteger TODOS os 13 pontos de locais + marcos para que nenhum ruído os afunde
-    for sx, sy in list(KANTO_SITES.values()) + [PALLET_TOWN, (36, 56), (316, 22), (218, 214)]:
-        c.protect_land_ellipse(sx, sy, 12, 9)
-    c.protect_land_ellipse(204, 234, 10, 6)
-    c.protect_land_ellipse(184, 234, 8, 5)
-
-    c.add_reef_zone(150, 250, 32, 22)
-    c.add_reef_zone(78, 248, 30, 22)
-    c.add_reef_zone(282, 204, 48, 20)
-    c.add_reef_zone(356, 184, 26, 44)
-
+    # 1. Contorno, recorte orgânico e mar (a terra sai do quadro a oeste e ao norte, sem contorno na borda)
+    _kt_landmasses(c, sites)
     c.roughen_coast(seed=901, scale=0.14)
+    d_land, d_water = c.paint_ocean_and_coast(wave_seed=303, edge_outline=False)
 
-    # 2. Oceano em camadas, espuma costeira e contorno 1px -----------------
-    _, d_water = c.paint_ocean_and_coast(wave_seed=303)
+    # 2. Biomas, água doce e relevo (as mesmas rotinas do mapa-múndi)
+    p = WorldPainter(c, d_water)
+    _kt_biomes(p, roads, sites)
+    p.paint_terrain()
+    _kt_water_and_relief(p)
 
-    # 3. Terreno & biomas de Kanto -----------------------------------------
-    c_gr_br = IDX["GRASS_BRIGHT"]
-    c_gr_md = IDX["GRASS_MID"]
-    c_gr_sh = IDX["GRASS_SHADE"]
-    c_oliv = IDX["HIGHLAND_OLIVE"]
-    c_gold = IDX["HIGHLAND_GOLD"]
-    c_snd_lt = IDX["SAND_LIGHT"]
-    c_snd_md = IDX["SAND_MID"]
-    c_rock_sh = IDX["MTN_SHADE"]
-    c_rock_md = IDX["MTN_MID"]
-    c_snow_s = IDX["SNOW_SHADE"]
-    c_out = IDX["COAST_OUTLINE"]
+    # 3. Estradas, cidades, marcos e mar
+    roads.draw(p)
+    _kt_landmarks(p, sites)
+    _kt_sea_details(p, d_land)
 
-    for y in range(H):
-        row = y * W
-        for x in range(W):
-            i = row + x
-            if c.land[i] == 0 or c.buf[i] == c_out:
-                continue
-            dw = d_water[i]
-            n1 = fbm(x * 0.075, y * 0.075, 117, 3)
-            n2 = fbm(x * 0.16, y * 0.16, 229, 2)
-
-            # Seafoam Islands: pedra azulada / gelo
-            if 132 <= x <= 170 and 240 <= y <= 264:
-                c.buf[i] = bayer_pick(x, y, n1 + 0.15, c_rock_md, c_snow_s)
-                continue
-
-            # Cinnabar: areia vulcânica & rocha escura na borda
-            if 58 <= x <= 98 and 234 <= y <= 264:
-                d_cin = math.hypot(x - 78, y - 248)
-                if d_cin > 10:
-                    c.buf[i] = bayer_pick(x, y, n2, c_snd_md, c_snd_lt)
-                else:
-                    c.buf[i] = bayer_pick(x, y, n1, IDX["VOLC_ROCK"], c_rock_sh)
-                continue
-
-            # Planalto Índigo / Victory Road (transição orgânica Bayer/ruído)
-            dx_ind = max(0.0, (x - 36.0) / 22.0)
-            dy_ind = max(0.0, (y - 134.0) / 26.0)
-            ind_t = max(0.0, 1.0 - math.hypot(dx_ind, dy_ind)) + (n1 - 0.5) * 0.62
-            if ind_t > 0.28:
-                if dw <= 5 and y <= 160:
-                    c.buf[i] = bayer_pick(x, y, (6.0 - dw) * 0.45 + n2 * 0.3, c_snd_md, c_snd_lt)
-                elif ind_t > 0.64:
-                    c.buf[i] = bayer_pick(x, y, (ind_t - 0.64) * 2.5, c_rock_sh, c_rock_md)
-                else:
-                    c.buf[i] = bayer_pick(x, y, (ind_t - 0.28) * 2.7, c_oliv, c_rock_sh)
-                continue
-
-            # Faixas sutis de areia costeira (Baía de Vermilion, costa de Fuchsia, Pallet, Leste e Cabo Cerúleo)
-            in_vermilion_bay = 238 <= x <= 362 and 184 <= y <= 230
-            in_fuchsia_coast = 174 <= x <= 264 and y >= 220
-            in_pallet_shore = 44 <= x <= 102 and y >= 192
-            in_east_coast = x >= 348 and y >= 106
-            in_cape_beach = x >= 254 and y <= 46
-            if dw <= 7 and (in_vermilion_bay or in_fuchsia_coast or in_pallet_shore or in_east_coast or in_cape_beach):
-                beach_t = (7.5 - dw) / 3.5 + (n2 - 0.5) * 0.55
-                if beach_t > 0.65:
-                    c.buf[i] = bayer_pick(x, y, (beach_t - 0.65) * 2.8, c_snd_md, c_snd_lt)
-                    continue
-                if beach_t > 0.25:
-                    c.buf[i] = bayer_pick(x, y, (beach_t - 0.25) * 2.5, c_gr_br, c_snd_md)
-                    continue
-
-            # Cordilheira norte (Pewter -> Mt. Moon) com transição orgânica Bayer/ruído
-            tx_n = max(92.0, min(234.0, float(x)))
-            ty_n = 36.0 + (tx_n - 92.0) * (-2.0 / 142.0)
-            d_north = math.hypot(x - tx_n, y - ty_n)
-            north_t = max(0.0, 1.0 - d_north / 28.0) + (n1 - 0.5) * 0.58
-            if north_t > 0.28:
-                if north_t > 0.66:
-                    c.buf[i] = bayer_pick(x, y, (north_t - 0.66) * 2.6, c_rock_sh, c_rock_md)
-                else:
-                    c.buf[i] = bayer_pick(x, y, (north_t - 0.28) * 2.6, c_oliv, c_rock_sh)
-                continue
-
-            # Colinas do Rock Tunnel & Usina Elétrica (nordeste) com transição orgânica
-            d_rt = math.hypot((x - 352.0) / 30.0, (y - 68.0) / 26.0)
-            rt_t = max(0.0, 1.0 - d_rt) + (n1 - 0.5) * 0.58
-            if rt_t > 0.26:
-                if rt_t > 0.62:
-                    c.buf[i] = bayer_pick(x, y, (rt_t - 0.62) * 2.5, c_rock_sh, c_rock_md)
-                else:
-                    c.buf[i] = bayer_pick(x, y, (rt_t - 0.26) * 2.7, c_oliv, c_rock_sh)
-                continue
-
-            # Planície central e colinas
-            if n1 > 0.62:
-                c.buf[i] = bayer_pick(x, y, (n1 - 0.62) * 2.5, c_oliv, c_gold)
-            elif n1 > 0.32:
-                c.buf[i] = bayer_pick(x, y, (n1 - 0.32) * 3.0, c_gr_md, c_gr_br)
-            else:
-                c.buf[i] = bayer_pick(x, y, n2, c_gr_sh, c_gr_md)
-
-    # 4. Rio de Cerulean (norte -> oeste de Cerulean -> curva sudeste) ----
-    river_pts = [(250, 22), (246, 46), (242, 74), (248, 96), (274, 102), (318, 98), (344, 72)]
-    c.draw_river(river_pts, width=3)
-    # Lago perto de Fuchsia / Safari Zone & lagos pequenos de Viridian
-    for lx, ly, rx, ry in [(218, 212, 6, 4), (70, 178, 4, 3), (328, 70, 5, 3)]:
-        for dy in range(-ry, ry + 1):
-            for dx in range(-rx, rx + 1):
-                if dx * dx / (rx * rx) + dy * dy / (ry * ry) <= 1.0 and c.is_land(lx + dx, ly + dy):
-                    c.set_px(lx + dx, ly + dy, "RIVER_MAIN" if dx + dy <= 0 else "RIVER_DARK")
-
-    # 5. Rotas terrestres, pontes icônicas e rotas marítimas ----------------
-    # Rotas terrestres principais (borda escura + estrada dourada)
-    land_routes = [
-        # Rota 1 + Rota 2 (Pallet -> Viridian -> Floresta -> Pewter)
-        [PALLET_TOWN, KANTO_SITES["viridian_gym"], KANTO_SITES["viridian_forest"], KANTO_SITES["pewter_gym"]],
-        # Rota 22 -> Indigo Plateau
-        [KANTO_SITES["viridian_gym"], (46, 168), (38, 138), (36, 56)],
-        # Rota 3 & 4 (Pewter -> Mt. Moon -> Cerulean)
-        [KANTO_SITES["pewter_gym"], (112, 61), (124, 54), KANTO_SITES["mt_moon"], (214, 54), (232, 69), KANTO_SITES["cerulean_gym"]],
-        # Rota 24 & 25 (Cerulean -> Nugget Bridge -> Cerulean Cape)
-        [KANTO_SITES["cerulean_gym"], (276, 36), (316, 24)],
-        # Acesso Caverna Cerúlea (cruzando o rio)
-        [(276, 46), (244, 46), (222, 46), KANTO_SITES["cerulean_cave"]],
-        # Rota 5 (Cerulean -> Saffron)
-        [KANTO_SITES["cerulean_gym"], KANTO_SITES["saffron_gym"]],
-        # Rota 9 & 10 (Cerulean -> Rock Tunnel -> Lavender)
-        [KANTO_SITES["cerulean_gym"], (334, 69), (355, 76), KANTO_SITES["pokemon_tower"]],
-        # Rota 7 & 8 (Celadon -> Saffron -> Lavender)
-        [KANTO_SITES["celadon_gym"], KANTO_SITES["saffron_gym"], KANTO_SITES["pokemon_tower"]],
-        # Rota 6 (Saffron -> Vermilion)
-        [KANTO_SITES["saffron_gym"], KANTO_SITES["vermilion_gym"]],
-        # Rota 11 (Vermilion -> entroncamento Silence Bridge)
-        [KANTO_SITES["vermilion_gym"], (354, 187)],
-        # Celadon -> Esconderijo Rocket -> entrada da Ciclovia
-        [KANTO_SITES["celadon_gym"], (158, 128), KANTO_SITES["rocket_hideout"], (146, 174)],
-        # Saída da Ciclovia -> Fuchsia (Rota 18) e Rota 15-13 leste
-        [(164, 234), KANTO_SITES["fuchsia_gym"], (286, 234), (354, 222)],
-    ]
-    for pts in land_routes:
-        c.draw_road(pts, width=3, color="ROAD_MAIN", border="ROAD_EDGE", land_only=True)
-
-    # Ponte sobre o Rio de Cerulean (ligando Caverna Cerúlea a Nugget Bridge)
-    c.draw_bridge([(238, 46), (254, 46)], wide=False)
-    # Nugget Bridge (saindo ao norte de Cerulean)
-    c.draw_bridge([(276, 56), (276, 36)], wide=False)
-
-    # Ponte da Ciclovia (Cycling Road: curva do oeste de Celadon/Rocket até Fuchsia pelo mar oeste!)
-    cycling_pts = [(146, 172), (132, 186), (132, 220), (150, 234), (178, 234)]
-    c.draw_bridge(cycling_pts, deck="ROAD_MAIN", rail="ROAD_EDGE", wide=True)
-
-    # Ponte do Silêncio (Silence Bridge: de Lavender até a península sul de Fuchsia sobre a baía!)
-    silence_pts = [(355, 140), (355, 222)]
-    c.draw_bridge(silence_pts, deck="BRIDGE_WOOD", rail="BRIDGE_RAIL", wide=True)
-
-    # Rotas Marítimas pontilhadas (Fuchsia -> Seafoam -> Cinnabar -> Pallet)
-    c.draw_sea_route([KANTO_SITES["fuchsia_gym"], (218, 252), (162, 252)], period=5)
-    c.draw_sea_route([(136, 252), (96, 250)], period=5)
-    c.draw_sea_route([(78, 236), (78, 220)], period=4)
-
-    # 6. Florestas densas (especialmente Floresta de Viridian!) --------------
-    trees: list[tuple[int, int, str]] = []
-    blocked_idx = {
-        IDX["ROAD_MAIN"], IDX["ROAD_EDGE"], IDX["RIVER_DARK"],
-        IDX["RIVER_MAIN"], IDX["RIVER_LITE"], IDX["BRIDGE_WOOD"], IDX["BRIDGE_RAIL"],
-    }
-
-    def near_road_or_river(px: int, py: int, rad: int = 4) -> bool:
-        for qy in range(max(0, py - rad), min(H, py + rad + 1)):
-            for qx in range(max(0, px - rad), min(W, px + rad + 1)):
-                if c.get_px(qx, qy) in blocked_idx:
-                    return True
-        return False
-
-    def populate_woods(x0: int, y0: int, x1: int, y1: int, density: float, hole: tuple[int, int, int] | None = None) -> None:
-        for y in range(y0, y1, 5):
-            for x in range(x0, x1, 5):
-                px = x + (ihash(x, y, 401) % 4)
-                py = y + (ihash(x, y, 409) % 4)
-                if not c.is_land(px, py) or d_water[py * W + px] < 4:
-                    continue
-                if hole is not None and math.hypot(px - hole[0], py - hole[1]) < hole[2]:
-                    continue
-                if near_road_or_river(px, py, rad=4):
-                    continue
-                if (ihash(px, py, 419) & 255) < int(density * 255):
-                    kind = "md" if (ihash(px, py, 421) % 3 == 0) else "sm"
-                    trees.append((py, px, kind))
-
-    # Floresta de Viridian (denso bosque ao redor de (78, 116))
-    populate_woods(48, 86, 112, 148, 0.80, hole=(78, 116, 9))
-    # Bosques periféricos de Kanto (Rota 25, Celadon sul, Safari Zone, Rota 13)
-    populate_woods(296, 28, 332, 44, 0.50)
-    populate_woods(208, 100, 238, 146, 0.38, hole=(192, 122, 16))
-    populate_woods(196, 204, 240, 226, 0.52, hole=(218, 220, 7))
-    populate_woods(290, 220, 342, 238, 0.45)
-    populate_woods(308, 128, 344, 166, 0.38)
-    populate_woods(48, 178, 63, 214, 0.42)
-
-    for py, px, kind in sorted(trees):
-        c.stamp(px, py, TREE_MD if kind == "md" else TREE_SM, TREE_CMAP, land_only=True)
-
-    # 7. Cadeia de Montanhas (Indigo Plateau, Norte, Mt. Moon, Rock Tunnel, Cinnabar)
-    kanto_mtns: list[tuple[int, int, list[str], dict[str, str]]] = [
-        # Indigo Plateau & Victory Road (noroeste)
-        (26, 52, MTN_LG, MTN_CMAP),
-        (44, 52, MTN_MD, MTN_CMAP),
-        (26, 74, MTN_MD, MTN_CMAP),
-        (24, 96, MTN_LG, MTN_CMAP),
-        (28, 118, MTN_MD, MTN_CMAP),
-        (28, 140, MTN_SM, MTN_CMAP),
-        # Cordilheira Norte (Pewter -> Mt. Moon -> Cerulean)
-        (98, 42, MTN_MD, MTN_CMAP),
-        (118, 40, MTN_LG, MTN_CMAP),
-        (138, 42, MTN_MD, MTN_CMAP),
-        (154, 42, MTN_LG, MTN_CMAP),
-        (170, 42, MTN_LG, MTN_CMAP),
-        (188, 40, MTN_MD, MTN_CMAP),
-        (206, 38, MTN_MD, MTN_CMAP),
-        (215, 29, MTN_SM, MTN_CMAP),
-        (229, 29, MTN_SM, MTN_CMAP),
-        # Rock Tunnel & Power Plant colinas (nordeste)
-        (344, 58, MTN_LG, MTN_CMAP),
-        (362, 60, MTN_MD, MTN_CMAP),
-        (364, 78, MTN_MD, MTN_CMAP),
-        (344, 84, MTN_SM, MTN_CMAP),
-        # Ilhas Seafoam (rochas gélidas)
-        (144, 250, MTN_MD_SNOW, MTN_CMAP),
-        (158, 248, MTN_MD_SNOW, MTN_CMAP),
-        # Ilha Cinnabar (vulcão brilhante)
-        (78, 242, VOLCANO_LG, VOLCANO_CMAP),
-    ]
-    for mx, my, spr, cmap in sorted(kanto_mtns, key=lambda m: (m[1], m[0])):
-        c.stamp(mx, my, spr, cmap, land_only=True)
-
-    # 8. Marcos urbanos e prédios icônicos de Kanto (pixel art detalhada) --
-    b_cmap = {
-        "k": "TOWN_INK",
-        "r": "TOWN_RED",
-        "l": "TOWN_ROOF_LT",
-        "b": "TOWN_BLUE",
-        "c": "RIVER_LITE",
-        "p": "ROAD_PAVED",
-        "d": "MTN_SHADE",
-        "g": "GOLD_LIGHT",
-        "v": "TOWN_PURPLE",
-        "m": "MTN_LIT",
-    }
-
-    house_red = [
-        ".kkkkkk.",
-        "kllllrrk",
-        "krrrrrrk",
-        "kppkpppk",
-        "kppppppk",
-        ".kkkkkk.",
-    ]
-    house_blue = [
-        ".kkkkkk.",
-        "kccccbbk",
-        "kbbbbbbk",
-        "kppkpppk",
-        "kppppppk",
-        ".kkkkkk.",
-    ]
-    gym_building = [
-        ".kkkkkkkk.",
-        "klllrrrrrk",
-        "krrrrrrrrk",
-        "kppkggkppk",
-        "kppppppppk",
-        ".kkkkkkkk.",
-    ]
-
-    # A) Pallet Town (3 casinhas fofas ao sul de Viridian!)
-    c.stamp(70, 204, house_red, b_cmap)   # Casa do Red
-    c.stamp(86, 204, house_red, b_cmap)   # Casa do Blue
-    c.stamp(78, 214, [                    # Lab do Prof. Oak
-        ".kkkkkkkkkk.",
-        "kmmmmmmddddk",
-        "kppppppppppk",
-        "kppkbbbbkppk",
-        ".kkkkkkkkkk.",
-    ], b_cmap)
-
-    # B) Viridian City (casas + ginásio)
-    c.stamp(64, 166, house_blue, b_cmap)
-    c.stamp(92, 174, gym_building, b_cmap)
-
-    # C) Pewter City (Museu ao norte + Ginásio)
-    c.stamp(78, 47, [                     # Museu de Pewter
-        ".kkkkkkkkkk.",
-        "kbbbbbbddddk",
-        "kpppmmmmpppk",
-        "kppppkkppppk",
-        ".kkkkkkkkkk.",
-    ], b_cmap)
-    c.stamp(64, 64, house_red, b_cmap)
-    c.stamp(92, 64, gym_building, b_cmap)
-
-    # D) Monte Lua (boca da caverna escura encravada entre os picos!)
-    c.stamp(162, 54, [
-        "..kkkkkk..",
-        ".kddmmddk.",
-        "kdmmkkmmmk",
-        "kdmkkkkmdk",
-        "kdkkkkkkdk",
-        ".kkkkkkkk.",
-    ], b_cmap)
-
-    # E) Caverna Cerúlea (caverna de cristal azul-violeta à beira do rio!)
-    c.stamp(222, 34, [
-        "..kkkkkk..",
-        ".kvvccvvk.",
-        "kvckkkkcvk",
-        "kvkkkkkkvk",
-        "kdkkkkkkdk",
-        ".kkkkkkkk.",
-    ], b_cmap)
-
-    # F) Cerulean City + Farol do Bill no Cabo Cerúleo
-    c.stamp(262, 69, house_blue, b_cmap)
-    c.stamp(290, 69, gym_building, b_cmap)
-    c.stamp(316, 22, house_red, b_cmap)   # Casa do Bill
-
-    # G) Saffron City (quarteirões urbanos em pixel art, avenidas, praça central e Torre Silph Co.)
-    for py in range(109, 142):
-        for px in range(256, 297):
-            if not c.is_land(px, py):
-                continue
-            dx_s = abs(px - 276)
-            dy_s = abs(py - 125)
-            # Borda externa do perímetro urbano
-            if dx_s == 20 or dy_s == 16:
-                c.set_px(px, py, "MTN_OUTLINE")
-            # Avenidas principais (N-S, L-O), anel viário e praça central
-            elif dx_s <= 2 or dy_s <= 2 or dx_s >= 18 or dy_s >= 14 or (dx_s + dy_s <= 8):
-                c.set_px(px, py, "ROAD_PAVED")
-            # Calçadas de pedra emoldurando os 4 quarteirões
-            elif dx_s == 3 or dy_s == 3 or dx_s == 17 or dy_s == 13:
-                c.set_px(px, py, "MTN_MID")
-            # Jardins internos dos quarteirões
-            else:
-                c.set_px(px, py, "GRASS_BRIGHT" if ((px + py) & 1) == 0 else "GRASS_MID")
-    # Silph Co. no centro-norte da praça central (visível acima do pino) + prédios dos 4 quarteirões
-    c.stamp(276, 111, [                   # Torre Silph Co. central
-        "....kkkk....",
-        "...kcccck...",
-        "..kccbbcck..",
-        "..kbbbbbbk..",
-        "..kbcbbcbk..",
-        "..kbbbbbbk..",
-        "..kbcbbcbk..",
-        "..kbbbbbbk..",
-        "..kppkkppk..",
-        "...kkkkkk...",
-    ], b_cmap)
-    c.stamp(264, 115, house_red, b_cmap)
-    c.stamp(288, 115, house_blue, b_cmap)
-    c.stamp(264, 134, house_blue, b_cmap)
-    c.stamp(288, 134, gym_building, b_cmap)
-
-    # H) Celadon City (Loja de Departamentos + parque + Ginásio)
-    c.stamp(174, 114, [                   # Celadon Dept. Store
-        ".kkkkkkkkkk.",
-        "kccccbbbbbbk",
-        "kppbbbbbbppk",
-        "kppppkkppppk",
-        ".kkkkkkkkkk.",
-    ], b_cmap)
-    c.stamp(198, 122, gym_building, b_cmap)
-    c.stamp(172, 130, house_blue, b_cmap)
-
-    # I) Esconderijo Rocket / Cassino Game Corner (entrada secreta!)
-    c.stamp(146, 163, house_blue, b_cmap)
-    c.stamp(162, 163, [
-        ".kkkkkkkkkk.",
-        "kllrrrrvvvvk",
-        "krggrrggrggk",
-        "kppkkkkkkppk",
-        ".kkkkkkkkkk.",
-    ], b_cmap)
-
-    # J) Lavender Town & Torre Pokémon (torre roxa alta icônica!)
-    c.stamp(342, 130, house_blue, b_cmap)
-    c.stamp(368, 118, [                   # Torre Pokémon alta
-        "...kkkk...",
-        "..kvvvvk..",
-        "..kvkkvk..",
-        ".kvvvvvvk.",
-        ".kvkppkvk.",
-        ".kvvvvvvk.",
-        ".kvkppkvk.",
-        ".kvvvvvvk.",
-        ".kvvkkvvk.",
-        "..kkkkkk..",
-    ], b_cmap)
-
-    # K) Vermilion City + Píer + Navio S.S. Anne na baía!
-    c.stamp(262, 182, house_red, b_cmap)
-    c.stamp(290, 182, gym_building, b_cmap)
-    # Píer de madeira descendo para a baía
-    c.draw_bridge([(276, 191), (276, 200)], wide=True)
-    # S.S. Anne (navio pixel art atracado em (294, 205))
-    c.stamp(294, 205, [
-        ".....kk..kk........",
-        "....krrkkrrk.......",
-        "...kppppppppkk.....",
-        "..kpppppppppppk....",
-        "kkrrrrrrrrrrrrrkkk.",
-        "kmmmmmmmmmmmmmmmk..",
-        ".kkkkkkkkkkkkkkk...",
-    ], b_cmap)
-
-    # L) Fuchsia City + cerca do Safari Zone ao norte
-    c.stamp(204, 234, house_red, b_cmap)
-    c.stamp(232, 234, gym_building, b_cmap)
-    # Cerca da Safari Zone (204..232, 205..220)
-    for fx in range(204, 233, 3):
-        c.set_px(fx, 206, "BRIDGE_RAIL")
-        c.set_px(fx, 220, "BRIDGE_RAIL")
-    c.stamp(218, 220, house_blue, b_cmap)
-
-    # M) Cinnabar Ginásio na lateral do vulcão
-    c.stamp(64, 252, house_red, b_cmap)
-    c.stamp(92, 252, gym_building, b_cmap)
-
-    # N) Portão da Liga Pokémon no Planalto Índigo
-    c.stamp(36, 56, [
-        ".kkkkkkkkkk.",
-        "kggggggggggk",
-        "kppkrrrrkppk",
-        "kppkppppkppk",
-        ".kkkkkkkkkk.",
-    ], b_cmap)
-
-    # 9. Rosa dos ventos discreta no canto inferior direito do mar ----------
-    c.stamp(378, 258, COMPASS_KANTO, COMPASS_CMAP, land_only=False, skip_outline=False)
-
-    return c
+    p.audit_shader_rules()
+    for sid, (sx, sy) in sites.items():
+        if not c.is_land(sx, sy):
+            raise AssertionError(f"Local {sid} ({sx}, {sy}) caiu na água!")
+    return c, roads.trails(requires)
 
 
 def main() -> None:
     world = build_world_map()
     world_path = OUT_DIR / "world_map.png"
     world.save(world_path)
-
-    kanto = build_kanto_map()
-    kanto_path = OUT_DIR / "kanto_map.png"
-    kanto.save(kanto_path)
-
-    # Verificação automática de integridade
     assert (world.w, world.h) == (616, 256)
-    assert (kanto.w, kanto.h) == (400, 280)
-    for sid, (sx, sy) in KANTO_SITES.items():
-        if not kanto.is_land(sx, sy):
-            raise AssertionError(f"Local {sid} ({sx}, {sy}) caiu na água!")
-    world_markers = {
-        "Galar": (78, 59),
-        "Paldea": (72, 149),
-        "Kalos": (165, 89),
-        "Unova": (172, 158),
-        "Alola": (235, 226),
-        "Hoenn": (272, 184),
-        "Johto": (360, 189),
-        "Kanto": (445, 186),
-        "Sinnoh": (482, 99),
-    }
-    for rname, (rx, ry) in world_markers.items():
+    for rname, (rx, ry) in WORLD_PINS.items():
         if not world.is_land(rx, ry):
             raise AssertionError(f"Região {rname} ({rx}, {ry}) caiu na água!")
 
-    print(f"OK: {world_path} ({world.w}x{world.h}) e {kanto_path} ({kanto.w}x{kanto.h})")
+    kanto, kanto_trails = build_kanto_map()
+    kanto_path = OUT_DIR / "kanto_map.png"
+    kanto.save(kanto_path)
+    assert (kanto.w, kanto.h) == (400, 280)
+    trails = {
+        "_doc": "Gerado por tools/paint_maps.py (não editar à mão). Por região: local -> local exigido -> caminho "
+                "pela estrada desenhada no mapa regional, do exigido até o local, como lista plana [x0, y0, x1, y1, "
+                "...] em px do quadro de map_size (o mesmo de pos em data/regions.json). A tela do mapa "
+                "(scripts/region_map_ui.gd) acende esse trecho quando o local é escolhido.",
+        "kanto": kanto_trails,
+    }
+    TRAILS_JSON.write_text(json.dumps(trails, ensure_ascii=False, sort_keys=True, separators=(",", ":")) + "\n",
+                           encoding="utf-8")
+
+    print(f"OK: {world_path} ({world.w}x{world.h}), {kanto_path} ({kanto.w}x{kanto.h}) e {TRAILS_JSON}")
 
 
 if __name__ == "__main__":

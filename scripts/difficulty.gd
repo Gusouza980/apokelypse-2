@@ -94,6 +94,18 @@ func summary() -> Array:
 	_pct(out, wild_dmg / ref.wild_dmg, "dano", " dos selvagens", 1, -1)
 	_pct(out, wild_spd / ref.wild_spd, "velocidade", " dos selvagens", 1, -1)
 	_pct(out, spawn / ref.spawn, "surgindo", " selvagens", 1, -1, true)
+	out.append_array(rules())
+	_pct(out, boss_hp / ref.boss_hp, "vida", " de chefes e líderes", 2, -1)
+	_pct(out, boss_dmg / ref.boss_dmg, "dano", " de chefes e líderes", 2, -1)
+	_pct(out, boss_spd / ref.boss_spd, "velocidade", " de chefes", 2, -1)
+	_pct(out, ref.boss_cd / boss_cd, "ritmo de ataque", " de chefes", 2, -1)
+	return out
+
+
+## Regras da horda que não são um ±% (teto de vivos, rampa, leque de tiros, apoios), no formato das linhas de summary().
+func rules() -> Array:
+	var out: Array = []
+	var ref := Difficulty.of("normal")
 	if alive_cap != ref.alive_cap:
 		out.append(["Até %d selvagens na tela (Normal: %d)" % [alive_cap, ref.alive_cap], -1 if alive_cap > ref.alive_cap else 1,
 			GROUPS[1], "até %d na tela (Normal: %d)" % [alive_cap, ref.alive_cap]])
@@ -108,22 +120,33 @@ func summary() -> Array:
 		out.append([t, 1 if support_mul < 1.0 else -1, GROUPS[1], t])
 	if support_extra > 0:
 		out.append(["Mais curandeiros, escudos e invocadores", -1, GROUPS[1], "mais curandeiros, escudos e invocadores"])
-	_pct(out, boss_hp / ref.boss_hp, "vida", " de chefes e líderes", 2, -1)
-	_pct(out, boss_dmg / ref.boss_dmg, "dano", " de chefes e líderes", 2, -1)
-	_pct(out, boss_spd / ref.boss_spd, "velocidade", " de chefes", 2, -1)
-	_pct(out, ref.boss_cd / boss_cd, "ritmo de ataque", " de chefes", 2, -1)
 	return out
 
 
-## Prêmios: [texto, tom] (mesmo formato de summary).
-func rewards() -> Array:
+## Quadro do painel do mapa regional: uma linha por grupo de GROUPS, com as células [vida, dano, velocidade, outro]
+## ("outro": XP, quantos surgem, ritmo de ataque). Cada célula é [texto, tom]; "—" = igual ao Normal ou não se aplica.
+func table() -> Array:
+	var ref := Difficulty.of("normal")
+	return [
+		[_cell(1.0, 1), _cell(player_atk, 1), _cell(player_spd, 1), _cell(player_xp, 1, " XP")],
+		[_cell(wild_hp / ref.wild_hp, -1), _cell(wild_dmg / ref.wild_dmg, -1), _cell(wild_spd / ref.wild_spd, -1),
+			_cell(spawn / ref.spawn, -1, " surgindo")],
+		[_cell(boss_hp / ref.boss_hp, -1), _cell(boss_dmg / ref.boss_dmg, -1), _cell(boss_spd / ref.boss_spd, -1),
+			_cell(ref.boss_cd / boss_cd, -1, " ritmo")],
+	]
+
+
+## Prêmios: [texto, tom] (mesmo formato de summary). `with_gift`: inclui a linha do prêmio da 1ª vitória do local
+## (o painel do mapa a mostra à parte, com o prêmio do local escolhido).
+func rewards(with_gift := true) -> Array:
 	var out: Array = []
 	out.append(["Moedas: ×%s" % _num(coins), 0 if coins == 1.0 else (1 if coins > 1.0 else -1)])
 	out.append(["Tickets por abate: ×%s" % _num(tickets), 0 if tickets == 1.0 else (1 if tickets > 1.0 else -1)])
 	out.append(["Tickets por sobreviver: %d" % run_tickets, 0 if run_tickets == 1 else (1 if run_tickets > 1 else -1)])
 	if win_ticket10 > 0:
 		out.append(["+%d ticket ×10 por vitória" % win_ticket10, 1])
-	out.append(["Prêmio da 1ª vitória do local: " + ("sim" if site_gift else "não"), 0 if site_gift else -1])
+	if with_gift:
+		out.append(["Prêmio da 1ª vitória do local: " + ("sim" if site_gift else "não"), 0 if site_gift else -1])
 	return out
 
 
@@ -136,6 +159,14 @@ static func _pct(out: Array, mul: float, what: String, subject: String, group: i
 	var short := "%+d%% %s" % [p, what]
 	var full := ("%+d%%%s %s" % [p, subject, what]) if subject_first else short + subject
 	out.append([full, good_up if p > 0 else -good_up, GROUPS[group], short])
+
+
+## Célula de table(): "+25%" com o tom (`good_up`: 1 se subir é bom para o jogador), ou "—" quando `mul` é 1.
+static func _cell(mul: float, good_up: int, suffix := "") -> Array:
+	var p := roundi((mul - 1.0) * 100.0)
+	if p == 0:
+		return ["—", 0]
+	return ["%+d%%%s" % [p, suffix], good_up if p > 0 else -good_up]
 
 
 static func _num(v: float) -> String:

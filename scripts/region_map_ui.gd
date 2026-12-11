@@ -5,8 +5,10 @@ extends Control
 ## Tela cheia do acampamento, aberta pelo "Partir" da aba Jogar (title_screen.gd).
 ## - Mundo: mapa-múndi 616×256 em escala 2× (1232×512) com shader de ondas/nuvens, marcadores por região
 ##   e Barra Inferior do Cartógrafo.
-## - Região: mapa regional em escala 2× (800×560) com rotas tracejadas animadas, pinos MapArt, plaquinhas
-##   inteligentes sem sobreposição e painel lateral com detalhes, modos, termômetro de poder e "Iniciar".
+## - Região (plano docs/plans/2026-12-11-mapa-kanto.md): mapa regional em escala 2× (800×560) com pinos MapArt,
+##   plaquinhas curtas com selo de opcional, a estrada do local escolhido acesa (data/map_trails.json), seta do
+##   próximo passo, legenda com ícones e painel lateral: o que é o local, estado e dependências, ficha, quadro da
+##   dificuldade, termômetro de poder e "Iniciar". Nada aqui redesenha por quadro: só quando a escolha muda.
 ## Só lê Regions (dados e progresso); quem começa a run é title_screen (`start_requested`).
 ## Teclado e controle: setas/direcional andam entre os locais (o foco escolhe), Enter/A vai para o painel,
 ## Esc/B volta um nível (`back`, chamado pelo title_screen).
@@ -30,7 +32,10 @@ const MAP_BOX := Rect2(24, 84, 848, 612)
 const MAP_PAD := Vector2(24, 26) ## o quadro do mapa (Region.map_size = 800×560) dentro de MAP_BOX
 const PANEL_BOX := Rect2(888, 84, 368, 612)
 const NODE := 38.0
-const SITE_LABEL_SIZE := Vector2(148.0, 28.0)
+const PLAQUE_H := 16.0 ## altura da plaquinha de nome de um local
+const TAG_H := 12.0 ## altura do selo ("OPCIONAL", "VENÇA ANTES") preso à plaquinha
+const TRAIL_ARROW := 44.0 ## px entre as setas da trilha acesa
+const TRAILS_PATH := "res://data/map_trails.json"
 const THERMO_H := 14.0
 
 ## Paleta cartográfica quente (madeira escura, ouro antigo, pergaminho).
@@ -43,30 +48,25 @@ const BRASS_HI := Color("ffe27a")
 const BRASS_DIM := Color("5e4b2c")
 const PARCHMENT := Color("f0e2c4")
 const PARCHMENT_MUTED := Color("bfa984")
-const ROUTE := Color("695742")
-const ROUTE_OPEN := Color("f5cf6e")
+const OPTIONAL := Color("7fd0b8") ## azinhavre: tudo que marca um local opcional
+const OPTIONAL_FILL := Color("10241ff0")
 const LOCKED := Color("7d8a94")
+const LOCKED_TEXT := Color("aab5be") ## nome de local bloqueado na plaquinha (legível sobre o mapa)
 const WON := Color("e0b84a")
 const BODY := 13 ## texto corrido do painel (fonte padrão, mais legível que a de pixel)
-const SMALL := 12 ## efeitos e prêmios da dificuldade (muitas linhas num painel apertado)
+const SMALL := 12 ## ficha do local e quadro da dificuldade (muitas linhas num painel apertado)
+const FX_COLS: Array[float] = [66.0, 50.0, 50.0, 50.0, 0.0] ## larguras do quadro da dificuldade (a última estica)
+const FX_ROW_NAME: Array[String] = ["Você", "Selvagens", "Chefes"] ## linhas de Difficulty.table()
 const SCROLL_STEP := 40 ## px por toque de cima/baixo na rolagem dos detalhes
 const TONE_COLOR := {1: UiStyle.GREEN, -1: UiStyle.RED, 0: PARCHMENT}
 
-## Âncoras de plaquinha por local para evitar qualquer colisão de rótulos em Kanto.
+## Lado da plaquinha de cada local (o padrão é embaixo), escolhido para não tapar marcos do mapa de Kanto.
 const SITE_ANCHORS := {
 	"pewter_gym": "top",
-	"viridian_forest": "bottom",
-	"viridian_gym": "bottom",
-	"cinnabar_gym": "bottom",
-	"mt_moon": "bottom",
 	"cerulean_cave": "top",
 	"cerulean_gym": "right",
 	"celadon_gym": "top",
-	"rocket_hideout": "bottom",
-	"saffron_gym": "top",
-	"pokemon_tower": "bottom",
 	"vermilion_gym": "right",
-	"fuchsia_gym": "bottom",
 }
 const WORLD_ANCHORS := {
 	"hoenn": "top",
@@ -76,7 +76,7 @@ var _view := "world"
 var _region_id := ""
 var _site_id := ""
 var _mode := "easy"
-var _anim_t := 0.0
+var _anim_t := 0.0 ## só o mapa-múndi anima por quadro
 var _world_focus_id := ""
 
 var _stage: Control
@@ -100,21 +100,28 @@ var _soon_meta: Array[Dictionary] = [] ## dados extras para a Barra Inferior do 
 var _region_box: Control
 var _region_map_tex: TextureRect
 var _region_fallback: ColorRect
-var _routes: Control
+var _routes: Control ## camada dos locais; desenha a trilha do escolhido
+var _reticle: Control
+var _next_mark: Control
+var _trails: Dictionary = {} ## região -> local -> exigido -> PackedVector2Array (data/map_trails.json)
 var _nodes: Dictionary = {} ## id do local -> Button
 var _node_labels: Dictionary = {} ## id do local -> Label
 var _panel: PanelContainer
 var _panel_rivets: Control
 var _p_name: Label
 var _p_kind: Label
+var _p_need: Label ## selo OBRIGATÓRIO / OPCIONAL / FINAL
+var _p_status: PanelContainer
+var _p_unlocks: Label
+var _p_facts: RichTextLabel ## ficha do local (chave em latão, valor em pergaminho)
 var _p_chips: HBoxContainer
 var _p_theme: Label
-var _p_info: Label
+var _p_info: Label ## a mesma ficha em texto puro, oculta (lida pelos checks)
 var _p_state: Label
 var _p_reward: Label
 var _mode_buttons: Dictionary = {}
 var _p_scroll: ScrollContainer ## detalhes do local; rola quando o texto (ginásios) não cabe
-var _p_mode_fx: Dictionary = {} ## modo -> bloco "Efeitos"/"Prêmios" (os três empilhados; só o do modo aparece)
+var _p_mode_fx: Dictionary = {} ## modo -> quadro da dificuldade (os três empilhados; só o do modo aparece)
 var _p_power: Label
 var _thermo: Control
 var _p_verdict: Label
@@ -130,6 +137,7 @@ func _ready() -> void:
 	texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
 	_stage = UiStyle.stage()
 	add_child(_stage)
+	_load_trails()
 	_build_header()
 	_build_world()
 	_build_region()
@@ -151,8 +159,6 @@ func _process(delta: float) -> void:
 	_anim_t += delta
 	if _view == "world":
 		_update_world_anim()
-	elif _view == "region" and _routes != null:
-		_routes.queue_redraw()
 
 
 # ---------------------------------------------------------------- API (title_screen e checks)
@@ -539,26 +545,82 @@ func _build_region() -> void:
 	inner_rim.add_theme_stylebox_override("panel", UiStyle.box(Color(0, 0, 0, 0), BRASS_DIM, 1, 0))
 	_region_box.add_child(inner_rim)
 
+	# Camada dos locais: por baixo dos pinos ela desenha a trilha do local escolhido (só quando a escolha muda).
 	_routes = Control.new()
 	_routes.name = "Rotas"
 	_routes.position = MAP_PAD
 	_routes.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	_routes.draw.connect(_draw_routes)
+	_routes.draw.connect(_draw_trails)
 	_region_box.add_child(_routes)
 
-	_add_corner_rivets(_region_box, MAP_BOX.size, 2.0)
+	# Mira do local escolhido e seta do próximo passo: desenhadas uma vez; o pulso é um Tween (sem redesenho).
+	_reticle = _marker("Mira", _draw_reticle)
+	var pulse := _reticle.create_tween().set_loops()
+	pulse.tween_property(_reticle, "modulate:a", 0.5, 0.5).set_trans(Tween.TRANS_SINE)
+	pulse.tween_property(_reticle, "modulate:a", 1.0, 0.5).set_trans(Tween.TRANS_SINE)
+	_next_mark = _marker("Proximo", _draw_next_mark)
+	var arrow := Control.new()
+	arrow.name = "Seta"
+	arrow.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	arrow.draw.connect(_draw_next_arrow.bind(arrow))
+	_next_mark.add_child(arrow)
+	var bob := arrow.create_tween().set_loops()
+	bob.tween_property(arrow, "position:y", -4.0, 0.45).set_trans(Tween.TRANS_SINE)
+	bob.tween_property(arrow, "position:y", 0.0, 0.45).set_trans(Tween.TRANS_SINE)
 
-	var legend := UiStyle.label(
-		"Dourado: vencido   ·   Escudo/Losango: aberto   ·   Cadeado: bloqueado   ·   1-13: ordem sugerida",
-		UiStyle.regular,
-		10,
-		PARCHMENT_MUTED
-	)
-	legend.position = Vector2(18, MAP_BOX.size.y - 21.0)
-	legend.size = Vector2(MAP_BOX.size.x - 36.0, 18.0)
-	legend.clip_text = true
-	legend.text_overrun_behavior = TextServer.OVERRUN_TRIM_CHAR
-	_region_box.add_child(legend)
+	_add_corner_rivets(_region_box, MAP_BOX.size, 2.0)
+	_build_legend()
+
+
+func _marker(marker_name: String, on_draw: Callable) -> Control:
+	var m := Control.new()
+	m.name = marker_name
+	m.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	m.draw.connect(on_draw)
+	_routes.add_child(m)
+	return m
+
+
+## Legenda do mapa: os mesmos ícones dos pinos, cada um com o nome ao lado, mais o selo de opcional e a ordem.
+func _build_legend() -> void:
+	var row := HBoxContainer.new()
+	row.name = "Legenda"
+	row.position = Vector2(MAP_PAD.x, MAP_PAD.y + 560.0 + 5.0)
+	row.size = Vector2(800.0, 16.0)
+	row.alignment = BoxContainer.ALIGNMENT_CENTER
+	row.add_theme_constant_override("separation", 5)
+	row.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_region_box.add_child(row)
+	var sample := Color("c9b98f")
+	var icons := [[MapArt.site_pin_gym(sample), "GINÁSIO"], [MapArt.site_pin_special(sample), "LOCAL"],
+		[MapArt.site_pin_final(), "FINAL"], [MapArt.site_pin_won(), "VENCIDO"], [MapArt.site_pin_locked(), "BLOQUEADO"]]
+	for item: Array in icons:
+		var icon := _pixel_rect(Vector2(16, 16), item[0] as Texture2D)
+		icon.custom_minimum_size = Vector2(16, 16)
+		icon.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+		row.add_child(icon)
+		_legend_text(row, str(item[1]))
+	var chip := UiStyle.label(" OPCIONAL ", UiStyle.bold, 8, OPTIONAL)
+	chip.add_theme_stylebox_override("normal", _order_box(OPTIONAL_FILL, OPTIONAL))
+	chip.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	row.add_child(chip)
+	_legend_text(row, "NÃO TRAVA O AVANÇO")
+	var num := UiStyle.label("1", UiStyle.bold, 9, PARCHMENT)
+	num.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	num.custom_minimum_size = Vector2(14, 14)
+	num.add_theme_stylebox_override("normal", _order_box(Color("140f0aee"), BRASS_DIM))
+	num.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	row.add_child(num)
+	_legend_text(row, "ORDEM SUGERIDA")
+
+
+func _legend_text(row: HBoxContainer, text: String) -> void:
+	var l := UiStyle.label(text, UiStyle.regular, 9, PARCHMENT)
+	l.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	row.add_child(l)
+	var gap := Control.new()
+	gap.custom_minimum_size = Vector2(9, 0)
+	row.add_child(gap)
 
 
 ## Pontos dos locais (refeitos ao abrir a região: só uma existe hoje, mas o mapa já serve para N).
@@ -599,19 +661,28 @@ func _build_nodes(r: Regions.Region) -> void:
 		_routes.add_child(b)
 		_nodes[s.id] = b
 
-		var l := Label.new()
+		# Plaquinha curta, só com o nome (o pino já diz o estado); o selo embaixo avisa "opcional" ou "vença antes".
+		var l := UiStyle.label(_plaque_name(s), UiStyle.regular, 9, PARCHMENT)
 		l.name = "Nome_" + s.id
 		l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		l.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-		l.clip_text = true
-		l.text_overrun_behavior = TextServer.OVERRUN_TRIM_CHAR
-		l.add_theme_font_override("font", UiStyle.regular)
-		l.add_theme_font_size_override("font_size", 9)
-		l.add_theme_constant_override("line_spacing", -1)
-		l.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		_place_site_label(s, l, r.map_size)
+		var top := _place_site_label(s, l, r.map_size)
+		var tag := UiStyle.label("", UiStyle.bold, 8, OPTIONAL)
+		tag.name = "Selo"
+		tag.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		tag.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+		tag.set_meta("above", top)
+		tag.visible = false
+		l.add_child(tag)
 		_routes.add_child(l)
 		_node_labels[s.id] = l
+	_reticle.move_to_front()
+	_next_mark.move_to_front()
+
+
+## Nome na plaquinha: o ginásio leva só a cidade (o escudo do pino já diz que é ginásio).
+static func _plaque_name(s: Regions.Site) -> String:
+	return s.name.trim_prefix("Ginásio de ") if s.kind == Regions.KIND_GYM else s.name
 
 
 func _update_region_art(r: Regions.Region) -> void:
@@ -627,10 +698,11 @@ func _update_region_art(r: Regions.Region) -> void:
 	_region_map_tex.visible = false
 
 
-func _place_site_label(s: Regions.Site, l: Label, map_size: Vector2) -> void:
+## Põe a plaquinha do lado combinado em SITE_ANCHORS (longe dos marcos do mapa) e devolve se ficou acima do pino.
+func _place_site_label(s: Regions.Site, l: Label, map_size: Vector2) -> bool:
 	var anchor := str(SITE_ANCHORS.get(s.id, "bottom"))
-	var sz := SITE_LABEL_SIZE
-	var gap := 24.0
+	var sz := Vector2(ceilf(UiStyle.regular.get_string_size(l.text, HORIZONTAL_ALIGNMENT_LEFT, -1.0, 9).x) + 14.0, PLAQUE_H)
+	var gap := 21.0
 	var p := Vector2.ZERO
 	match anchor:
 		"top":
@@ -645,6 +717,7 @@ func _place_site_label(s: Regions.Site, l: Label, map_size: Vector2) -> void:
 	p.y = clampf(p.y, 4.0, map_size.y - sz.y - 4.0)
 	l.position = p.round()
 	l.size = sz
+	return anchor == "top"
 
 
 func _build_panel() -> void:
@@ -653,20 +726,44 @@ func _build_panel() -> void:
 	_panel.position = PANEL_BOX.position
 	_panel.size = PANEL_BOX.size
 	var box := UiStyle.box(WOOD_PANEL, BRASS, 2, 0).duplicate() as StyleBoxFlat
-	box.set_content_margin_all(16)
+	box.set_content_margin_all(14)
 	_panel.add_theme_stylebox_override("panel", box)
 	_stage.add_child(_panel)
 	var col := VBoxContainer.new()
-	col.add_theme_constant_override("separation", 5)
+	col.add_theme_constant_override("separation", 6)
 	_panel.add_child(col)
+
+	# 1. O que é o local: ordem e tipo, selo obrigatório/opcional, nome e tipos da horda.
+	var head := HBoxContainer.new()
+	head.add_theme_constant_override("separation", 6)
+	col.add_child(head)
+	_p_kind = UiStyle.label("", UiStyle.regular, 10, PARCHMENT)
+	_p_kind.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_p_kind.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	head.add_child(_p_kind)
+	_p_need = UiStyle.label("", UiStyle.bold, 9, OPTIONAL)
+	_p_need.name = "SeloLocal"
+	head.add_child(_p_need)
 	_p_name = UiStyle.label("", UiStyle.bold, 16, UiStyle.GOLD, true)
 	col.add_child(_p_name)
-	_p_kind = UiStyle.label("", UiStyle.regular, 10, PARCHMENT_MUTED)
-	col.add_child(_p_kind)
 	_p_chips = HBoxContainer.new()
 	_p_chips.add_theme_constant_override("separation", 6)
 	col.add_child(_p_chips)
-	# Detalhes do local numa rolagem: o bloco da dificuldade, o termômetro e o "Iniciar" ficam sempre à vista embaixo.
+
+	# 2. Estado: aberto, vencido ou bloqueado (com o motivo) e o que vencer aqui libera.
+	_p_status = PanelContainer.new()
+	_p_status.name = "EstadoLocal"
+	_p_status.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	col.add_child(_p_status)
+	var status_col := VBoxContainer.new()
+	status_col.add_theme_constant_override("separation", 1)
+	_p_status.add_child(status_col)
+	_p_state = _body("", PARCHMENT)
+	status_col.add_child(_p_state)
+	_p_unlocks = _body("", PARCHMENT_MUTED, SMALL)
+	status_col.add_child(_p_unlocks)
+
+	# 3. Detalhes do local numa rolagem: os textos longos (equipe, arena) ficam aqui e nunca empurram o resto.
 	_p_scroll = ScrollContainer.new()
 	_p_scroll.name = "DetalhesLocal"
 	_p_scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
@@ -681,16 +778,19 @@ func _build_panel() -> void:
 	col.add_child(_p_scroll)
 	var info := VBoxContainer.new()
 	info.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	info.add_theme_constant_override("separation", 6)
+	info.add_theme_constant_override("separation", 4)
 	_p_scroll.add_child(info)
 	_p_theme = _body("", PARCHMENT)
 	info.add_child(_p_theme)
-	_p_info = _body("", PARCHMENT_MUTED)
+	_p_facts = _rich_text()
+	_p_facts.name = "FichaLocal"
+	info.add_child(_p_facts)
+	# Texto puro da ficha ("Chave: valor" por linha): é o que os checks leem; a tela mostra _p_facts.
+	_p_info = Label.new()
+	_p_info.visible = false
 	info.add_child(_p_info)
-	_p_state = _body("", PARCHMENT)
-	info.add_child(_p_state)
-	_p_reward = _body("", PARCHMENT)
-	info.add_child(_p_reward)
+
+	# 4. Dificuldade: botões e o quadro do que ela muda (data/difficulty.json via Difficulty).
 	var modes := HBoxContainer.new()
 	modes.add_theme_constant_override("separation", 6)
 	col.add_child(modes)
@@ -698,7 +798,7 @@ func _build_panel() -> void:
 		var b := Button.new()
 		b.name = "Modo_" + m
 		b.text = str(MODE_NAME[m])
-		b.custom_minimum_size = Vector2(0, 34)
+		b.custom_minimum_size = Vector2(0, 30)
 		b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		b.add_theme_font_override("font", UiStyle.bold)
 		b.add_theme_font_size_override("font_size", 12)
@@ -706,8 +806,7 @@ func _build_panel() -> void:
 		b.pressed.connect(pick_mode.bind(m))
 		modes.add_child(b)
 		_mode_buttons[m] = b
-	# O que a dificuldade escolhida muda (data/difficulty.json via Difficulty; plano dificuldades).
-	# Os três blocos ficam empilhados e o maior dá a altura: trocar de modo não mexe nos botões nem no "Iniciar".
+	# Os três quadros ficam empilhados e o maior dá a altura: trocar de modo não mexe nos botões nem no "Iniciar".
 	var fx := MarginContainer.new()
 	fx.name = "EfeitosModo"
 	fx.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -717,13 +816,17 @@ func _build_panel() -> void:
 		blk.name = "Efeitos_" + m
 		fx.add_child(blk)
 		_p_mode_fx[m] = blk
+	_p_reward = _body("", PARCHMENT, SMALL)
+	col.add_child(_p_reward)
+
+	# 5. Termômetro de poder e o botão de entrar.
 	var power := HBoxContainer.new()
 	power.add_theme_constant_override("separation", 8)
 	col.add_child(power)
-	_p_power = _body("", PARCHMENT)
+	_p_power = _body("", PARCHMENT, SMALL)
 	_p_power.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	power.add_child(_p_power)
-	_p_verdict = UiStyle.label("", UiStyle.bold, 11, PARCHMENT)
+	_p_verdict = UiStyle.label("", UiStyle.bold, 10, PARCHMENT)
 	_p_verdict.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	power.add_child(_p_verdict)
 	_thermo = Control.new()
@@ -735,7 +838,7 @@ func _build_panel() -> void:
 	_start = Button.new()
 	_start.name = "Iniciar"
 	_start.text = "Iniciar"
-	_start.custom_minimum_size = Vector2(0, 46)
+	_start.custom_minimum_size = Vector2(0, 42)
 	_start.add_theme_font_override("font", UiStyle.bold)
 	_start.add_theme_font_size_override("font_size", 18)
 	_start.pressed.connect(start)
@@ -766,48 +869,118 @@ func _build_panel() -> void:
 	_start.focus_neighbor_bottom = _start.get_path_to(_start)
 
 
-## Título pequeno de bloco do painel ("EFEITOS", "PRÊMIOS").
+## Título pequeno de bloco do painel ("PRÊMIOS", cabeçalho do quadro).
 func _heading(text: String) -> Label:
-	var l := UiStyle.label(text, UiStyle.bold, 9, BRASS)
+	var l := UiStyle.label(text, UiStyle.bold, 8, BRASS)
 	l.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	return l
 
 
-## Bloco do que a dificuldade muda: "Efeitos" (Difficulty.summary, uma linha corrida por grupo: Você, Selvagens,
-## Chefes e líderes) e "Prêmios" (Difficulty.rewards). Cada item na cor do tom: verde bom, vermelho ruim, pergaminho neutro.
+## Quadro do que a dificuldade muda, sempre na mesma forma (fica fácil comparar ao trocar de modo):
+## - tabela Você / Selvagens / Chefes × Vida / Dano / Veloc. / outro (Difficulty.table), uma célula por efeito;
+## - regras da horda, uma por linha (Difficulty.rules);
+## - prêmios em pares "o quê  quanto" (Difficulty.rewards).
+## Cor pelo tom: verde bom para o jogador, vermelho ruim, pergaminho apagado quando é igual ao Normal.
 func _mode_block(d: Difficulty) -> VBoxContainer:
 	var blk := VBoxContainer.new()
 	blk.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	blk.add_theme_constant_override("separation", 2)
-	blk.add_child(_heading("EFEITOS"))
-	var lines := d.summary()
-	if lines.is_empty():
-		blk.add_child(_fx_text("[color=#%s]Sem bônus nem penalidade (referência)[/color]" % PARCHMENT_MUTED.to_html(false)))
-	for g: String in Difficulty.GROUPS:
-		var items: Array = []
-		for line: Array in lines:
-			if str(line[2]) == g:
-				items.append([line[3], line[1]])
-		if not items.is_empty():
-			blk.add_child(_fx_text("[color=#%s]%s:[/color] %s" % [BRASS.lightened(0.15).to_html(false), g, _fx_items(items)]))
-	var gap := Control.new()
-	gap.custom_minimum_size = Vector2(0, 2)
-	blk.add_child(gap)
-	blk.add_child(_heading("PRÊMIOS"))
-	blk.add_child(_fx_text(_fx_items(d.rewards())))
+	blk.add_theme_constant_override("separation", 3)
+	var grid := GridContainer.new()
+	grid.columns = 5
+	grid.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	grid.add_theme_constant_override("h_separation", 3)
+	grid.add_theme_constant_override("v_separation", 2)
+	blk.add_child(grid)
+	var heads: Array[String] = ["", "VIDA", "DANO", "VELOC.", "OUTRO"]
+	for k in heads.size():
+		var h := _heading(heads[k])
+		h.custom_minimum_size = Vector2(FX_COLS[k], 0)
+		if k == heads.size() - 1:
+			h.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		grid.add_child(h)
+	var table := d.table()
+	for row in table.size():
+		grid.add_child(_fx_label(FX_ROW_NAME[row], BRASS.lightened(0.25)))
+		for cell: Array in table[row]:
+			grid.add_child(_fx_cell(str(cell[0]), int(cell[1])))
+	var rules := d.rules()
+	if rules.is_empty() and d.summary().is_empty():
+		blk.add_child(_fx_label("Referência: as outras dificuldades são comparadas com esta.", PARCHMENT_MUTED, true))
+	if not rules.is_empty():
+		var horde := HBoxContainer.new()
+		horde.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		horde.add_theme_constant_override("separation", 3)
+		blk.add_child(horde)
+		var horde_name := _fx_label("Horda", BRASS.lightened(0.25))
+		horde_name.custom_minimum_size = Vector2(FX_COLS[0], 0)
+		horde_name.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
+		horde.add_child(horde_name)
+		var list := VBoxContainer.new()
+		list.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		list.add_theme_constant_override("separation", 0)
+		horde.add_child(list)
+		for line: Array in rules:
+			list.add_child(_fx_label("· " + str(line[3]), TONE_COLOR.get(int(line[1]), PARCHMENT) as Color, true))
+	blk.add_child(_rule_line())
+	var prizes := GridContainer.new()
+	prizes.columns = 2
+	prizes.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	prizes.add_theme_constant_override("h_separation", 12)
+	prizes.add_theme_constant_override("v_separation", 0)
+	blk.add_child(prizes)
+	for item: Array in d.rewards(false):
+		var text := str(item[0])
+		var cut := text.find(": ")
+		var pair := HBoxContainer.new()
+		pair.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		pair.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		var key := _fx_label(text if cut < 0 else text.substr(0, cut), PARCHMENT_MUTED if cut >= 0 else TONE_COLOR.get(int(item[1]), PARCHMENT) as Color)
+		key.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		pair.add_child(key)
+		if cut >= 0:
+			pair.add_child(_fx_label(text.substr(cut + 2), TONE_COLOR.get(int(item[1]), PARCHMENT) as Color))
+		prizes.add_child(pair)
 	return blk
 
 
-## Itens [texto, tom] em BBCode, separados por " · "; espaços fixos dentro de cada item, para a quebra cair entre eles.
-static func _fx_items(items: Array) -> String:
-	var parts: Array[String] = []
-	for it: Array in items:
-		var c := TONE_COLOR.get(int(it[1]), PARCHMENT) as Color
-		parts.append("[color=#%s]%s[/color]" % [c.to_html(false), UiStyle.esc(str(it[0])).replace(" ", "\u00a0")])
-	return (" [color=#%s]·[/color] " % BRASS_DIM.lightened(0.25).to_html(false)).join(parts)
+func _fx_label(text: String, color: Color, wrap := false) -> Label:
+	var l := _body(text, color, SMALL)
+	if not wrap:
+		l.autowrap_mode = TextServer.AUTOWRAP_OFF
+	return l
 
 
-func _fx_text(bbcode: String) -> RichTextLabel:
+## Célula da tabela: o efeito sobre um fundo leve da cor do tom; "—" (igual ao Normal) fica apagado.
+func _fx_cell(text: String, tone: int) -> Label:
+	var l := _fx_label(text, (TONE_COLOR.get(tone, PARCHMENT) as Color) if tone != 0 else BRASS_DIM.lightened(0.2))
+	if tone != 0:
+		var tint := TONE_COLOR[tone] as Color
+		var bg := UiStyle.box(Color(tint.r, tint.g, tint.b, 0.13), Color(0, 0, 0, 0), 0, 0).duplicate() as StyleBoxFlat
+		bg.content_margin_left = 4
+		bg.content_margin_right = 4
+		l.add_theme_stylebox_override("normal", bg)
+	else:
+		l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	return l
+
+
+## Fio de latão com o título "PRÊMIOS" (separa os efeitos do que a dificuldade paga).
+func _rule_line() -> HBoxContainer:
+	var row := HBoxContainer.new()
+	row.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	row.add_theme_constant_override("separation", 6)
+	row.add_child(_heading("PRÊMIOS"))
+	var line := ColorRect.new()
+	line.color = BRASS_DIM
+	line.custom_minimum_size = Vector2(0, 1)
+	line.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	line.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	line.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	row.add_child(line)
+	return row
+
+
+func _rich_text() -> RichTextLabel:
 	var r := RichTextLabel.new()
 	r.bbcode_enabled = true
 	r.fit_content = true
@@ -816,8 +989,7 @@ func _fx_text(bbcode: String) -> RichTextLabel:
 	r.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	r.add_theme_font_size_override("normal_font_size", SMALL)
 	r.add_theme_color_override("default_color", PARCHMENT)
-	r.add_theme_constant_override("line_separation", 0)
-	r.text = bbcode
+	r.add_theme_constant_override("line_separation", 1)
 	return r
 
 
@@ -861,11 +1033,11 @@ func _on_scroll_input(event: InputEvent) -> void:
 	_p_scroll.accept_event()
 
 
-func _body(text: String, color: Color) -> Label:
+func _body(text: String, color: Color, font_size := BODY) -> Label:
 	var l := Label.new()
 	l.text = text
 	l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	l.add_theme_font_size_override("font_size", BODY)
+	l.add_theme_font_size_override("font_size", font_size)
 	l.add_theme_color_override("font_color", color)
 	l.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	return l
@@ -1047,12 +1219,16 @@ func _enter_panel(id: String) -> void:
 
 func _paint_nodes() -> void:
 	var save := _save_data()
+	var sel := Regions.site(_site_id)
+	var next_id := ""
 	for id: String in _nodes.keys():
 		var s := Regions.site(id)
 		var b: Button = _nodes[id]
 		var open_now := Regions.is_open(save, id)
 		var won := Regions.site_won(save, id)
 		var selected := id == _site_id
+		if open_now and not won and (next_id == "" or s.order < Regions.site(next_id).order):
+			next_id = id
 		var tex: Texture2D
 		if won:
 			tex = MapArt.site_pin_won()
@@ -1077,13 +1253,34 @@ func _paint_nodes() -> void:
 			ord_lbl.add_theme_stylebox_override("normal", _order_box(Color("120d09f0"), oborder))
 			ord_lbl.add_theme_color_override("font_color", BRASS_HI if (selected or won) else (PARCHMENT if open_now else LOCKED))
 		var l: Label = _node_labels[id]
-		var tag := "VENCIDO" if won else ("×%s" % _num(s.threat) if open_now else "BLOQUEADO")
-		l.text = "%s\n%s" % [s.name, tag]
 		var lborder := BRASS_HI if selected else (Color("8a6a2e") if won else (Color("5a6a5c") if open_now else Color("3b444d")))
-		var lfill := Color("1a140cf0") if selected else (Color("111512e8") if open_now or won else Color("101316d9"))
+		var lfill := Color("1a140cf4") if selected else (Color("111512ec") if open_now or won else Color("101316ec"))
 		l.add_theme_stylebox_override("normal", _plaque_box(lfill, lborder))
-		l.add_theme_color_override("font_color", BRASS_HI if selected else (PARCHMENT if open_now or won else LOCKED))
+		l.add_theme_color_override("font_color", BRASS_HI if selected else (PARCHMENT if open_now or won else LOCKED_TEXT))
+		# Selo: "vença antes" no local que trava o escolhido; senão "opcional" enquanto não foi vencido.
+		var blocks_sel := sel != null and sel.req_sites.has(id) and not won
+		_paint_tag(l, "VENÇA ANTES" if blocks_sel else ("OPCIONAL" if s.optional and not won else ""),
+			UiStyle.RED if blocks_sel else OPTIONAL, Color("2a1412f0") if blocks_sel else OPTIONAL_FILL)
+	if sel != null and _nodes.has(_site_id):
+		_reticle.position = sel.pos.round()
+	_reticle.visible = sel != null and _nodes.has(_site_id)
+	_next_mark.visible = next_id != ""
+	if next_id != "":
+		_next_mark.position = Regions.site(next_id).pos.round()
 	_routes.queue_redraw()
+
+
+func _paint_tag(plaque: Label, text: String, color: Color, fill: Color) -> void:
+	var tag := plaque.get_node("Selo") as Label
+	tag.visible = text != ""
+	if text == "":
+		return
+	tag.text = text
+	tag.add_theme_color_override("font_color", color)
+	tag.add_theme_stylebox_override("normal", _order_box(fill, color.darkened(0.25)))
+	var w := ceilf(UiStyle.bold.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1.0, 8).x) + 10.0
+	tag.size = Vector2(w, TAG_H)
+	tag.position = Vector2(roundf((plaque.size.x - w) * 0.5), -TAG_H + 1.0 if bool(tag.get_meta("above")) else plaque.size.y - 1.0)
 
 
 func _paint_panel() -> void:
@@ -1091,8 +1288,13 @@ func _paint_panel() -> void:
 	if s == null:
 		return
 	var save := _save_data()
+	var r := Regions.region(s.region)
 	_p_name.text = s.name
-	_p_kind.text = "%s   ·   ORDEM SUGERIDA %d" % [str(KIND_NAME.get(s.kind, "")).to_upper(), s.order]
+	_p_kind.text = "Nº %d   ·   %s" % [s.order, str(KIND_NAME.get(s.kind, "")).to_upper()]
+	var need_col := OPTIONAL if s.optional else (Color("d4a8ff") if s.kind == Regions.KIND_FINAL else BRASS_HI)
+	_p_need.text = " OPCIONAL " if s.optional else (" FINAL " if s.kind == Regions.KIND_FINAL else " OBRIGATÓRIO ")
+	_p_need.add_theme_color_override("font_color", need_col)
+	_p_need.add_theme_stylebox_override("normal", _order_box(OPTIONAL_FILL if s.optional else WOOD_CARD, need_col.darkened(0.2)))
 	for child in _p_chips.get_children():
 		child.queue_free()
 	for t in s.types:
@@ -1100,54 +1302,82 @@ func _paint_panel() -> void:
 		chip.add_theme_stylebox_override("normal", UiStyle.box(UiIcons.type_color(t), Color(1, 1, 1, 0.35), 1, 0))
 		_p_chips.add_child(chip)
 	_p_theme.text = s.theme
-	var lines: Array[String] = []
+	# Ficha do local: pares [chave, valor], do mais útil para decidir ao mais longo.
+	var facts: Array = []
 	var mins := s.duration_s / 60
 	match s.kind:
 		Regions.KIND_GYM:
 			var gym := Gyms.of(s.id)
 			if gym != null:
-				lines.append("Duração: %d min de horda + luta contra %s" % [mins, gym.leader])
-				lines.append("Tipo do líder: %s" % Mastery.type_name(gym.badge_type))
-				lines.append("Equipe: %s" % gym.team_text())
-				lines.append("Arena: %s" % gym.arena_text)
-				lines.append("Dica: golpes de %s" % Gyms.counter_text(gym.badge_type))
+				facts.append(["Duração", "%d min de horda + luta contra %s" % [mins, gym.leader]])
+				facts.append(["Dica", "golpes de %s" % Gyms.counter_text(gym.badge_type)])
+				facts.append(["Tipo do líder", Mastery.type_name(gym.badge_type)])
+				facts.append(["Equipe", gym.team_text()])
 			var bonus := Regions.badge_bonus_text(s.id)
 			if bonus != "":
-				lines.append("%s: %s" % [s.badge_name, bonus])
+				facts.append([s.badge_name, bonus])
+			if gym != null:
+				facts.append(["Arena", gym.arena_text])
 		Regions.KIND_FINAL:
-			lines.append("Duração: %d min + %s" % [mins, s.boss_name])
-			lines.append("Chefe: %s, com a ameaça do local na vida e no dano" % s.boss_name)
+			facts.append(["Duração", "%d min + %s" % [mins, s.boss_name]])
 			var fhint := Regions.counter_types(s.id)
 			if not fhint.is_empty():
-				lines.append("Dica: golpes de %s" % Gyms.types_text(fhint))
+				facts.append(["Dica", "golpes de %s" % Gyms.types_text(fhint)])
+			facts.append(["Chefe", "%s, com a ameaça do local na vida e no dano" % s.boss_name])
 		_:
 			var th := SiteTheme.of(s.id)
-			lines.append("Duração: %d min + %s" % [int(th.run_s) / 60, th.finale_name()])
-			if th.event_name() != "":
-				lines.append("Evento: %s" % th.event_name())
+			facts.append(["Duração", "%d min + %s" % [int(th.run_s) / 60, th.finale_name()]])
 			var hint := Regions.counter_types(s.id)
 			if not hint.is_empty():
-				lines.append("Dica: golpes de %s" % Gyms.types_text(hint))
-	lines.append("Ameaça: ×%s na vida e no dano dos selvagens" % _num(s.threat))
-	_p_info.text = "\n".join(lines)
+				facts.append(["Dica", "golpes de %s" % Gyms.types_text(hint)])
+			if th.event_name() != "":
+				facts.append(["Evento", th.event_name()])
+	facts.append(["Ameaça", "×%s na vida e no dano dos selvagens" % _num(s.threat)])
+	var plain: Array[String] = []
+	var rich: Array[String] = []
+	var key_hex := BRASS.lightened(0.25).to_html(false)
+	for f: Array in facts:
+		plain.append("%s: %s" % [f[0], f[1]])
+		rich.append("[color=#%s]%s[/color]  %s" % [key_hex, UiStyle.esc(str(f[0])), UiStyle.esc(str(f[1]))])
+	_p_info.text = "\n".join(plain)
+	_p_facts.text = "\n".join(rich)
+	# Estado e dependências.
 	var reason := Regions.lock_reason(save, s.id)
 	var best := Regions.site_best(save, s.id)
+	var state_col := UiStyle.GREEN
 	if reason != "":
 		_p_state.text = "Bloqueado: " + reason
-		_p_state.add_theme_color_override("font_color", UiStyle.RED)
+		state_col = UiStyle.RED
 	elif best >= 0:
 		_p_state.text = "Vencido (melhor: %s)" % str(MODE_NAME[Regions.MODES[best]])
-		_p_state.add_theme_color_override("font_color", WON)
+		state_col = WON
 	else:
 		_p_state.text = "Aberto"
-		_p_state.add_theme_color_override("font_color", UiStyle.GREEN)
+	_p_state.add_theme_color_override("font_color", state_col)
+	var status_box := UiStyle.box(Color(state_col.r * 0.16, state_col.g * 0.16, state_col.b * 0.16, 1.0), state_col.darkened(0.35), 1, 0).duplicate() as StyleBoxFlat
+	status_box.border_width_left = 4
+	status_box.content_margin_left = 10
+	status_box.content_margin_right = 8
+	status_box.content_margin_top = 4
+	status_box.content_margin_bottom = 5
+	_p_status.add_theme_stylebox_override("panel", status_box)
+	if s.optional:
+		_p_unlocks.text = "Opcional: nenhum outro local depende deste."
+	elif r != null and r.final_site == s.id:
+		_p_unlocks.text = r.unlock_text
+	else:
+		var names: Array[String] = []
+		for id in s.unlocks:
+			names.append(Regions.site(id).name)
+		_p_unlocks.text = "Libera: %s" % ", ".join(names) if not names.is_empty() else "Conta como insígnia para os locais adiante."
+	_p_unlocks.visible = _p_unlocks.text != ""
 	var diff := Difficulty.of(_mode)
 	var gift_off := best < 0 and not diff.site_gift
-	var lead := "Primeira vitória (já recebida): " if best >= 0 else "Primeira vitória: "
+	var lead := "1ª vitória (já recebida): " if best >= 0 else "1ª vitória: "
 	if gift_off:
-		lead = "Primeira vitória (só no %s): " % RUN_END.gift_modes_text()
+		lead = "1ª vitória (só no %s): " % RUN_END.gift_modes_text()
 	_p_reward.text = lead + Regions.reward_text(s.id)
-	_p_reward.add_theme_color_override("font_color", PARCHMENT_MUTED if gift_off else PARCHMENT)
+	_p_reward.add_theme_color_override("font_color", PARCHMENT_MUTED if gift_off or best >= 0 else UiStyle.GOLD)
 	for m: String in _mode_buttons.keys():
 		var on := m == _mode
 		var b: Button = _mode_buttons[m]
@@ -1183,60 +1413,86 @@ func _player_power(save: Dictionary) -> int:
 	return Regions.player_power(points, mastery, Regions.badge_total(save))
 
 
-func _draw_routes() -> void:
-	var r := Regions.region(_region_id)
-	if r == null:
+## Trilhas do mapa (data/map_trails.json, gerado por tools/paint_maps.py): região -> local -> local exigido ->
+## PackedVector2Array do caminho pela estrada desenhada. Convertido uma vez, na abertura da tela.
+func _load_trails() -> void:
+	var parsed: Variant = JSON.parse_string(FileAccess.get_file_as_string(TRAILS_PATH))
+	if not (parsed is Dictionary):
+		return
+	for region_key: String in (parsed as Dictionary).keys():
+		if region_key.begins_with("_"):
+			continue
+		var by_site := {}
+		var src: Dictionary = parsed[region_key]
+		for site_key: String in src.keys():
+			var by_need := {}
+			for need_key: String in (src[site_key] as Dictionary).keys():
+				var flat: Array = src[site_key][need_key]
+				var pts := PackedVector2Array()
+				for k in range(0, flat.size() - 1, 2):
+					pts.append(Vector2(float(flat[k]), float(flat[k + 1])))
+				by_need[need_key] = pts
+			by_site[site_key] = by_need
+		_trails[region_key] = by_site
+
+
+## A estrada do local escolhido, acesa por cima do mapa: de cada local que ele exige até ele. Dourada quando o
+## exigido já foi vencido, vermelha quando é ele que trava. Só é redesenhada quando a escolha muda (_paint_nodes).
+func _draw_trails() -> void:
+	var s := Regions.site(_site_id)
+	if s == null or s.region != _region_id:
 		return
 	var save := _save_data()
-	var dash_shift := fmod(_anim_t * 14.0, 14.0)
-	for link in r.links:
-		var a := r.sites[link.x]
-		var b := r.sites[link.y]
-		var lit := Regions.is_open(save, a.id) and Regions.is_open(save, b.id)
-		_draw_dashed_route(a.pos, b.pos, lit, dash_shift if lit else 0.0)
-	if _nodes.has(_site_id):
-		var sel := Regions.site(_site_id)
-		if sel != null:
-			var pulse := 0.5 + 0.5 * sin(_anim_t * 4.5)
-			var half := 21.0 + float(roundi(pulse) * 2)
-			_draw_reticle(sel.pos.round(), half, Color(BRASS_HI.r, BRASS_HI.g, BRASS_HI.b, 0.78 + 0.22 * pulse))
+	var by_need: Dictionary = (_trails.get(_region_id, {}) as Dictionary).get(_site_id, {})
+	for need in s.req_sites:
+		if not by_need.has(need):
+			continue
+		var pts: PackedVector2Array = by_need[need]
+		var col := BRASS_HI if Regions.site_won(save, need) else UiStyle.RED
+		_routes.draw_polyline(pts, Color(0.07, 0.05, 0.03, 0.62), 8.0)
+		_routes.draw_polyline(pts, col, 4.0)
+		_routes.draw_polyline(pts, col.lightened(0.55), 2.0)
+		# Setas no sentido do avanço, a cada TRAIL_ARROW px.
+		var walked := TRAIL_ARROW * 0.5
+		for k in range(1, pts.size()):
+			var seg := pts[k] - pts[k - 1]
+			var seg_len := seg.length()
+			while walked <= seg_len and seg_len > 0.0:
+				var dir := seg / seg_len
+				var tip := pts[k - 1] + dir * walked
+				var side := Vector2(-dir.y, dir.x)
+				var tri := PackedVector2Array([tip + dir * 7.0, tip - dir * 4.0 + side * 6.0, tip - dir * 4.0 - side * 6.0])
+				_routes.draw_colored_polygon(tri, Color(0.07, 0.05, 0.03, 0.9))
+				_routes.draw_colored_polygon(PackedVector2Array([tip + dir * 4.0, tip - dir * 2.0 + side * 3.5, tip - dir * 2.0 - side * 3.5]), col)
+				walked += TRAIL_ARROW
+			walked -= seg_len
 
 
-func _draw_dashed_route(from: Vector2, to: Vector2, lit: bool, shift: float) -> void:
-	var diff := to - from
-	var length := diff.length()
-	if length < 1.0:
-		return
-	var dir := diff / length
-	var dash := 8.0
-	var gap := 6.0
-	var period := dash + gap
-	var pos := -fmod(shift, period)
-	var col := ROUTE_OPEN if lit else ROUTE
-	var shade := Color(0.06, 0.04, 0.03, 0.72)
-	while pos < length:
-		var s0 := maxf(0.0, pos)
-		var s1 := minf(length, pos + dash)
-		if s1 - s0 >= 2.0:
-			var p0 := (from + dir * s0).round()
-			var p1 := (from + dir * s1).round()
-			_routes.draw_line(p0, p1, shade, 6.0)
-			_routes.draw_line(p0, p1, col, 2.0)
-		pos += period
-
-
-func _draw_reticle(c: Vector2, half: float, col: Color) -> void:
+## Cantoneiras da mira em volta do local escolhido.
+func _draw_reticle() -> void:
+	var half := 22.0
 	var arm := 7.0
 	var shade := Color(0.08, 0.05, 0.03, 0.85)
-	for sx in [-1.0, 1.0]:
-		for sy in [-1.0, 1.0]:
-			var corner := c + Vector2(sx * half, sy * half)
+	for sx: float in [-1.0, 1.0]:
+		for sy: float in [-1.0, 1.0]:
+			var corner := Vector2(sx * half, sy * half)
 			var hx := corner - Vector2(sx * arm, 0.0)
 			var hy := corner - Vector2(0.0, sy * arm)
-			_routes.draw_line(hx, corner, shade, 4.0)
-			_routes.draw_line(hy, corner, shade, 4.0)
-			_routes.draw_line(hx, corner, col, 2.0)
-			_routes.draw_line(hy, corner, col, 2.0)
+			_reticle.draw_line(hx, corner, shade, 4.0)
+			_reticle.draw_line(hy, corner, shade, 4.0)
+			_reticle.draw_line(hx, corner, BRASS_HI, 2.0)
+			_reticle.draw_line(hy, corner, BRASS_HI, 2.0)
+
+
+## Anel do próximo passo sugerido (o primeiro local aberto e ainda não vencido, na ordem).
+func _draw_next_mark() -> void:
+	_draw_pixel_ring(_next_mark, Vector2.ZERO, 21.0, Color(BRASS_HI.r, BRASS_HI.g, BRASS_HI.b, 0.75))
+
+
+func _draw_next_arrow(arrow: Control) -> void:
+	var tip := Vector2(0.0, -21.0)
+	arrow.draw_colored_polygon(PackedVector2Array([tip + Vector2(0, 2), tip + Vector2(-8, -10), tip + Vector2(8, -10)]), Color(0.08, 0.05, 0.03, 0.9))
+	arrow.draw_colored_polygon(PackedVector2Array([tip + Vector2(0, -1), tip + Vector2(-5, -8), tip + Vector2(5, -8)]), BRASS_HI)
 
 
 func _draw_pixel_ring(ctrl: Control, c: Vector2, rad: float, col: Color) -> void:

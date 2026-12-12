@@ -206,6 +206,11 @@ func _physics_process(delta: float) -> void:
 		_player.call("hurt_area", _damage, _title)
 
 
+## O evento da câmara está avisando ou ferindo agora? (GymMon adia os golpes grandes dos kits.)
+func busy() -> bool:
+	return is_physics_processing() and _quad.visible and _clock >= 0.0 and _clock < _warn + _active
+
+
 func touches(p: Vector2, ring: float) -> bool:
 	if absf(p.x) > EXTENT or absf(p.y) > EXTENT:
 		return false

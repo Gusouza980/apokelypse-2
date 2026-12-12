@@ -17,6 +17,8 @@ const F_PULL := 4 ## puxa o jogador para o centro enquanto ativo
 const F_AIM := 8 ## durante o aviso, a direção segue o jogador (cone/linha)
 const F_HOME := 16 ## a bola faz curva atrás do jogador (HOME_TURN rad/s)
 const F_TRAIL := 32 ## a bola deixa poças de fogo pelo caminho (TRAIL_EVERY s)
+## Empurrão: F_PULL com `thick` negativo empurra para fora do centro com a mesma força. Numa LINE que anda (`vel`), o
+## F_PULL arrasta o jogador no sentido de `vel` a `thick` px/s (parede de onda do Surfar).
 
 ## Visual de cada ataque (o passo visual desenha cada um do seu jeito). 0 = básico. SK_GYM0 + índice do tipo em
 ## Journal.types (18 tipos): golpes dos Pokémon dos líderes (GymMon._mark), família de shader shaders/gym_hazard.
@@ -27,6 +29,11 @@ enum { SK_BASIC, SK_BLIZZARD, SK_SHARD, SK_TWISTER, SK_SPIKE, SK_POLAR, SK_FREEZ
 	SK_SHADOW_BALL, SK_PSYCHIC, SK_BARRIER, SK_MIND_WAVE, SK_CONFUSE, SK_SIEGE, SK_CLONE, SK_PULSE, SK_SHATTER, SK_STORM,
 	SK_GYM0 }
 const GYM_TYPES := 18 ## skins SK_GYM0 .. SK_GYM0 + GYM_TYPES - 1
+## Faixas das skins da Liga (plano 2026-12-12-elite-quatro-ataques §6): SK_E4_0 + E4_PER_STAGE × estágio + n, família
+## shaders/elite_hazard (um .gdshaderinc por integrante; Lorelei desde o E1v). 20 por integrante (o E0 reservou 16; a
+## Lorelei precisou de 17 e o Lance tem perto de 20 golpes).
+const SK_E4_0 := SK_GYM0 + GYM_TYPES
+const E4_PER_STAGE := 20
 
 const CAP := 160
 const PLAYER_R := 12.0
@@ -39,6 +46,11 @@ const TRAIL_EVERY := 0.25
 const TRAIL_LIFE := 2.5
 const TRAIL_R := 20.0
 const FAR := 4000.0
+## Efeito de acerto (`onhit`, plano 2026-12-12-elite-quatro-ataques §3.4); `onhit_s` dá a duração ou a distância.
+## SLOW: lentidão (`slow_t`) · CONFUSE: controle invertido · FROST: soma 1 em `frost_hits` (o GymMon dono lê) ·
+## DROWSY: lentidão de `onhit_s` s depois de DROWSY_DELAY s (`drowsy_s`, o dono aplica) · GRAB: puxão instantâneo de
+## `onhit_s` px na direção de `grab_to`.
+enum { ON_NONE, ON_SLOW, ON_CONFUSE, ON_FROST, ON_DROWSY, ON_GRAB }
 
 var count := 0
 var kind := PackedInt32Array()
@@ -63,6 +75,11 @@ var hit := PackedByteArray()
 var tick := PackedFloat32Array()
 var tint := PackedColorArray()
 var skin := PackedInt32Array()
+var onhit := PackedInt32Array()
+var onhit_s := PackedFloat32Array()
+## Parte real do dano de cada perigo (dano fixo = 1,0). 64 bits: o padrão `_true_frac` chega ao `hurt` sem arredondar.
+var true_k := PackedFloat64Array()
+var tag := PackedInt32Array() ## marca do dono para achar o perigo depois de um swap-remove (0 = nenhuma)
 var cat := Stats.SPECIAL
 var type_a := -1
 var src := "Lendário" ## nome de quem causa o dano (o Pokémon do líder, no ginásio)
@@ -75,6 +92,15 @@ var blocker_temp := PackedByteArray() ## 1 = criado pelo chefe durante a luta (o
 var hits_taken := 0
 var absorbed := 0
 var spawned := 0
+## Sinais de acerto para o dono (sem sinal Godot no laço): acertos de Frio e lentidão atrasada pendente.
+var frost_hits := 0
+var drowsy_s := 0.0
+## Para onde o `ON_GRAB` puxa (o corpo do dono). null: sem puxão.
+var grab_to: Node2D
+## Perigos da Liga (GymMon com arena): as skins reaproveitadas de lendário saem tingidas pela cor do integrante (`tint`).
+var league := false
+## Famílias de shader que o dono vai usar além da própria (LegendHazardArt._warm_up aquece junto na entrada).
+var warm_families := PackedInt32Array()
 
 var _player: Node2D
 var world_r := 0.0
@@ -113,6 +139,10 @@ func _ready() -> void:
 	tick.resize(CAP)
 	tint.resize(CAP)
 	skin.resize(CAP)
+	onhit.resize(CAP)
+	onhit_s.resize(CAP)
+	true_k.resize(CAP)
+	tag.resize(CAP)
 
 
 ## A arena: centro e raio do piso (o perigo que sai dela é cortado) e os bloqueadores.
@@ -175,6 +205,10 @@ func _new(k: int, at: Vector2, delay: float, wait: float, length: float, damage:
 	tick[i] = 0.0
 	tint[i] = color
 	skin[i] = SK_BASIC
+	onhit[i] = ON_NONE
+	onhit_s[i] = 0.0
+	true_k[i] = _true_frac
+	tag[i] = 0
 	return i
 
 
@@ -294,6 +328,8 @@ func _step(i: int, delta: float, p: Vector2) -> void:
 		dir[i] = Vector2.from_angle(cur + clampf(angle_difference(cur, want), -AIM_TURN * delta, AIM_TURN * delta))
 	elif spin[i] != 0.0 and (k == CONE or k == LINE) and not (warn and (fl & F_AIM) != 0):
 		dir[i] = dir[i].rotated(spin[i] * delta)
+	elif k == RING and spin[i] != 0.0 and not warn:
+		gap_a[i] = wrapf(gap_a[i] + spin[i] * delta, -PI, PI) # a abertura do anel gira (`coil`)
 	if not warn:
 		pos[i] += vel[i] * delta
 	if k == LINE:
@@ -332,9 +368,13 @@ func _step(i: int, delta: float, p: Vector2) -> void:
 	if not inside:
 		return
 	if (fl & F_PULL) != 0:
-		var to := pos[i] - p
-		if to.length_squared() > 1.0:
-			_player.global_position += to.normalized() * thick[i] * delta
+		if k == LINE:
+			if vel[i] != Vector2.ZERO:
+				_player.global_position += vel[i].normalized() * thick[i] * delta # a onda arrasta no sentido em que anda
+		else:
+			var to := pos[i] - p
+			if to.length_squared() > 1.0:
+				_player.global_position += to.normalized() * thick[i] * delta
 	if (fl & F_ZONE) != 0:
 		tick[i] -= delta
 		if tick[i] > 0.0:
@@ -345,9 +385,32 @@ func _step(i: int, delta: float, p: Vector2) -> void:
 	hit[i] = 1
 	if dmg[i] > 0.0 and _player.has_method("hurt"):
 		hits_taken += 1
-		_player.call("hurt", dmg[i], src, cat, type_a, -1, _true_frac) # golpes de líder e lendário: parte é dano real
+		_player.call("hurt", dmg[i], src, cat, type_a, -1, true_k[i]) # golpes de líder e lendário: parte é dano real
+	if onhit[i] != ON_NONE:
+		_on_hit(i, p)
 	if k == BOLT:
 		t[i] = tele[i] + act[i]
+
+
+## Efeito do acerto do perigo `i` no jogador (em `p`). Só estados que já existem no jogador (P3 do plano).
+func _on_hit(i: int, p: Vector2) -> void:
+	var s := onhit_s[i]
+	match onhit[i]:
+		ON_SLOW:
+			_player.set("slow_t", maxf(float(_player.get("slow_t")), s))
+		ON_CONFUSE:
+			if _player.has_method("confuse"):
+				_player.call("confuse", s)
+		ON_FROST:
+			frost_hits += 1
+		ON_DROWSY:
+			drowsy_s = maxf(drowsy_s, s)
+		ON_GRAB:
+			if grab_to != null and is_instance_valid(grab_to):
+				var to := grab_to.global_position - p
+				var dist := to.length()
+				if dist > 1.0:
+					_player.global_position = p + to / dist * minf(s, dist)
 
 
 func _inside_block(at: Vector2, r: float) -> int:
@@ -440,6 +503,10 @@ func _remove(i: int) -> void:
 		tick[i] = tick[last]
 		tint[i] = tint[last]
 		skin[i] = skin[last]
+		onhit[i] = onhit[last]
+		onhit_s[i] = onhit_s[last]
+		true_k[i] = true_k[last]
+		tag[i] = tag[last]
 	count = last
 
 

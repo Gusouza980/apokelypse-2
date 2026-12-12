@@ -12,6 +12,13 @@ extends SceneTree
 ## --bench=1: não salva; o pior caso (rain + mines + nova + spin + homing + quake no nível 5, ~30 perigos) de alguns tipos,
 ## com os perigos visíveis e escondidos: imprime o tempo de quadro e o _draw (µs). Rodar com
 ## __GL_SYNC_TO_VBLANK=0 --disable-vsync.
+## --league=<estágio> (0 Lorelei … 3 Lance; plano 2026-12-12-elite-quatro-ataques §6): os kits fixos da Liga. Cada golpe de
+## topo de cada Pokémon do integrante sai com GymMon._kit_start (fase 3; o de fúria com o ás enfurecido), com o sprite do
+## próprio Pokémon; folha em docs/elite-four-moves/<integrante>.png, duas linhas por Pokémon (aviso em cima, golpe
+## embaixo), uma coluna por golpe, e o cartão de apresentação em <integrante>-cartao.png. Com --bench=1: todos os golpes
+## de ataque do Pokémon ao mesmo tempo (pior caso), visíveis e escondidos.
+## Sem --bench, também <integrante>-sinais.png (fatia E1v): os sinais do corpo de cada Pokémon postos à mão (Frio no
+## jogador, guarda, canal, Exposto, concha rachada, arco do salto, Espelho, pista da investida), um quadro por sinal.
 
 const PATTERNS: Array[String] = ["fan", "beam", "cone", "burst", "rain", "nova", "pulse", "mines", "vortex", "quake", "spin", "homing"]
 const BODY_SRC := "extends Node2D\nvar speed := 60.0\nvar hp := 100.0\nvar max_hp := 100.0\nvar radius := 16.0\nvar side := 0\nvar hold_t := 0.0\n"
@@ -35,6 +42,8 @@ var _body: Node2D
 var _brain: Node
 var _hz: LegendHazards
 var _hold := Vector2.ZERO
+var _league := -1
+var _pin_body := true ## a captura dos kits solta o corpo (investida e salto andam)
 
 
 func _initialize() -> void:
@@ -47,6 +56,8 @@ func _initialize() -> void:
 			_site = a.substr(7)
 		elif a.begins_with("--bench="):
 			_bench = a.substr(8) != "0"
+		elif a.begins_with("--league="):
+			_league = int(a.substr(9))
 	root.get_node("SaveGame").set("enabled", false)
 	var numbers: Variant = load("res://scripts/damage_numbers.gd")
 	numbers.enabled = false
@@ -63,7 +74,7 @@ func _process(_delta: float) -> bool:
 	if _player != null and _hold != Vector2.ZERO:
 		_player.global_position = _hold
 		_player.set("velocity", Vector2.ZERO)
-	if _body != null and _hold != Vector2.ZERO:
+	if _body != null and _hold != Vector2.ZERO and _pin_body:
 		_body.global_position = _hold + BODY_AT
 	return _done
 
@@ -120,6 +131,9 @@ func _run() -> void:
 	_brain.call("setup", member, 1.0, 1.0, Color.WHITE, 7)
 	_hz = _brain.get("hazards")
 	await _frames(60)
+	if _league >= 0:
+		await _run_league()
+		return _end()
 	if _bench:
 		await _run_bench()
 		return _end()
@@ -217,6 +231,267 @@ func _run_bench() -> void:
 		print("GYMBENCH %-9s visíveis %s | escondidos %s | Δmédio %+.2f ms | _draw médio %.0f µs máx %.0f µs | perigos máx %d" % [
 			t, _stats(on_ms), _stats(off_ms), _avg(on_ms) - _avg(off_ms), _avg(art_us), _max(art_us), most])
 	print("GYMBENCH janela %dx%d gpu=\"%s\"" % [root.size.x, root.size.y, RenderingServer.get_video_adapter_name()])
+
+
+# --- Kits da Liga (--league) ---
+
+const LEAGUE_OUT := "res://docs/elite-four-moves"
+## s depois do aviso em que o golpe aparece no meio (pelo cast); o que não está aqui usa 0,1.
+const KIT_STRIKE := {"rot_cone": 0.6, "beam_sweep": 0.4, "wave_wall": 0.9, "radial_waves": 0.8, "mines": 0.7, "spin": 0.8,
+	"homing": 0.7, "rain": 0.15, "marks": 0.05, "mind_wave": 0.35, "nova": 0.22, "fan": 0.12, "sectors_close": 0.15,
+	"leap": 0.05, "dash": 0.25}
+
+
+## Corpo novo com o sprite (Idle) do Pokémon `m` e um GymMon com o kit dele.
+func _league_body(m: Gyms.Member, color: Color) -> void:
+	if _body != null:
+		_brain.get("hazards").clear()
+		_body.queue_free()
+		await _frames(2)
+	var meta: Dictionary = (JSON.parse_string(FileAccess.get_file_as_string("res://data/sprites_meta.json")) as Dictionary)[str(m.dex)]["Idle"]
+	_body = Node2D.new()
+	var bs := GDScript.new()
+	bs.source_code = BODY_SRC
+	bs.reload()
+	_body.set_script(bs)
+	var spr := Sprite2D.new()
+	spr.name = "Sprite"
+	var tex := load("res://assets/pokemon/%d/Idle.png" % m.dex) as Texture2D
+	spr.texture = tex
+	spr.hframes = int(tex.get_width() / float(meta["w"]))
+	spr.vframes = int(meta["r"])
+	spr.scale = Vector2(2.0, 2.0) * m.scale / 1.5
+	spr.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	spr.offset = Vector2(float(meta["w"]) * 0.5 - float(meta["ax"]), float(meta["h"]) * 0.5 - float(meta["ay"]))
+	_body.add_child(spr)
+	_player.get_parent().add_child(_body)
+	_body.global_position = _hold + BODY_AT
+	_body.set("max_hp", m.hp)
+	_body.set("hp", m.hp)
+	_brain = (load("res://scripts/gym_mon.gd") as GDScript).new()
+	_body.add_child(_brain)
+	_brain.call("setup", m, 1.0, 1.0, color, -1)
+	_hz = _brain.get("hazards")
+	var ctx: Object = _brain.get("_ctx")
+	ctx.set("center", _hold)
+	ctx.set("arena_r", 388.0)
+	# Fase 3 (todos os golpes liberados); o ás fica em fúria para o golpe final.
+	_body.set("hp", m.hp * 0.3 - 1.0)
+	_brain.call("_update_bars")
+	await _frames(10)
+
+
+## O corpo volta ao lugar, sem perigos nem operação em curso.
+func _league_reset() -> void:
+	_hz.clear()
+	_brain.get("_ctx").get("tl").call("clear")
+	_brain.set("op", 0)
+	_brain.set("_busy_t", 0.0)
+	_brain.set("_cur", -1)
+	_brain.set("_dash_phase", 0)
+	_body.visible = true
+	_body.set("hold_t", 0.0)
+	_body.global_position = _hold + BODY_AT
+
+
+func _run_league() -> void:
+	var g := Gyms.league[_league]
+	var who := g.leader.to_lower()
+	_pin_body = false
+	if _bench:
+		await _league_bench(g)
+		return
+	DirAccess.make_dir_recursive_absolute(ProjectSettings.globalize_path(LEAGUE_OUT))
+	var cols := 0
+	for m in g.team:
+		var top := 0
+		for mv in m.kit:
+			top += 0 if mv.sub else 1
+		cols = maxi(cols, top)
+	var sheet := Image.create_empty(CELL.x * maxi(1, cols), CELL.y * 2 * g.team.size(), false, Image.FORMAT_RGBA8)
+	for j in g.team.size():
+		var m: Gyms.Member = g.team[j]
+		if m.kit.is_empty():
+			continue
+		await _league_body(m, Gyms.shot_color(g.badge_type))
+		var col := 0
+		for i in m.kit.size():
+			var mv: Gyms.Move = m.kit[i]
+			if mv.sub:
+				continue
+			_league_reset()
+			await _frames(6)
+			_brain.set("angry", mv.rage)
+			if mv.cast == Gyms.C_MIRROR or mv.cast == Gyms.C_GUARD or mv.cast == Gyms.C_CHANNEL:
+				pass
+			var tele: float = _brain.call("_tele_of", mv, Gyms.lvl_dmg.size())
+			if not bool(_brain.call("_kit_start", i)):
+				push_error("%s não saiu" % mv.id)
+				continue
+			var dur: float = float(_brain.get("_busy_t"))
+			var name := Gyms.CAST_NAMES[mv.cast]
+			var t1 := tele * 0.6
+			var t2 := tele + float(KIT_STRIKE.get(name, 0.1))
+			if mv.cast == Gyms.C_COMBO or mv.cast == Gyms.C_GUARD or mv.cast == Gyms.C_CHANNEL:
+				t1 = minf(0.5, dur * 0.3)
+				t2 = dur * 0.78
+			elif mv.cast == Gyms.C_SECTORS_CLOSE:
+				t2 = tele * 2.0 + 0.5 + 0.4 # o anel fechando sobre as placas
+			elif mv.cast == Gyms.C_MIRROR:
+				t2 = tele + 0.4
+			await _secs(t1)
+			_blit(sheet, await _grab(), col, j * 2)
+			await _secs(maxf(0.02, t2 - t1))
+			_blit(sheet, await _grab(), col, j * 2 + 1)
+			print("E4CAP %s %s col=%d %s (%s) perigos=%d" % [g.leader, m.name, col, mv.id, name, _hz.count])
+			col += 1
+			await _secs(maxf(0.0, dur - t2) + 0.3)
+	var path := "%s/%s.png" % [LEAGUE_OUT, who]
+	sheet.save_png(path)
+	print("E4CAP salvo %s" % path)
+	await _league_signs(g, who)
+	# Cartão de apresentação (a linha da regra).
+	_hz.clear()
+	var layer := CanvasLayer.new()
+	layer.layer = 50
+	root.add_child(layer)
+	var card := GymIntro.new()
+	layer.add_child(card)
+	card.play(g)
+	await _secs(1.4)
+	var img := await _grab()
+	img.save_png("%s/%s-cartao.png" % [LEAGUE_OUT, who])
+	print("E4CAP salvo %s/%s-cartao.png" % [LEAGUE_OUT, who])
+	layer.queue_free()
+
+
+## Sinais do corpo (E1v): para cada Pokémon, os estados que o kit dele tem, postos direto no GymMon, com o Frio no
+## jogador. Folha de 4 colunas.
+func _league_signs(g: Gyms.Gym, who: String) -> void:
+	var cells: Array[Image] = []
+	var names: PackedStringArray = []
+	for j in g.team.size():
+		var m: Gyms.Member = g.team[j]
+		if m.kit.is_empty():
+			continue
+		await _league_body(m, Gyms.shot_color(g.badge_type))
+		var states: PackedStringArray = ["exposto"]
+		for mv in m.kit:
+			match mv.cast:
+				Gyms.C_GUARD:
+					states.append("guarda")
+				Gyms.C_CHANNEL:
+					states.append("concha" if mv.channel_done == Gyms.DONE_SMASH else "canal")
+				Gyms.C_LEAP:
+					states.append("salto")
+				Gyms.C_MIRROR:
+					states.append("espelho")
+				Gyms.C_DASH:
+					if not mv.sub and not states.has("pista"):
+						states.append("pista")
+		for st in states:
+			_league_reset()
+			_brain.set("frost", 1 + cells.size() % 2)
+			_brain.set("_frost_t", 99.0)
+			_brain.set("_taken_base", 1.0)
+			_brain.set("_mirror_t", 0.0)
+			await _frames(4)
+			match st:
+				"exposto":
+					_brain.call("_begin_op", 5, m.kit[0], 9.0)
+				"guarda":
+					_brain.call("_begin_op", 3, m.kit[0], 9.0)
+				"canal":
+					for mv in m.kit:
+						if mv.cast == Gyms.C_CHANNEL:
+							_brain.call("_begin_op", 4, mv, _g_secs(mv))
+				"concha":
+					_brain.set("_taken_base", 1.25)
+				"salto":
+					for mv in m.kit:
+						if mv.cast == Gyms.C_LEAP:
+							_brain.call("_begin_op", 1, mv, mv.lock * 0.45)
+							_brain.set("_op_fly", true)
+							_brain.set("_op_from", _body.global_position)
+							_brain.set("_op_land", _body.global_position + Vector2(90.0, 20.0))
+							_brain.set("_op_at", _body.global_position + Vector2(90.0, 20.0))
+				"espelho":
+					var p := _hold
+					_brain.set("_mirror_a", p + Vector2(-60.0, -110.0))
+					_brain.set("_mirror_b", p + Vector2(60.0, 110.0))
+					_brain.set("_mirror_t", 6.0)
+				"pista":
+					for i in m.kit.size():
+						if m.kit[i].cast == Gyms.C_DASH and not m.kit[i].sub:
+							_brain.call("_kit_start", i)
+							break
+			await _frames(3 if st == "salto" else 18)
+			var img := await _grab()
+			var cell := Image.create_empty(CELL.x, CELL.y, false, Image.FORMAT_RGBA8)
+			var mid := root.get_viewport().get_canvas_transform() * (_hold + BODY_AT * 0.45 + Vector2(10.0, 30.0))
+			var src := Rect2i(Vector2i(mid) - CELL / 2, CELL).intersection(Rect2i(Vector2i.ZERO, img.get_size()))
+			img.convert(Image.FORMAT_RGBA8)
+			cell.blit_rect(img, src, Vector2i.ZERO)
+			cells.append(cell)
+			names.append("%s:%s" % [m.name, st])
+			_brain.set("op", 0)
+			_brain.set("_op_fly", false)
+			await _frames(4)
+	var cols := 4
+	var rows := ceili(float(cells.size()) / float(cols))
+	var sheet := Image.create_empty(CELL.x * cols, CELL.y * rows, false, Image.FORMAT_RGBA8)
+	for k in cells.size():
+		sheet.blit_rect(cells[k], Rect2i(Vector2i.ZERO, CELL), Vector2i((k % cols) * CELL.x, (k / cols) * CELL.y))
+	var path := "%s/%s-sinais.png" % [LEAGUE_OUT, who]
+	sheet.save_png(path)
+	print("E4CAP salvo %s (%s)" % [path, ", ".join(names)])
+	_brain.set("frost", 0)
+
+
+func _g_secs(mv: Gyms.Move) -> float:
+	return mv.channel_secs if mv.channel_secs > 0.0 else mv.tele
+
+
+## Pior caso por Pokémon: todos os golpes de ataque juntos (fase 3, ás em fúria), visíveis e escondidos.
+func _league_bench(g: Gyms.Gym) -> void:
+	for m in g.team:
+		if m.kit.is_empty():
+			continue
+		await _league_body(m, Gyms.shot_color(g.badge_type))
+		_brain.set("angry", m.ace)
+		var on_ms := PackedFloat32Array()
+		var off_ms := PackedFloat32Array()
+		var art_us := PackedFloat32Array()
+		var most := 0
+		for r in 2:
+			for vis in [true, false]:
+				_league_reset()
+				_hz.visible = vis
+				await _frames(20)
+				_brain.set("_ev_t", 0.0)
+				for i in m.kit.size():
+					var mv: Gyms.Move = m.kit[i]
+					if mv.sub or mv.cast in [Gyms.C_DASH, Gyms.C_LEAP, Gyms.C_DIVE, Gyms.C_BURROW, Gyms.C_BLINK, Gyms.C_BLINK_BEHIND, Gyms.C_GUARD, Gyms.C_CHANNEL, Gyms.C_MIRROR]:
+						continue
+					_brain.set("_dash_phase", 0)
+					_brain.call("_kit_cast", i)
+				var last := Time.get_ticks_usec()
+				var f := 0
+				var tl: Object = _brain.get("_ctx").get("tl")
+				while (_hz.busy() > 0 or int(tl.get("left")) > 0) and f < 3000:
+					await process_frame
+					var now := Time.get_ticks_usec()
+					if f > 3:
+						(on_ms if vis else off_ms).append(float(now - last) / 1000.0)
+						if vis and _hz.art != null:
+							art_us.append(float(_hz.art.draw_usec))
+						most = maxi(most, _hz.count)
+					last = now
+					f += 1
+		_hz.visible = true
+		print("E4BENCH %-10s visíveis %s | escondidos %s | Δmédio %+.2f ms | _draw médio %.0f µs máx %.0f µs | perigos máx %d" % [
+			m.name, _stats(on_ms), _stats(off_ms), _avg(on_ms) - _avg(off_ms), _avg(art_us), _max(art_us), most])
+	print("E4BENCH janela %dx%d gpu=\"%s\"" % [root.size.x, root.size.y, RenderingServer.get_video_adapter_name()])
 
 
 func _stats(v: PackedFloat32Array) -> String:

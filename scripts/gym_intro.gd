@@ -156,7 +156,15 @@ func _draw() -> void:
 		hx += _chip(Vector2(hx, 497), Mastery.type_name(t).to_upper(), UiIcons.type_color(t), a, 12) + 6.0
 	if gym.league_stage >= 0:
 		var bonus := roundi(gym.team[0].bar_bonus * 100.0)
-		_text(font, Vector2(tx, 474), "Golpes no nível máximo · +%d%% de dano e cadência por barra" % bonus, 13, Color(UiStyle.GOLD, a))
+		var head := "Golpes fixos por Pokémon" if not gym.team[0].kit.is_empty() else "Golpes no nível máximo"
+		_text(font, Vector2(tx, 474), "%s · +%d%% de dano e cadência por barra" % [head, bonus], 13, Color(UiStyle.GOLD, a))
+	if gym.rule != null and gym.rule.text != "":
+		# Regra do integrante da Liga (plano 2026-12-12-elite-quatro-ataques): o nome num selo e uma linha de texto.
+		_text(font, Vector2(tx, 542), "REGRA", 12, Color(UiStyle.MUTED, a))
+		var rx := tx + 96.0
+		if gym.rule.name != "":
+			rx += _chip(Vector2(rx, 527), gym.rule.name.to_upper(), _type_col, a, 12) + 8.0
+		_text(reg, Vector2(rx, 542), gym.rule.text, 14, Color(UiStyle.GOLD, a))
 	if _boss:
 		_draw_boss_front(a, tx)
 	draw_set_transform(Vector2.ZERO)

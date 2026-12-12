@@ -26,6 +26,10 @@ var _wall0 := 0
 var _peak := 0
 var _tides := 0
 var _near := PackedInt32Array()
+var _duel_body := 0 ## instância do Pokémon do duelo em campo (linha a cada troca)
+var _duel_t0 := -1.0
+var _duel_frames := 0 ## quadros jogados em duelo (o relógio da horda para durante ele)
+var _duel_name := ""
 const STEP := 2.1 # px por quadro (≈ 126 px/s)
 const SEE := 240.0 # raio em que o bot enxerga o aglomerado
 const LEASH := 380.0 # distância máxima do ponto de partida
@@ -121,12 +125,15 @@ func _physics_process(_delta: float) -> bool:
 		return _end("VENCEU" if bool(_director.get("won")) else "MORREU", t)
 	if state != "playing":
 		return false
+	_duel_row(t)
 	var combat := root.get_node("Combat")
 	_move_bot(t)
 	var foe: int = int(combat.call("nearest_ref", _player.global_position, 500.0))
 	if foe != int(combat.get("NONE")):
 		_player.set("aim", (combat.call("pos", foe) - _player.global_position).angle())
 	_peak = maxi(_peak, int(_horde.call("alive_count")))
+	if _duel_t0 >= 0.0 and _director.get_node_or_null("Gym") != null:
+		_duel_frames += 1
 	if bool(_player.get("down")):
 		return _end("MORREU", t)
 	if t >= _secs:
@@ -165,7 +172,28 @@ func _row(t: float) -> void:
 	_peak = 0
 
 
+## Duelo de ginásio ou da Liga: uma linha a cada Pokémon que entra (e no fim), com o tempo de jogo e o de duelo.
+func _duel_row(t: float) -> void:
+	var battle := _director.get_node_or_null("Gym")
+	var body: Node2D = battle.get("body") as Node2D if battle != null else null
+	var id := body.get_instance_id() if body != null and is_instance_valid(body) else 0
+	if id == _duel_body:
+		return
+	_duel_body = id
+	if id == 0:
+		return
+	if _duel_t0 < 0.0:
+		_duel_t0 = t
+	_duel_name = "dex %d" % int(body.get("dex"))
+	print("SIM %s duelo: entra %s em t=%ds, %.0f s de duelo, vida %d" % [_mode, _duel_name, int(t), _duel_frames / 60.0, int(float(_player.get("hp")))])
+
+
 func _end(why: String, t: float) -> bool:
+	if _duel_t0 >= 0.0:
+		var battle := _director.get_node_or_null("Gym")
+		var body: Node2D = battle.get("body") as Node2D if battle != null else null
+		var pct := 100.0 * float(body.get("hp")) / maxf(1.0, float(body.get("max_hp"))) if body != null and is_instance_valid(body) else -1.0
+		print("SIM %s duelo: %.0f s de duelo; o último foi %s com %.0f%% de vida" % [_mode, _duel_frames / 60.0, _duel_name, pct])
 	print("SIM %s %s em t=%ds nivel=%d abates=%d" % [_mode, why, int(t), int(_director.get("level")), int(_director.get("kills"))])
 	quit()
 	return true

@@ -124,7 +124,20 @@ func _chamber(stage: int) -> void:
 		body.global_position = _player.global_position + Vector2(130, 0)
 		brain.set("_rest", 0.0)
 		await process_frame
-		_check(brain.get("last_level") == 5, "ataque no nível máximo")
+		_check(brain.get("last_level") == Gyms.lvl_dmg.size(), "ataque no nível máximo (o último de gym_moves.json `levels`)")
+		# Lorelei tem kit fixo (plano 2026-12-12-elite-quatro-ataques, E1): o nome do golpe aparece sob a barra do chefe.
+		_check(bool(brain.get("kit")) == (stage == 0), "kit fixo só na Lorelei (por enquanto)")
+		if stage == 0:
+			var hud := _scene.find_child("Bosses", true, false)
+			var label := ""
+			for k in 40: # a HUD relê a lista de chefes a cada POLL s
+				await process_frame
+				for v: Object in (hud.get("_views") as Array if hud != null else []):
+					if bool(v.get("move_on")):
+						label = str(v.get("move"))
+				if label != "":
+					break
+			_check(label != "" and label == str(brain.get("move_label")).to_upper(), "nome do golpe sob a barra (%s)" % label)
 		for bar in 3:
 			body.set("hp", float(body.get("max_hp")) * (1.0 - float(bar) / 3.0) - 1.0)
 			await process_frame

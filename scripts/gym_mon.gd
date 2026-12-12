@@ -10,6 +10,9 @@ extends Node
 ## o golpe `rage_only`, o corpo brilha em vermelho e a arena acelera (sinal `enraged`).
 ## O sinal `attacked` avisa cada golpe lançado (a arena de Veneno faz os clones repetirem: `mimic`); `ring_at` solta um anel
 ## de outro ponto (o Dugtrio saindo do buraco) e `dashing` diz se a investida corre.
+## Liga com `kit` (plano 2026-12-12-elite-quatro-ataques, fatia E0): sem sorteio de repertório. O golpe sai por fase (barras
+## perdidas + 1), peso e fúria; os casts comuns vêm de HazardCasts; operações de corpo (salto, mergulho, cavar, sumir, guarda,
+## canal, Exposto, espelho) e combos (linha do tempo tipada) ficam aqui. Sem `kit`, tudo segue como antes.
 
 signal enraged
 signal attacked(mv: Gyms.Move)
@@ -25,6 +28,42 @@ const MUZZLE := 14.0 ## de onde saem os golpes (acima dos pés)
 const ACT := 0.25 ## duração do golpe de área
 const DASH_SPEED := 420.0
 const DASH_TIME := 0.5
+## Kit (Liga)
+const LABEL_S := 1.2 ## s do nome do golpe sob a barra do chefe (P4)
+const BLINK_S := 0.25 ## s sumido no `blink`
+const DROWSY_DELAY := 1.5 ## s até a lentidão do Bocejo
+const MIRROR_K := 0.5 ## dano das imagens do espelho
+const LAND_R := 14.0 ## folga do pouso contra a ArenaGrid
+enum { OP_IDLE, OP_AIR, OP_BLINK, OP_GUARD, OP_CHANNEL, OP_RECOVER }
+## Passos próprios na linha do tempo (HazardCasts.OP_OWN, i0): segunda parede do Surfar e inversão do giro.
+const OWN_WALL := 1
+const OWN_FLIP := 2
+## Skins da Liga (fatia E1v): id do golpe -> n da faixa SK_E4_0 + E4_PER_STAGE × estágio (ordem L_* em
+## shaders/elite_<integrante>.gdshaderinc). LEAVE_ICE_KEY: a placa de gelo que fica no chão. Golpe fora da tabela: a skin
+## de ginásio do tipo, ou a do lendário reaproveitado (tingida pela cor do integrante).
+const E4_SKINS: Array[Dictionary] = [
+	{"aurora-beam": 0, "@ice_patch": 1, "hail": 2, "icy-wave": 3, "spike-cannon": 4, "icicle-spear": 5, "ice-spikes": 6,
+		"future-sight": 7, "yawn": 8, "hydro-pump": 9, "sweet-kiss": 10, "ice-punch-jab": 11, "ice-punch-last": 11,
+		"frost-spin": 12, "surf": 13, "body-slam": 14, "sheer-cold": 15, "confuse-ray": 16},
+	{}, {}, {},
+]
+const LEAVE_ICE_KEY := "@ice_patch"
+const MIRROR_TINT := Color(0.57, 0.96, 1.0, 0.85) ## imagens do Espelho Gélido (pontilhadas, elite_body_sign modo 2)
+## Sinais no corpo (E1v, desenhados pelo RenderingServer, sem nó novo). Quadros por segundo da animação dos sinais.
+const SIGN_FPS := 12.0
+const SIGN_SHADER := preload("res://shaders/elite_body_sign.gdshader")
+const LEAP_H := 46.0 ## altura do arco do salto (px)
+const STAR_COL := Color(1.0, 0.95, 0.62) ## estrelas do Exposto
+const STAR_INK := Color(0.16, 0.12, 0.05)
+## Trinca da concha do Cloyster (Quebra-Concha), em fração do retângulo do sprite: dois traços.
+const CRACK_A: Array[Vector2] = [Vector2(0.5, 0.22), Vector2(0.44, 0.34), Vector2(0.54, 0.45), Vector2(0.46, 0.58), Vector2(0.55, 0.7)]
+const CRACK_B: Array[Vector2] = [Vector2(0.54, 0.45), Vector2(0.66, 0.5), Vector2(0.72, 0.6)]
+## Floco hexagonal 5×5 (o mesmo de shaders/elite_lorelei.gdshaderinc): (x, y, nível 1 braço / 2 claro).
+const FLAKE_PX: Array[Vector3i] = [Vector3i(0, 0, 2), Vector3i(-1, 0, 1), Vector3i(1, 0, 1), Vector3i(0, -1, 1),
+	Vector3i(0, 1, 1), Vector3i(-2, 0, 2), Vector3i(2, 0, 2), Vector3i(-1, -2, 2), Vector3i(1, -2, 2), Vector3i(-1, 2, 2),
+	Vector3i(1, 2, 2)]
+
+static var _sign_mats: Array[ShaderMaterial] = []
 
 var body: Node2D
 var member: Gyms.Member
@@ -41,8 +80,22 @@ var moves: Array[Gyms.Move] = []
 var last_level := 0
 var hazards: LegendHazards
 
+## Kit (Liga): fase atual, operação de corpo em curso, Frio acumulado, nome do último golpe (HUD), estado do canal (checks).
+var kit := false
+var phase := 1
+var op := OP_IDLE
+var frost := 0
+var move_label := ""
+var move_label_t := 0.0
+var channels_done := 0
+var channels_broken := 0
+var buff_stacks := 0
+var substeps := 0 ## passos de combo disparados (checks)
+
 var _dmg_k := 1.0
 var _cd_k := 1.0
+var _cd_base := 1.0 ## recarga da dificuldade, sem barras (kit: a cadência usa o teto bar_cd_cap)
+var _fixed_k := 1.0 ## boss_dmg_mul da dificuldade (dano fixo)
 var bars_lost := 0
 var bar_factor := 1.0
 var _color := Color.WHITE
@@ -60,23 +113,81 @@ var _dash_dir := Vector2.ZERO
 var _dash_hit := false
 var _dash_mv: Gyms.Move
 var _dash_dmg := 0.0
+var _dash_true := 0.0
 var _dash_time := DASH_TIME
+var _dash_speed := DASH_SPEED
 var _dash_windup := 0.6
 var _lane: Node2D
 var _pulse := 0.0
+# Kit
+var _arena: GymArena
+var _ctx := HazardCasts.CastCtx.new()
+var _ev_t := 0.0
+var _busy_t := 0.0 ## s até o golpe em curso acabar (depois: Exposto e pausa)
+var _cur := -1 ## golpe do kit em curso (índice)
+var _op_t := 0.0
+var _op_mv: Gyms.Move
+var _op_at := Vector2.ZERO
+var _op_tag := 0
+var _op_hp := 0.0
+var _op_dmg := 0.0
+var _op_sk := 0
+var _op_hidden := false
+var _op_dust := 0.0
+var _tag_seq := 0
+var _frost_t := 0.0
+var _drowsy_wait := 0.0
+var _drowsy_len := 0.0
+var _mirror_left := 0
+var _mirror_t := 0.0
+var _mirror_a := Vector2.ZERO
+var _mirror_b := Vector2.ZERO
+var _mirror_on := false ## o golpe de topo em curso (e os passos dele) se repete nas imagens
+var _taken_base := 1.0 ## dano recebido fora do Exposto e da guarda (Quebra-Concha sobe)
+var _op_from := Vector2.ZERO
+var _op_land := Vector2.ZERO
+var _op_fly := false
+var _dash_drop_t := 0.0
+var _dash_drops := 0
+var _dash_sk := 0 ## skin das poças da investida (lida uma vez por investida)
+var _sprite: Sprite2D
+var _elem := 0
+var _buff_dmg := 1.0
+var _buff_cd := 1.0
+var _prev_p := Vector2.ZERO
+var _stage := -1 ## integrante da Liga (Gyms.league), -1 fora dela
+# Sinais no corpo (RenderingServer): sob o sprite, dessaturado por cima, enfeites por cima, sobre o jogador e o espelho.
+var _rid_under := RID()
+var _rid_desat := RID()
+var _rid_over := RID()
+var _rid_top := RID()
+var _rid_mirror := RID()
+var _rid_ground := RID()
+var _signs_on := false
+var _tinted := false
+var _posed := false
+var _sprite_y := 0.0
 
 
 ## `dmg_k`: dificuldade × ameaça; `cd_k`: recarga da dificuldade. `color`/`type_ix`: cor dos golpes e tipo (defesa).
-func setup(m: Gyms.Member, dmg_k: float, cd_k: float, color: Color, type_ix: int) -> void:
+## `arena`: só na Liga (os perigos saem cortados no disco e o evento da câmara adia os golpes grandes).
+func setup(m: Gyms.Member, dmg_k: float, cd_k: float, color: Color, type_ix: int, arena: GymArena = null) -> void:
 	body = get_parent() as Node2D
 	member = m
 	_dmg_k = dmg_k
 	_cd_k = cd_k
+	_cd_base = cd_k
 	_color = color
 	_puff = color.lerp(Color(0.92, 0.9, 0.84), 0.55)
 	_type = type_ix
 	_base_speed = float(body.get("speed"))
-	_roll_moves()
+	var cfg := get_node_or_null("/root/RunConfig")
+	_fixed_k = float(cfg.call("boss_dmg_mul")) if cfg != null and cfg.has_method("boss_dmg_mul") else 1.0
+	kit = not m.kit.is_empty()
+	if kit:
+		moves = m.kit # só leitura: os golpes do kit são da ficha
+	else:
+		_roll_moves()
 	fired.resize(moves.size())
 	_rest = m.every * cd_k * 0.8 # primeiro golpe logo depois de entrar
 	if m.bars > 1:
@@ -87,18 +198,47 @@ func setup(m: Gyms.Member, dmg_k: float, cd_k: float, color: Color, type_ix: int
 	_lane.z_index = -2
 	_lane.draw.connect(_draw_lane)
 	body.add_child(_lane)
+	_sprite = body.get_node_or_null("Sprite") as Sprite2D
 	hazards = LegendHazards.new()
 	hazards.name = "GymHazards"
 	hazards.src = m.name
 	hazards.type_a = type_ix
+	hazards.grab_to = body
 	var host: Node = body.get_parent()
 	if host != null:
 		host.add_child(hazards)
+	_arena = arena
+	if kit: # só a Liga tem kit: o integrante decide as skins (E4_SKINS) e as de lendário saem tingidas
+		for s in Gyms.league.size():
+			if Gyms.league[s].team.has(m):
+				_stage = s
+		hazards.league = true
+		hazards.warm_families = kit_families(m, _stage)
+	_ctx.hazards = hazards
+	_ctx.rng = Rng.elite
+	_ctx.body = body
+	_ctx.tint = color
+	if arena != null:
+		_ctx.center = arena.center
+		_ctx.arena_r = arena.radius - ArenaGrid.RING
+		hazards.set_arena(arena.center, arena.radius - ArenaGrid.RING, PackedVector3Array())
+	else:
+		_ctx.center = body.global_position
+		_ctx.arena_r = 352.0
 
 
 func _exit_tree() -> void:
 	if hazards != null and is_instance_valid(hazards):
 		hazards.queue_free()
+	for rid in [_rid_under, _rid_desat, _rid_over, _rid_top, _rid_mirror, _rid_ground]:
+		if rid.is_valid():
+			RenderingServer.free_rid(rid)
+	_rid_under = RID()
+	_rid_desat = RID()
+	_rid_over = RID()
+	_rid_top = RID()
+	_rid_mirror = RID()
+	_rid_ground = RID()
 
 
 ## Sorteia o repertório entre os golpes dos tipos do Pokémon, sem repetir golpe. Com 4 ou mais, o último do ás é `rage_only`.
@@ -122,6 +262,8 @@ func _physics_process(delta: float) -> void:
 		return
 	if _player == null or not is_instance_valid(_player):
 		_player = get_tree().get_first_node_in_group("player") as Node2D
+		if _player != null:
+			_prev_p = _player.global_position
 	if _player == null:
 		return
 	if member.bars > 1:
@@ -133,11 +275,19 @@ func _physics_process(delta: float) -> void:
 		var sprite := body.get_node_or_null("Sprite") as CanvasItem
 		if sprite != null:
 			sprite.self_modulate = Color.WHITE.lerp(RAGE_TINT, 0.5 + 0.5 * sin(_pulse * 7.0))
+	if kit:
+		_kit_tick(delta)
+		_draw_signs()
 	if _dash_phase != 0:
 		_dash_tick(delta)
 		return
+	if kit and (op != OP_IDLE or _busy_t > 0.0):
+		return
 	_rest -= delta
 	if _rest > 0.0 or moves.is_empty():
+		return
+	if kit:
+		_kit_next()
 		return
 	var i := _pick()
 	if i < 0:
@@ -184,6 +334,7 @@ func _usable(i: int) -> bool:
 
 ## A cada barra perdida (inclusive dos Pokémon anteriores), cresce a frequência dos golpes.
 ## A recarga em andamento preserva a fração já cumprida. O tempo de aviso continua intacto.
+## Kit: a cadência para em Gyms.bar_cd_cap (o dano segue acumulando) e a fase do Pokémon sobe a cada barra dele.
 func _update_bars() -> void:
 	var left := ceili(float(body.get("hp")) * float(member.bars) / float(body.get("max_hp")))
 	var lost := member.bars_before + member.bars - left
@@ -194,7 +345,11 @@ func _update_bars() -> void:
 	var ratio := factor / bar_factor
 	_dmg_k *= ratio
 	_cd_k /= ratio
-	_rest /= ratio
+	if kit:
+		_rest /= minf(factor, Gyms.bar_cd_cap) / minf(bar_factor, Gyms.bar_cd_cap)
+		phase = clampi(lost - member.bars_before + 1, 1, 3)
+	else:
+		_rest /= ratio
 	bar_factor = factor
 
 
@@ -221,10 +376,17 @@ func _cast(mv: Gyms.Move, lvl: int) -> bool:
 		_dash_phase = 1
 		_dash_windup = _tele_of(mv, lvl)
 		_dash_left = _dash_windup
-		_dash_time = DASH_TIME * Gyms.lvl_size[lvl - 1]
-		_dash_dmg = member.dmg * mv.k * Gyms.lvl_dmg[lvl - 1] * _dmg_k
+		_dash_time = _g(mv.act, DASH_TIME * Gyms.lvl_size[lvl - 1], mv.kit)
+		_dash_speed = _g(mv.speed, DASH_SPEED, mv.kit)
+		_dash_dmg = member.dmg * mv.k * Gyms.lvl_dmg[lvl - 1] * _dmg_k * _buff_dmg
+		_dash_true = Balance.boss_true_frac
+		if mv.fixed > 0.0:
+			_dash_dmg = mv.fixed * _fixed_k
+			_dash_true = 1.0
 		_dash_dir = aim.normalized()
 		_dash_hit = false
+		_dash_drops = 0
+		_dash_sk = _skin_of(mv) if mv.kit and mv.leave != Gyms.LEAVE_NONE else 0
 		body.set("hold_t", _dash_windup + _dash_time + 0.1)
 		_lane.queue_redraw()
 		dashes += 1
@@ -234,16 +396,25 @@ func _cast(mv: Gyms.Move, lvl: int) -> bool:
 		body.call("play_attack", "Shoot", 1.3)
 	var tele := _tele_of(mv, lvl)
 	body.set("hold_t", tele + 0.35) # parado enquanto avisa: o aviso é a deixa do jogador
-	_spawn(mv, lvl, from, 1.0, _color)
+	_spawn(mv, lvl, from, _buff_dmg, _color)
 	shots += 1
 	return true
 
 
+## Aviso do golpe: nos ginásios, o do nível; no kit, o próprio (já no nível 5), com o mínimo da Liga.
 func _tele_of(mv: Gyms.Move, lvl: int) -> float:
+	if mv.kit:
+		return maxf(Gyms.league_tele_min, mv.tele)
 	return maxf(Gyms.tele_min, mv.tele * Gyms.lvl_tele[lvl - 1])
 
 
+## Valor do kit `v` quando o golpe é de kit e o define; senão o padrão `def` do cast (ginásios: sempre o padrão).
+static func _g(v: float, def: float, from_kit: bool) -> float:
+	return v if from_kit and v > 0.0 else def
+
+
 ## Perigos do padrão de `mv` saindo de `from` e mirados no jogador. `k`: dano × k (clones); `color`: a cor do golpe.
+## Kit: a geometria do kit vale sem × tamanho e sem + quantidade do nível (o kit já traz os números finais).
 func _spawn(mv: Gyms.Move, lvl: int, from: Vector2, k: float, color: Color) -> void:
 	var h := hazards
 	h.type_a = _type_index(mv.type) # a defesa por tipo e o visual seguem o tipo do golpe, não o do líder
@@ -253,59 +424,71 @@ func _spawn(mv: Gyms.Move, lvl: int, from: Vector2, k: float, color: Color) -> v
 	var ang := d.angle()
 	var tele := _tele_of(mv, lvl)
 	var sz := Gyms.lvl_size[lvl - 1]
-	var n := mv.n + Gyms.lvl_n_add[lvl - 1] + (Gyms.rage_extra if angry else 0)
+	var gs := 1.0 if mv.kit else sz ## escala dos campos de tamanho que vêm do golpe
+	var kt := mv.kit
+	var n := mv.n if kt else mv.n + Gyms.lvl_n_add[lvl - 1] + (Gyms.rage_extra if angry else 0)
 	var dmg := member.dmg * mv.k * Gyms.lvl_dmg[lvl - 1] * _dmg_k * k
+	var first := h.count
 	match mv.pattern:
 		"fan":
 			for j in n:
 				var off := (float(j) - float(n - 1) * 0.5) * mv.spread
-				_mark(h.add_line(from, Vector2.from_angle(ang + off), mv.len, mv.w * sz, 0.0, tele, ACT, dmg, color), h.type_a)
+				_mark(h.add_line(from, Vector2.from_angle(ang + off), mv.len, _g(mv.width, mv.w * gs, kt), float(j) * mv.stagger if kt else 0.0, tele, _g(mv.act, ACT, kt), dmg, color), h.type_a)
 		"beam":
-			var i := h.add_line(from, d, 560.0, 34.0 * sz, 0.0, tele, 0.35, dmg, color, LegendHazards.F_AIM)
+			var i := h.add_line(from, d, _g(mv.len, 560.0, kt), _g(mv.width, 34.0 * sz, kt), 0.0, tele, _g(mv.act, 0.35, kt), dmg, color, LegendHazards.F_AIM)
 			if i >= 0:
-				h.ring0[i] = 0.3 # a mira trava 0,3 s antes
+				h.ring0[i] = _g(mv.lock, 0.3, kt) # a mira trava 0,3 s antes
 			_mark(i, h.type_a)
 		"cone":
-			var i := h.add_cone(from, d, 0.4 * sz, 300.0 * sz, 0.0, tele, 0.3, dmg, color, LegendHazards.F_AIM)
+			var i := h.add_cone(from, d, _g(mv.half, 0.4 * sz, kt), _g(mv.len, 300.0 * sz, kt), 0.0, tele, _g(mv.act, 0.3, kt), dmg, color, LegendHazards.F_AIM)
 			if i >= 0:
-				h.ring0[i] = 0.25
+				h.ring0[i] = _g(mv.lock, 0.25, kt)
 			_mark(i, h.type_a)
 		"burst":
 			for j in n:
 				var at := p if j == 0 else p + Vector2.from_angle(Rng.elite.randf() * TAU) * Rng.elite.randf_range(70.0, 120.0)
-				_mark(h.add_circle(at, mv.r * sz, float(j) * 0.14, tele, ACT, dmg, color), h.type_a)
+				if kt and j == 0 and mv.ahead > 0.0:
+					at = from + Vector2(0.0, MUZZLE) + d * mv.ahead # à frente de quem golpeia (Soco de Gelo)
+				_mark(h.add_circle(at, mv.r * gs, float(j) * _g(mv.stagger, 0.14, kt), tele, _g(mv.act, ACT, kt), dmg, color), h.type_a)
 		"rain":
 			for j in n:
 				var at := p + Vector2.from_angle(Rng.elite.randf() * TAU) * sqrt(Rng.elite.randf()) * 170.0
-				_mark(h.add_circle(at, 44.0 * sz, float(j) * 0.09, tele, ACT, dmg, color), h.type_a)
+				_mark(h.add_circle(at, _g(mv.r, 44.0 * sz, kt), float(j) * _g(mv.stagger, 0.09, kt), tele, _g(mv.act, ACT, kt), dmg, color), h.type_a)
 		"nova":
-			_mark(h.add_ring(from, 24.0, 300.0, 28.0 * sz, Rng.elite.randf() * TAU, 0.5, 0.0, tele, 0.55, dmg, color), h.type_a)
+			_mark(h.add_ring(from, _g(mv.r0, 24.0, kt), _g(mv.r1, 300.0, kt), _g(mv.thick, 28.0 * sz, kt), Rng.elite.randf() * TAU, _g(mv.gap, 0.5, kt), 0.0, tele, _g(mv.act, 0.55, kt), dmg, color), h.type_a)
 		"pulse":
-			_mark(h.add_circle(from + Vector2(0.0, MUZZLE), mv.r * sz, 0.0, tele, 0.3, dmg, color), h.type_a)
+			_mark(h.add_circle(from + Vector2(0.0, MUZZLE), mv.r * gs, 0.0, tele, _g(mv.act, 0.3, kt), dmg, color), h.type_a)
 		"mines":
 			for j in n:
 				var at := p + Vector2.from_angle(Rng.elite.randf() * TAU) * sqrt(Rng.elite.randf()) * 130.0
-				_mark(h.add_circle(at, mv.r * sz, float(j) * 0.08, tele, mv.life, dmg * 0.5, color, LegendHazards.F_ZONE), h.type_a)
+				_mark(h.add_circle(at, mv.r * gs, float(j) * 0.08, tele, mv.life, dmg * 0.5, color, LegendHazards.F_ZONE), h.type_a)
 		"vortex":
-			var i := h.add_circle(p, 70.0 * sz, 0.0, tele, 1.8, dmg * 0.4, color, LegendHazards.F_ZONE | LegendHazards.F_PULL)
+			var i := h.add_circle(p, _g(mv.r, 70.0 * sz, kt), 0.0, tele, _g(mv.act, 1.8, kt), dmg * 0.4, color, LegendHazards.F_ZONE | LegendHazards.F_PULL)
 			if i >= 0:
-				h.thick[i] = 110.0
+				h.thick[i] = _g(mv.pull, 110.0, kt)
 			_mark(i, h.type_a)
 		"quake":
 			var dist := aim.length()
 			for j in n:
 				var at := from + d * minf(62.0 * float(j + 1), maxf(dist, 62.0))
-				_mark(h.add_circle(at, 34.0 * sz, float(j) * 0.1, tele, 0.2, dmg, color), h.type_a)
+				_mark(h.add_circle(at, _g(mv.r, 34.0 * sz, kt), float(j) * 0.1, tele, 0.2, dmg, color), h.type_a)
 		"spin":
+			var turn := 1.5
+			if kt and mv.spin != 0.0:
+				turn = mv.spin * (1.0 if Rng.elite.randf() < 0.5 else -1.0) # o kit sorteia o sentido
 			for j in n:
-				var i := h.add_line(from, Vector2.from_angle(ang + TAU * float(j) / float(n)), 210.0, 24.0 * sz, 0.0, tele, 1.5, dmg * 0.6, color, LegendHazards.F_ZONE)
+				var i := h.add_line(from, Vector2.from_angle(ang + TAU * float(j) / float(n)), _g(mv.len, 210.0, kt), _g(mv.width, 24.0 * sz, kt), 0.0, tele, _g(mv.act, 1.5, kt), dmg * 0.6, color, LegendHazards.F_ZONE)
 				if i >= 0:
-					h.spin[i] = 1.5
+					h.spin[i] = turn
 				_mark(i, h.type_a)
 		"homing":
 			for j in n:
-				var off := (float(j) - float(n - 1) * 0.5) * 0.5
-				_mark(h.add_bolt(from, Vector2.from_angle(ang + off) * 140.0, 12.0 * sz, float(j) * 0.2, tele, 2.6, dmg, color, LegendHazards.F_HOME), h.type_a)
+				var off := (float(j) - float(n - 1) * 0.5) * _g(mv.spread, 0.5, kt)
+				_mark(h.add_bolt(from, Vector2.from_angle(ang + off) * _g(mv.speed, 140.0, kt), _g(mv.r, 12.0 * sz, kt), float(j) * 0.2, tele, _g(mv.life, 2.6, kt), dmg, color, LegendHazards.F_HOME), h.type_a)
+	var e4 := _e4_skin(mv.id) if kt else -1
+	if e4 >= 0:
+		for j in range(first, h.count):
+			h.skin[j] = e4 # a skin do integrante (também nas imagens do Espelho)
 
 
 ## Índice do tipo `t` em Journal.types (o mesmo que o GymBattle usa para o tipo do líder); `_type` se o diário não existir.
@@ -361,16 +544,22 @@ func _dash_tick(delta: float) -> void:
 			_dash_left = _dash_time
 			Parts.burst(get_tree(), Parts.DUST, body.global_position, 3, 90.0, _dash_dir.angle() + PI, 1.2, Color(0.8, 0.74, 0.6), 12.0, 0.45)
 		return
-	var spd := DASH_SPEED * (Gyms.rage_spd_k if angry else 1.0)
+	var spd := _dash_speed * (Gyms.rage_spd_k if angry else 1.0)
 	var step := Wild.free_step(body.global_position, _dash_dir, spd, false, delta) # respeita a arena (ArenaGrid)
 	if step == Vector2.ZERO:
 		_dash_left = 0.0
 	body.global_position += step
-	if not _dash_hit and not bool(_player.get("down")):
+	if _dash_mv.kit and _dash_mv.leave != Gyms.LEAVE_NONE and _dash_drops < _dash_mv.leave_n:
+		# Rastro (Deslize Glacial): uma poça a cada fatia da corrida, no meio dela.
+		var every := _dash_time / float(_dash_mv.leave_n)
+		if _dash_time - _dash_left >= every * (float(_dash_drops) + 0.5):
+			_dash_drops += 1
+			_leave_at(body.global_position, _dash_mv.leave, _dash_mv.leave_r, 0.0, _dash_mv.leave_life, _dash_dmg * _dash_mv.leave_k, _dash_sk)
+	if _dash_dmg > 0.0 and not _dash_hit and not bool(_player.get("down")):
 		var reach := float(body.get("radius")) + PLAYER_R
 		if body.global_position.distance_squared_to(_player.global_position) < reach * reach:
 			_dash_hit = true
-			_player.call("hurt", _dash_dmg, member.name, int(body.get("side")), _type, -1, Balance.boss_true_frac)
+			_player.call("hurt", _dash_dmg, member.name, int(body.get("side")), _type, -1, _dash_true)
 			Cam.kick_in(get_tree(), 1.2)
 	if _dash_left <= 0.0:
 		_dash_phase = 0
@@ -387,12 +576,890 @@ func _enrage() -> void:
 	enraged.emit()
 
 
+## Pista da investida (aviso) em pixel art: dois trilhos tracejados que correm para a frente na grade de arte (PX = 2), a
+## frente do tempo no eixo e a ponta em seta. Kit: as cores do integrante; ginásios: o vermelho de antes.
 func _draw_lane() -> void:
 	if _dash_phase != 1 or _dash_mv == null:
 		return
-	var len := DASH_SPEED * _dash_time * (Gyms.rage_spd_k if angry else 1.0)
+	var len := _dash_speed * _dash_time * (Gyms.rage_spd_k if angry else 1.0)
 	var u := clampf(1.0 - _dash_left / maxf(0.01, _dash_windup), 0.0, 1.0)
-	var to := _dash_dir * len
-	var w := float(body.get("radius")) * 2.0
-	_lane.draw_line(Vector2.ZERO, to, Color(1.0, 0.4, 0.3, 0.16 + 0.2 * u), w)
-	_lane.draw_line(Vector2.ZERO, to * u, Color(1.0, 0.5, 0.35, 0.35 + 0.3 * u), 4.0)
+	var hw := float(body.get("radius"))
+	var ink := _sign_ink() if kit else Color(0.24, 0.05, 0.04)
+	var mid := _color if kit else Color(1.0, 0.4, 0.3)
+	var light := _sign_light() if kit else Color(1.0, 0.82, 0.72)
+	var fr := _sign_frame()
+	var side := _dash_dir.orthogonal() * hw
+	var steps := int(len / 2.0)
+	for i in steps:
+		var at := _dash_dir * (float(i) * 2.0)
+		if posmod(i - fr, 6) < 4:
+			var c := ink if posmod(i - fr, 6) < 1 else mid
+			_lane_px(at + side, c)
+			_lane_px(at - side, c)
+		if float(i) <= float(steps) * u and i % 3 != 2:
+			_lane_px(at, light)
+	for j in range(-4, 5):
+		_lane_px(_dash_dir * (len - absf(float(j)) * 2.0) + _dash_dir.orthogonal() * float(j) * 2.0, light if u > 0.72 and fr % 2 == 0 else mid)
+
+
+## Um pixel de arte da pista no ponto `local` do corpo, preso à grade do mundo.
+func _lane_px(local: Vector2, c: Color) -> void:
+	var g := ((body.global_position + local) / 2.0).floor() * 2.0
+	_lane.draw_rect(Rect2(g - body.global_position, Vector2(2.0, 2.0)), c)
+
+
+# --- Sinais no corpo (fatia E1v): RenderingServer, sem nó novo; só desenham com algo a mostrar ---
+
+## Materiais de shaders/elite_body_sign.gdshader: 0 silhueta (guarda), 1 dessaturado (Exposto), 2 pontilhado (Espelho).
+## Compartilhados; GymBattle aquece no cartão de apresentação.
+static func sign_materials() -> Array[ShaderMaterial]:
+	if _sign_mats.is_empty():
+		for mode in 3:
+			var m := ShaderMaterial.new()
+			m.shader = SIGN_SHADER
+			m.set_shader_parameter("mode", mode)
+			_sign_mats.append(m)
+	return _sign_mats
+
+
+func _sign_frame() -> int:
+	return int(float(Engine.get_physics_frames()) / float(Engine.physics_ticks_per_second) * SIGN_FPS)
+
+
+## Contorno do integrante (a cor do golpe bem escura e fria) e o brilho (a cor puxada para o branco).
+func _sign_ink() -> Color:
+	return Color(_color.r * 0.08 + 0.02, _color.g * 0.08 + 0.05, _color.b * 0.14 + 0.06)
+
+
+func _sign_light() -> Color:
+	return _color.lerp(Color.WHITE, 0.75)
+
+
+func _sign_item(parent: RID, z: int, mat: Material) -> RID:
+	var it := RenderingServer.canvas_item_create()
+	RenderingServer.canvas_item_set_parent(it, parent)
+	RenderingServer.canvas_item_set_z_index(it, z)
+	if mat != null:
+		RenderingServer.canvas_item_set_material(it, mat.get_rid())
+	return it
+
+
+func _ensure_sign_items() -> void:
+	if _rid_under.is_valid():
+		return
+	var mats := sign_materials()
+	var bi := body.get_canvas_item()
+	# Silhueta e dessaturado são filhos do próprio sprite (coordenadas dele): a silhueta atrás dele, o cinza na frente.
+	var si := _sprite.get_canvas_item() if _sprite != null else bi
+	_rid_under = _sign_item(si, 0, mats[0])
+	RenderingServer.canvas_item_set_draw_behind_parent(_rid_under, true)
+	_rid_desat = _sign_item(si, 0, mats[1])
+	_rid_over = _sign_item(bi, 1, null)
+	_rid_ground = _sign_item(_lane.get_canvas_item(), 0, null)
+	_rid_top = _sign_item(hazards.get_canvas_item(), 1, null)
+	_rid_mirror = _sign_item(_lane.get_canvas_item(), 0, mats[2])
+	if _sprite != null:
+		_sprite_y = _sprite.position.y
+
+
+## Quadro de rect do sprite: região (PmdSprite) ou quadro da folha (Sprite2D com hframes).
+func _sprite_src() -> Rect2:
+	if _sprite.region_enabled:
+		return _sprite.region_rect
+	var fs := _sprite.texture.get_size() / Vector2(_sprite.hframes, _sprite.vframes)
+	return Rect2(Vector2(_sprite.frame_coords) * fs, fs)
+
+
+## Um pixel de arte (PX = 2) no ponto `local` do corpo, preso à grade do mundo.
+func _sign_px(rid: RID, local: Vector2, c: Color) -> void:
+	var g := ((body.global_position + local) / 2.0).floor() * 2.0
+	RenderingServer.canvas_item_add_rect(rid, Rect2(g - body.global_position, Vector2(2.0, 2.0)), c)
+
+
+## Sinais do kit por quadro: guarda (borda clara), canal (tinta e anel de partículas), Exposto (estrelas e dessaturado),
+## concha rachada, arco do salto com sombra, imagens do Espelho e flocos de Frio sobre o jogador. Limpa e redesenha só
+## enquanto algo aparece.
+func _draw_signs() -> void:
+	var flying := op == OP_AIR and _op_fly
+	var want := frost > 0 or op == OP_GUARD or op == OP_RECOVER or op == OP_CHANNEL or flying or _mirror_t > 0.0 \
+			or _taken_base > 1.0
+	if not want and not _signs_on and not _tinted and not _posed:
+		return
+	_ensure_sign_items()
+	RenderingServer.canvas_item_clear(_rid_under)
+	RenderingServer.canvas_item_clear(_rid_desat)
+	RenderingServer.canvas_item_clear(_rid_over)
+	RenderingServer.canvas_item_clear(_rid_top)
+	RenderingServer.canvas_item_clear(_rid_mirror)
+	RenderingServer.canvas_item_clear(_rid_ground)
+	_signs_on = want
+	var fr := _sign_frame()
+	var has_spr := _sprite != null and _sprite.texture != null
+	# Canal: a tinta pulsa em degraus (a fúria, que também tinge, tem prioridade).
+	if op == OP_CHANNEL and has_spr and not angry:
+		var tri := absf(float(fr % 8) - 4.0) / 4.0
+		_sprite.self_modulate = Color.WHITE.lerp(_color, 0.2 + 0.45 * tri)
+		_tinted = true
+	elif _tinted:
+		_tinted = false
+		if has_spr and not angry:
+			_sprite.self_modulate = Color.WHITE
+	# Salto: o sprite sobe num arco (degraus de 2 px) e a sombra fica no chão.
+	var hgt := 0.0
+	if flying:
+		var lock := _g(_op_mv.lock, 0.35, true)
+		var k := clampf(1.0 - _op_t / maxf(lock, 0.01), 0.0, 1.0)
+		hgt = floorf(sin(PI * k) * LEAP_H / 2.0) * 2.0
+	if has_spr and (flying or _posed):
+		if _sprite.has_method("set_pose"):
+			_sprite.call("set_pose", Vector2(0.0, -hgt), Vector2.ONE)
+		else:
+			_sprite.position.y = _sprite_y - hgt
+		_posed = flying
+	if not want:
+		return
+	var ink := _sign_ink()
+	var light := _sign_light()
+	var rad := float(body.get("radius")) if body.get("radius") != null else 20.0
+	if flying:
+		var rx := rad * (1.0 - 0.35 * hgt / LEAP_H)
+		var ry := rx * 0.36
+		var iy := -int(ry / 2.0)
+		while float(iy) * 2.0 <= ry:
+			var y := float(iy) * 2.0
+			var w := rx * sqrt(maxf(0.0, 1.0 - y * y / (ry * ry)))
+			var ix := -int(w / 2.0)
+			while float(ix) * 2.0 <= w:
+				if posmod(ix + iy * 3, 4) == 0 or absf(absf(float(ix) * 2.0) - w) < 2.0:
+					_sign_px(_rid_ground, Vector2(float(ix) * 2.0, y), Color(ink, 0.7))
+				ix += 1
+			iy += 1
+	if not has_spr:
+		_draw_frost(fr)
+		return
+	var t := _sprite.transform
+	var rect := _sprite.get_rect()
+	var src := _sprite_src()
+	var tex := _sprite.texture.get_rid()
+	# Guarda: borda clara de 1 pixel de arte (a silhueta deslocada para os 4 lados, uma falha que corre).
+	if op == OP_GUARD:
+		for k in 4:
+			if (fr + k) % 4 == 0:
+				continue
+			var off := Vector2(2.0, 0.0).rotated(PI * 0.5 * float(k)) / _sprite.scale # 1 pixel de arte do mundo
+			RenderingServer.canvas_item_add_texture_rect_region(_rid_under, Rect2(rect.position + off, rect.size), tex, src, light)
+	var top := (t * rect.position).y
+	var cx := (t * rect.get_center()).x
+	# Exposto: o sprite levemente dessaturado e 3 estrelas de 3×3 orbitando a cabeça.
+	if op == OP_RECOVER:
+		RenderingServer.canvas_item_add_texture_rect_region(_rid_desat, rect, tex, src, Color(1.0, 1.0, 1.0, 0.6))
+		var orb := maxf(14.0, absf(rect.size.x * t.get_scale().x) * 0.3)
+		for k in 3:
+			var an := TAU * (float(fr % 12) / 12.0 + float(k) / 3.0)
+			var c := Vector2(cx + cos(an) * orb, top + 2.0 + sin(an) * orb * 0.3)
+			var col := STAR_COL if sin(an) > -0.3 else STAR_COL.darkened(0.35)
+			_sign_px(_rid_over, c + Vector2(2.0, 2.0), STAR_INK)
+			_sign_px(_rid_over, c, Color.WHITE)
+			_sign_px(_rid_over, c + Vector2(-2.0, 0.0), col)
+			_sign_px(_rid_over, c + Vector2(2.0, 0.0), col)
+			_sign_px(_rid_over, c + Vector2(0.0, -2.0), col)
+			_sign_px(_rid_over, c + Vector2(0.0, 2.0), col)
+	# Canal: anel de partículas de pixel que fecha nos pés, metade subindo.
+	if op == OP_CHANNEL:
+		var secs := maxf(_g(_op_mv.channel_secs, _op_mv.tele, true), 0.01)
+		var prog := clampf(1.0 - _op_t / secs, 0.0, 1.0)
+		var rx := maxf(rad * 1.6, 34.0) * (1.0 - 0.4 * prog)
+		for k in 16:
+			var an := TAU * (float(k) / 16.0 + float(fr) / 36.0)
+			var p := Vector2(cos(an) * rx, sin(an) * rx * 0.38 - 2.0)
+			if k % 2 == 1:
+				p.y -= float((fr + k) % 6) * 2.0
+			_sign_px(_rid_over, p + Vector2(0.0, 2.0), ink)
+			_sign_px(_rid_over, p, light if k % 3 == 0 else _color)
+			if k % 4 == 0:
+				_sign_px(_rid_over, p + Vector2(2.0, 0.0), light)
+	# Concha rachada (Quebra-Concha): trinca escura com borda clara sobre o sprite até ele cair.
+	if _taken_base > 1.0:
+		_crack(CRACK_A, t, rect, ink, light)
+		_crack(CRACK_B, t, rect, ink, light)
+	# Espelho: as duas imagens com o quadro atual do sprite, pontilhadas e tingidas.
+	if _mirror_t > 0.0:
+		for k in 2:
+			var xf := Transform2D(t.x, t.y, _lane.to_local(_mirror_a if k == 0 else _mirror_b) + t.origin)
+			RenderingServer.canvas_item_add_set_transform(_rid_mirror, xf)
+			RenderingServer.canvas_item_add_texture_rect_region(_rid_mirror, rect, tex, src, MIRROR_TINT)
+	_draw_frost(fr)
+
+
+## Traço da trinca `pts` (fração do retângulo do sprite) em pixels de arte: escuro, com 1 pixel claro ao lado.
+func _crack(pts: Array[Vector2], t: Transform2D, rect: Rect2, ink: Color, light: Color) -> void:
+	for i in pts.size() - 1:
+		var a := t * (rect.position + rect.size * pts[i])
+		var b := t * (rect.position + rect.size * pts[i + 1])
+		var n := maxi(1, int(a.distance_to(b) / 2.0))
+		for k in n + 1:
+			var p := a.lerp(b, float(k) / float(n))
+			_sign_px(_rid_over, p + Vector2(2.0, 0.0), light)
+			_sign_px(_rid_over, p, ink)
+
+
+## Flocos de Frio sobre o jogador (regra Geada): um floco hexagonal 5×5 por acerto acumulado e um ponto apagado por
+## acerto que falta; balançam em degraus.
+func _draw_frost(fr: int) -> void:
+	if frost <= 0 or _player == null:
+		return
+	var cap := member.rule.frost_max if member.rule != null else 3
+	var base := hazards.to_local(_player.global_position) + Vector2(0.0, -58.0)
+	var ink := _sign_ink()
+	var light := _sign_light()
+	for k in cap:
+		var c := base + Vector2((float(k) - float(cap - 1) * 0.5) * 14.0, -2.0 if (fr + k * 3) % 8 < 4 else 0.0)
+		c = (c / 2.0).floor() * 2.0
+		if k >= frost:
+			RenderingServer.canvas_item_add_rect(_rid_top, Rect2(c, Vector2(2.0, 2.0)), Color(_color, 0.6))
+			continue
+		for q in FLAKE_PX:
+			RenderingServer.canvas_item_add_rect(_rid_top, Rect2(c + Vector2(q.x + 1, q.y + 1) * 2.0, Vector2(2.0, 2.0)), ink)
+		for q in FLAKE_PX:
+			RenderingServer.canvas_item_add_rect(_rid_top, Rect2(c + Vector2(q.x, q.y) * 2.0, Vector2(2.0, 2.0)), light if q.z == 2 else _color)
+
+
+# --- Kit da Liga (plano 2026-12-12-elite-quatro-ataques, E0 e E1) ---
+
+## Por quadro: movimento do jogador, Frio, Bocejo, espelho, rótulo e a linha do tempo dos combos.
+func _kit_tick(delta: float) -> void:
+	var p := _player.global_position
+	_ctx.motion = _ctx.motion.lerp((p - _prev_p) / maxf(delta, 0.0001), 0.25)
+	_prev_p = p
+	_ctx.player = _player
+	if move_label_t > 0.0:
+		move_label_t = maxf(0.0, move_label_t - delta)
+	if _mirror_t > 0.0:
+		_mirror_t -= delta
+		if _mirror_t <= 0.0:
+			_mirror_left = 0
+	# Frio (regra de Lorelei): cada acerto soma; no máximo, lentidão e zera. Some FROST_DECAY s depois do último.
+	if hazards.frost_hits > 0:
+		frost += hazards.frost_hits
+		hazards.frost_hits = 0
+		_frost_t = member.rule.frost_decay_s if member.rule != null else 4.0
+		var cap := member.rule.frost_max if member.rule != null else 3
+		if frost >= cap:
+			frost = 0
+			_player.set("slow_t", maxf(float(_player.get("slow_t")), member.rule.frost_slow_s if member.rule != null else 1.4))
+	elif frost > 0:
+		_frost_t -= delta
+		if _frost_t <= 0.0:
+			frost = 0
+	if hazards.drowsy_s > 0.0:
+		_drowsy_len = hazards.drowsy_s
+		_drowsy_wait = DROWSY_DELAY
+		hazards.drowsy_s = 0.0
+	if _drowsy_len > 0.0:
+		_drowsy_wait -= delta
+		if _drowsy_wait <= 0.0:
+			_player.set("slow_t", maxf(float(_player.get("slow_t")), _drowsy_len))
+			_drowsy_len = 0.0
+	if _ctx.tl.left > 0:
+		_ev_t += delta
+		_run_timeline()
+	if op != OP_IDLE:
+		_op_tick(delta)
+	if _busy_t > 0.0:
+		_busy_t -= delta
+		if _busy_t <= 0.0:
+			_kit_end()
+
+
+## Passos com tempo (combos e marcas): os genéricos em HazardCasts.do_event; OP_SUB lança o golpe `sub` do kit.
+func _run_timeline() -> void:
+	var tl := _ctx.tl
+	var i := tl.n - 1
+	while i >= 0:
+		if tl.op[i] != HazardCasts.OP_NONE and _ev_t >= tl.at[i]:
+			var o := tl.op[i]
+			var src := tl.src[i]
+			var arg := tl.i0[i]
+			if o == HazardCasts.OP_SUB and arg >= 0 and arg < moves.size() and moves[arg].cast == Gyms.C_DASH and _dash_phase != 0:
+				i -= 1
+				continue # a investida anterior ainda corre: a próxima espera (Chifre de Gelo)
+			var arg1 := tl.i1[i]
+			var fa := tl.a[i]
+			var fb := tl.b[i]
+			tl.done(i)
+			var first := hazards.count
+			if src >= 0:
+				_ctx.tk = _tele_of(moves[src], Gyms.lvl_dmg.size()) # aviso das marcas e raios deste golpe
+			if HazardCasts.do_event(_ctx, i, o):
+				if src >= 0:
+					_post(first, moves[src])
+			elif o == HazardCasts.OP_SUB and arg >= 0 and arg < moves.size():
+				substeps += 1
+				_kit_cast(arg)
+			elif o == HazardCasts.OP_OWN:
+				_own_event(arg, arg1, fa, fb)
+		i -= 1
+
+
+## Passo próprio da linha do tempo: a parede seguinte do Surfar (golpe `x`, lado `fa`, rumo `fb`) ou a inversão do giro dos
+## perigos marcados com `x`.
+func _own_event(kind: int, x: int, fa: float, fb: float) -> void:
+	match kind:
+		OWN_WALL:
+			if x < 0 or x >= moves.size():
+				return
+			var mv := moves[x]
+			var first := hazards.count
+			HazardCasts.wave_wall(_ctx, Vector2.from_angle(fb), _g(mv.width, 70.0, true), _g(mv.speed, 240.0, true), _g(mv.gap, 90.0, true), mv.gap_min, 0.0, _tele_of(mv, Gyms.lvl_dmg.size()), _kit_dmg(mv), _skin_of(mv), int(fa), mv.push)
+			_post(first, mv)
+		OWN_FLIP:
+			for h in hazards.count:
+				if hazards.tag[h] == x:
+					hazards.spin[h] = -hazards.spin[h]
+
+
+## Fim do golpe em curso: Exposto (`recover`) e a pausa até o próximo.
+func _kit_end() -> void:
+	if _cur < 0:
+		return
+	var mv := moves[_cur]
+	_rest = _rest_of(mv)
+	if mv.recover > 0.0 and op != OP_CHANNEL and op != OP_GUARD: # o Exposto nunca atropela canal nem guarda
+		_begin_op(OP_RECOVER, mv, mv.recover)
+		body.set("taken_k", Gyms.exposed_k * _taken_base)
+		body.set("hold_t", maxf(float(body.get("hold_t")), mv.recover))
+	_cur = -1
+
+
+## Pausa depois do golpe: `rest` (ou `moves.every`) × dificuldade ÷ min(fator de barras, bar_cd_cap), fúria e Dança.
+func _rest_of(mv: Gyms.Move) -> float:
+	var base := mv.rest if mv.rest > 0.0 else member.every
+	return base * _cd_base / minf(bar_factor, Gyms.bar_cd_cap) * (Gyms.rage_cd_k if angry else 1.0) * _buff_cd
+
+
+## Escolhe e lança o próximo golpe do kit.
+func _kit_next() -> void:
+	var i := _pick_kit()
+	if i < 0:
+		_rest = RETRY
+		return
+	if not _kit_start(i):
+		_rest = RETRY
+
+
+## Próximo golpe do kit: o de fúria logo ao enfurecer; senão sorteio por peso entre os da fase, sem repetir o último e sem
+## os grandes enquanto o evento da câmara avisa ou fere. O recém-liberado pela fase aparece mais (× 1,6, como os lendários).
+func _pick_kit() -> int:
+	if _fury_next:
+		_fury_next = false
+		for i in moves.size():
+			if moves[i].rage and not moves[i].sub:
+				return i
+	var busy := _league_busy()
+	for i in moves.size():
+		var mo := moves[i]
+		if mo.opener and fired[i] == 0 and mo.phase <= phase and not mo.sub and not (busy and mo.big):
+			return i # o golpe de abertura da fase sai uma vez, assim que ela chega (Quebra-Concha)
+	var ok := 0
+	for i in moves.size():
+		if _kit_ok(i, busy):
+			ok += 1
+	if ok == 0:
+		return -1
+	var skip := _last if ok > 1 else -1
+	var total := 0.0
+	for i in moves.size():
+		if i != skip and _kit_ok(i, busy):
+			total += _kit_w(i)
+	var roll := Rng.elite.randf() * total
+	var pick := -1
+	for i in moves.size():
+		if i == skip or not _kit_ok(i, busy):
+			continue
+		pick = i
+		roll -= _kit_w(i)
+		if roll <= 0.0:
+			return i
+	return pick
+
+
+func _kit_ok(i: int, busy: bool) -> bool:
+	var mv := moves[i]
+	if mv.sub or mv.opener or mv.phase > phase or (mv.rage and not angry):
+		return false
+	if mv.onhit == LegendHazards.ON_CONFUSE and _confused():
+		return false # nada de confusão em cima de confusão (risco 4): sai outro golpe do kit
+	return not (busy and mv.big)
+
+
+## O jogador está confuso agora?
+func _confused() -> bool:
+	if _player == null:
+		return false
+	var c: Variant = _player.get("conf_t")
+	return c != null and float(c) > 0.0
+
+
+func _kit_w(i: int) -> float:
+	var mv := moves[i]
+	return mv.weight * (1.6 if phase > 1 and mv.phase == phase else 1.0)
+
+
+## O evento da câmara (arena_league) está avisando ou ferindo?
+func _league_busy() -> bool:
+	if _arena == null or not is_instance_valid(_arena) or _arena.mechanic == null:
+		return false
+	return _arena.mechanic.has_method("busy") and bool(_arena.mechanic.call("busy"))
+
+
+## Lança o golpe de topo `i` (com rótulo, contagem e sinal). false: fora de alcance (tenta logo de novo).
+func _kit_start(i: int) -> bool:
+	var mv := moves[i]
+	_ev_t = 0.0
+	_ctx.tl.clear()
+	# Espelho: os 2 golpes de topo seguintes (e os passos deles) se repetem nas imagens.
+	_mirror_on = _mirror_left > 0 and _mirror_t > 0.0 and mv.cast != Gyms.C_MIRROR
+	if _mirror_on:
+		_mirror_left -= 1
+	var dur := _kit_cast(i)
+	if dur < 0.0:
+		if _mirror_on:
+			_mirror_left += 1
+		return false
+	_last = i
+	_cur = i
+	fired[i] += 1
+	_busy_t = maxf(dur, 0.01)
+	move_label = mv.name
+	move_label_t = LABEL_S
+	attacked.emit(mv)
+	_rest = 1.0e9 # a pausa começa quando o golpe acaba (_kit_end)
+	_run_timeline() # passos no instante 0 saem já neste quadro
+	return true
+
+
+## Dano de um golpe do kit: dmg × k × nível 5 × (dificuldade × ameaça × barras) × buff.
+func _kit_dmg(mv: Gyms.Move) -> float:
+	return member.dmg * mv.k * Gyms.lvl_dmg[Gyms.lvl_dmg.size() - 1] * _dmg_k * _buff_dmg
+
+
+## Lança o golpe `i` do kit (de topo ou passo de combo). Devolve quanto tempo ele ocupa o corpo (−1: fora de alcance).
+func _kit_cast(i: int) -> float:
+	var mv := moves[i]
+	var lvl := Gyms.lvl_dmg.size()
+	var from := body.global_position - Vector2(0.0, MUZZLE)
+	var p := _player.global_position
+	var aim := p - from
+	var d := aim.normalized() if aim.length_squared() > 1.0 else Vector2.RIGHT
+	var tele := _tele_of(mv, lvl)
+	var dmg := _kit_dmg(mv)
+	var act := _g(mv.act, ACT, true)
+	var sk := _skin_of(mv)
+	var first := hazards.count
+	var dur := tele + act
+	_ctx.tk = tele
+	_ctx.tl.src_now = i
+	_ctx.player = _player
+	last_level = lvl
+	shots += 1
+	match mv.cast:
+		Gyms.C_DASH:
+			shots -= 1 # _cast conta
+			if not _cast(mv, lvl):
+				return -1.0
+			dur = _dash_windup + _dash_time
+		Gyms.C_ROT_CONE:
+			HazardCasts.rot_cone(_ctx, from, aim, _g(mv.half, 0.44, true), _g(mv.len, 430.0, true), _g(mv.spin, 1.9, true), _g(mv.lock, 0.3, true), tele, _g(mv.act, 2.0, true), dmg, _skin_or(mv, LegendHazards.SK_BLIZZARD))
+			dur = tele + _g(mv.act, 2.0, true)
+		Gyms.C_RADIAL_WAVES:
+			var waves := maxi(1, mv.waves)
+			HazardCasts.radial_waves(_ctx, from, waves, maxi(1, mv.n), _g(mv.spin, 0.31, true), _g(mv.speed, 150.0, true), _g(mv.r, 7.0, true), _g(mv.beat, 0.55, true), tele, _g(mv.life, 3.2, true), dmg, _skin_or(mv, LegendHazards.SK_SHARD))
+			dur = tele + _g(mv.beat, 0.55, true) * float(waves - 1) + 0.3
+		Gyms.C_DRIFT_ZONES:
+			HazardCasts.drift_zones(_ctx, maxi(1, mv.n), _g(mv.orbit, 230.0, true), _g(mv.r, 44.0, true), _g(mv.speed, 46.0, true), 0.7, _g(mv.pull, 70.0, true), tele, _g(mv.life, 5.0, true), dmg, _skin_or(mv, LegendHazards.SK_TWISTER))
+		Gyms.C_SECTORS_CLOSE:
+			HazardCasts.sectors_close(_ctx, tele, dmg, true, _skin_or(mv, LegendHazards.SK_SPIKE), LegendHazards.SK_FREEZE)
+			dur = tele * 2.0 + 0.5 + 1.7
+			if mv.leave != Gyms.LEAVE_NONE:
+				# Placas nos setores que feriram (Zero Absoluto): `leave_n` por setor, ao longo do meio dele.
+				var per := maxi(1, mv.leave_n)
+				for sct in 4:
+					if sct == _ctx.safe:
+						continue
+					var ray := Vector2.from_angle(-PI + (PI / 2.0) * (float(sct) + 0.5))
+					for q in per:
+						var at := _ctx.center + ray * _ctx.arena_r * (float(q) + 1.0) / (float(per) + 1.0)
+						_leave_at(at, mv.leave, mv.leave_r, tele + 0.4, mv.leave_life, 0.0, sk)
+		Gyms.C_STRIKES:
+			var beat := _g(mv.beat, 0.5, true)
+			HazardCasts.strikes(_ctx, maxi(1, mv.n), beat, _g(mv.r, 52.0, true), tele, dmg, _skin_or(mv, LegendHazards.SK_THUNDER))
+			dur = beat * float(maxi(1, mv.n)) + tele
+		Gyms.C_VOLLEY:
+			var beat := _g(mv.beat, 0.3, true)
+			var volleys := maxi(1, mv.waves)
+			HazardCasts.volley(_ctx, from, (p + _ctx.motion * _g(mv.lock, 0.0, true) - from).angle(), volleys, maxi(1, mv.n), _g(mv.spread, deg_to_rad(14.0), true), _g(mv.speed, 330.0, true), _g(mv.r, 14.0, true), _g(mv.len, 520.0, true), beat, tele, dmg, _skin_or(mv, LegendHazards.SK_SHADOW_BALL))
+			dur = tele + beat * float(volleys - 1)
+		Gyms.C_MARKS:
+			var beat := _g(mv.beat, 0.5, true)
+			_ctx.lead = 0.5
+			HazardCasts.marks(_ctx, maxi(1, mv.n), beat, _g(mv.r, 56.0, true), 1.0, tele, dmg, false, _skin_or(mv, LegendHazards.SK_PSYCHIC))
+			dur = beat * float(maxi(1, mv.n) - 1) + tele + 0.22
+		Gyms.C_EDGE_LINES:
+			var beat := _g(mv.beat, 0.45, true)
+			HazardCasts.edge_lines(_ctx, p, maxi(1, mv.n), _g(mv.r, 220.0, true), _g(mv.len, 520.0, true), _g(mv.width, 34.0, true), beat, tele, dmg, _skin_or(mv, LegendHazards.SK_CLONE))
+			dur = tele + beat * float(maxi(1, mv.n) - 1) + 0.24
+		Gyms.C_FISSURES:
+			var beat := _g(mv.beat, 0.3, true)
+			HazardCasts.fissures(_ctx, body.global_position, maxi(1, mv.n), _g(mv.len, 380.0, true), _g(mv.width, 44.0, true), beat, tele, _g(mv.act, 0.6, true), dmg, sk)
+			dur = tele + beat * float(maxi(1, mv.n) - 1) + _g(mv.act, 0.6, true)
+		Gyms.C_BEAM_SWEEP:
+			var turn := _g(absf(mv.spin), 1.0, true) * (1.0 if Rng.elite.randf() < 0.5 else -1.0)
+			HazardCasts.beam_sweep(_ctx, from, aim, _g(mv.len, 520.0, true), _g(mv.width, 30.0, true), turn, _g(mv.lock, 0.3, true), tele, _g(mv.act, 0.9, true), dmg, sk)
+			dur = tele + _g(mv.act, 0.9, true)
+		Gyms.C_WAVE_WALL:
+			var walls := mv.n_phase3 if phase >= 3 and mv.n_phase3 > 0 else maxi(1, mv.n)
+			var sgn := HazardCasts.wave_wall(_ctx, aim, _g(mv.width, 70.0, true), _g(mv.speed, 240.0, true), _g(mv.gap, 90.0, true), mv.gap_min, 0.0, tele, dmg, sk, 0, mv.push)
+			dur = tele + 0.6 # o corpo volta a agir enquanto a onda anda (Raio Confuso junto com ela)
+			if walls >= 2:
+				# Segunda parede `beat` s depois, com o vão do outro lado do jogador (medido quando ela nasce).
+				var beat := _g(mv.beat, 0.9, true)
+				_ctx.tl.add(_ev_t + beat, HazardCasts.OP_OWN, OWN_WALL, i, float(-sgn), aim.angle())
+				dur += beat
+		Gyms.C_MIND_WAVE:
+			var speed := _g(mv.speed, 445.0, true)
+			var reach := _g(mv.r1, 420.0, true)
+			var waves := maxi(1, mv.n)
+			var beat := _g(mv.beat, 0.72, true)
+			HazardCasts.mind_wave(_ctx, from, reach, _g(mv.width, 24.0, true), _g(mv.gap, 0.42, true), _g(mv.offset, 0.68, true), speed, beat, waves, tele, dmg, _skin_or(mv, LegendHazards.SK_MIND_WAVE))
+			dur = tele + reach / speed + (beat if waves > 1 else 0.0)
+		Gyms.C_CAGE:
+			var gap_mid := (p - body.global_position).angle() # o vão fica do lado oposto ao corpo
+			HazardCasts.cage(_ctx, p, _g(mv.r, 120.0, true), _g(mv.thick, 34.0, true), gap_mid, _g(mv.gap, 0.5, true), tele, _g(mv.act, 2.6, true), dmg, sk)
+			dur = tele + _g(mv.act, 2.6, true)
+		Gyms.C_COIL:
+			HazardCasts.coil(_ctx, p, _g(mv.r0, 260.0, true), _g(mv.r1, 90.0, true), _g(mv.thick, 40.0, true), Rng.elite.randf() * TAU, _g(mv.gap, 0.45, true), mv.gap_spin, tele, _g(mv.act, 2.4, true), dmg, sk)
+			dur = tele + _g(mv.act, 2.4, true)
+		Gyms.C_CROSS:
+			HazardCasts.cross(_ctx, p, aim.angle(), _g(mv.len, 320.0, true), _g(mv.width, 40.0, true), tele, act, dmg, sk)
+		Gyms.C_ELEMENTAL:
+			_cast_elemental(mv, p, tele, act, dmg, sk)
+			dur = tele + act + (0.25 if _elem == 0 else 0.0)
+		Gyms.C_ORBIT_LAUNCH:
+			HazardCasts.orbit_launch(_ctx, body.global_position, maxi(1, mv.n), _g(mv.orbit, 60.0, true), _g(mv.speed, 220.0, true), mv.spin, _g(mv.r, 12.0, true), tele, _g(mv.life, 3.0, true), dmg, sk)
+		Gyms.C_EDGE_CONVERGE:
+			var stag := _g(mv.stagger, 0.12, true)
+			HazardCasts.edge_converge(_ctx, maxi(1, mv.n), stag, _g(mv.speed, 300.0, true), _g(mv.r, 12.0, true), tele, dmg, sk)
+			dur = tele + stag * float(maxi(1, mv.n) - 1) + 0.3
+		Gyms.C_COMBO:
+			dur = _schedule_steps(mv, 0.0)
+		Gyms.C_LEAP, Gyms.C_DIVE, Gyms.C_BURROW:
+			_begin_air(mv, p, tele, dmg, sk)
+		Gyms.C_BLINK, Gyms.C_BLINK_BEHIND:
+			dur = _begin_blink(mv, p, tele, dmg, sk)
+		Gyms.C_GUARD:
+			_begin_op(OP_GUARD, mv, tele)
+			body.set("taken_k", mv.guard_k * _taken_base)
+			HazardCasts.hold(_ctx, tele)
+			dur = maxf(tele, _schedule_steps(mv, 0.0))
+		Gyms.C_CHANNEL:
+			var secs := _g(mv.channel_secs, tele, true)
+			_begin_op(OP_CHANNEL, mv, secs)
+			_op_hp = float(body.get("hp"))
+			HazardCasts.hold(_ctx, secs)
+			dur = secs
+		Gyms.C_MIRROR:
+			var side := d.orthogonal() * _g(mv.len, 150.0, true)
+			_mirror_a = _clamp_arena(p + side)
+			_mirror_b = _clamp_arena(p - side)
+			_mirror_left = 2
+			_mirror_t = _g(mv.life, 6.0, true)
+			HazardCasts.hold(_ctx, tele)
+			dur = tele
+		_:
+			if mv.cast >= 0 and mv.cast < Gyms.GYM_PATTERNS:
+				shots -= 1 # _cast conta
+				if not _cast(mv, lvl):
+					return -1.0
+				dur = tele + act
+				if _mirror_on and _mirror_t > 0.0 and mv.cast != Gyms.C_DASH:
+					mimic(_mirror_a, mv, MIRROR_K, _color)
+					mimic(_mirror_b, mv, MIRROR_K, _color)
+				if mv.flip_at > 0.0 and phase >= mv.flip_phase:
+					# Dança Gélida na fase 3: o giro (do corpo e das imagens) inverte `flip_at` s depois do golpe.
+					_tag_seq += 1
+					for h in range(first, hazards.count):
+						hazards.tag[h] = _tag_seq
+					_ctx.tl.add(_ev_t + tele + mv.flip_at, HazardCasts.OP_OWN, OWN_FLIP, _tag_seq)
+	if mv.cast >= Gyms.C_ROT_CONE and mv.cast < Gyms.C_COMBO and body.has_method("play_attack"):
+		body.call("play_attack", "Shoot", 1.3)
+		HazardCasts.hold(_ctx, tele + 0.35)
+	_post(first, mv)
+	return dur
+
+
+## Skin dos casts do kit: a do integrante (E4_SKINS, família elite); fora da tabela, a do tipo do golpe (ginásio).
+func _skin_of(mv: Gyms.Move) -> int:
+	var e4 := _e4_skin(mv.id)
+	if e4 >= 0:
+		return e4
+	var t := _type_index(mv.type)
+	return LegendHazards.SK_GYM0 + t if t >= 0 and t < LegendHazards.GYM_TYPES else LegendHazards.SK_BASIC
+
+
+## Skin dos casts reaproveitados de lendário: a do integrante, se houver; senão a do lendário `legend` (sai tingida).
+func _skin_or(mv: Gyms.Move, legend: int) -> int:
+	var e4 := _e4_skin(mv.id)
+	return e4 if e4 >= 0 else legend
+
+
+## Skin da Liga para a chave `id` (golpe ou LEAVE_ICE_KEY) no integrante deste Pokémon; -1 sem desenho próprio.
+func _e4_skin(id: String) -> int:
+	if _stage < 0 or _stage >= E4_SKINS.size():
+		return -1
+	var n: Variant = E4_SKINS[_stage].get(id)
+	return -1 if n == null else LegendHazards.SK_E4_0 + LegendHazards.E4_PER_STAGE * _stage + int(n)
+
+
+## Famílias de shader que o kit de `m` (integrante `stage`) usa: ginásio, elite e as de lendário reaproveitadas. Para o
+## aquecimento na entrada (LegendHazardArt._warm_up) e no cartão de apresentação (GymBattle, com o jogo parado).
+static func kit_families(m: Gyms.Member, stage: int) -> PackedInt32Array:
+	var out := PackedInt32Array([LegendHazardArt.GYM_FAMILY, LegendHazardArt.ELITE_FAMILY])
+	var table: Dictionary = E4_SKINS[stage] if stage >= 0 and stage < E4_SKINS.size() else {}
+	for mv in m.kit:
+		var legend := -1
+		match mv.cast:
+			Gyms.C_ROT_CONE:
+				legend = LegendHazards.SK_BLIZZARD
+			Gyms.C_RADIAL_WAVES:
+				legend = LegendHazards.SK_SHARD
+			Gyms.C_DRIFT_ZONES:
+				legend = LegendHazards.SK_TWISTER
+			Gyms.C_SECTORS_CLOSE:
+				legend = LegendHazards.SK_FREEZE # o anel fica com a skin do Articuno
+			Gyms.C_STRIKES:
+				legend = LegendHazards.SK_THUNDER
+			Gyms.C_VOLLEY:
+				legend = LegendHazards.SK_SHADOW_BALL
+			Gyms.C_MARKS:
+				legend = LegendHazards.SK_PSYCHIC
+			Gyms.C_EDGE_LINES:
+				legend = LegendHazards.SK_CLONE
+			Gyms.C_MIND_WAVE:
+				legend = LegendHazards.SK_MIND_WAVE
+		if legend < 0 or (table.has(mv.id) and mv.cast != Gyms.C_SECTORS_CLOSE):
+			continue
+		var f := LegendHazardArt.family_of(legend)
+		if not out.has(f):
+			out.append(f)
+	return out
+
+
+## Combo: grava os passos `steps` (golpes `sub`) na linha do tempo a partir de `t0`. Devolve até quando o combo ocupa.
+func _schedule_steps(mv: Gyms.Move, t0: float) -> float:
+	var end := t0
+	for s in mv.steps_use.size():
+		var at := t0 + mv.steps_at[s]
+		var sub := moves[mv.steps_use[s]]
+		_ctx.tl.add(_ev_t + at, HazardCasts.OP_SUB, mv.steps_use[s])
+		end = maxf(end, at + _tele_of(sub, Gyms.lvl_dmg.size()) + _g(sub.act, ACT, true))
+	return end
+
+
+## Socos Elementais: ciclo fixo fogo → gelo → trovão. Fogo deixa poça, gelo deixa lento, trovão solta mais 2 círculos.
+func _cast_elemental(mv: Gyms.Move, p: Vector2, tele: float, act: float, dmg: float, sk: int) -> void:
+	var i := HazardCasts.elemental(_ctx, p, _g(mv.r, 62.0, true), tele, act, dmg, sk)
+	match _elem:
+		0:
+			if i >= 0:
+				_leave_at(hazards.pos[i], Gyms.LEAVE_FIRE, mv.leave_r, tele + act, _g(mv.leave_life, 2.5, true), dmg * mv.leave_k, sk)
+		1:
+			if i >= 0:
+				hazards.onhit[i] = LegendHazards.ON_SLOW
+				hazards.onhit_s[i] = _g(mv.onhit_s, 1.2, true)
+		2:
+			for s in 2:
+				var at := p + Vector2.from_angle(Rng.elite.randf() * TAU) * 90.0
+				_skin_at(hazards.add_circle(at, 40.0, 0.25, tele, act, dmg, _color), sk)
+	_elem = (_elem + 1) % 3
+
+
+func _skin_at(i: int, sk: int) -> void:
+	if i >= 0:
+		hazards.skin[i] = sk
+
+
+## Poça que fica no chão depois do golpe (`leave`): gelo (sem dano, lentidão), veneno ou fogo (dano por tique).
+func _leave_at(at: Vector2, kind: int, r: float, delay: float, life: float, dmg: float, sk: int) -> void:
+	var z := hazards.add_circle(at, r, delay, 0.05, life, 0.0 if kind == Gyms.LEAVE_ICE else dmg, _color, LegendHazards.F_ZONE)
+	if z < 0:
+		return
+	var ice := _e4_skin(LEAVE_ICE_KEY) if kind == Gyms.LEAVE_ICE else -1
+	hazards.skin[z] = ice if ice >= 0 else sk
+	if kind == Gyms.LEAVE_ICE:
+		hazards.onhit[z] = LegendHazards.ON_SLOW
+		hazards.onhit_s[z] = 0.6
+
+
+## Perigos novos do golpe (índices `first`..): efeito de acerto, dano fixo (100% real) e poças.
+func _post(first: int, mv: Gyms.Move) -> void:
+	var last := hazards.count
+	for j in range(first, last):
+		if mv.onhit != LegendHazards.ON_NONE and hazards.onhit[j] == LegendHazards.ON_NONE:
+			hazards.onhit[j] = mv.onhit
+			hazards.onhit_s[j] = mv.onhit_s
+		if mv.fixed > 0.0:
+			hazards.dmg[j] = mv.fixed * _fixed_k
+			hazards.true_k[j] = 1.0
+		if mv.push > 0.0 and (hazards.flags[j] & LegendHazards.F_PULL) == 0 and hazards.kind[j] != LegendHazards.RING:
+			# Empurrão: F_PULL com força negativa afasta do centro; na linha que anda, arrasta no sentido dela.
+			hazards.flags[j] |= LegendHazards.F_PULL
+			hazards.thick[j] = mv.push if hazards.kind[j] == LegendHazards.LINE else -mv.push
+		if mv.leave != Gyms.LEAVE_NONE and hazards.kind[j] == LegendHazards.CIRCLE and hazards.dmg[j] > 0.0 and mv.cast != Gyms.C_ELEMENTAL:
+			_leave_at(hazards.pos[j], mv.leave, mv.leave_r, hazards.tele[j] + hazards.act[j] - hazards.t[j], mv.leave_life, hazards.dmg[j] * mv.leave_k, hazards.skin[j])
+
+
+func _begin_op(o: int, mv: Gyms.Move, secs: float) -> void:
+	op = o
+	_op_mv = mv
+	_op_t = secs
+
+
+## Salto, mergulho ou cavar: a sombra (círculo avisado) segue o jogador até `lock` s antes e o corpo cai nela.
+## Mergulho e cavar somem com o corpo; cavar segue a `speed` px/s (rachaduras) em vez de colar no jogador.
+func _begin_air(mv: Gyms.Move, p: Vector2, tele: float, dmg: float, sk: int) -> void:
+	_tag_seq += 1
+	_op_tag = _tag_seq
+	_op_at = p if mv.cast != Gyms.C_BURROW else body.global_position
+	_op_dmg = dmg
+	_op_sk = sk
+	_op_hidden = mv.cast != Gyms.C_LEAP
+	_op_dust = 0.0
+	_op_fly = false
+	var i := hazards.add_circle(_op_at, _g(mv.r, 72.0, true), 0.0, tele, _g(mv.act, ACT, true), dmg, _color)
+	if i >= 0:
+		hazards.skin[i] = sk
+		hazards.tag[i] = _op_tag
+	_begin_op(OP_AIR, mv, tele)
+	body.set("hold_t", tele + 0.3)
+	if body.has_method("play_attack"):
+		body.call("play_attack", "Charge", 1.15)
+	if _op_hidden:
+		body.visible = false
+
+
+## Some BLINK_S s e reaparece: atrás do jogador pela direção do movimento (`blink_behind`) ou a `len` px dele, do lado do
+## corpo (`blink`). Com `r`, o ponto de chegada é um círculo avisado.
+func _begin_blink(mv: Gyms.Move, p: Vector2, tele: float, dmg: float, sk: int) -> float:
+	var dist := _g(mv.len, 90.0, true)
+	var back := -_ctx.motion.normalized() if _ctx.motion.length_squared() > 100.0 else (body.global_position - p).normalized()
+	if mv.cast == Gyms.C_BLINK:
+		back = (body.global_position - p).normalized()
+	if back == Vector2.ZERO:
+		back = Vector2.UP
+	_op_at = _clamp_arena(p + back * dist)
+	if mv.r > 0.0:
+		_skin_at(hazards.add_circle(_op_at, mv.r, 0.0, tele, _g(mv.act, ACT, true), dmg, _color), sk)
+	_begin_op(OP_BLINK, mv, BLINK_S)
+	body.visible = false
+	body.set("hold_t", maxf(tele, BLINK_S) + 0.2)
+	return maxf(tele, BLINK_S) + _g(mv.act, ACT, true)
+
+
+## Ponto `at` dentro da arena e fora dos blocos (pouso e chegada).
+func _clamp_arena(at: Vector2) -> Vector2:
+	var r := float(body.get("radius")) if body.get("radius") != null else 20.0
+	var out := at
+	if _arena != null:
+		out = _ctx.center + (out - _ctx.center).limit_length(maxf(0.0, _ctx.arena_r - r))
+	if ArenaGrid.active and ArenaGrid.blocks(out, LAND_R):
+		out = ArenaGrid.nearest_free(out, LAND_R)
+	return out
+
+
+## Operação de corpo em curso (o cérebro não escolhe golpe enquanto isto roda).
+func _op_tick(delta: float) -> void:
+	_op_t -= delta
+	match op:
+		OP_AIR:
+			var mv := _op_mv
+			var lock := _g(mv.lock, 0.35, true)
+			if mv.cast == Gyms.C_LEAP and _op_t <= lock:
+				# Salto: a sombra travou; o corpo voa até ela nos últimos `lock` s (o arco no ar é do passo visual).
+				if not _op_fly:
+					_op_fly = true
+					_op_from = body.global_position
+					_op_land = _clamp_arena(_op_at)
+				body.global_position = _op_from.lerp(_op_land, clampf(1.0 - _op_t / maxf(lock, 0.01), 0.0, 1.0))
+			if _op_t > lock:
+				var p := _player.global_position
+				if mv.cast == Gyms.C_BURROW:
+					_op_at = _op_at.move_toward(p, _g(mv.speed, 170.0, true) * delta)
+					_op_dust -= delta
+					if _op_dust <= 0.0:
+						_op_dust = 0.12
+						Parts.burst(get_tree(), Parts.DEBRIS, _op_at, 2, 60.0, -PI * 0.5, 1.6, Color(0.42, 0.33, 0.24), 3.0, 0.4, _op_at.y + 4.0)
+				else:
+					_op_at = p
+				for h in hazards.count:
+					if hazards.tag[h] == _op_tag:
+						hazards.pos[h] = _op_at
+			if _op_t <= 0.0:
+				body.global_position = _op_land if _op_fly else _clamp_arena(_op_at)
+				_op_fly = false
+				body.visible = true
+				Parts.burst(get_tree(), Parts.DUST, body.global_position, 4, 90.0, -PI * 0.5, TAU, _puff, 14.0, 0.5)
+				Cam.kick_in(get_tree(), 1.2)
+				op = OP_IDLE
+		OP_BLINK:
+			if _op_t <= 0.0:
+				body.global_position = _op_at
+				body.visible = true
+				op = OP_IDLE
+		OP_GUARD:
+			if _op_t <= 0.0:
+				body.set("taken_k", _taken_base)
+				op = OP_IDLE
+		OP_CHANNEL:
+			var mx := float(body.get("max_hp"))
+			if _op_mv.channel_break > 0.0 and _op_hp - float(body.get("hp")) >= _op_mv.channel_break * mx:
+				channels_broken += 1
+				body.set("hold_t", 0.0)
+				Parts.burst(get_tree(), Parts.SPARK, body.global_position - Vector2(0, 20), 8, 160.0, -PI * 0.5, TAU, Color(1, 1, 1), 2.0, 0.35)
+				op = OP_IDLE
+				_busy_t = minf(_busy_t, 0.01)
+			elif _op_t <= 0.0:
+				_channel_done(_op_mv)
+				op = OP_IDLE
+		OP_RECOVER:
+			body.set("hold_t", maxf(float(body.get("hold_t")), _op_t)) # parado até o fim (a investida que acaba não solta)
+			if _op_t <= 0.0:
+				body.set("taken_k", _taken_base)
+				op = OP_IDLE
+
+
+## Canal que ninguém interrompeu: cura, mais dano ou mais ritmo (até `channel_max` vezes).
+func _channel_done(mv: Gyms.Move) -> void:
+	channels_done += 1
+	match mv.channel_done:
+		Gyms.DONE_HEAL:
+			var mx := float(body.get("max_hp"))
+			body.set("hp", minf(mx, float(body.get("hp")) + mx * mv.channel_val))
+		Gyms.DONE_BUFF_DMG:
+			if buff_stacks < mv.channel_max:
+				buff_stacks += 1
+				_buff_dmg = 1.0 + mv.channel_val * float(buff_stacks)
+		Gyms.DONE_BUFF_CD:
+			if buff_stacks < mv.channel_max:
+				buff_stacks += 1
+				_buff_cd = pow(mv.channel_val, float(buff_stacks))
+				body.set("speed", float(body.get("speed")) * 1.1)
+		Gyms.DONE_SMASH:
+			# Quebra-Concha: mais rápido e mais frágil até cair.
+			_buff_cd *= mv.channel_val
+			_taken_base = mv.channel_taken
+			body.set("taken_k", _taken_base)
+
+
+## Exposto (janela de punição) ou Guarda agora? (HUD e checks)
+func exposed() -> bool:
+	return op == OP_RECOVER

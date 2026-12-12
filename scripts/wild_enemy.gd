@@ -57,6 +57,9 @@ var affixes: Array[String] = []
 var stun_t := 0.0
 ## Parado de propósito (grito de entrada do elite, plano 2026-12-08-elites E3): não anda nem fere pelo toque, mas toma dano.
 var hold_t := 0.0
+## Dano recebido × isto, DEPOIS do teto de 1% por acerto dos Pokémon do líder: Exposto (× Gyms.exposed_k) e Guarda
+## (× guard_k) dos kits da Liga (GymMon). 1 = normal.
+var taken_k := 1.0
 ## Ladrão (Meowth do Esconderijo Rocket, plano kanto K6; web enemy.js behavior 'thief'): foge em zigue-zague enquanto
 ## flee_t > 0 (longe do jogador, além de flee_r px, anda a flee_slow da velocidade). harmless: não fere pelo toque.
 var flee_t := 0.0
@@ -799,6 +802,8 @@ func hurt(amount: float, nome: String = "", echo: bool = false) -> void:
 		Gyms.ensure()
 		if Gyms.hit_cap_pct > 0.0:
 			dealt_f = minf(dealt_f, maxf(1.0, max_hp * Gyms.hit_cap_pct))
+		if taken_k != 1.0:
+			dealt_f *= taken_k
 	if dealt_f < 1.0:
 		return
 	var dealt := maxi(1, int(dealt_f))

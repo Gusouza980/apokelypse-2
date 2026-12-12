@@ -103,7 +103,7 @@ func _run() -> void:
 	var hz: Node = brain.get("hazards")
 	for q in int(hz.get("count")):
 		print("  perigo k=", hz.get("kind")[q], " t=", hz.get("t")[q], " tele=", hz.get("tele")[q], " act=", hz.get("act")[q], " pos=", hz.get("pos")[q], " proc=", hz.is_processing(), hz.is_physics_processing(), hz.can_process())
-	print("ATAQUES ", fired3, " busy=", brain.get("_busy"), " perigos=", (brain.get("hazards") as Node).get("count"), " eventos=", (brain.get("_events") as Array).size(), " rest=", brain.get("_rest"), " fase=", body.get("legend_phase"), " lock=", body.get("legend_lock"))
+	print("ATAQUES ", fired3, " busy=", brain.get("_busy"), " perigos=", (brain.get("hazards") as Node).get("count"), " eventos=", int((brain.get("_ctx") as RefCounted).get("tl").get("left")), " rest=", brain.get("_rest"), " fase=", body.get("legend_phase"), " lock=", body.get("legend_lock"))
 	_end()
 
 

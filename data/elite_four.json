@@ -3,6 +3,11 @@
 	"site": "elite_four",
 	"bars": 3,
 	"bar_bonus": 0.08,
+	"_doc_kits": "Plano 2026-12-12-elite-quatro-ataques §3.3. Pokémon com `kit` não sorteiam golpes (sem `slots`). exposed_k: dano recebido no Exposto (recover), depois do teto de 1% por acerto. bar_cd_cap: teto do fator de barras na cadência dos kits (o dano segue acumulando). tele_min: aviso mínimo dos kits. repeat_ok: ids que podem repetir dentro de um integrante. `rule` de cada integrante: regra da equipe, com a linha do cartão em `text`.",
+	"exposed_k": 1.25,
+	"bar_cd_cap": 1.35,
+	"tele_min": 0.45,
+	"repeat_ok": ["dragon-rage", "outrage", "twister", "dragon-dance", "shadow-punch", "hypnosis"],
 	"leaders": [
 		{
 			"leader": "Lorelei", "title": "Galeria glacial", "type": "ice", "color": "#91f6ff",
@@ -13,12 +18,58 @@
 				{"tier": 1, "dex": [86, 79, 120, 61]},
 				{"tier": 2, "dex": [87, 91, 117, 124]}
 			],
+			"rule": {"id": "frost", "name": "Geada", "text": "Três acertos de gelo te deixam lento.",
+				"frost_max": 3, "frost_decay_s": 4.0, "frost_slow_s": 1.4},
 			"team": [
-				{"dex": 87,  "hp": 3000, "spd": 76, "touch": 14, "scale": 1.5, "radius_k": 1.4, "moves": {"slots": 4, "every": 2.4, "dmg": 7}},
-				{"dex": 91,  "hp": 3600, "spd": 68, "touch": 15, "scale": 1.5, "radius_k": 1.4, "moves": {"slots": 4, "every": 2.4, "dmg": 7}},
-				{"dex": 80,  "hp": 4500, "spd": 64, "touch": 16, "scale": 1.6, "radius_k": 1.5, "moves": {"slots": 4, "every": 2.4, "dmg": 7}},
-				{"dex": 124, "hp": 5100, "spd": 84, "touch": 16, "scale": 1.6, "radius_k": 1.5, "moves": {"slots": 4, "every": 2.4, "dmg": 7}},
-				{"dex": 131, "hp": 7500, "spd": 72, "touch": 18, "scale": 1.9, "radius_k": 1.8, "moves": {"slots": 5, "every": 2.4, "dmg": 7}}
+				{"dex": 87,  "hp": 3000, "spd": 76, "touch": 14, "scale": 1.5, "radius_k": 1.4, "moves": {"every": 2.4, "dmg": 7},
+				 "kit": [
+					{"id": "aurora-beam", "name": "Raio Aurora", "type": "ice", "cast": "beam_sweep", "rest": 2.2, "phase": 1, "tele": 0.8, "lock": 0.3, "k": 0.9, "width": 30, "len": 520, "spin": 1.0, "act": 0.9, "onhit": "frost"},
+					{"id": "icy-slide", "name": "Deslize Glacial", "type": "ice", "cast": "dash", "rest": 2.2, "phase": 1, "tele": 0.7, "k": 1.6, "speed": 420, "act": 0.5, "leave": "ice_patch", "leave_n": 5, "leave_r": 26, "leave_life": 3.0, "recover": 0.6},
+					{"id": "hail", "name": "Granizo", "type": "ice", "use_gym": "ice/hail", "rest": 2.2, "phase": 1, "tele": 0.75, "k": 0.8, "leave": "ice_patch", "leave_r": 30, "leave_life": 2.5},
+					{"id": "icy-wave", "name": "Onda Gélida", "type": "ice", "cast": "nova", "rest": 2.2, "phase": 2, "tele": 0.7, "k": 0.9, "r0": 24, "r1": 300, "thick": 36, "gap": 0.5, "onhit": "frost"},
+					{"id": "ice-horn", "name": "Chifre de Gelo", "type": "ice", "cast": "combo", "rest": 2.2, "phase": 3, "recover": 1.0,
+					 "steps": [{"at": 0.0, "use": "ice-horn-1"}, {"at": 1.2, "use": "ice-horn-2"}]},
+					{"id": "ice-horn-1", "name": "Chifre de Gelo", "type": "ice", "cast": "dash", "sub": true, "tele": 0.6, "k": 1.4, "speed": 420, "act": 0.5},
+					{"id": "ice-horn-2", "name": "Chifre de Gelo", "type": "ice", "cast": "dash", "sub": true, "tele": 0.5, "k": 1.4, "speed": 420, "act": 0.5}
+				 ]},
+				{"dex": 91,  "hp": 3600, "spd": 68, "touch": 15, "scale": 1.5, "radius_k": 1.4, "moves": {"every": 2.4, "dmg": 7},
+				 "kit": [
+					{"id": "spike-cannon", "name": "Canhão de Espinhos", "type": "ice", "cast": "radial_waves", "rest": 1.45, "phase": 1, "tele": 0.6, "k": 0.8, "n": 10, "waves": 2, "speed": 150, "r": 7, "spin": 0.31, "life": 3.2},
+					{"id": "icicle-spear", "name": "Lança de Gelo", "type": "ice", "use_gym": "ice/icicle-spear", "rest": 1.45, "phase": 1, "tele": 0.6, "k": 0.65, "spread": 0.15, "stagger": 0.08},
+					{"id": "withdraw", "name": "Recolher", "type": "water", "cast": "guard", "rest": 1.45, "phase": 1, "tele": 2.0, "guard_k": 0.4, "big": false,
+					 "steps": [{"at": 2.0, "use": "spike-cannon"}]},
+					{"id": "ice-spikes", "name": "Espinhos Fixos", "type": "ice", "cast": "mines", "rest": 1.45, "phase": 2, "tele": 0.6, "k": 0.72, "n": 4, "r": 30, "life": 6.0},
+					{"id": "shell-smash", "name": "Quebra-Concha", "type": "normal", "cast": "channel", "rest": 1.45, "phase": 3, "opener": true, "tele": 1.0, "big": false,
+					 "channel": {"secs": 1.0, "break_pct": 0.0, "done": "smash", "value": 0.7, "taken": 1.25}}
+				 ]},
+				{"dex": 80,  "hp": 4500, "spd": 64, "touch": 16, "scale": 1.6, "radius_k": 1.5, "moves": {"every": 2.4, "dmg": 7},
+				 "kit": [
+					{"id": "future-sight", "name": "Previsão", "type": "psychic", "cast": "marks", "phase": 1, "tele": 1.4, "k": 1.63, "n": 3, "r": 56, "beat": 0.5, "rest": 2.6},
+					{"id": "yawn", "name": "Bocejo", "type": "normal", "cast": "homing", "phase": 1, "tele": 0.5, "k": 0.41, "n": 1, "r": 16, "speed": 80, "life": 6.0, "onhit": "drowsy", "onhit_s": 1.8, "rest": 2.6},
+					{"id": "hydro-pump", "name": "Hidrobomba", "type": "water", "use_gym": "water/hydro-pump", "phase": 1, "tele": 0.8, "k": 1.77, "push": 160, "rest": 2.6},
+					{"id": "slack-off", "name": "Ócio", "type": "normal", "cast": "channel", "phase": 2, "tele": 2.5, "big": false, "rest": 2.6,
+					 "channel": {"secs": 2.5, "break_pct": 0.05, "done": "heal", "value": 0.08}},
+					{"id": "psychic", "name": "Onda Mental", "type": "psychic", "cast": "mind_wave", "phase": 3, "tele": 0.8, "k": 1.36, "r1": 420, "rest": 2.6}
+				 ]},
+				{"dex": 124, "hp": 5100, "spd": 84, "touch": 16, "scale": 1.6, "radius_k": 1.5, "moves": {"every": 2.4, "dmg": 7},
+				 "kit": [
+					{"id": "sweet-kiss", "name": "Beijo Doce", "type": "fairy", "cast": "homing", "rest": 1.45, "phase": 1, "tele": 0.55, "k": 0.81, "n": 3, "spread": 0.5, "speed": 150, "life": 2.5, "r": 12, "onhit": "confuse", "onhit_s": 1.6},
+					{"id": "ice-punch", "name": "Soco de Gelo", "type": "ice", "cast": "combo", "rest": 1.45, "phase": 1, "recover": 0.8,
+					 "steps": [{"at": 0.0, "use": "ice-punch-slide"}, {"at": 0.7, "use": "ice-punch-jab"}, {"at": 1.05, "use": "ice-punch-jab"}, {"at": 1.4, "use": "ice-punch-last"}]},
+					{"id": "ice-punch-slide", "name": "Soco de Gelo", "type": "ice", "cast": "dash", "sub": true, "tele": 0.45, "k": 0, "speed": 360, "act": 0.25},
+					{"id": "ice-punch-jab", "name": "Soco de Gelo", "type": "ice", "cast": "burst", "sub": true, "tele": 0.45, "k": 0.81, "n": 1, "r": 46, "ahead": 70},
+					{"id": "ice-punch-last", "name": "Soco de Gelo", "type": "ice", "cast": "burst", "sub": true, "tele": 0.45, "k": 1.35, "n": 1, "r": 60, "ahead": 84, "onhit": "frost"},
+					{"id": "frost-spin", "name": "Dança Gélida", "type": "ice", "cast": "spin", "rest": 1.45, "phase": 1, "tele": 0.7, "k": 0.81, "n": 3, "len": 240, "width": 24, "act": 2.0, "spin": 1.4, "flip_at": 1.0, "flip_phase": 3},
+					{"id": "mirror-ice", "name": "Espelho Gélido", "type": "ice", "cast": "mirror", "rest": 1.45, "phase": 2, "tele": 0.6, "len": 150, "life": 6.0}
+				 ]},
+				{"dex": 131, "hp": 7500, "spd": 72, "touch": 18, "scale": 1.9, "radius_k": 1.8, "moves": {"every": 2.4, "dmg": 7},
+				 "kit": [
+					{"id": "blizzard", "name": "Nevasca", "type": "ice", "cast": "rot_cone", "rest": 1.2, "phase": 1, "tele": 0.9, "lock": 0.3, "k": 2, "half": 0.44, "len": 430, "spin": 1.9, "act": 2.0, "onhit": "frost"},
+					{"id": "surf", "name": "Surfar", "type": "water", "cast": "wave_wall", "rest": 1.2, "phase": 1, "tele": 1.0, "k": 2.5, "width": 70, "speed": 240, "gap": 90, "gap_min": 120, "push": 120, "n": 1, "n_phase3": 2, "beat": 0.9},
+					{"id": "confuse-ray", "name": "Raio Confuso", "type": "ghost", "cast": "homing", "rest": 1.2, "phase": 2, "tele": 0.6, "k": 1, "n": 1, "r": 14, "speed": 110, "life": 4.5, "onhit": "confuse", "onhit_s": 2.0},
+					{"id": "body-slam", "name": "Pancada", "type": "normal", "cast": "leap", "rest": 1.2, "phase": 1, "tele": 0.9, "lock": 0.35, "k": 3.75, "r": 72, "recover": 1.0},
+					{"id": "sheer-cold", "name": "Zero Absoluto", "type": "ice", "cast": "sectors_close", "rage": true, "tele": 1.3, "k": 3.25, "rest": 0.75, "leave": "ice_patch", "leave_n": 2, "leave_r": 34, "leave_life": 4.0}
+				 ]}
 			]
 		},
 		{

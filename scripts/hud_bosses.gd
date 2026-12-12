@@ -43,6 +43,9 @@ class BossView:
 	var league_brain: GymMon
 	var bars_lost := 0
 	var boost := ""
+	## Nome do golpe do kit da Liga sob a placa por GymMon.LABEL_S s (plano 2026-12-12-elite-quatro-ataques, P4).
+	var move := ""
+	var move_on := false
 
 
 func _ready() -> void:
@@ -94,6 +97,12 @@ func tick(delta: float) -> void:
 			v.bars_lost = v.league_brain.bars_lost
 			v.boost = "+%d%% DANO E RITMO" % roundi((v.league_brain.bar_factor - 1.0) * 100.0)
 			dirty = true
+		if is_instance_valid(v.league_brain) and v.league_brain.kit:
+			var on := v.league_brain.move_label_t > 0.0
+			if on != v.move_on or (on and v.move != v.league_brain.move_label):
+				v.move_on = on
+				v.move = v.league_brain.move_label.to_upper()
+				dirty = true
 		if v.flash > 0.0:
 			v.flash = maxf(0.0, v.flash - delta)
 			dirty = true
@@ -185,6 +194,9 @@ func _paint_plate(v: BossView) -> void:
 	HudKit.text(self, UiStyle.bold, Vector2(BAR.end.x, 20), v.pct_text, 10, UiStyle.GOLD, 2, 0)
 	if v.boost != "":
 		HudKit.text(self, UiStyle.bold, Vector2(BAR.end.x - 44.0, 20), v.boost, 8, Color("ff9955"), 2, 0)
+	if v.move_on and v.move != "":
+		var mw := HudKit.text_width(UiStyle.bold, v.move, 8) + HudKit.PX * 6.0
+		HudKit.chip(self, Vector2(roundf((SIZE.x - mw) * 0.5 / HudKit.PX) * HudKit.PX, SIZE.y + HudKit.PX * 2.0), v.move, 8, HudKit.INK.lightened(0.18), Color("ffe2a0"), 14.0)
 	if not HudKit.shapes():
 		return
 	var fill: Color = Color("e0a040") if v.role == "milestone" else (ROLE_COLOR[v.role] as Color).lightened(0.25)

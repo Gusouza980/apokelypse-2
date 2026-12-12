@@ -278,7 +278,7 @@ func _after_start(id: String, at: Vector2) -> Vector2:
 				var mid: Vector2 = _hz.pos[i] + _hz.dir[i] * _hz.reach[i] * 0.5
 				return mid + (c - mid).normalized() * 70.0
 	if id == "spikes" or id == "freeze":
-		var safe := int(_brain.get("_safe"))
+		var safe := int((_brain.get("_ctx") as RefCounted).get("safe")) # HazardCasts.sectors_close
 		var mid := -PI + (PI / 2.0) * (float(safe) + 0.5)
 		return c + Vector2.from_angle(mid) * 150.0
 	return at

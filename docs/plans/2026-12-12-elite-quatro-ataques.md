@@ -1,0 +1,1133 @@
+# Elite 4: golpes com identidade por integrante e por Pokémon (2026-12-12)
+
+Situação: **E0 concluída em 2026-12-12** (infraestrutura, ver §12). **E1 (Lorelei, lógica e dados) concluída em
+2026-12-12** (ver §13). **E1v (visual da Lorelei) concluída em 2026-12-12** (ver §14). Bruno, Agatha e Lance seguem no sorteio antigo. O dono aprovou todas as
+recomendações do §10 (P1 a P8). Depende da fatia `2026-12-11-elite-four.md`, que já está jogável.
+
+## Pedido original
+
+O dono jogou Lorelei e Bruno. Pareceu que todos os Pokémon tinham os mesmos ataques e que nada lembrava a tipagem.
+"Cada batalha precisa ser única e obrigar o jogador a se adaptar, perder, aprender e voltar." A dificuldade continua
+**alta**.
+
+## Resultado visível ao jogador
+
+- Cada integrante tem uma **regra própria** que vale para a equipe toda e se aprende numa luta:
+  - **Lorelei**: o gelo acumula no jogador e no chão.
+  - **Bruno**: os ataques vêm em combos com ritmo e terminam numa janela de punição.
+  - **Agatha**: algumas telegrafias são falsas, mas a verdadeira sempre tem um sinal visível.
+  - **Lance**: ataca do céu. O Hiper-raio deixa o Pokémon em recarga e a Fúria do Dragão causa dano fixo.
+- Cada Pokémon tem um **kit fixo** de 3 a 5 golpes da espécie, com nome, forma e ritmo próprios. Os golpes
+  aparecem conforme a barra de vida (fases 1, 2 e 3). Os ases têm um golpe final que só sai na fúria.
+- A mesma seed e o mesmo ponto da luta dão o mesmo repertório. Quem perde volta sabendo o que vem.
+- Cada golpe tem uma telegrafia própria em pixel art, distinta das demais, com tempo de reação justo
+  (≥ 0,45 s). Os golpes grandes mostram também o tempo restante.
+
+## Fora de escopo
+
+- Ginásios comuns. A infraestrutura nova serve para eles, mas a troca seria outra fatia.
+- Lendários e Mewtwo. Só a extração de código compartilhado entra aqui, sem mudar o comportamento deles.
+- Rival e campeão. Hoje a Liga termina no Dragonite de Lance (`docs/plans/2026-12-11-elite-four.md`) e não existe
+  quinta luta.
+- Novas folhas de sprite. As fichas da Liga têm só `Idle`, `Walk`, `Shoot` e `Charge` em
+  `assets/pokemon/<dex>/`. Os quadros do corpo saem dessas quatro animações, de tinta e de partículas.
+- Músicas e sons novos. Usar o `Sfx` existente.
+- Horda, eventos de câmara (`arena_league.gd`, `league_halls.json`) e elenco selvagem.
+
+---
+
+## 1. Como a Elite 4 funciona hoje (código lido)
+
+### 1.1 Fluxo
+
+- `data/elite_four.json` traz quatro `leaders`. Cada um tem `waves` (horda) e `team` (cinco Pokémon). Cada Pokémon traz
+  `hp`, `spd`, `touch`, `scale`, `radius_k` e `moves: {slots, every, dmg}`. Na raiz ficam `bars: 3` e
+  `bar_bonus: 0.08`.
+- `scripts/gyms.gd` `_load_league()` reaproveita a ficha de ginásio (`_gym_from`). Cada câmara vira um `Gyms.Gym` com
+  `league_stage` de 0 a 3. Cada membro recebe `bars = 3`, `bars_before = j × 3` e `bar_bonus = 0,08`.
+- `scripts/gym_battle.gd` `_spawn()` cria o corpo (`WildEnemy`) com o cérebro `GymMon` (`scripts/gym_mon.gd`). Os
+  multiplicadores são `dmg_k = boss_dmg_mul × ameaça` e `cd_k = boss_cd_mul`. A ameaça da Liga é **1,4**
+  (`data/regions.json`).
+- O cérebro é o mesmo dos ginásios. A Liga não tem código de golpe próprio. `arena_league.gd` cuida só do evento
+  periódico da câmara.
+
+### 1.2 Como cada Pokémon escolhe os golpes (`GymMon`)
+
+1. `_roll_moves()` chama `Gyms.pool_of(member)`. Essa função junta **todos os golpes dos tipos do Pokémon** em
+   `data/gym_moves.json` `types.<tipo>`, a mesma lista usada pelos ginásios. Depois sorteia `slots` golpes com
+   `Rng.elite`. Nada depende da espécie, do integrante ou da posição na equipe.
+2. `_roll_level()` devolve **sempre o nível 5** quando `bars > 1`, o que vale para todos na Liga. Por isso todo
+   golpe sai com dano ×1,6, +2 na quantidade, tamanho ×1,3 e aviso ×0,9 (`levels` de `gym_moves.json`).
+3. `_pick()` sorteia um golpe sem repetir o anterior. Só o último golpe do ás fica `rage_only` e sai na fúria, abaixo
+   de 50%.
+4. `_cast()` e `_spawn()` traduzem o golpe num dos **13 padrões genéricos**: `fan`, `beam`, `cone`, `burst`, `rain`,
+   `nova`, `pulse`, `mines`, `vortex`, `quake`, `spin`, `homing` e `dash`. Os perigos vão para `LegendHazards`.
+5. `_update_bars()` aplica +8% de dano e de frequência a cada barra perdida. A conta é **cumulativa na equipe**
+   (`lost = bars_before + bars − left`). O primeiro Pokémon começa em ×1,00 e o ás em ×1,96, chegando a ×2,12.
+6. O visual vem de `GymMon._mark()`, com skin `SK_GYM0 + tipo do golpe`, desenhada na família
+   `shaders/gym_hazard.gdshader`. É **um estilo por tipo**, não por golpe.
+
+### 1.3 Números atuais por Pokémon
+
+Dano efetivo por golpe = `moves.dmg × k × 1,6 (nível 5) × 1,4 (ameaça)` × dificuldade × fator de barras. A tabela
+usa a dificuldade Normal. "Pausa real" é `every ÷ fator de barras` na entrada do Pokémon. A fúria do ás ainda
+multiplica por 0,6.
+
+| Integrante | Pokémon | Tipos | Golpes possíveis (padrões distintos) | Sorteados | Dano × k | Barras | Pausa real |
+|---|---|---|---|---|---|---|---|
+| Lorelei | Dewgong | Água/Gelo | 14 (9) | 4 | 15,7 | ×1,00–1,16 | 2,40 s |
+| | Cloyster | Água/Gelo | 14 (9) | 4 | 15,7 | ×1,24–1,40 | 1,94 s |
+| | Slowbro | Água/Psíquico | 16 (10) | 4 | 15,7 | ×1,48–1,64 | 1,62 s |
+| | Jynx | Gelo/Psíquico | 16 (11) | 4 | 15,7 | ×1,72–1,88 | 1,40 s |
+| | Lapras (ás) | Água/Gelo | 14 (9) | 5 | 15,7 | ×1,96–2,12 | 1,22 s (fúria 0,73 s) |
+| Bruno | Onix | Pedra/Terra | 17 (12) | 4 | 17,9 | ×1,00–1,16 | 2,30 s |
+| | Hitmonchan | Lutador | **6** (6) | 4 | 17,9 | ×1,24–1,40 | 1,85 s |
+| | Hitmonlee | Lutador | **6** (6) | 4 | 17,9 | ×1,48–1,64 | 1,55 s |
+| | Onix | Pedra/Terra | 17 (12) | 4 | 17,9 | ×1,72–1,88 | 1,34 s |
+| | Machamp (ás) | Lutador | **6** (6) | **5** | 17,9 | ×1,96–2,12 | 1,17 s (fúria 0,70 s) |
+| Agatha | Gengar | Fantasma/Veneno | 13 (9) | 4 | 20,2 | ×1,00–1,16 | 2,20 s |
+| | Golbat | Veneno/Voador | 13 (10) | 4 | 20,2 | ×1,24–1,40 | 1,77 s |
+| | Haunter | Fantasma/Veneno | 13 (9) | 4 | 20,2 | ×1,48–1,64 | 1,49 s |
+| | Arbok | Veneno | 7 (6) | 4 | 20,2 | ×1,72–1,88 | 1,28 s |
+| | Gengar (ás) | Fantasma/Veneno | 13 (9) | 5 | 20,2 | ×1,96–2,12 | 1,12 s (fúria 0,67 s) |
+| Lance | Gyarados | Água/Voador | 13 (8) | 4 | 22,4 | ×1,00–1,16 | 2,10 s |
+| | Dragonair | Dragão | **6** (6) | 4 | 22,4 | ×1,24–1,40 | 1,69 s |
+| | Dragonair | Dragão | **6** (6) | 4 | 22,4 | ×1,48–1,64 | 1,42 s |
+| | Aerodactyl | Pedra/Voador | 14 (10) | 4 | 22,4 | ×1,72–1,88 | 1,22 s |
+| | Dragonite (ás) | Dragão/Voador | 12 (8) | 5 | 22,4 | ×1,96–2,12 | 1,07 s (fúria 0,64 s) |
+
+Toque: de 14 a 28 × `dmg_k`. Os golpes têm 30% de dano real (`balance.json` `boss.true_frac`) e a regeneração pausa
+por 3 s após dano (`boss.regen_pause`). O dano que cada membro recebe por acerto tem teto de 1% da vida máxima
+(`gyms.json` `frame.hit_cap_pct`, `WildEnemy.hurt`).
+
+Para comparar:
+
+- **Ginásios** (`data/gyms.json`): `dmg` de 11 a 14, `every` 1,7 e ás 1,4, nível sorteado de 1 a 3 (ás de 3 a 5),
+  ameaça de 0,9 a 1,3. O ás de Giovanni dá cerca de 13 × 1,4 × 1,3 ≈ 23,7 × k a cada 1,4 s.
+- **Lendários** (`data/legend_attacks.json`, `rift_system.gd`): `power ≈ 18 + t/40`, cerca de 33 aos 10 min,
+  × k de 0,5 a 1,4. Fases ×1,12 e ×1,2, pausas de 2,4, 1,9 e 1,45 s, aviso de 0,5 a 1,3 s × `tele_k`.
+
+### 1.4 Causa raiz da repetição
+
+1. **O sorteio é por tipo, não por espécie nem por integrante.** `Gyms.pool_of` junta as listas de tipo de
+   `gym_moves.json`, as mesmas dos ginásios.
+   - Hitmonchan, Hitmonlee e Machamp saem da **mesma lista de 6** golpes de Lutador. Sorteando 4, 4 e 5, dois deles
+     dividem em média 2,7 golpes. O Machamp tem 5 dos 6.
+   - Dewgong, Cloyster e Lapras saem da mesma lista de 14 golpes de Água e Gelo.
+   - Os dois Dragonair sorteiam da mesma lista de 6.
+2. **Só existem 13 geometrias em todo o jogo.** Cada golpe de tipo é um apelido para um dos 13 padrões, com números
+   quase iguais. Exemplos:
+   - Estilhaço de Gelo, Esfera de Aura, Corte Aéreo e Psicocorte são `fan` de 3 linhas, `spread` 0,2–0,22 e `len` 440.
+   - Todo `cone` tem k de 0,8 a 0,9 e todo `dash` tem k de 1,8 a 2,2.
+   - Entre Água e Gelo, 4 dos 14 golpes são `fan`.
+   Dois tipos diferentes desenham a mesma forma.
+3. **O visual é por tipo.** `SK_GYM0 + tipo` faz Raio de Gelo, Nevasca e Granizo terem o mesmo motivo. Só mudam a
+   forma genérica e a cor. O nome do golpe nunca aparece na tela, porque `Move.name` não é exibido em lugar nenhum.
+4. **Na Liga, tudo é igual por construção.**
+   - Nível fixo 5: todo lançamento tem o mesmo tamanho e a mesma quantidade.
+   - Mesmos `every` e `dmg` para os cinco Pokémon do integrante.
+   - Um golpe isolado por vez, sem combo, janela de punição ou fase por vida. Só a fúria genérica do ás muda isso.
+   - O corpo só anda até o jogador, para durante o aviso e às vezes investe.
+5. **O sorteio muda a cada entrada** (`Rng.elite`). Mesmo um kit bom não poderia ser aprendido, porque a próxima
+   tentativa traz outro repertório.
+6. **A pressão cresce por cadência, não por leitura.** O fator de barras chega a ×2,12. Somado à fúria, o ás ataca a
+   cada 0,64–0,73 s. A dificuldade vira volume de perigos genéricos, não padrões para aprender.
+
+O que já é temático: o evento de câmara (`arena_league.gd` + `league_halls.json`) e o piso e o relevo de cada câmara.
+
+---
+
+## 2. Catálogo que já existe (reaproveitar antes de criar)
+
+### 2.1 Primitivas de perigo (`scripts/legend_hazards.gd`)
+
+- Tipos: `LINE`, `CIRCLE`, `CONE`, `RING` (com abertura) e `BOLT`. Ciclo: atraso → aviso (não fere) → golpe → some.
+- Flags:
+  - `F_BLOCK`: para em bloqueador.
+  - `F_ZONE`: tique de 0,5 s.
+  - `F_PULL`: puxa com força `thick`. **Com `thick` negativo, empurra, sem código novo.**
+  - `F_AIM`: a mira segue até `ring0` s antes do golpe.
+  - `F_HOME`: a bola persegue.
+  - `F_TRAIL`: deixa poças.
+- `spin` gira linha, cone e bola. `vel` move qualquer perigo, inclusive uma **linha que anda como parede**.
+- `add_blocker` cria bloqueadores temporários: cristais da Ruptura e da Barreira.
+- Pool fixo de 160, swap-remove, um `_physics_process` e um `_draw`. Arte: `LegendHazardArt`, com 64 slots
+  desenhados por quadro e **uma família de shader por canvas item**, escolhida pela faixa da skin em `family_of`. Uma
+  skin de lendário funciona num `GymHazards`, porque a família vem da skin e não do dono.
+- Dano: `hurt(dmg, src, cat, type_a, -1, _true_frac)`.
+
+### 2.2 Ataques compostos dos lendários (`scripts/legend_brain.gd`, `data/legend_attacks.json`)
+
+| Cast | O que faz | Skin | Reuso proposto |
+|---|---|---|---|
+| `blizzard` | cone que gira depois de travar a mira | `SK_BLIZZARD` | Nevasca do Lapras |
+| `shards` | ondas radiais de bolas com a abertura girando | `SK_SHARD` | Canhão de Espinhos do Cloyster |
+| `twisters` | zonas que andam e puxam | `SK_TWISTER` | Tornado do Gyarados e do Dragonair 2 |
+| `spikes` + `freeze` | 4 setores com 1 seguro e anel que fecha com abertura | `SK_SPIKE`/`SK_FREEZE` | Zero Absoluto do Lapras e Olhar Malicioso do Haunter, só o anel |
+| `thunder` | 5 raios no jogador, a cada 0,5 s | `SK_THUNDER` | Trovão do Dragonite |
+| `drill` / `decoys` | investida rápida pela pista, troca de posição | `SK_DRILL` / `SK_DECOY` | Duplicata do Gengar |
+| `shadow_ball` | salvas intercaladas | `SK_SHADOW_BALL` | Bola Sombria do Gengar ás |
+| `psychic` (marcas) | círculos com antecipação do movimento | `SK_PSYCHIC` | Previsão do Slowbro e Soco Dinâmico do Machamp |
+| `clones` | linhas saindo dos flancos | `SK_CLONE` | Desfile Fantasma e Velocidade Extrema |
+| `mind_wave` | anel com abertura perto do eixo | `SK_MIND_WAVE` | Psíquico do Slowbro |
+| `fissure` | linhas do centro, uma a uma | `SK_FISSURE` (fogo) | Fenda Sísmica do Onix, só a geometria, com skin de terra nova |
+
+### 2.3 Outras peças reaproveitáveis
+
+- `GymMon`:
+  - Investida `dash`, com aviso na pista, `hold_t` e `Wild.free_step` para respeitar a `ArenaGrid`.
+  - `mimic(from, mv, k, color)`: clones repetem o golpe (arena de Koga).
+  - `ring_at`, para anéis de outro ponto.
+- `arena_ground.gd`: o Dugtrio cava e reaparece, com `visible = false`, `hold_t`, partículas `DEBRIS`/`DUST` e
+  `ArenaGrid.nearest_free` na saída. É referência do Cavar do Onix.
+- `arena_poison.gd`: o gás fecha a visão em volta do jogador. É referência do Pesadelo do Gengar.
+- Estados do jogador que já existem: `slow_t`, com fator `Specials.trap_player_slow` 0,5 (Maré Polar, armadilhas),
+  e `confuse(secs)`, que inverte o movimento (pólen de Erika).
+- Partículas `fx_particles.gd` (`SPARK`, `DUST`, `EMBER`, `DEBRIS`), `Cam.kick_in` e `body.play_attack("Charge"|"Shoot")`.
+- Includes de tipo em `shaders/`: `earth_common`, `fight_common`, `dragon_common`, `dark_common`,
+  `electric_common` e `legend_common`. As novas skins devem usá-los em vez de reescrever motivos.
+
+---
+
+## 3. Desenho
+
+### 3.1 Princípios
+
+1. **Kit fixo por Pokémon**, em dados. Sem sorteio de repertório na Liga. A ordem dentro do kit usa peso e fase,
+   com `Rng.elite` só para variar a ordem e a posição.
+2. **Fases por barra.** Os 3 segmentos de vida que já existem viram as fases 1, 2 e 3 do Pokémon, com
+   `phase = barras perdidas por ele + 1`. Cada golpe tem `phase`. A fúria do ás continua abaixo de 50% e libera o
+   golpe com `rage: true`.
+3. **Leitura antes de volume.** Todo golpe pesado deixa uma janela de punição:
+   - `recover`: o Pokémon fica parado, com o marcador **Exposto**.
+   - `channel`: um canal que o jogador interrompe causando dano.
+   A cadência do bônus de barras ganha teto. Ver P1.
+4. **Uma regra por integrante**, explicada no cartão de apresentação (`GymIntro`, uma linha) e que vale para a
+   equipe toda.
+5. **Reaproveitar** padrões de ginásio, com parâmetros sobrescritos, e casts de lendário (extraídos para módulo
+   comum). Cast novo só quando a mecânica pede.
+6. **Telegrafia mínima de 0,45 s.** Golpes de área grande ficam de 0,8 a 1,4 s. O aviso nunca fere, como já
+   acontece em `LegendHazards`.
+
+### 3.2 Dano e cadência
+
+- Dano de golpe = `moves.dmg × k × 1,6 × dmg_k × fator de barras`. A conta atual fica, mas o `1,6` passa a vir de
+  `levels.dmg[4]` explicitamente, sem `_roll_level`.
+- **Dano fixo** (`fixed`), para Sombra Noturna e Fúria do Dragão: `fixed × boss_dmg_mul` da dificuldade, com 100% de
+  dano real. Fica sem ameaça e sem barras e é anunciado como dano fixo.
+- **Cadência**: pausa = `rest` do golpe (ou `moves.every`) × `cd_k` ÷ `min(fator de barras, bar_cd_cap)`.
+  Proposta: `bar_cd_cap: 1.35`. O dano continua acumulando até ×2,12. Ver P1.
+- **Exposto** (`recover`): parado, pixels de tontura sobre a cabeça e dano recebido ×`exposed_k` = 1,25, aplicado
+  **depois** do teto de 1% por acerto. Ver P2.
+- **Guarda** (Hitmonchan, Cloyster): dano recebido ×0,4 a ×0,5, aplicado depois do teto.
+- **Canal** (`channel`): interrompido quando o Pokémon perde `break_pct` da vida máxima durante o canal. Com o teto
+  de 1% por acerto, `break_pct: 0.05` pede pelo menos 5 acertos. Calibrar em jogo.
+
+Meta de dificuldade:
+
+- O dano médio por segundo de cada Pokémon fica **igual ou até 10% acima** do atual, que é dano × k médio de cerca
+  de 0,9 ÷ pausa real.
+- Os picos ficam concentrados em golpes legíveis. A janela de punição existe para quem lê, não para baixar a pressão.
+- Primeiro passo de calibragem: manter `dmg` 7, 8, 9 e 10 e os `k` abaixo. Depois, bot e partida do dono.
+
+### 3.3 Formato dos dados (`data/elite_four.json`)
+
+Cada membro de `team` ganha `kit`, e cada integrante ganha `rule`. `moves.slots` sai da Liga. Os ginásios seguem com
+`slots`. Exemplo completo do Lapras:
+
+```json
+{"dex": 131, "hp": 7500, "spd": 72, "touch": 18, "scale": 1.9, "radius_k": 1.8,
+ "moves": {"every": 2.4, "dmg": 7},
+ "kit": [
+  {"id": "blizzard", "name": "Nevasca", "cast": "rot_cone", "phase": 1, "weight": 1.0,
+   "tele": 0.9, "k": 0.8, "half": 0.44, "len": 430, "spin": 1.9, "act": 2.0, "onhit": "frost"},
+  {"id": "surf", "name": "Surfar", "cast": "wave_wall", "phase": 1, "weight": 1.0,
+   "tele": 1.0, "k": 1.0, "width": 70, "speed": 240, "gap": 90, "push": 120, "n": 1, "n_phase3": 2},
+  {"id": "confuse-ray", "name": "Raio Confuso", "cast": "homing", "phase": 2, "weight": 0.8,
+   "tele": 0.6, "k": 0.4, "n": 1, "r": 14, "speed": 110, "life": 4.5, "onhit": "confuse", "onhit_s": 2.0},
+  {"id": "body-slam", "name": "Pancada", "cast": "leap", "phase": 1, "weight": 1.0,
+   "tele": 0.9, "lock": 0.35, "k": 1.5, "r": 72, "recover": 1.0},
+  {"id": "sheer-cold", "name": "Zero Absoluto", "cast": "sectors_close", "rage": true,
+   "tele": 1.3, "k": 1.3, "rest": 1.5, "leave": "ice_patch"}
+ ]}
+```
+
+Campos do golpe:
+
+- `id`, `name`: o nome em português fica no próprio kit, porque vários golpes não existem em `moves.json`.
+- `cast`, `phase` (1–3), `rage`, `weight`, `tele`, `k`, `fixed`, `rest`, `recover`.
+- `onhit`: `slow`, `confuse`, `frost`, `drowsy` ou `grab`. `onhit_s` dá a duração.
+- `leave`: `ice_patch`, `poison_pool` ou `fire_pool`.
+- `steps`: combo, uma lista de `{at, use}`. `use` aponta para um `id` do kit marcado com `sub: true`, que nunca sai
+  sozinho.
+- `channel`: `{secs, break_pct, done}`.
+- Geometria: `n`, `r`, `width`, `len`, `half`, `spread`, `speed`, `spin`, `gap`, `gap_spin`, `life`, `act`, `lock`,
+  `push` e `pull`.
+- `use_gym`: `"<tipo>/<id>"` herda o golpe de `gym_moves.json`, e os campos do kit sobrescrevem os herdados.
+
+O loader converte tudo **uma vez** em `Gyms.Move` tipado (`cast` vira enum `int`, `steps` vira
+`PackedInt32Array`/`PackedFloat32Array`). Nada de `Dictionary` no `_physics_process` (CLAUDE.md 2.3). O formato
+segue o de `legend_attacks.json` (`phase`, `tele`, `k`), mas troca `w` por `weight` para não colidir com o `w`
+(largura) de `gym_moves.json`.
+
+Regra do integrante:
+
+```json
+"rule": {"id": "frost", "text": "O gelo acumula: três acertos de gelo te deixam congelado.",
+         "frost_max": 3, "frost_decay_s": 4.0, "frost_slow_s": 1.4}
+```
+
+```json
+"rule": {"id": "rhythm", "text": "Combos de três tempos. Depois do último, ele fica exposto.",
+         "beat_pips": true}
+```
+
+```json
+"rule": {"id": "deceit", "text": "Nem toda sombra ataca. A verdadeira tem sombra no chão.",
+         "fake_alpha": 0.5}
+```
+
+```json
+"rule": {"id": "sky", "text": "O Hiper-raio cobra recarga. A Fúria do Dragão ignora a defesa.",
+         "fixed_dragon_rage": 18}
+```
+
+Na raiz do arquivo: `"exposed_k": 1.25`, `"bar_cd_cap": 1.35` e `"tele_min": 0.45`.
+
+### 3.4 Casts
+
+Casts **reaproveitados sem mudança** (padrões de `GymMon`): `fan`, `beam`, `cone`, `burst`, `rain`, `nova`, `pulse`,
+`mines`, `vortex`, `quake`, `spin`, `homing` e `dash`.
+
+Casts **extraídos de `LegendBrain`** para `scripts/hazard_casts.gd` (estático, com um `CastCtx` pré-alocado contendo
+`hazards`, `rng`, `center`, `arena_r`, `tint`, `body`, `player`, `motion` e a linha do tempo). `LegendBrain` passa a
+chamar esses casts com o mesmo resultado:
+
+| Cast | Vem de | Usos na Liga |
+|---|---|---|
+| `rot_cone` | `_cast_blizzard` | Lapras |
+| `radial_waves` | `_cast_shards` | Cloyster |
+| `drift_zones` | `_cast_twisters` | Gyarados, Dragonair 2 |
+| `sectors_close` | `_cast_spikes(close)` | Lapras; Haunter só com o anel |
+| `strikes` | `_cast_thunder` + evento `strike` | Dragonite |
+| `volley` | `_cast_shadow_ball` | Gengar ás |
+| `marks` | `_cast_marks` + evento `psychic` | Slowbro, Machamp |
+| `edge_lines` | `_cast_clones` (generalizado para N) | Gengar ás, Dragonite |
+| `fissures` | `_cast_fissure` (só as linhas; a pista fica no Moltres) | Onix 2 |
+
+Casts **novos** (`hazard_casts.gd`, todos com primitivas existentes):
+
+| Cast | Como | Primitiva |
+|---|---|---|
+| `beam_sweep` | `beam` que gira `spin` rad/s depois de travar a mira. Seta de sentido no aviso | `LINE` + `spin` (já suportado) |
+| `wave_wall` | parede (linha perpendicular à mira, comprimento 2 × raio da arena) que anda com `vel`. A abertura são duas linhas com vão de `gap` px a ≥ 120 px do ponto projetado do jogador | `LINE` + `vel` |
+| `cage` | anel de raio constante (`ring0 = reach`) com abertura, `F_ZONE`, que dura `act` | `RING` |
+| `coil` | anel que fecha de `r0` a `r1` com a **abertura girando** (`gap_spin`) | `RING` + 3 linhas novas em `_step` |
+| `cross` | duas linhas de comprimento `len` cruzadas no jogador a ±45° da mira | `LINE` ×2 |
+| `elemental` | `burst` com o elemento em ciclo fixo (fogo, gelo, trovão) e efeito por elemento | `CIRCLE` |
+| `orbit_launch` | N bolas orbitam o corpo durante o aviso e saem em espiral | `BOLT` + `vel` + `spin` |
+| `edge_converge` | N bolas nascem na borda da arena e convergem para o jogador com atraso escalonado | `BOLT` |
+| `combo` | só `steps`: chama sub-golpes no tempo certo | linha do tempo |
+
+Operações de corpo, em `GymMon`, sem nó novo:
+
+| Op | Como | Base |
+|---|---|---|
+| `leap` / `dive` | o corpo sai do chão. Em `dive` some do quadro. A sombra (círculo de aviso) segue o jogador até `lock` s antes. Pousa com `ArenaGrid.nearest_free` | `arena_ground._emerge`, `_dash_tick` |
+| `burrow` | some (`visible = false`). Rachaduras perseguem o jogador a `speed` px/s e ele sai com círculo | `arena_ground._burrow` (mesmo desenho de partículas) |
+| `blink` / `blink_behind` | some 0,25 s e reaparece. Em `blink_behind`, o ponto fica atrás do jogador pela direção do movimento | `LegendBrain._cast_decoys` (troca de posição) |
+| `guard` | canal com dano recebido × `guard_k`, que termina num golpe | novo, pequeno |
+| `channel` | canal que pode ser interrompido. Se não for, aplica `done`: `heal`, `buff_dmg` ou `buff_cd` | novo, pequeno |
+| `recover` | `hold_t` + Exposto | `hold_t` existente |
+| `mirror` | 2 imagens paradas que repetem os próximos 2 golpes com k 0,5 | `GymMon.mimic` existente |
+| `dark` | escurece a arena e deixa visão de raio `r` em volta do jogador por `secs` | ideia do gás de `arena_poison` |
+
+Efeitos de acerto em `LegendHazards`: um `PackedInt32Array onhit` e um `PackedFloat32Array onhit_s`, preenchidos ao
+criar o perigo. No acerto, um `match` sem alocação:
+
+- `slow`: `slow_t = max(slow_t, s)`.
+- `confuse`: `player.confuse(s)`.
+- `frost`: sinal único para o `GymMon` dono somar o acúmulo.
+- `drowsy`: lentidão atrasada.
+- `grab`: puxão instantâneo de `s` px para o dono.
+
+Dano fixo: `PackedFloat32Array true_k`, que vale 1,0 no dano fixo e `_true_frac` nos demais.
+
+### 3.5 Regras por integrante
+
+- **Lorelei, Geada.** Cada acerto com `onhit: frost` soma 1 acúmulo de Frio no jogador (máximo 3, que somem 4 s após
+  o último). No terceiro, `slow_t = 1,4 s` e o contador zera. Visual: 1 a 3 flocos de 5 × 5 px de arte sobre a cabeça
+  do jogador, desenhados no `_draw` do `GymMon`, que é nó único. `ice_patch`: zona `F_ZONE` com dano 0 e `onhit: slow`
+  0,6 s, que dura de 2,5 a 4 s. O piso de gelo vira terreno a evitar.
+- **Bruno, Ritmo.** Combos de 2 a 4 tempos. Cada tempo acende um ponto no círculo do chão, e o último é sempre maior.
+  Depois do finalizador vem `recover` com Exposto. O Sfx de batida (já existente) marca o tempo.
+- **Agatha, Engano.** Alguns golpes criam cópias falsas: cópias do corpo ou telegrafias. **A verdadeira sempre tem
+  sombra elíptica no chão e um brilho vermelho nos olhos.** As falsas tremulam com pontilhado de 50% e não têm sombra.
+  Veneno vira zona roxa persistente (`poison_pool`).
+- **Lance, Céu.**
+  - Todo Pokémon tem uma forma própria de **Hiper-raio**, sempre seguida de **Recarga** (Exposto de 1,8 a 2,2 s).
+  - **Fúria do Dragão** causa 18 de dano fixo × dificuldade.
+  - **Dança do Dragão** é um canal que se interrompe. Se ninguém interromper, acelera o Pokémon (até 3 vezes).
+
+---
+
+## 4. Antes e depois por Pokémon
+
+O "antes" é o sorteio atual: `slots` golpes de N possíveis, nível 5. Pausa = `every` do membro.
+
+### 4.1 Lorelei (Gelo e Água), `dmg` 7, `every` 2,4. Regra: Geada
+
+| Pokémon | Antes | Depois: kit (fase) | Identidade |
+|---|---|---|---|
+| Dewgong (3000) | 4 de 14, Água/Gelo | Raio Aurora (1), Deslize Glacial (1), Granizo (1), Onda Gélida (2), Chifre de Gelo (3) | Abre a luta e ensina a Geada e o gelo no chão |
+| Cloyster (3600) | 4 de 14 | Canhão de Espinhos (1), Lança de Gelo (1), Recolher (1), Espinhos Fixos (2), Quebra-Concha (3) | Fortaleza: alterna guarda e explosão. Na fase 3 fica rápido e frágil |
+| Slowbro (4500) | 4 de 16 | Previsão (1), Bocejo (1), Hidrobomba (1), Ócio (2), Onda Mental (3) | Lento (`every` 3,2), golpes atrasados, cura se ninguém o interromper |
+| Jynx (5100) | 4 de 16 | Beijo Doce (1), Soco de Gelo (1), Dança Gélida (1), Espelho Gélido (2); na fase 3 a dança inverte o giro | Hipnótica: confusão, imagens espelhadas, giro que inverte |
+| Lapras ás (7500) | 5 de 14 | Nevasca (1), Surfar (1), Pancada (1), Raio Confuso (2), Zero Absoluto (fúria) | A maré que congela: paredes de onda com vão e arena que fecha |
+
+### 4.2 Bruno (Lutador e Pedra), `dmg` 8, `every` 2,3. Regra: Ritmo
+
+| Pokémon | Antes | Depois | Identidade |
+|---|---|---|---|
+| Onix (9000) | 4 de 17, Pedra/Terra | Tumba de Rochas (1), Cavar (1), Cauda de Ferro (1), Terremoto (3) | Muro vivo: cela de pedras e ataques de baixo da terra |
+| Hitmonchan (10500) | 4 de 6, Lutador | Sequência Mach (1), Socos Elementais (1), Contra-Ataque (2), Soco Dinâmico (3) | Boxeador: combos curtos, guarda e contragolpe |
+| Hitmonlee (12000) | 4 de 6, Lutador | Chute Alto (1), Chute Giratório (1), Chute Elástico (1), Rasteira + Chute Alto (3) | Pernas de mola: alcance longo e queda punível quando erra |
+| Onix 2 (15000) | 4 de 17 | Pedras Furtivas (1), Constrição (1), Deslize de Pedras (1), Fenda Sísmica + Cavar (3) | Pedreira: arena minada e anel que fecha girando |
+| Machamp ás (21000) | 5 de 6 | Golpe Cruzado (1), Quatro Braços (1), Arremesso Sísmico (1), Fortalecer (2), Mil Punhos (fúria) | Quatro braços: X, combo de 4 com agarrão e buff interrompível |
+
+### 4.3 Agatha (Fantasma e Veneno), `dmg` 9, `every` 2,2. Regra: Engano
+
+| Pokémon | Antes | Depois | Identidade |
+|---|---|---|---|
+| Gengar (18000) | 4 de 13, Fantasma/Veneno | Soco Sombrio (1), Raio Confuso (1), Tóxico (1), Duplicata (3) | Trapaceiro: aparece atrás e se duplica |
+| Golbat (21000) | 4 de 13, Veneno/Voador | Supersônico (1), Rasante (1), Presa Venenosa (1), Revoada (3) | Rasante: cruza a arena e chama o enxame |
+| Haunter (25500) | 4 de 13 | Sombra Noturna (1), Lambida (1), Hipnose (1), Olhar Malicioso (3) | Assombro: dano fixo e cela que encolhe |
+| Arbok (30000) | 4 de 7, Veneno | Olhar Paralisante (1), Bote (1), Enrolar (1), Lixo Tóxico (2), Troca de Pele (3) | Serpente: botes rápidos e anel que aperta |
+| Gengar ás (40500) | 5 de 13 | Bola Sombria (1), Bomba de Lodo (1), Comedor de Sonhos (1), Pesadelo (2), Desfile Fantasma (fúria) | Pesadelo: escuridão, punição por confusão, desfile de clones |
+
+### 4.4 Lance (Dragão e céu), `dmg` 10, `every` 2,1. Regra: Céu
+
+| Pokémon | Antes | Depois | Identidade |
+|---|---|---|---|
+| Gyarados (27000) | 4 de 13, Água/Voador | Hiper-raio (1), Fúria do Dragão (1), Tornado (1), Mordida (2), Furacão (3) | Fúria: raio reto e redemoinhos |
+| Dragonair (33000) | 4 de 6, Dragão | Onda de Trovão (1), Pancada de Cauda (1), Fúria do Dragão dupla (1), Hiper-raio em varredura (3) | Serpente do trovão: lentidão e varredura |
+| Dragonair 2 (39000) | 4 de 6 | Dança do Dragão (1), Cauda Aquática (1), Tornado triplo (1), Ultraje (3) | Serpente da aurora: buff para interromper e investidas em cadeia |
+| Aerodactyl (48000) | 4 de 14, Pedra/Voador | Mergulho (1), Poder Ancestral (1), Deslize de Pedras (1), Ataque de Asa (1), Hiper-raio Aéreo (3) | Predador: some no céu e cai na sombra |
+| Dragonite ás (66000) | 5 de 12 | Ultraje (1), Hiper-raio Triplo (1), Trovão (1), Meteoro do Dragão (2), Velocidade Extrema (fúria) | Campeão do céu: tudo junto, com janelas claras |
+
+Repetições **intencionais**:
+
+- O Hiper-raio de Lance é a assinatura do integrante, com cinco formas.
+- A Fúria do Dragão aparece no Gyarados (1 orbe) e no Dragonair 1 (2 orbes).
+- O Ultraje aparece no Dragonair 2 (3 investidas) e no Dragonite (4 investidas com onda).
+- O Tornado aparece no Gyarados (2 zonas) e no Dragonair 2 (3).
+- O anel `coil` aparece no Onix 2 (Constrição) e no Arbok (Enrolar), com alcance e giro diferentes.
+
+Nenhum outro golpe se repete dentro de um integrante. Um check garante isso (§7).
+
+---
+
+## 5. Catálogo dos golpes novos e alterados
+
+Colunas: **tele** = aviso em s no nível 5, já com o ×0,9 embutido. **k** = dano relativo. **Rec.** = `recover` em s.
+O dano efetivo de cada linha é `dmg do integrante × k × 2,24` na Normal, antes das barras. Parâmetros em px de mundo
+(PX = 2 px por pixel de arte) e s. Os valores de `rest` não listados usam o `every` do membro.
+
+### 5.1 Lorelei
+
+| id / nome | Quem | cast | tele | k | Parâmetros | Rec. | Efeito e leitura |
+|---|---|---|---|---|---|---|---|
+| `aurora-beam` Raio Aurora | Dewgong | `beam_sweep` | 0,8 (trava 0,3 antes) | 0,9 | width 30, len 520, spin ±1,0, act 0,9 | — | Feixe que varre cerca de 52° no sentido da seta. Frio +1 |
+| `icy-slide` Deslize Glacial | Dewgong | `dash` + `leave` | 0,7 | 1,6 | speed 420, dur 0,5; rastro de 5 `ice_patch` r 26, life 3,0 | 0,6 | Investida que deixa placas de gelo pela pista |
+| `hail` Granizo | Dewgong | `use_gym: ice/hail` | 0,75 | 0,8 | n 6 (+2), r 44 × 1,3; cada impacto deixa `ice_patch` r 30, life 2,5 | — | Chuva que transforma o chão |
+| `icy-wave` Onda Gélida | Dewgong | `nova` | 0,7 | 0,9 | 24→300, thick 28 × 1,3, gap 0,5 | — | Anel com abertura. Frio +1 |
+| `ice-horn` Chifre de Gelo | Dewgong | `combo` (2 × `dash`) | 0,6 e 0,5 | 1,4 | steps 0 e 0,9 | 1,0 | Duas investidas. A segunda mira de novo |
+| `spike-cannon` Canhão de Espinhos | Cloyster | `radial_waves` | 0,6 | 0,55 | 2 ondas × 10 bolas, speed 150, r 7, giro 0,31 rad por onda, life 3,2 | — | Abertura entre os espinhos que muda a cada onda |
+| `icicle-spear` Lança de Gelo (alterado) | Cloyster | `use_gym: ice/icicle-spear` | 0,6 | 0,45 | n 5 (+2), spread 0,15, **stagger 0,08 s da esquerda para a direita** | — | Leque escalonado: dá para correr contra a ordem |
+| `withdraw` Recolher | Cloyster | `guard` | 2,0 (o canal) | — | guard_k 0,4; ao fim, sempre Canhão de Espinhos | — | Concha fechada. Não vale gastar dano agora |
+| `ice-spikes` Espinhos Fixos | Cloyster | `mines` | 0,6 | 0,5 | n 4, r 30, life 6,0 | — | Estacas que ficam e fecham rotas |
+| `shell-smash` Quebra-Concha | Cloyster | `channel` | 1,0 | — | uma vez ao entrar na fase 3; depois rest ×0,7 e dano recebido ×1,25 até cair | — | Risco e recompensa visíveis: a concha racha |
+| `future-sight` Previsão | Slowbro | `marks` | **1,4** | 1,2 | count 3, radius 56, beat 0,5, antecipação 0,5 nos ímpares | — | Marca onde o jogador vai estar. Mudar de rumo é a defesa |
+| `yawn` Bocejo | Slowbro | `homing` | 0,5 | 0,3 | n 1, r 16, speed 80, life 6,0; onhit `drowsy`: lentidão de 1,8 s depois de 1,5 s | — | Bolha lenta que persegue enquanto o resto acontece |
+| `hydro-pump` Hidrobomba (alterado) | Slowbro | `use_gym: water/hydro-pump` | 0,8 | 1,3 | r 78 × 1,3, **push 160** | — | Empurra para fora. Cuidado com a borda e com o gelo |
+| `slack-off` Ócio | Slowbro | `channel` | 2,5 | — | break_pct 0,05; se ninguém interromper, cura 8% da vida máxima | — | Senta e cura: ensina a usar o dano em rajada |
+| `psychic` Onda Mental | Slowbro | `mind_wave` | 0,8 | 1,0 | anel 20→420, abertura perto do eixo | — | Anel com saída no lado certo |
+| `sweet-kiss` Beijo Doce | Jynx | `homing` | 0,55 | 0,6 | n 3, spread 0,5, speed 150, life 2,5, r 12; onhit `confuse` 1,6 | — | Corações lentos. Acertar inverte o controle |
+| `ice-punch` Soco de Gelo | Jynx | `combo` | 0,45 cada | 0,6 / 0,6 / 1,0 | deslize de 0,25 s e 3 círculos r 46 à frente, beat 0,35; o último r 60, Frio +1 | 0,8 | Três tapas: o último é maior |
+| `frost-spin` Dança Gélida | Jynx | `spin` | 0,7 | 0,6/tique | n 3, len 240, width 24, act 2,0, spin 1,4; **fase 3: inverte o giro aos 1,0 s** (seta pisca) | — | Giro que muda de sentido |
+| `mirror-ice` Espelho Gélido | Jynx | `mirror` | 0,6 | — | 2 imagens a ±150 px do jogador, life 6 s; repetem os 2 golpes seguintes com k 0,5 | — | Três pontos de origem |
+| `blizzard` Nevasca | Lapras | `rot_cone` | 0,9 | 0,8 | half 0,44, len 430, spin ±1,9, act 2,0; Frio +1 | — | O cone gira: corra no sentido do giro |
+| `surf` Surfar | Lapras | `wave_wall` | 1,0 | 1,0 | width 70, speed 240, gap 90 a ≥ 120 px do jogador, push 120; fase 3: 2 paredes a 0,9 s, vãos em lados opostos | — | Achar o vão |
+| `confuse-ray` Raio Confuso | Lapras | `homing` | 0,6 | 0,4 | n 1, r 14, speed 110, life 4,5; `confuse` 2,0 | — | Orbe lento junto com a onda |
+| `body-slam` Pancada | Lapras | `leap` | 0,9 (trava 0,35) | 1,5 | r 72 | 1,0 | Sombra que cresce. Depois vem a janela |
+| `sheer-cold` Zero Absoluto | Lapras (fúria) | `sectors_close` | 1,3 | 1,3 | 4 setores, 1 seguro, anel fecha com a abertura no seguro; deixa `ice_patch` por 4 s | rest 1,5 | Golpe final de leitura: achar o setor |
+
+### 5.2 Bruno
+
+| id / nome | Quem | cast | tele | k | Parâmetros | Rec. | Efeito e leitura |
+|---|---|---|---|---|---|---|---|
+| `rock-tomb` Tumba de Rochas | Onix | `combo`: `cage` + `rain` | 0,8 / 0,6 | 1,0 (cela), 0,5/tique, 0,8 (chuva) | cela r 120, thick 34, gap 0,5 no lado oposto ao Onix, act 2,6; 4 pedras r 40 dentro dela, aos 0,6 s | — | Saia pelo vão antes da chuva |
+| `dig` Cavar | Onix | `burrow` | entrada 0,5; saída 0,6 | 1,6 | debaixo da terra 1,4 s; rachaduras a 170 px/s; saída r 84 | 0,8 | A rachadura persegue. A saída é a janela |
+| `iron-tail` Cauda de Ferro | Onix | `cone` | 0,7 (trava 0,25) | 1,3 | half 1,2, len 190, push 140 | — | Varrida larga e curta: afaste-se |
+| `earthquake` Terremoto | Onix | `combo`: 3 × `nova` | 0,8 | 0,9 | 24→360, thick 30, atrasos 0 / 0,55 / 1,1, aberturas alternadas ±0,45 | 0,8 | Três ondas com saída mudando de lado |
+| `mach-combo` Sequência Mach | Hitmonchan | `combo`: 3 × `dash` curto | 0,45 cada | 0,7 / 0,7 / 1,2 | dur 0,22, speed 520; círculos r 48, 48 e 70 (finalizador) | **1,1** | Um, dois, TRÊS e depois Exposto |
+| `elemental-punch` Socos Elementais | Hitmonchan | `elemental` | 0,7 | 1,0 | burst r 62; ciclo fixo: fogo (`fire_pool` 2,5 s, 0,3/tique), gelo (`slow` 1,2), trovão (+2 círculos r 40 a 90 px, 0,25 s depois) | — | O elemento seguinte é previsível |
+| `counter` Contra-Ataque | Hitmonchan | `guard` → `pulse` | 1,1 (a guarda é o aviso) | 1,5 | guard_k 0,5, pulso r 140 com anel no chão desde o início | — | Guarda erguida: saia do anel |
+| `dynamic-punch` Soco Dinâmico | Hitmonchan | `burst` | 0,95 | 1,6 | r 96, n 1; `confuse` 1,5 | 0,9 | Golpe enorme e lento |
+| `hi-jump-kick` Chute Alto | Hitmonlee | `leap` | 0,9 (trava 0,35) | 1,9 | r 66; **se não acertar, Queda: Exposto 1,8 s e 3% da vida dele** | 0,6 (acerto) | Esquivar é recompensado |
+| `rolling-kick` Chute Giratório (alterado) | Hitmonlee | `use_gym: fighting/rolling-kick` | 0,7 | 0,6/tique | n 2, **len 260** (antes 210), width 26, act 1,5 | — | Alcance de perna |
+| `stretch-kick` Chute Elástico | Hitmonlee | `combo`: 3 linhas | 0,5 / 0,45 / 0,6 | 0,9 | len 360, width 34, F_AIM trava 0,2, desvio ±0,35 rad alternado | 0,9 | Tesoura: esquerda, direita, centro |
+| `low-kick` Rasteira | Hitmonlee | `combo`: `nova` + Chute Alto | 0,6 | 1,0 | 24→240, thick 26, gap 0,5 a ±90° do jogador; Chute Alto aos 0,7 s | — | Contornar e logo depois desviar |
+| `stealth-rock` Pedras Furtivas | Onix 2 | `mines` | 0,6 | 0,5/tique | n 5, r 28, life 9,0; recolocadas a cada fase | — | Arena minada que muda por fase |
+| `bind` Constrição | Onix 2 | `coil` | 0,9 | 0,6/tique | 260→90 em 2,4 s, thick 40, gap 0,45, **gap_spin 0,9** | — | Seguir a abertura que gira |
+| `rock-slide` Deslize de Pedras | Onix 2, Aerodactyl | `use_gym: rock/rock-slide` | 0,75 | 0,9 | n 6 (+2), r 44 × 1,3, escalonado 0,09 | — | Chuva de sombras |
+| `fault-line` Fenda Sísmica | Onix 2 | `combo`: `fissures` + Cavar | 0,8 | 1,0 | 4 linhas do corpo, len 380, width 44, uma a cada 0,3 s; Cavar aos 1,6 s | — | Entre as fendas e depois fugir da rachadura |
+| `cross-chop` Golpe Cruzado | Machamp | `cross` | 0,7 | 1,4 | len 320, width 40, ±45° | — | Sair pela diagonal |
+| `four-arms` Quatro Braços | Machamp | `combo` | 0,5 cada | 0,6 ×3; 1,3 no último | 4 círculos r 52 no ponto do jogador a cada 0,38 s; finalizador Submissão r 70, `grab` 120 px | **1,3** | Combo de 4 com agarrão no fim |
+| `seismic-toss` Arremesso Sísmico | Machamp | `combo`: `vortex` + `pulse` | 0,8 | 0,2/tique e 1,7 | vórtice no corpo r 170, pull 90, act 1,2; pulso r 120 aos 1,2 s | — | Fugir do puxão a tempo |
+| `bulk-up` Fortalecer | Machamp | `channel` | 1,6 | — | break_pct 0,05; se ninguém interromper, +15% de dano (máximo 3) | — | Interromper ou pagar depois |
+| `thousand-fists` Mil Punhos | Machamp (fúria) | `combo`: `spin` + `marks` | 0,9 | 0,7 (linhas), 1,4 (marcas) | spin n 4, len 280, width 30, act 2,4, spin 1,2; 3 marcas r 70, beat 0,6 com antecipação | **2,0** | Golpe final e janela longa |
+
+### 5.3 Agatha
+
+| id / nome | Quem | cast | tele | k | Parâmetros | Rec. | Efeito e leitura |
+|---|---|---|---|---|---|---|---|
+| `shadow-punch` Soco Sombrio | Gengar, Gengar ás | `blink_behind` | 0,55 | 1,2 | some 0,25 s; círculo r 58 atrás do jogador pela direção do movimento | — | Inverter o rumo |
+| `confuse-ray` Raio Confuso | Gengar | `homing` | 0,55 | 0,4 | r 14, speed 120, life 4,0; `confuse` 1,8 | — | — |
+| `toxic` Tóxico | Gengar | `use_gym: poison/toxic` | 0,55 | 0,35/tique | n 3, r 36, **life 4,5** | — | Zonas que ficam |
+| `double-team` Duplicata | Gengar | `decoys` + linha | 0,7 | 1,3 | 3 corpos a 170 px do jogador; cada um mira uma linha width 40; **só a verdadeira tem sombra e dispara** | — | Ler a sombra |
+| `supersonic` Supersônico | Golbat | `cone` | 0,6 | 0,5 | half 0,45, len 320; `confuse` 1,2 | — | Arcos de som |
+| `swoop` Rasante | Golbat | `combo`: 2 × `dash` longo | 0,6 cada | 1,3 | speed 620, dur 0,9 (atravessa a arena), volta pelo outro lado 0,6 s depois; rastro de 4 `poison_pool` r 24, life 2,5 | 0,7 | Ida e volta |
+| `poison-fang` Presa Venenosa | Golbat | `homing` | 0,45 | 0,7 | n 2, speed 260, life 1,4, r 10 | — | Rápido e curto |
+| `zubat-swarm` Revoada | Golbat | `edge_converge` | 0,6 | 0,6 | 6 bolas da borda, uma a cada 0,12 s, speed 300, r 12 | — | Enxame vindo de toda parte |
+| `night-shade` Sombra Noturna | Haunter | `combo`: 3 × `burst` | 0,7 | **fixo 12** | r 50, beat 0,5 | — | Dano fixo: nenhuma defesa ajuda |
+| `lick` Lambida | Haunter | `blink` + `cone` | 0,45 | 0,9 | reaparece a 90 px; half 0,6, len 140; `slow` 1,0 | — | Curta e de perto |
+| `hypnosis` Hipnose | Haunter, Gengar ás | `coil` (abrindo) | 0,8 | 0,4 | 24→340 em 2,2 s, thick 30, gap 0,4, gap_spin 1,2; `confuse` 2,0 | — | Espiral que abre |
+| `mean-look` Olhar Malicioso | Haunter | anel de `sectors_close` | 1,0 | 0,8 | o anel fecha da borda até r 200 e **fica 5 s**: a arena encolhe | — | Lutar no espaço curto |
+| `glare` Olhar Paralisante | Arbok | `cone` | 0,6 (F_AIM) | 0,4 | half 0,5, len 300; `slow` 2,0 | — | — |
+| `strike` Bote | Arbok | `combo`: 2 × `dash` | 0,45 cada | 1,5 | speed 700, dur 0,3, steps 0 e 0,8 | 0,7 | Duplo, muito rápido |
+| `wrap` Enrolar | Arbok | `coil` | 0,9 | 0,6/tique | 240→80, thick 40, gap 0,45, gap_spin −1,1 (gira ao contrário do Onix) | — | — |
+| `gunk-shot` Lixo Tóxico | Arbok | `marks` | 0,8 | 1,0 | 3 bolhas r 46 com antecipação e `poison_pool` r 34, life 3,5, 0,3/tique | — | — |
+| `shed-skin` Troca de Pele | Arbok | `dash` + círculo | 0,6 / 1,2 | 1,2 | a pele fica onde ele estava e explode com r 90 aos 1,2 s, enquanto ele foge | — | O perigo fica para trás |
+| `shadow-ball` Bola Sombria | Gengar ás | `volley` | 0,75 | 0,9 | count 5, spread 14°, speed 330, r 14, 2 salvas (3 na fase 3) | — | — |
+| `sludge-bomb` Bomba de Lodo | Gengar ás | `burst` + `poison_pool` | 0,75 | 1,0 | n 3, r 58; poças r 36, life 3,0, 0,3/tique | — | — |
+| `dream-eater` Comedor de Sonhos | Gengar ás | `combo`: Hipnose → condicional | 0,6 | 1,6 | só se o jogador estiver confuso no fim da Hipnose: círculo r 80 e Gengar cura 4% | 0,6 | A punição só vem para quem falhou |
+| `nightmare` Pesadelo | Gengar ás | `dark` + 2 × Soco Sombrio | 0,8 | — | 5 s com visão r 190; só os olhos do Gengar e as telegrafias ficam visíveis | — | Jogar no escuro |
+| `phantom-parade` Desfile Fantasma | Gengar ás (fúria) | `edge_lines` (5) | 0,7 | 1,0 | 5 clones a r 220 numerados pela ordem; cada um cruza a posição do jogador, beat 0,45, width 34 | **1,5** | Ler a ordem dos números |
+
+### 5.4 Lance
+
+| id / nome | Quem | cast | tele | k | Parâmetros | Rec. | Efeito e leitura |
+|---|---|---|---|---|---|---|---|
+| `hyper-beam` Hiper-raio | Gyarados | `beam` | 1,1 (trava 0,4) | 2,0 | len 760, width 64, act 0,5 | **2,0 (Recarga)** | Raio reto e janela longa |
+| `dragon-rage` Fúria do Dragão | Gyarados (1), Dragonair (2) | `homing` | 0,6 | **fixo 18** | r 16, speed 140, life 4,0 | — | Dano fixo verdadeiro |
+| `twister` Tornado | Gyarados (2), Dragonair 2 (3) | `drift_zones` | 1,0 | 0,6/tique | r 44, speed 46, pull 70, life 5,0 | — | — |
+| `bite` Mordida | Gyarados | `dash` + `cone` | 0,5 | 1,5 | cone no fim: half 0,7, len 120 | 0,5 | — |
+| `hurricane` Furacão | Gyarados | `vortex` | 0,8 | 0,4/tique | r 90, pull 110, act 2,0, segue o jogador a 40 px/s | — | — |
+| `thunder-wave` Onda de Trovão | Dragonair | `nova` | 0,65 | 0,6 | 24→320, gap 0,5; `slow` 1,6 | — | — |
+| `tail-slam` Pancada de Cauda | Dragonair | `cone` | 0,6 | 1,3 | half 1,0, len 200, push 160 | — | — |
+| `hyper-beam-sweep` Hiper-raio em varredura | Dragonair | `beam_sweep` | 1,0 | 1,6 | width 54, len 700, spin 0,9, act 1,0 | **1,8** | — |
+| `dragon-dance` Dança do Dragão | Dragonair 2, Dragonite | `channel` | 1,8 | — | break_pct 0,05; se ninguém interromper, pausa ×0,88 e velocidade ×1,1 (máximo 3) | — | Interromper |
+| `aqua-tail` Cauda Aquática | Dragonair 2 | `leap` + `nova` | 0,8 | 1,4 / 0,7 | pouso r 70; anel 24→140, gap 0,6 | 0,6 | — |
+| `outrage` Ultraje | Dragonair 2 (3 investidas), Dragonite (4 + onda r 60) | `combo` de `dash` | 0,5 / 0,4 / 0,35 (/ 0,35) | 1,4 | speed 520→620→720(→800) | **1,6 / 2,0 (confuso, cambaleia)** | Fim confuso = janela |
+| `sky-dive` Mergulho | Aerodactyl | `dive` | 1,0 (trava 0,4) | 1,8 | some 1,0 s; sombra r 72 segue o jogador | 0,7 | — |
+| `ancient-power` Poder Ancestral | Aerodactyl | `orbit_launch` | 0,9 | 0,8 | 6 pedras, órbita r 60, speed 220, spin 0,8 | — | Espiral que se abre |
+| `wing-attack` Ataque de Asa | Aerodactyl | `fan` | 0,5 | 0,9 | n 2, spread 0,3, len 380, width 28 | — | — |
+| `sky-beam` Hiper-raio Aéreo | Aerodactyl | `blink` à borda + `beam` | 1,0 | 2,0 | linha de borda a borda (2 × raio) passando pelo jogador, width 60 | **1,8** | — |
+| `hyper-beam-triple` Hiper-raio Triplo | Dragonite | `fan` de `beam` | 1,15 | 1,8 | n 3, spread 0,35, width 54, len 760 | **2,2** | — |
+| `thunder` Trovão | Dragonite | `strikes` | 0,85 × aviso | 0,9 | 5 raios r 52 a cada 0,5 s | — | — |
+| `draco-meteor` Meteoro do Dragão | Dragonite | `rain` | 0,9 | 1,0 | n 10 (14 na fase 3), r 54, escalonado 0,12 | — | — |
+| `extreme-speed` Velocidade Extrema | Dragonite (fúria) | `dive` + `edge_lines` (4) | 0,6 cada | 1,2 | sai 0,6 s e cruza a arena 4 vezes por linhas width 56 pela posição prevista; beat 0,55 | **2,2** | Golpe final |
+
+### 5.5 Teto de perigos
+
+- O pior caso previsto é o Zero Absoluto, com cerca de 3 setores, o anel e até 8 placas. A Revoada também fica perto:
+  6 bolas e as placas de gelo que restarem. O Desfile Fantasma tem 5 linhas e as poças da Bomba de Lodo.
+- Todos ficam **≤ 40 perigos vivos** (`CAP` 160, `SLOTS` 64 desenhados).
+- O check exige ≤ 48 por Pokémon num cenário de pior caso, igual ao da medição dos ginásios.
+
+---
+
+## 6. Direção visual (pixel art, para o subagente)
+
+Regras comuns, iguais às de `shaders/gym_hazard.gdshader` e das famílias de lendário:
+
+- Grade de **PX = 2** (1 pixel de arte = 2 px de mundo). Contorno escuro de 1 pixel de arte. Paleta curta, de 4 a 5
+  cores por skin. Pontilhado ordenado (Bayer 4 × 4) no lugar de gradiente. **Nada de área cheia**, pedido do dono:
+  - Aviso: contorno com falhas, fio tracejado correndo, frente fina mostrando o tempo e motivos ralos.
+  - Golpe: grãos de 1 pixel de arte e motivos densos, sempre com o chão e os sprites visíveis entre eles.
+- Animação em quadros: tempo quantizado em 10 a 12 quadros por segundo, nada de deslize contínuo suave. Só
+  `texelFetch` e GL Compatibility.
+- Uma **família nova `shaders/elite_hazard.gdshader`** (7º canvas item), escolhida pela faixa `SK_E4_0..` em
+  `LegendHazardArt.family_of`. Ela inclui `legend_common` e **um `.gdshaderinc` por integrante**:
+  `elite_lorelei`, `elite_bruno`, `elite_agatha` e `elite_lance`. Assim cada subagente mexe em um arquivo só e
+  reaproveita `earth_common`, `fight_common`, `dragon_common` e `electric_common`.
+- Os golpes reaproveitados de lendário mantêm a skin do lendário, tingida pela cor do integrante (`tint`). Exemplos:
+  `SK_BLIZZARD`, `SK_SHARD`, `SK_TWISTER`, `SK_FREEZE`, `SK_THUNDER`, `SK_SHADOW_BALL` e `SK_CLONE`. Os golpes
+  herdados de ginásio (`use_gym`) mantêm a skin do tipo.
+- Sinais no corpo, no `GymMon`, sem textura nova:
+  - Canal: tinta pulsando e anel de partículas de pixel.
+  - Exposto: 3 estrelas de 3 × 3 pixels de arte orbitando a cabeça e o sprite levemente dessaturado.
+  - Recarga de Lance: o mesmo, com fumaça de pixel.
+  - Guarda: borda clara de 1 pixel.
+  - Pista da investida: hoje é `draw_line` liso. Passa a usar segmentos tracejados na grade de pixel.
+
+| Integrante | Paleta | Motivos e quadros |
+|---|---|---|
+| Lorelei | contorno `#0b1830`, fundo `#1f4f8a`, médio `#3fa7d6`, cor `#91f6ff`, brilho `#e8fdff`; aurora `#7af0c0` / `#b49cff` | Floco hexagonal de 5 × 5. Pingente de gelo de 3 × 7 que racha em 3 quadros. Placa de gelo com borda serrilhada e 2 reflexos que piscam. Aurora em faixas de 2 pixels de arte que deslizam um pixel por quadro. Parede de onda com crista de espuma em degraus e vão marcado por gotas. Flocos de Frio sobre o jogador |
+| Bruno | contorno `#1a120a`, terra `#6b4a2a`, poeira `#d8c09a`, cor `#ffae61`, impacto `#fff2b0` | Estrela de impacto de 7 × 7 com 8 pontas, em 3 quadros (abre, pisca, some). Pontos de ritmo (3 a 4 bolinhas de 2 × 2 na borda do círculo que acendem em sequência). Rachaduras em zigue-zague que crescem pixel a pixel. Pedras de 4 × 4 com 1 pixel de brilho. Linhas de velocidade de 1 pixel na pista |
+| Agatha | contorno `#0e0814`, fundo `#2a1840`, cor `#c09aff`, veneno `#8cff6a`, olho `#ff4fa0` | Chama-fantasma de 3 × 6 em 3 quadros. Pares de olhos de 2 × 1 pixels. Bolhas de veneno de 3 × 3 que estouram. Cópia falsa: pontilhado de 50% que tremula, sem sombra. Real: elipse de sombra e brilho vermelho. Espiral da Hipnose em 2 cores alternadas. Escuridão do Pesadelo: borda pontilhada de 3 faixas, sem degradê |
+| Lance | contorno `#1a2140`, cor `#8caaff`, fogo de dragão `#ff9a3c`, núcleo do raio `#fff6d0`, céu `#eef6fa` | Hiper-raio com núcleo de 3 pixels claro, borda laranja e faíscas laterais em 4 quadros; na recarga, fumaça de pixel. Escamas em divisas na borda dos avisos de Dragão. Raio em zigue-zague (padrão de `electric_common`). Meteoros com rastro pontilhado de 3 pixels e sombra no chão que cresce. Riscos de vento de 1 pixel no Mergulho |
+
+Capturas: estender `tools/capture_gym_moves.gd` com `--league=<estágio>` em vez de criar outra ferramenta. Saída em
+`docs/elite-four-moves/<integrante>.png`, com aviso em cima e golpe embaixo, uma linha por Pokémon.
+
+---
+
+## 7. Passos (fatias)
+
+A divisão segue a memória do dono: a lógica, os dados e os checks ficam na sessão principal. **Todo o visual vai para
+subagente `model: opus`, `effort: medium`**, só depois da lógica pronta. Nunca dois subagentes nos mesmos arquivos.
+
+### E0. Infraestrutura (sem visual novo) — concluída em 2026-12-12 (registro em §12)
+
+1. `hazard_casts.gd`: extrair os casts da tabela de §3.4 de `LegendBrain` com `CastCtx` pré-alocado. A linha do tempo
+   passa a ser tipada (`PackedFloat32Array` de tempos, `PackedInt32Array` de operações e argumentos), no lugar do
+   `Array[Dictionary]` de `_events`. `LegendBrain` passa a delegar.
+   - **Critério**: `check_legend_attacks`, `check_legend_fight` e `capture_legend_attacks` com a mesma contagem e as
+     mesmas posições de perigos numa seed fixa, antes e depois.
+2. `LegendHazards`:
+   - `onhit`, `onhit_s` e `true_k` (swap-remove inclusive).
+   - Giro da abertura do anel (`gap_spin`, reaproveitando `spin` em `RING`).
+   - Empurrão por `thick < 0`, já suportado, só documentar.
+   - Sinal de Frio para o dono.
+3. `Gyms`: carregar `kit` e `rule` em `Move` e `Member` tipados. `cast` vira enum. `steps` são resolvidos por índice.
+   `use_gym` é herdado e sobrescrito. Novos campos de `Move`: `phase`, `rage`, `weight`, `cast`, `rest`, `recover`,
+   `fixed`, `onhit`, `onhit_s`, `leave`, `steps_*`, `channel_*` e geometria.
+4. `GymMon`:
+   - Com `kit`, não chama `_roll_moves`.
+   - `_pick` por fase, peso e fúria.
+   - Fase a partir das barras.
+   - Operações de corpo (`leap`/`dive`, `burrow`, `blink`, `guard`, `channel`, `recover`, `mirror`).
+   - Linha do tempo de combo.
+   - Teto `bar_cd_cap`.
+   - `set_arena(arena.center, arena.radius − 28)` só na Liga, para não mudar ginásios.
+   - Golpe grande adiado quando `arena_league` está em aviso ou ativo, com `arena_league.busy()`.
+5. `WildEnemy.hurt`: multiplicador `taken_k`, usado por Exposto e Guarda, aplicado **depois** do teto de 1%.
+6. `GymIntro`: uma linha com a regra do integrante. HUD: nome do golpe por 1,2 s sob a barra do chefe (ver P4).
+7. Check novo `tools/check_elite_four_kits.gd` (passo fixo):
+   - Todo golpe do kit resolve, e cada Pokémon tem ≥ 3 golpes na fase 1.
+   - Dentro de um integrante, nenhum `id` se repete fora da lista intencional (§4.4).
+   - `tele ≥ tele_min` e nada fere no aviso.
+   - Fase 2 e 3 liberam os golpes certos, e a fúria libera o `rage`.
+   - Mesma seed dá a mesma sequência.
+   - Combo dispara os passos no tempo (±1 quadro). `recover` deixa o corpo parado e com `taken_k`.
+   - `channel` é interrompido com `break_pct` e completa sem ele.
+   - Dano fixo ignora barras e ameaça e passa 100% real.
+   - `onhit` aplica `slow_t`, `confuse` e Frio.
+   - Pior caso ≤ 48 perigos.
+
+   Ajustar `check_elite_four.gd` para o nível 5 vir de `levels` e não do sorteio.
+8. Rodar `tools/run_checks.sh elite_four legend gym_moves gym_k boss_true`.
+
+### E1. Lorelei: lógica e dados — concluída em 2026-12-12 (registro em §13)
+
+Kit completo de §5.1, regra Geada, `ice_patch`, `wave_wall`, `beam_sweep`, `mirror` e `frost-spin` com inversão.
+
+- Check: Frio 3 → `slow_t` de 1,4 s. A placa de gelo aplica lentidão. A parede de Surfar tem vão ≥ 90 px e a ≥ 120 px
+  da posição projetada. Ócio cura 8% sem dano e não cura com dano.
+- Bot (`sim_run --site=elite_four`, easy e normal, seed 1) para comparar a morte e o tempo de luta com o antes. O
+  dono joga a câmara.
+
+### E1v. Visual Lorelei (subagente) — concluída em 2026-12-12 (registro em §14)
+
+Skins `SK_E4` de Lorelei em `elite_lorelei.gdshaderinc`, flocos de Frio, sinais de canal, Exposto e guarda, pista
+pixelada e capturas.
+
+### E2 / E2v. Bruno
+
+Mesma estrutura de E1 e E1v. Check do ritmo: os pontos de batida acendem nos tempos certos e cada finalizador deixa
+Exposto. Check da Queda do Chute Alto ao errar. Check do `coil` com a abertura girando e do agarrão.
+
+### E3 / E3v. Agatha
+
+Check de Engano: só a cópia real fere e só ela tem a marca `shadow = 1`. A escuridão do Pesadelo dura 5 s e não
+afeta o HUD. Sombra Noturna faz 12 × dificuldade. Comedor de Sonhos só sai com o jogador confuso. Visual com o
+`dark`, feito como **um** quad de tela pixelado com borda pontilhada, um único material e sem `BackBufferCopy`
+(CLAUDE.md 1.5).
+
+### E4 / E4v. Lance
+
+Check: Recarga depois de todo Hiper-raio. Dança do Dragão é interrompível e acumula até 3. Fúria do Dragão dá 18 ×
+dificuldade. Velocidade Extrema cruza a arena 4 vezes.
+
+### E5. Fechamento
+
+- Bot nas quatro câmaras (easy e normal).
+- Partida do dono.
+- Ajuste de `k` e `rest` só nos dados.
+- Medição de desempenho: `capture_gym_moves --league --bench=1`, pior caso de cada integrante, 2 rodadas, mais
+  `stress_horde.tscn --site=elite_four` 2 vezes antes e depois. Usar `--fixed-fps 60 --disable-vsync` e
+  `__GL_SYNC_TO_VBLANK=0`.
+- Suíte inteira.
+
+Uma fatia só começa quando a anterior cumpre os critérios (CLAUDE.md 2.1). E1v pode rodar em paralelo com E2
+(lógica), porque os arquivos são diferentes: `.gdshaderinc` de um lado, dados e `GymMon` do outro. Os dois não podem
+mexer em `legend_hazard_art.gd` ao mesmo tempo. Por isso as faixas de skin `SK_E4_*` de todos os integrantes são
+reservadas já em E0.
+
+---
+
+## 8. Critérios de aceite
+
+- [ ] Nenhum Pokémon da Liga usa `_roll_moves`. O repertório vem do `kit` e é o mesmo a cada entrada com a mesma seed.
+- [ ] Cada Pokémon tem ≥ 3 golpes próprios na fase 1 e ganha pelo menos um golpe novo na fase 2 ou 3. Cada ás tem um
+  golpe de fúria único.
+- [ ] Nenhum `id` se repete dentro de um integrante, exceto a lista intencional do §4.4, conferida em check.
+- [ ] A regra de cada integrante aparece no cartão e funciona em jogo: Geada, Ritmo, Engano e Céu.
+- [ ] Todo aviso dura ≥ 0,45 s e não fere. Todo golpe com `recover` deixa o corpo parado e com dano recebido ×1,25.
+- [ ] O dano médio por segundo de cada Pokémon na Normal fica entre 100% e 110% do atual, numa conta de referência
+  registrada no plano. A morte do bot na primeira câmara não pode ficar mais fácil que hoje: era aos 126 s na
+  Normal e aos 246 s na Fácil.
+- [ ] O pior caso de cada integrante fica ≤ 48 perigos e o custo do desenho fica dentro de +0,6 ms (meta dos
+  ginásios). Estresse com o mesmo número de nós entre repetições e média sem regressão acima do ruído (≤ 0,5 ms).
+- [ ] As capturas mostram os 20 Pokémon com telegrafias distintas entre si, conferidas pela sessão principal.
+- [ ] `check_legend_*` dá o mesmo resultado antes e depois da extração. Os ginásios não mudam: `check_gym_*` verdes.
+- [ ] A suíte inteira passa em `tools/run_checks.sh`.
+- [ ] Sem alocação no `_physics_process` de `GymMon`, `LegendHazards` e `hazard_casts`. A linha do tempo é tipada e
+  pré-alocada. Tipos estáticos em tudo.
+
+---
+
+## 9. Riscos
+
+1. **Extrair casts do `LegendBrain`** pode mudar as lutas dos lendários. Mitigação: comparação de perigos por seed
+   antes e depois (E0.1) e mais nada mudando no mesmo commit.
+2. **Shader novo compila no meio do aviso.** O primeiro uso de uma família custou cerca de 0,27 s no passado. O
+   aquecimento atual (`_warm_family`) aquece uma família só. Mitigação: na Liga, aquecer a família de ginásio, a
+   nova família e as famílias de lendário usadas (gelo, elétrico e Mewtwo) na apresentação do integrante, com o jogo
+   parado.
+3. **Leitura sobreposta.** O evento da câmara mais um golpe grande podem ficar ilegíveis. Mitigação: `busy()` e só
+   golpes leves durante o evento.
+4. **Efeitos que irritam.** Confusão e lentidão em sequência frustram. Mitigação: durações curtas, de 1,2 a 2,0 s,
+   e nenhum golpe que confunde enquanto `conf_t > 0` (o golpe troca para outro do kit).
+5. **Fator de barras cumulativo.** Com combos, ×2,12 na cadência sufoca. Mitigação: `bar_cd_cap` (P1).
+6. **Teto de 1% por acerto** torna `break_pct` dependente do número de acertos do jogador. Mitigação: calibrar com a
+   partida do dono, e talvez trocar por contagem de acertos.
+7. **Corpo saindo da arena** em `leap`, `dive`, `burrow` ou `blink`. Mitigação: `ArenaGrid.nearest_free` e o centro
+   e raio da `GymArena`, como em `arena_ground._emerge`.
+8. **O bot não mede leitura**: ele foge da horda e não lê telegrafias. A calibragem final depende da partida do dono.
+9. **Escopo grande.** São 20 Pokémon e cerca de 90 golpes. Por isso as fatias são por integrante, e cada uma é
+   jogável sozinha: as câmaras sem kit continuam no sorteio antigo até a fatia delas.
+
+---
+
+## 10. Perguntas ao dono, com recomendação
+
+1. **P1. Bônus de barras na cadência.** Hoje é cumulativo na equipe (×2,12 no ás). A recomendação é manter o
+   acúmulo no dano e limitar a cadência a ×1,35 (`bar_cd_cap`). Os combos e as fases já aumentam a pressão.
+2. **P2. Janela de punição.** Ela deve aumentar o dano recebido ou só deixar o Pokémon parado? A recomendação é
+   ×1,25 (Exposto), com sinal visual claro, porque dá recompensa a quem lê.
+3. **P3. Estados novos no jogador (sono e paralisia).** A recomendação é não criar. Usar `slow_t`, `confuse` e o
+   Frio de Lorelei, que se apoia em `slow_t`.
+4. **P4. Nome do golpe na tela.** A recomendação é um rótulo pequeno sob a barra do chefe por 1,2 s, só na Liga. O
+   dono prefere HUD mínimo, por isso a pergunta.
+5. **P5. Dano fixo.** A recomendação é Fúria do Dragão 18 e Sombra Noturna 12, × dificuldade, 100% real, sem
+   ameaça nem barras.
+6. **P6. Equipes repetidas** (Onix, Gengar e Dragonair duas vezes). Manter as equipes canônicas de RBY com kits
+   diferentes (recomendado) ou trocar o segundo por outra espécie?
+7. **P7. Cura e buff do chefe** (Ócio, Fortalecer, Dança do Dragão, Comedor de Sonhos). A recomendação é manter,
+   todos interrompíveis ou condicionais, porque ensinam a usar o dano em rajada.
+8. **P8. Ginásios.** A infraestrutura de `kit` vale também para os 8 líderes. A recomendação é aplicar numa fatia
+   futura, depois de validar a Liga.
+
+## 11. Verificação deste plano
+
+- Lidos: `data/elite_four.json`, `league_halls.json`, `gym_moves.json`, `gyms.json`, `legend_attacks.json`,
+  `balance.json` (`boss`), `difficulty.json`, `regions.json` (ameaça), `scripts/gyms.gd`, `gym_mon.gd`,
+  `gym_battle.gd`, `legend_hazards.gd`, `legend_hazard_art.gd` (famílias), `legend_brain.gd`, `rift_system.gd`
+  (poder dos lendários), `arena_league.gd`, `arena_ground.gd` (Cavar do Dugtrio), `charmander.gd` (`slow_t`,
+  `confuse`), `wild_enemy.gd` (`hurt` e teto de 1%) e os planos `2026-12-11-elite-four`,
+  `2026-12-10-ataques-dos-lideres` e `2026-12-11-chefes-dano-real-e-regen`.
+- A tabela de §1.3 saiu dos JSON com Python: tipos de `pokedex.json`, tamanho do pool por tipo e fator de barras
+  `1 + 0,08 × (3j .. 3j+2)`.
+- O jogo web (`/home/gustavo/Work/personal/apokelypse`) **não tem Elite 4**: a busca por "lorelei", "elite four" e
+  "bruno" em `js/` não encontrou nada. Os números deste plano são do port. Os do web se limitam aos já usados pelos
+  sistemas reaproveitados.
+- Nada foi jogado nem executado no Godot para este plano.
+
+## 12. Registro da fatia E0 (2026-12-12)
+
+### 12.1 O que entrou
+
+- `scripts/hazard_casts.gd` (novo, `HazardCasts`, estático): `CastCtx` pré-alocado e `Timeline` tipada (64 passos,
+  compacta os feitos quando enche). Casts extraídos do `LegendBrain`: `rot_cone`, `radial_waves`, `drift_zones`,
+  `sectors_close` (com `sectors = false` para só o anel), `strikes` (+ `OP_STRIKE`), `volley`, `marks` (+ `OP_MARK` e
+  `OP_MARK_STORM`), `edge_lines` (generalizado para N) e `fissures` (só as linhas). Casts novos: `beam_sweep`,
+  `wave_wall`, `cage`, `coil`, `cross`, `elemental`, `orbit_launch` e `edge_converge`. O `combo` é a linha do tempo
+  (`OP_SUB`) no `GymMon`.
+- `scripts/legend_brain.gd`: delega esses casts e troca o `Array[Dictionary] _events` pela `Timeline` (`OP_DASH` e
+  `OP_TWINS` continuam tratados no próprio cérebro). Os demais casts de lendário ficaram no lugar.
+- `scripts/legend_hazards.gd`: `onhit`, `onhit_s`, `true_k` e `tag` (todos no swap-remove); efeitos `ON_SLOW`,
+  `ON_CONFUSE`, `ON_FROST` (contador `frost_hits` para o dono), `ON_DROWSY` (`drowsy_s` para o dono) e `ON_GRAB`
+  (puxa para `grab_to`); a abertura do `RING` gira com `spin` depois do aviso; o empurrão por `thick < 0` ficou
+  documentado; faixas `SK_E4_0` + 16 × estágio reservadas (sem desenho).
+- `scripts/gyms.gd`: enum `C_*` e `CAST_NAMES` (os 13 padrões de ginásio também viram `cast`); `Move` com os campos do
+  kit; `Rule`; `Member.kit` e `Member.rule`; `Gym.rule`; `kit_from` (uma vez, tipado, `steps` por índice, `use_gym`
+  herdado no nível 5 e sobrescrito), `rule_from`, `gym_move`, `kit_repeats`; raiz da Liga lida em `exposed_k`,
+  `bar_cd_cap`, `league_tele_min` e `repeat_ok`. `moves.slots` virou opcional.
+- `data/elite_four.json`: só a raiz nova (`exposed_k` 1,25, `bar_cd_cap` 1,35, `tele_min` 0,45, `repeat_ok` com
+  `dragon-rage`, `outrage`, `twister`, `dragon-dance`, `shadow-punch` e `hypnosis`). **Nenhum kit nem regra**: a Liga
+  segue com o sorteio antigo até a fatia de cada integrante.
+- `scripts/gym_mon.gd`: caminho com `kit` (sem `_roll_moves`): `_pick_kit` por fase, peso (× 1,6 no recém-liberado) e
+  fúria, sem repetir o último e sem golpe grande (`big` = fúria ou aviso ≥ 0,9 s) durante `arena_league.busy()`; fase pelas
+  barras; operações de corpo (`leap`/`dive`/`burrow` com sombra que segue até `lock` e pouso em
+  `ArenaGrid.nearest_free`, `blink`/`blink_behind`, `guard`, `channel` com `heal`/`buff_dmg`/`buff_cd`, `recover` com
+  Exposto, `mirror`); linha do tempo de combo; Frio e Bocejo; dano fixo (100% real, `fixed × boss_dmg_mul`); poças
+  (`leave`); rótulo do golpe. Teto `bar_cd_cap` na pausa. `setup(..., arena)` recebe a arena só na Liga
+  (`hazards.set_arena(center, radius − 28)`).
+- `scripts/wild_enemy.gd`: `taken_k`, aplicado depois do teto de 1% por acerto.
+- `scripts/arena_league.gd`: `busy()`.
+- `scripts/gym_battle.gd`: passa a arena ao `GymMon` na Liga.
+- `scripts/gym_intro.gd`: linha "REGRA" quando o integrante tem `rule`. `scripts/hud_bosses.gd`: chip com o nome do
+  golpe sob a placa por 1,2 s, só para cérebro com kit (P4).
+- `tools/check_elite_four_kits.gd` (novo, passo fixo) e `tools/check_elite_four.gd` (nível máximo lido de `levels`).
+
+### 12.2 Desvios e decisões
+
+- **Tempos da linha do tempo em 64 bits** (`PackedFloat64Array`), e `true_k` também, em vez de 32 bits: o
+  `Array[Dictionary]` antigo comparava em 64 bits e o `hurt` recebia `_true_frac` sem arredondar. Com 32 bits um passo
+  podia cair num quadro diferente e o dano real mudar no último dígito.
+- **`bar_cd_cap` só vale para quem tem kit.** Sem kit, a cadência continua × 2,12 no ás (o `check_elite_four` segue
+  igual). Cada integrante ganha o teto na fatia dele.
+- **`set_arena` vale para a Liga inteira**, com ou sem kit. Efeito único: bola que sai do disco some (o jogador não sai
+  do disco).
+- **Números do kit são finais**: `tele` absoluto (mínimo 0,45), geometria do kit sem × tamanho do nível. O que vem de
+  `use_gym` é convertido para o nível 5 no carregamento (aviso × 0,9, `r`/`w` × 1,3, `n` + 2) e o kit sobrescreve.
+  Dano do kit: `dmg × k × levels.dmg[4] × dmg_k × buff`.
+- Campo novo `waves` (ondas de `radial_waves`, salvas de `volley`).
+- O check carrega `gym_mon.gd` em tempo de execução: ele usa autoloads (`Rng`, `Balance`), que não existem quando um
+  script `SceneTree` compila.
+
+### 12.3 O que ficou para as fatias seguintes
+
+- `mind_wave` (`_cast_wave`) e `decoys` não foram extraídos (Slowbro em E1, Gengar em E3). Também ficaram no
+  `LegendBrain` todos os casts fora da tabela do §3.4.
+- `wave_wall` sem `push` (o `F_PULL` puxa para a origem da linha, não para o ponto mais próximo): E1.
+- `orbit_launch`: as bolas nascem no anel e saem em espiral no golpe; não orbitam durante o aviso (E4/E4v).
+- `leap`: o corpo fica parado e aparece no pouso; sem animação de salto (E1v).
+- `mirror` só repete casts de padrão de ginásio (via `mimic`) e não desenha as imagens (E1/E1v).
+- `dark`, a troca de golpe que confunde enquanto `conf_t > 0` (risco 4) e o aquecimento das famílias de shader (risco
+  2) não entraram.
+- Corpo sumido (`dive`, `burrow`, `blink`) continua sendo alvo dos tiros do jogador; decidir em E1/E3.
+- Dois `dash` num combo com intervalo menor que aviso + corrida reiniciam a investida. O Chifre de Gelo (§5.1, passos
+  0 e 0,9 com aviso 0,6 + corrida 0,5) precisa de ajuste de dados em E1.
+
+### 12.4 Verificação
+
+- **Lendários iguais antes e depois (critério de E0.1).** Antes de mexer no `LegendBrain`, um script temporário
+  (`tools/tmp_legend_ref.gd`, apagado no fim) gravou numa seed fixa, para Articuno, Zapdos, Moltres, Mew e Mewtwo: cada
+  ataque disparado à mão por 7 s (420 quadros, instantâneo a cada 6) e o sorteio natural por 25 s em cada fase.
+  Cada instantâneo traz a posição do corpo, o `hold_t`, os acertos e o dano no jogador falso (com a parte real) e,
+  por perigo, tipo, flags, skin, posição, velocidade, direção, raio, alcance, espessura, tempo, aviso, golpe, dano,
+  giro, abertura e `ring0`. São 17 848 linhas, iguais em duas rodadas. Depois da extração, depois de `onhit`/`true_k`/
+  `gap_spin` no `LegendHazards` e depois do `GymMon`, o arquivo saiu **idêntico byte a byte** (`cmp`).
+  `check_legend_attacks` e `check_legend_fight` passam. O `capture_legend_attacks` precisa de janela e não foi rodado.
+  Só foi ajustada a leitura de `_safe` para `_ctx.safe`.
+- `tools/check_elite_four_kits.gd` passa. Usa um kit de teste com 34 golpes e cobre todos os casts e operações. Pior
+  caso: 20 perigos (`radial_waves`, 2 × 10).
+- `tools/run_checks.sh elite_four legend gym_moves gym_k boss_true`: 25 checks verdes. Na primeira rodada falhou
+  `check_legend_fight`: um `print` de depuração lia `brain._events`. Ele passou a ler `_ctx.tl.left` e o check voltou a
+  passar.
+- Suíte inteira (`tools/run_checks.sh`): **311 checks, 0 falhas** (304 s).
+- **Desempenho.** O laço de perigos ganhou 1 ramo (abertura do anel) e 4 cópias no swap-remove. Medição com
+  `tools/bench_gym_k3.gd` (Pewter, chefe atirando, 20 s depois de 3 s), `__GL_SYNC_TO_VBLANK=0 --fixed-fps 60
+  --disable-vsync`, intercalando antes (`git stash`) e depois:
+  - antes: média 2,39 / 2,39 / 2,58 / 2,51 ms (≈ 2,47);
+  - depois: média 2,40 / 2,58 / 2,57 / 2,55 / 2,56 / 2,43 ms (≈ 2,52);
+  - `nodes` 1043 e `draws` 92 iguais nos dois casos.
+  A diferença de 0,05 ms fica dentro do ruído, abaixo do limite de 0,5 ms. A horda não foi tocada, por isso o
+  `stress_horde.tscn` não foi rodado.
+- **Não verificado**: nada foi jogado. O HUD do nome do golpe e a linha "REGRA" do cartão não foram vistos na tela,
+  porque a produção ainda não tem kit nem regra. Também não foram vistos o pouso dentro do disco com a `ArenaGrid` real
+  e o `busy()` com o evento real da câmara (o check usa um evento falso).
+
+## 13. Registro da fatia E1, Lorelei (2026-12-12)
+
+### 13.1 O que entrou
+
+- `data/elite_four.json`: `rule` da Lorelei (`id` frost, `name` "Geada", `frost_max` 3, `frost_decay_s` 4,0,
+  `frost_slow_s` 1,4, "Três acertos de gelo te deixam lento.") e o `kit` dos cinco Pokémon com os golpes, fases, avisos,
+  parâmetros e `recover` do §5.1. `moves` ficou só com `every` 2,4 e `dmg` 7 (sem `slots`). Bruno, Agatha e Lance não
+  mudaram (sorteio antigo).
+- `scripts/gyms.gd`: cast `mind_wave` (antes de `combo` no enum); campos novos de `Move`: `opener`, `leave_n`,
+  `channel_taken`, `ahead`, `offset`, `n_phase3`, `flip_at`, `flip_phase`, `gap_min`; fim de canal `smash`;
+  `Rule.name`; um passo de combo pode apontar para qualquer outro golpe do kit (o Recolher termina no Canhão de Espinhos,
+  que também sai sozinho); canal com `recover` vira erro de dados (o Exposto atropelaria o canal).
+- `scripts/hazard_casts.gd`: `mind_wave` extraído do `LegendBrain._cast_wave` (mesma ordem de chamadas ao RNG;
+  `LegendBrain` delega); `wave_wall` com lado do vão escolhido (`side`), devolve o lado usado e arrasta (`push`).
+- `scripts/legend_hazards.gd`: `F_PULL` numa `LINE` que anda arrasta o jogador no sentido de `vel` a `thick` px/s (a
+  parede do Surfar). Nenhum lendário usa `F_PULL` em linha.
+- `scripts/gym_mon.gd`:
+  - Surfar: parede com vão ≥ 90 px a ≥ `gap_min` (120) px do jogador projetado; na fase 3 a segunda parede nasce 0,9 s
+    depois (`OP_OWN`/`OWN_WALL` na linha do tempo), com o vão medido nessa hora e do outro lado do jogador; arrasto de
+    120 px/s. O corpo volta a agir aos aviso + 0,6 s (+ 0,9 s), enquanto a onda anda.
+  - Onda Mental (`mind_wave`, skin `SK_MIND_WAVE` do Mewtwo).
+  - Pancada (`leap`): a sombra segue o jogador até `lock`; depois o corpo voa em linha reta até ela nos últimos `lock` s
+    e pousa em `_clamp_arena` (disco + `ArenaGrid.nearest_free`). O arco no ar fica para o E1v.
+  - Espelho Gélido: imagens a ±150 px do jogador (cortadas na arena), desenhadas no `_draw` da `DashLane` (filho do
+    corpo, sem nó novo) com o quadro atual do sprite do próprio Pokémon a 45%; os 2 golpes de topo seguintes, e os
+    passos deles, se repetem de cada imagem com k 0,5 (padrões de ginásio; a investida não).
+  - Dança Gélida: sentido do giro sorteado; na fase 3 os perigos do golpe (e das imagens) ganham uma marca e o giro
+    inverte aos aviso + 1,0 s (`OWN_FLIP`).
+  - Recolher (guarda × 0,4 por 2 s, termina no Canhão de Espinhos), Ócio (canal de 2,5 s, cura 8% se não perder 5%),
+    Quebra-Concha (`opener`: sai uma vez assim que a fase 3 chega; canal de 1 s sem interrupção; depois pausa × 0,7 e
+    dano recebido × 1,25 até cair, também por cima do Exposto e da guarda via `_taken_base`).
+  - O Exposto não começa com canal ou guarda em curso e segura o corpo até o fim (a investida que acaba não o solta).
+  - Placas de gelo (`ice_patch`, zona sem dano, lentidão 0,6 s): do Granizo (uma por pedra, só dos perigos com dano), do
+    Deslize Glacial (`leave_n` 5 pela pista, no meio de cada quinto da corrida) e do Zero Absoluto (`leave_n` 2 por setor
+    que feriu, a 1/3 e 2/3 do raio, 4 s).
+  - Frio (regra), Bocejo e efeitos já vinham do E0; agora com dados reais.
+  - Golpe que confunde não é sorteado com o jogador confuso (`conf_t > 0`): sai outro do kit (risco 4).
+  - Combo: um passo de investida espera a investida anterior acabar (Chifre de Gelo com passos em 0 e 1,2 s).
+  - `burst` do kit com `ahead` (o Soco de Gelo bate à frente de quem golpeia); `fan` do kit com `stagger` (Lança de
+    Gelo escalonada da esquerda para a direita); investida com k 0 não fere (o deslize do Soco de Gelo).
+  - O empurrão (`push`) saiu dos padrões `cone`/`pulse` e ficou num lugar só (`_post`): círculo e cone empurram para
+    fora, a linha arrasta no sentido dela.
+- `scripts/gym_intro.gd`: a linha REGRA mostra o selo com o nome ("GEADA") e o texto; a linha de cima diz "Golpes fixos
+  por Pokémon" quando a equipe tem kit.
+- Ferramentas: `tools/check_elite_four_lorelei.gd` (novo), `tools/check_elite_four.gd` (kit só na Lorelei e o nome do
+  golpe sob a barra do chefe, lido da HUD real), `tools/capture_gym_moves.gd --league=<estágio>` (folha por integrante
+  e cartão; com `--bench=1`, o pior caso por Pokémon), `tools/capture_elite_duel.gd` (novo: duelo real com HUD),
+  `tools/sim_run.gd` (linhas do duelo: quem entra, quando, com quanta vida) e `tools/elite_dps.py` (a conta do §13.3).
+
+### 13.2 Desvios e decisões
+
+- **Calibragem (§13.3) mexeu em `rest` e `k`, como o §7 E5 prevê.** Com os `k` do §5.1 e `every` 2,4, a conta dava 96%,
+  35%, 69%, 63% e 32% do antes. O teto de cadência (P1), as janelas de Exposto e a duração dos golpes longos (Nevasca 2 s,
+  Recolher 2 s, Zero Absoluto ~4,8 s) cortam o ritmo; o antes do Lapras chegava a um golpe a cada 0,73 s com ×2,12 no
+  dano. Ficou: `rest` 2,2 (Dewgong), 1,45 (Cloyster), 2,6 (Slowbro), 1,45 (Jynx), 1,2 (Lapras; Zero Absoluto 0,75) e
+  `k` do §5.1 × 1,0 / 1,45 / 1,36 / 1,35 / 2,5. O Lapras precisou de × 2,5: Pancada k 3,75 (≈ 115 a 125 de dano na Normal
+  com o fator de barras do ás), Surfar 2,5, Nevasca 2,0, Zero Absoluto 3,25. É o pico concentrado em golpe legível que
+  o §3.2 pede, mas é o número que mais pede a partida do dono.
+- **Slowbro "lento"**: `every` 3,2 virou `rest` 2,6 por golpe (o membro segue com `every` 2,4, como pedido); ele continua
+  o mais lento da equipe.
+- **Chifre de Gelo**: passos em 0 e 1,2 s (o §5.1 dizia 0,9; a primeira investida dura 0,6 + 0,5 s), e o combo espera a
+  investida anterior.
+- **Soco de Gelo**: deslize de investida curta (360 px/s, 0,25 s, aviso 0,45) sem dano; tapas `burst` r 46 a 70 px à
+  frente e o último r 60 a 84 px, com Frio. O §5.1 não dava o dano do deslize.
+- **Quebra-Concha não se interrompe** (`break_pct` 0): o risco dele é para o próprio Cloyster.
+- **Hidrobomba** herda `n` 3 do `use_gym` (nível 5); cada explosão empurra a 160 px/s.
+- **Segunda parede do Surfar** mede o vão na hora em que nasce (0,9 s depois), do outro lado do jogador. Medido na hora
+  da primeira, o jogador teria de cruzar 330 px em 0,9 s.
+- **Pancada fica alvo dos tiros**: o corpo continua visível no salto. Os golpes que somem com o corpo (`dive`, `burrow`,
+  `blink`) já não são alvo: o `Combat` ignora nó invisível (`each_in_circle`, `nearest_ref`). A Lorelei não tem nenhum.
+- **`big` false** no Recolher, no Ócio e no Quebra-Concha (não são ataques; não esperam o evento da câmara).
+- **Tipos dos golpes**: Beijo Doce Fada, Raio Confuso Fantasma, Pancada/Bocejo/Ócio/Quebra-Concha Normal, Recolher Água;
+  os demais Gelo, Água ou Psíquico. O tipo decide a defesa do jogador e a skin provisória.
+- **Skins provisórias**: os casts novos usam a skin de ginásio do tipo do golpe (`_skin_of`); os reaproveitados de
+  lendário usam a do lendário (`SK_BLIZZARD`, `SK_SHARD`, `SK_PSYCHIC`, `SK_MIND_WAVE`, `SK_SPIKE`/`SK_FREEZE`). Nada
+  usa `SK_E4_*` ainda.
+
+### 13.3 Números
+
+**Dano médio por segundo (Normal, `tools/elite_dps.py 0`)**, em "k por segundo" (× 7 × 1,6 × 1,4 = dano por segundo se
+cada lançamento acertasse uma vez; o modelo está no cabeçalho da ferramenta):
+
+| Pokémon | Antes | Depois (§5.1 puro) | Depois (calibrado) |
+|---|---|---|---|
+| Dewgong | 0,364 (5,7/s) | 0,351 (96%) | 0,368 (101%) |
+| Cloyster | 0,543 (8,5/s) | 0,193 (35%) | 0,570 (105%) |
+| Slowbro | 0,765 (12,0/s) | 0,524 (69%) | 0,801 (105%) |
+| Jynx | 1,022 (16,0/s) | 0,640 (63%) | 1,079 (106%) |
+| Lapras | 1,750 (27,4/s) | 0,554 (32%) | 1,818 (104%) |
+
+**Bot** (`sim_run --site=elite_four --secs=600 --dex=4 --allies=2 --every=30`, passo fixo; "antes" = os mesmos dados sem o
+kit e a regra da Lorelei):
+
+| Modo, seed | Antes | Depois |
+|---|---|---|
+| Normal, 1 a 6 | morre antes do duelo (93, 101, 146, 111, 101 e 119 s) | igual (o duelo não chega) |
+| Fácil, 1 | entra no duelo aos 180 s; morre aos 238 s na Jynx (57 s de duelo, Jynx com 80%) | morre aos 283 s no Lapras (103 s de duelo, Lapras com 98%) |
+| Fácil, 2 | vence a Lorelei em 38 s; morre aos 344 s com o Bruno | vence em 41 s; morre aos 357 s com o Bruno |
+| Fácil, 3 | vence a Lorelei em 84 s; morre aos 348 s com o Bruno | morre aos 251 s no Lapras (71 s de duelo, Lapras com 8%) |
+| Fácil, 4 a 6 | morre antes do duelo | igual |
+
+Na seed 1 (a do critério do §8) o bot foi mais longe: o critério "não pode ficar mais fácil" **não passa nela**. Na seed 3
+ficou mais difícil e na 2 igual. O bot anda em círculo a 126 px/s o tempo todo e não lê aviso: os golpes do kit miram o
+ponto em que ele está, e o movimento constante esquiva por acaso (Dewgong tirou 9 de vida em 17 s, antes 29). A conta de
+dano ficou dentro da meta; subir mais a cadência só pelo bot passaria de 110%. Decisão do dono na partida (risco 8).
+
+**Pior caso de perigos**: 44 (Cloyster, dois Canhões de Espinhos seguidos depois do Quebra-Concha), na luta natural de
+45 s por fase do check. Teto 48.
+
+**Desempenho** (`__GL_SYNC_TO_VBLANK=0 godot --fixed-fps 60 --disable-vsync -s tools/capture_gym_moves.gd -- --league=0
+--bench=1`, todos os golpes de ataque de cada Pokémon juntos, perigos visíveis × escondidos, 2 rodadas, RTX 3050 Laptop,
+1280 × 720):
+
+| Pokémon | Δ médio (rodadas 1 / 2) | `_draw` médio / máx | perigos máx |
+|---|---|---|---|
+| Dewgong | +0,04 / +0,04 ms | 29 / 57 µs | 18 |
+| Cloyster | +0,03 / +0,03 ms | 46 / 95 µs | 31 |
+| Slowbro | +0,12 / +0,12 ms | 25 / 41 µs | 8 |
+| Jynx | +0,03 / +0,03 ms | 27 / 51 µs | 8 |
+| Lapras | +0,10 / +0,09 ms | 36 / 91 µs | 16 |
+
+Dentro de +0,6 ms. `tools/bench_gym_k3.gd` (Pewter, para ver se o ramo novo do `F_PULL` mudou algo): 2,37 e 2,38 ms,
+`nodes` 1043 e `draws` 92, iguais ao E0 (2,39 a 2,58 ms). A horda não foi tocada; `stress_horde.tscn` não foi rodado.
+
+### 13.4 Verificação
+
+- `tools/check_elite_four_lorelei.gd` (novo, passo fixo, produção): regra e kits do §5.1 (ids na ordem, sem `slots`,
+  ≥ 3 golpes na fase 1 e ≥ 1 depois, fúria só no ás, sem repetição, aviso ≥ 0,45, canal sem Exposto, outros
+  integrantes ainda sem kit); Frio (2 sem lentidão, decai aos 4 s, 3 → `slow_t` 1,4 e zera; o Raio Aurora soma);
+  Granizo com 8 placas sem dano e com lentidão de 0,6 s; Deslize Glacial com 5 placas e Exposto; Chifre de Gelo com 2
+  investidas inteiras e Exposto; Recolher (× 0,4, nada na guarda, Canhão no fim); Quebra-Concha (abre a fase 3, uma vez,
+  × 1,25 e pausa × 0,7, guarda × 0,5 depois); Ócio (cura 8% sem dano; interrompido com 5%, não cura); Bocejo (lentidão
+  1,5 s depois do acerto); Hidrobomba (3 explosões que empurram); Onda Mental; Espelho (imagens a 150 px, repete o 1º
+  golpe com k 0,5 e o efeito, repete os passos do Soco de Gelo, o 3º não); Dança Gélida (não inverte na fase 2, inverte
+  aos 1,0 s na 3); Beijo Doce e Raio Confuso fora com o jogador confuso; Surfar em 5 posições (vão ≥ 90 px a ≥ 120 px,
+  arrasto), fase 3 com a segunda parede aos 0,9 s do outro lado; Pancada pousa na sombra travada e fica Exposto; fúria
+  com Zero Absoluto e 6 placas sem dano; nada fere no aviso; luta natural de 3 × 45 s por Pokémon (fases e fúria na
+  hora certa, todos os golpes saem, mesma seed = mesma sequência, pior caso ≤ 48).
+- `tools/check_elite_four.gd`: kit só na Lorelei; o nome do golpe aparece no chip da HUD real sob a barra.
+- `tools/run_checks.sh elite_four legend gym_moves gym_k boss_true`: 26 verdes. Suite inteira (`tools/run_checks.sh`):
+  **312 checks, 0 falhas** (305 s).
+- Capturas (olhadas): `docs/elite-four-moves/lorelei.png` (cada golpe de topo dos 5, aviso em cima e golpe embaixo),
+  `lorelei-cartao.png` (selo GEADA e texto, sem encostar na borda da faixa) e `lorelei-duelo.png` (duelo real: arena,
+  golpes e o chip do nome sob a barra).
+- **Não verificado**: ninguém jogou. A leitura dos avisos provisórios (skins de ginásio por tipo), a placa de gelo no
+  chão real e o Espelho só com o sprite transparente dependem do E1v. O `mind_wave` extraído não teve a comparação byte a
+  byte do E0 (o script temporário foi apagado); a ordem de chamadas é a mesma e `check_legend_*` passa.
+
+### 13.5 Para o E1v (visual Lorelei)
+
+- Trocar `_skin_of` (um lugar só) e a skin passada a `_leave_at` por `SK_E4_0 + n` na família `elite_hazard` com
+  `elite_lorelei.gdshaderinc`: Raio Aurora (faixas de aurora e seta do sentido), Deslize Glacial (pista), placas de gelo
+  (borda serrilhada, reflexos), Granizo, Onda Gélida, Chifre de Gelo, Lança de Gelo, Espinhos Fixos, Hidrobomba
+  (empurrão), Bocejo (bolha), Beijo Doce (corações), Soco de Gelo, Dança Gélida (seta que pisca na inversão), Surfar
+  (crista e vão marcado), Raio Confuso, Pancada (sombra que cresce) e as placas do Zero Absoluto. Os reaproveitados de
+  lendário ficam com a skin dele, tingida.
+- Corpo: flocos de Frio sobre o jogador (`GymMon.frost` 0..3), sinais de guarda (`op` 3), canal (`op` 4), Exposto
+  (`op` 5) e a concha rachada depois do Quebra-Concha (`_taken_base` > 1); arco do salto (`op` 1 com `_op_fly`,
+  `_op_t`/`lock`); imagens do Espelho (`_draw_mirror`, `MIRROR_TINT`); pista tracejada da investida (`_draw_lane`).
+- Não mudar números de jogo; o `tag` dos perigos é usado pela sombra do salto e pela inversão do giro.
+
+### 13.6 Riscos para o E2 (Bruno)
+
+- O Lapras × 2,5 e o bot da seed 1 mostram que a conta e o bot discordam; o E2 deve rodar o bot em mais de uma seed.
+- Combos com investidas seguidas já esperam a anterior; passos podem apontar para golpes de topo.
+- Faltam para o Bruno: Queda do Chute Alto ao errar, pontos de ritmo, finalizador sempre com Exposto, agarrão com
+  combo de 4, `coil` com o Onix 2. `cage`, `cross`, `elemental` e `burrow` existem desde o E0, mas só o check de teste
+  os usa.
+- `capture_elite_duel.gd` só chega à primeira câmara; para o Bruno ela precisa avançar a run.
+
+## 14. Registro da fatia E1v, visual da Lorelei (2026-12-12)
+
+### 14.1 O que entrou
+
+- **Família nova `shaders/elite_hazard.gdshader`** (7ª, `LegendHazardArt.ELITE_FAMILY` = 6, escolhida em `family_of` para
+  `skin ≥ SK_E4_0`; o shader recebe `n = skin − SK_E4_0` e despacha por `n / E4_PER_STAGE`). Peças comuns aos quatro
+  integrantes: `EPal` (paleta curta), tempo em quadros de 12 por segundo (`e4_q`, `e4_frame`), contorno de aviso com
+  falhas e fio tracejado (`e4_edge`), contorno tracejado do golpe (`e4_rim`), camada de motivos (`e4_cell`) e
+  deslocamento girado na grade de arte (`e4_rot_off`). Inclui `legend_common` e um `.gdshaderinc` por integrante.
+  `elite_bruno`, `elite_agatha` e `elite_lance` são stubs (uma função que devolve `sk_basic`).
+- **`shaders/elite_lorelei.gdshaderinc`**: 17 skins (`L_*`, ordem de `GymMon.E4_SKINS[0]`): Raio Aurora (colchetes,
+  seta verde do sentido; faixas de aurora de 2 pixels verdes e violeta com vãos que deslizam 1 pixel por quadro, cortinas e
+  fio do eixo), placa de gelo (borda serrilhada, diagonais ralas, trincas, 2 reflexos em cruz que piscam alternados, nasce
+  crescendo e some em pontilhado), Granizo (pedra 5×5 caindo sobre a sombra que cresce, mira em cruz; estilhaços, flocos e
+  onda de choque), Onda Gélida (abertura em verde da aurora, raio final pontilhado; faixa de flocos com crista e geada
+  atrás), Canhão de Espinhos (pingente 3×7 apontando o rumo, rastro), Lança de Gelo (pingente na ponta; três pingentes
+  correndo que racham em 3 quadros), Espinhos Fixos (estacas caindo; estacas em pé com sombra, borda serrilhada e pulso da
+  zona), Previsão (relógio de 12 marcas violeta que se apagam no sentido horário = tempo que falta, olho que pisca; jorro
+  em anéis), Bocejo (bolha que balança em degraus, brilho, dois "z" subindo), Hidrobomba (setas para fora nos 8 rumos;
+  ondas, gotas e espuma), Beijo Doce (coração 7×6 violeta, rastro de brilhos), Soco de Gelo (quatro nós fecham das
+  diagonais; choque e 8 pingentes), Dança Gélida (seta do sentido na ponta, que pisca em violeta quando o giro vai
+  inverter; fileira de flocos por braço, grãos atrás do giro), Surfar (crista de espuma em degraus, linhas de onda
+  tracejadas, borrifo atrás; o vão marcado por gotas que caem e um fio verde), Pancada (sombra pontilhada que cresce e
+  marcas de impacto; trincas, anel de neve e flocos), Zero Absoluto/setores (geada que se ramifica até a frente do tempo;
+  raios de gelo do centro) e Raio Confuso (orbe com espiral verde e violeta que gira).
+- **Skins por golpe** (`scripts/gym_mon.gd`): tabela `E4_SKINS` (id → n por integrante; `@ice_patch` para a placa). Um
+  lugar só decide: `_skin_of` (kit → elite, senão o tipo), `_skin_or` (kit → elite, senão o lendário), `_e4_skin`. Os
+  golpes de padrão de ginásio do kit (`_spawn`) também recebem a skin do integrante, inclusive nas imagens do Espelho.
+  `_leave_at` usa a placa da Lorelei. O integrante (`_stage`) sai de `Gyms.league` no `setup` (com ou sem arena).
+- **Lendário tingido**: `LegendHazards.league` (todo `GymMon` com kit) faz `LegendHazardArt` somar 4 ao sentido do giro em
+  T1.z das skins de lendário; `legend_common.hz_load` lê a marca e `hz_league` (chamado no fim das 5 famílias de lendário)
+  leva a cor para a rampa da tinta do integrante, por luminância em 4 degraus, meio a meio com a original. Sem a marca
+  nada muda (lendários iguais). Na Lorelei: Nevasca (`SK_BLIZZARD`), Onda Mental (`SK_MIND_WAVE`) e o anel do Zero
+  Absoluto (`SK_FREEZE`).
+- **`hz_sd`** em `legend_common` (a forma que fere, a conta de `_overlaps`); `gym_hazard.shape_sd` passou a chamá-la.
+- **Sinais no corpo** (`GymMon._draw_signs`, só com kit; itens do RenderingServer, sem nó novo, limpos e redesenhados só
+  enquanto algo aparece; `shaders/elite_body_sign.gdshader` com 3 materiais estáticos compartilhados): guarda (silhueta
+  clara deslocada 1 pixel de arte para os 4 lados, atrás do sprite, com uma falha que corre), canal (o sprite pulsa na cor
+  do integrante em degraus e um anel de 16 partículas de pixel fecha nos pés), Exposto (sprite dessaturado a 60% e 3
+  estrelas 3×3 com sombra orbitando a cabeça), concha rachada (`_taken_base > 1`: trinca escura com borda clara),
+  arco do salto (`set_pose` do `PmdSprite` em degraus de 2 px, altura 46 px, e sombra pontilhada no chão), imagens do
+  Espelho (quadro atual do sprite em Bayer 4×4 por pixel de arte, tinta ciano, tremulando a 12 qps) e Frio (1 floco
+  hexagonal 5×5 com sombra por acerto sobre o jogador, um ponto apagado por acerto que falta). A pista da investida
+  (`_draw_lane`, ginásios inclusive) virou dois trilhos tracejados que correm na grade de arte, a frente do tempo no eixo e
+  a ponta em seta; ginásios mantêm o vermelho.
+- **Aquecimento** (risco 2): `GymMon.kit_families` lista as famílias do kit (ginásio, elite e as de lendário
+  reaproveitadas). `LegendHazards.warm_families` faz o `_warm_up` da entrada aquecer todas, e `GymBattle._start_intro`
+  (Liga, árvore parada) chama `LegendHazardArt.prewarm` no cartão: um quad de 2 px por família e um retângulo
+  transparente por material dos sinais, soltos ao fim do cartão.
+- Ferramentas: `capture_gym_moves.gd --league` agora também salva `<integrante>-sinais.png`; `capture_elite_duel.gd`
+  recusa a oferta de item no meio do duelo (antes travava na Jynx) e salva `<integrante>-duelo-1x.png` (2 quadros em
+  tamanho real).
+
+### 14.2 Desvios e decisões
+
+- **`E4_PER_STAGE` 16 → 20**: a Lorelei precisou de 17 skins e o Lance tem perto de 20 golpes. Nada usava a faixa.
+- **Granizo, Lança de Gelo e Hidrobomba** (herdados por `use_gym`) ganharam skin da Lorelei, como pede o §13.5, e não a
+  do tipo do ginásio (o §6 dizia manter): assim os 5 Pokémon ficam distintos dos ginásios.
+- **Previsão e Canhão de Espinhos** ganharam skin própria (eram `SK_PSYCHIC` e `SK_SHARD`). O anel do Zero Absoluto ficou
+  com `SK_FREEZE` tingido (os setores têm skin própria).
+- **Nevasca** fica com a skin do Articuno tingida: o aviso dela é um pontilhado denso e o golpe uma neve densa, mais
+  cheios que o resto da Lorelei. Mudar seria mexer no Articuno; fica registrado para o dono.
+- As faixas cheias ciano e vermelhas que aparecem no duelo são do evento da câmara (`arena_league`, Maré Polar), fora
+  desta fatia.
+
+### 14.3 Números
+
+Desempenho (`__GL_SYNC_TO_VBLANK=0 godot --fixed-fps 60 --disable-vsync -s tools/capture_gym_moves.gd -- --league=0
+--bench=1`, 2 rodadas, RTX 3050 Laptop, 1280 × 720; Δ = visíveis − escondidos):
+
+| Pokémon | Δ antes (r1 / r2) | Δ depois (r1 / r2) | `_draw` médio antes → depois | perigos máx |
+|---|---|---|---|---|
+| Dewgong | +0,06 / +0,04 ms | +0,26 / −0,05 ms | 30 → 37–46 µs | 18 |
+| Cloyster | +0,03 / −0,00 ms | +0,15 / +0,15 ms | 47–49 → 62–64 µs | 31 |
+| Slowbro | +0,11 / +0,11 ms | +0,26 / +0,24 ms | 24–25 → 39–40 µs | 8 |
+| Jynx | +0,02 / +0,03 ms | +0,19 / +0,14 ms | 27–28 → 41–46 µs | 8 |
+| Lapras | +0,10 / +0,09 ms | +0,07 / +0,24 ms | 36 → 48–55 µs | 16 |
+
+Pior caso +0,26 ms, dentro de +0,6 ms. Nas rodadas de depois a máquina estava mais carregada: o tempo médio com os
+perigos escondidos também subiu (1,80 → 1,90–2,36 ms), então parte da diferença é ruído. O `_draw` (CPU) não mudou de
+código além de 1 ramo por perigo; a alta de 10 a 15 µs acompanha a carga. Nós: nenhum novo (sinais e aquecimento são
+itens do RenderingServer). Draw calls: +1 lote da família elite quando há golpe da Liga; os sinais só desenham com algo
+a mostrar (até 6 itens pequenos). Sem alocação no laço por perigo.
+
+### 14.4 Verificação
+
+- Capturas olhadas (`docs/elite-four-moves/`): `lorelei.png` (aviso em cima e golpe embaixo, uma linha por Pokémon),
+  `lorelei-sinais.png` (Exposto dos 5, pista, guarda, concha, canal, Espelho, salto e Frio 1 e 2), `lorelei-duelo.png`
+  (duelo real dos 5 com HUD) e `lorelei-duelo-1x.png` (tamanho real: o chip "RAIO AURORA"/"DESLIZE GLACIAL" sob a barra
+  fica legível). Cada Pokémon tem motivo próprio: Dewgong aurora e placas, Cloyster pingentes e estacas, Slowbro relógio
+  violeta, bolha e setas de empurrão, Jynx corações, nós e flocos em braços, Lapras onda em degraus, sombra do salto e
+  orbe em espiral.
+- `tools/run_checks.sh elite_four legend gym_moves gym_k boss_true`: 26 verdes. Suíte inteira (`tools/run_checks.sh`): **312 checks, 0 falhas** (342 s).
+- **Não verificado**: a animação só foi vista em quadros parados (o deslize das faixas, o piscar dos reflexos e da seta
+  da inversão, a tremulação do Espelho e o arco do salto em movimento). O ganho do aquecimento não foi medido (o engasgo
+  da 1ª compilação depende do cache de shader do driver). O aviso do Surfar nasce fora do recorte da folha (a parede
+  começa atrás do centro da arena); aparece no duelo. A leitura dos avisos claros sobre o chão azul da câmara é mais fraca
+  que no chão de pedra das folhas; o dono deve conferir jogando.
+
+### 14.5 Para o E2 (Bruno) em relação à `elite_hazard`
+
+- Preencher só `shaders/elite_bruno.gdshaderinc` (função `e4_bruno(Hz h, int n)`, paleta própria em `EPal`) e a entrada
+  1 de `GymMon.E4_SKINS`. As peças comuns (`e4_edge`, `e4_rim`, `e4_cell`, `e4_rot_off`, `e4_q`) já existem; o que for de
+  uso de mais de um integrante sobe para `elite_hazard.gdshader`.
+- Golpe sem entrada na tabela cai na skin do tipo (ginásio) ou do lendário tingido, sem quebrar nada.
+- Placas/poças de veneno e fogo: seguir o padrão `@ice_patch` (`LEAVE_ICE_KEY`) com uma chave por tipo de poça.
+- Os sinais do corpo já valem para o Bruno (Exposto, guarda do Contra-Ataque, canal do Fortalecer). Faltam os pontos
+  de ritmo e a Recarga com fumaça (Lance).
+

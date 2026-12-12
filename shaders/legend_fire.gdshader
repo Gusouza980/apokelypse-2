@@ -607,5 +607,5 @@ void fragment() {
 	if (col.a <= 0.001) {
 		discard;
 	}
-	COLOR = col;
+	COLOR = hz_league(h, col);
 }

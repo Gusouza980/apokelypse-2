@@ -8,6 +8,7 @@ extends MultiMeshInstance2D
 
 const Gen := preload("res://scripts/world_gen.gd")
 const SHADER := preload("res://shaders/scenery_deco.gdshader")
+const CAVE_ART := preload("res://assets/maps/cerulean.png")
 const PX := 2
 const CELL := 16 ## célula do atlas, em px de arte
 const SIZE := CELL * PX ## lado do quad, em px de mundo
@@ -138,6 +139,7 @@ func _ready() -> void:
 	texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
 	_mat = ShaderMaterial.new()
 	_mat.shader = SHADER
+	_mat.set_shader_parameter("formations", CAVE_ART)
 	material = _mat
 	multimesh = _new_multimesh(0)
 
@@ -269,8 +271,17 @@ func pack(spots: Array[Vector3]) -> PackedFloat32Array:
 		buf[o + 3] = s.x - SIZE * 0.5
 		buf[o + 5] = SIZE
 		buf[o + 7] = s.y - SIZE
+		if cell >= SPIRE and cell <= MONOLITH:
+			# O contato com o chão fica em (48,58) na célula de 96 × 80.
+			buf[o] = 96 * PX
+			buf[o + 3] = s.x - 48 * PX
+			buf[o + 5] = 80 * PX
+			buf[o + 7] = s.y - 58 * PX
 		buf[o + 8] = float(cell)
 		buf[o + 9] = SWAY[cell]
+		if cell >= SPIRE and cell <= MONOLITH:
+			var phase := PmdHash.unit(int(s.x), int(s.y), 61) * 6.2832
+			buf[o + 9] = (floori(phase * 1.27) % 2) + (2 if phase > PI else 0)
 		buf[o + 10] = s.x
 		buf[o + 11] = s.y
 	return buf
@@ -668,14 +679,6 @@ func _paint_atlas() -> Image:
 				_incense()
 			WREATH:
 				_wreath()
-			SPIRE:
-				_spire()
-			FLOATSTONE:
-				_floatstone()
-			SPRING:
-				_spring()
-			MONOLITH:
-				_monolith()
 	return _atlas
 
 
@@ -1875,112 +1878,3 @@ func _wreath() -> void:
 	_dot(9, 12, WREATH_C[2])
 	_dot(8, 11, WREATH_C[3])
 	_edge(INK_TOWER)
-
-
-# ---------------- peças da Caverna Cerúlea (plano kanto, K7)
-
-const CERU_C: Array[Color] = [Color("#0a2a36"), Color("#12606e"), Color("#27b4c6"), Color("#8ff4ff"), Color("#f2ffff")]
-const PSY_CORE := Color(0.82, 0.6, 1.0, LAMP_A)
-const CERU_ROCK: Array[Color] = [Color("#0c1822"), Color("#172b3b"), Color("#244257"), Color("#3a6078"), Color("#5f8ea6")]
-const SPRING_C: Array[Color] = [Color("#06303f"), Color("#0e6f8c"), Color("#2fc4e0")]
-const SPRING_GLOW := Color(0.55, 0.98, 1.0, LAMP_A)
-const RUNE_C := Color(0.86, 0.62, 1.0, LAMP_A)
-const FLOAT_ROCK: Array[Color] = [Color("#1d3a4d"), Color("#2f5a72"), Color("#4a82a0"), Color("#7cb8d2"), Color("#c4ecf8")]
-const SHADOW_C := Color(0.0, 0.02, 0.05, 0.4) ## alfa < 0,5: a sombra fica no chão quando a pedra sobe (shader)
-const INK_CERU := Color("#02070c")
-
-
-## Agulha de cristal: um prisma alto inclinado (face clara à esquerda, aresta, face escura), a ponta branca, o miolo violeta
-## que pulsa (EMBER_CELLS) e um cacho de lascas pequenas no pé, sobre a rocha molhada.
-func _spire() -> void:
-	for y in range(1, 15):
-		var k := y - 1
-		var cx := 8 + (k / 5) - 2 ## inclina para a direita na subida
-		var half := 0 if k < 2 else (1 if k < 6 else 2)
-		for x in range(cx - half, cx + half + 1):
-			var c: Color = CERU_C[3] if x < cx else (CERU_C[2] if x == cx else CERU_C[1])
-			if k == 0:
-				c = CERU_C[4]
-			_dot(x, y, c)
-		if k >= 4 and k <= 10 and k % 2 == 0:
-			_dot(cx, y, PSY_CORE)
-	for spec: Vector3i in [Vector3i(3, 15, 4), Vector3i(12, 15, 5), Vector3i(13, 15, 2)]:
-		for y in range(spec.y - spec.z, spec.y + 1):
-			var k2 := y - (spec.y - spec.z)
-			_dot(spec.x, y, CERU_C[4] if k2 == 0 else CERU_C[2])
-			if k2 > 1:
-				_dot(spec.x + 1, y, CERU_C[1])
-	for x in range(2, 15):
-		_dot(x, 15, CERU_ROCK[1] if x % 3 != 0 else CERU_ROCK[2])
-	_edge(INK_CERU)
-
-
-## Pedra que flutua: um bloco largo de rocha cerúlea (domo de cima com a luz, a quebra de baixo em ponta), um veio e uma lasca
-## de cristal no alto que pulsam (EMBER_CELLS). A sombra (alfa < 0,5) fica no chão: o shader sobe a pedra 0 a 2 px de arte em
-## vaivém e deixa a sombra parada.
-func _floatstone() -> void:
-	for y in range(3, 12):
-		for x in range(1, 15):
-			var nx := (float(x) - 7.5) / 6.6
-			var ny := (float(y) - 7.0) / 3.6
-			if y <= 7 and nx * nx + ny * ny > 1.0:
-				continue # domo de cima
-			if y > 7 and absf(float(x) - 7.5 + float(y - 7) * 0.6) > 6.6 - float(y - 7) * 1.55:
-				continue # a quebra de baixo, torta para um lado
-			var lit := -nx * 0.45 - ny * 0.95
-			var c: Color = FLOAT_ROCK[4] if lit > 0.8 else (FLOAT_ROCK[3] if lit > 0.25 else (FLOAT_ROCK[2] if lit > -0.3 else (FLOAT_ROCK[1] if lit > -0.85 else FLOAT_ROCK[0])))
-			_dot(x, y, c)
-	for p: Vector2i in [Vector2i(9, 6), Vector2i(10, 7), Vector2i(10, 8), Vector2i(11, 9)]:
-		_dot(p.x, p.y, Color(CERU_C[2], LAMP_A))
-	for y in range(0, 4):
-		_dot(5, y + 1, CERU_C[4] if y == 0 else CERU_C[3])
-		if y > 1:
-			_dot(6, y + 1, CERU_C[2])
-	_dot(5, 2, Color(CERU_C[3], LAMP_A))
-	_edge(INK_CERU)
-	for x in range(3, 13):
-		_dot(x, 15, SHADOW_C)
-	for x in range(5, 11):
-		_dot(x, 14, SHADOW_C)
-
-
-## Nascente: uma poça rasa de água ciano que brilha de baixo (o miolo pulsa), a beira de rocha molhada e duas lascas de
-## cristal na margem.
-func _spring() -> void:
-	for y in range(9, 16):
-		for x in range(1, 15):
-			var nx := (float(x) - 7.5) / 6.4
-			var ny := (float(y) - 12.5) / 3.0
-			var r := nx * nx + ny * ny
-			if r > 1.0:
-				continue
-			var c: Color = CERU_ROCK[2] if r > 0.72 else (SPRING_C[0] if r > 0.5 else (SPRING_C[1] if r > 0.18 else SPRING_C[2]))
-			if r > 0.72 and y < 12:
-				c = CERU_ROCK[3]
-			_dot(x, y, c)
-	_dot(7, 12, SPRING_GLOW)
-	_dot(8, 12, SPRING_GLOW)
-	_dot(9, 13, SPRING_GLOW)
-	_dot(5, 13, Color(SPRING_C[2], LAMP_A))
-	for spec: Vector3i in [Vector3i(2, 11, 3), Vector3i(13, 12, 2)]:
-		for y in range(spec.y - spec.z, spec.y + 1):
-			_dot(spec.x, y, CERU_C[4] if y == spec.y - spec.z else CERU_C[2])
-	_edge(INK_CERU)
-
-
-## Monólito: uma pedra de pé, gasta, com a runa psíquica (um olho dentro de um losango) acesa em violeta que pulsa.
-func _monolith() -> void:
-	for y in range(2, 16):
-		var half := 3 if y > 3 else 2
-		for x in range(8 - half, 8 + half):
-			var c: Color = CERU_ROCK[3] if x < 7 else (CERU_ROCK[2] if x < 9 else CERU_ROCK[1])
-			if y == 2 or (y == 3 and (x == 8 - half or x == 7 + half)):
-				c = CERU_ROCK[4]
-			_dot(x, y, c)
-	for x in range(4, 12):
-		_dot(x, 15, CERU_ROCK[0])
-	for p: Vector2i in [Vector2i(7, 5), Vector2i(6, 6), Vector2i(8, 6), Vector2i(5, 7), Vector2i(9, 7), Vector2i(6, 8), Vector2i(8, 8), Vector2i(7, 9), Vector2i(7, 7)]:
-		_dot(p.x, p.y, RUNE_C)
-	for y in range(11, 14):
-		_dot(7, y, Color(RUNE_C, 0.68))
-	_edge(INK_CERU)

@@ -268,7 +268,15 @@ func _mewtwo_checks() -> void:
 	for c in _mew.get_children():
 		if c.get_script() == load("res://scripts/legend_brain.gd"):
 			brain = c
+	_check(_mew.is_physics_processing() and not _mew.is_processing() and float(_mew.get("orbit_radius")) > 0.0, "órbita do Mewtwo em passo fixo")
 	_check(brain != null and is_equal_approx(float(brain.get("power")), 14.0 * float(cfg.call("boss_dmg_mul")) * threat), "tiro do Mewtwo: %s" % [brain.get("power") if brain else null])
+	var map := _scene.get_node("ClearingMap")
+	var pillars := Obstacles.relief
+	_check(pillars != null and pillars.sanctuary and pillars.count == 16, "bases da arena de Mewtwo")
+	for i in pillars.count:
+		var p := pillars.centers[i]
+		var out: Vector2 = map.call("push_out", p + p.normalized() * 2.0, 12.0)
+		_check(out.length() <= 728.01 and out.distance_to(p) >= 35.99, "contato entre a parede e o pilar %d" % i)
 	var lab := _scene.find_child("LabArena", true, false)
 	_check(lab != null and bool(lab.get("cave")) and float(((lab.get_node("Floor") as CanvasItem).material as ShaderMaterial).get_shader_parameter("cave")) > 0.5,
 		"arena do Mewtwo devia ser o santuário de cristal")

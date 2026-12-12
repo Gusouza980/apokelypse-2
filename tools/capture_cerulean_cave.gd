@@ -1,7 +1,7 @@
 extends SceneTree
 
 ## Capturas da Caverna Cerúlea (plano docs/plans/2026-12-09-kanto.md, fatia K7): a cena de estresse com o tema do local
-## (RunConfig.site = cerulean_cave, elenco sorteado com o tema) em 10 quadros: o chão, o rio e as peças; a horda no começo (aura
+## (RunConfig.site = cerulean_cave, elenco sorteado com o tema) em 12 quadros: o chão, o rio e as peças; a horda no começo (aura
 ## fraca); a horda perto do fim (aura forte); e a entrada do Mewtwo no santuário de cristal (título, a cortina de cristal
 ## aberta com o Mewtwo saindo da gruta, os pilares drenados e os fios de água erguidos, o surto psíquico e a luta). Precisa de
 ## janela.
@@ -19,10 +19,12 @@ const SHOTS: Array[Array] = [
 	["aura", Vector2(3400, -1400), 3.4, 40, 620.0, -1.0],
 	["titulo", null, 1.6, 0, -1.0, 1.6],
 	["pilares", null, 0.8, 0, -1.0, 4.9],
-	["gruta", null, 0.8, 0, -1.0, 8.4],
+	["gruta", null, 0.8, 0, -1.0, 8.85],
 	["saida", null, 0.8, 0, -1.0, 11.6],
 	["surto", null, 0.8, 0, -1.0, 16.4],
-	["luta", null, 2.2, 0, -1.0, 99.0],
+	["luta", null, 1.95, 0, -1.0, 99.0],
+	["clones", null, 3.18, 0, -1.0, -1.0],
+	["pulso", null, 2.14, 0, -1.0, -1.0],
 ]
 
 var _out := "res://docs/caverna-cerulea.png"
@@ -83,6 +85,9 @@ func _process(delta: float) -> bool:
 func _go(i: int) -> void:
 	var row: Array = SHOTS[i]
 	var tag := str(row[0])
+	if tag == "clones" or tag == "pulso":
+		var boss := get_first_node_in_group("finale")
+		boss.set("hp", float(boss.get("max_hp")) * (0.65 if tag=="clones" else 0.30))
 	if row[1] != null:
 		var horde := _stress.find_child("Horda", true, false)
 		horde.call("clear")

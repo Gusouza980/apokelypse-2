@@ -186,6 +186,7 @@ func _run() -> void:
 		_frames(hz, float(a["tele"]) * 0.8 - 0.1)
 		_check(pl.hits == 0, "Mewtwo %s feriu no aviso" % str(a["id"]))
 		hz.drop_temp_blockers()
+	_mewtwo_bot(mbrain, mb, pl, hz)
 	# 7) aviso e pausa encurtam por fase
 	var ph_brain := LegendBrain.new()
 	holder.add_child(ph_brain)
@@ -196,3 +197,84 @@ func _run() -> void:
 			_check(float(ph_brain.phases[ph - 1]["rest"]) < float(ph_brain.phases[ph - 2]["rest"]), "pausa não encurta na fase %d" % ph)
 	print("LEGEND_ATTACKS_OK" if not _fail else "LEGEND_ATTACKS_FALHOU")
 	quit(1 if _fail else 0)
+
+
+## Compara o alvo parado com uma esquiva que lê os avisos, a 126 px/s e sem bônus.
+func _mewtwo_bot(brain: LegendBrain, body: FakeBody, player: FakePlayer, hz: LegendHazards) -> void:
+	var speed := 0.0
+	var damage := 0.0
+	var warning := INF
+	var rest := INF
+	var shots := 0
+	body.global_position = Vector2.ZERO
+	hz.set_arena(Vector2.ZERO, 0.0, PackedVector3Array())
+	for i in 3:
+		body.hp = [1000.0, 700.0, 350.0][i]
+		_check(brain.phase() == i + 1 and brain._pick()["id"]==["shadow_ball", "clones", "pulse"][i], "estreia da fase %d" % (i + 1))
+		hz.clear()
+		player.global_position = Vector2(210, 0)
+		brain.start(brain.attacks[0])
+		_check(hz.count > shots and hz.vel[0].length() > speed and hz.dmg[0] > damage, "progressão do leque")
+		_check(hz.tele[0] < warning and brain._phase_num("rest", 0.0) < rest, "ritmo por fase")
+		speed = hz.vel[0].length()
+		damage = hz.dmg[0]
+		warning = hz.tele[0]
+		rest = brain._phase_num("rest", 0.0)
+		shots = hz.count
+		print("MEWTWO fase=", i + 1, " bolas=", shots, " velocidade=", speed, " aviso=", warning, " dano=", damage)
+		for attack in brain.available():
+			hz.clear()
+			brain.start(attack)
+			brain._run_events()
+			player.hits = 0
+			_frames(hz, brain._tk - 0.02)
+			_check(player.hits == 0, "dano no aviso de %s" % attack["id"])
+			hz.drop_temp_blockers()
+	for id in ["barrier", "siege", "pulse", "shatter", "confuse", "clones", "mind_wave", "shadow_ball", "psychic", "storm"]:
+		for dodge in [false, true]:
+			player.hits = 0
+			player.global_position = Vector2(260, 0)
+			hz.clear()
+			for attack in brain.attacks:
+				if attack["id"] == id:
+					brain._motion = Vector2.ZERO
+					brain._previous_target = player.position
+					brain.start(attack)
+			var side := 1.0
+			if id=="pulse" or id=="mind_wave":
+				side = signf(hz.gap_a[0])
+			elif id=="confuse":
+				side = signf(hz.spin[0])
+			elif id=="shatter":
+				side = -signf(hz.dir[0].angle())
+			for frame in 240:
+				var t := frame / 60.0
+				var goal := 0.0
+				match id:
+					"shadow_ball":
+						# Sai do eixo, volta ao centro no segundo leque, repete.
+						goal = 31.0 if (t < 0.91 or (t >= 1.14 and t < 1.37)) else 6.0
+					"psychic", "storm":
+						goal = 500.0
+						brain._motion = (player.position - brain._previous_target) * 60.0
+						brain._previous_target = player.position
+						brain._ev_t = t
+						brain._run_events()
+					"barrier", "clones":
+						goal = 96.0
+					"siege":
+						goal = 90.0 if t > brain._tk + 0.25 else 0.0
+					"mind_wave":
+						goal = 96.0
+					"pulse":
+						goal = 32.0 if t < 1.32 else -32.0
+					"confuse":
+						goal = 110.0
+					"shatter":
+						var beat := int(t / (brain._tk + 0.24))
+						goal = 46.0 if beat % 2 == 0 else 6.0
+				if dodge and t >= 0.15:
+					player.position.y = move_toward(player.position.y, side * goal, 126.0 / 60.0)
+				hz._physics_process(1.0 / 60.0)
+			_check((player.hits == 0) == dodge, "%s esquiva=%s impactos=%d" % [id, dodge, player.hits])
+			hz.drop_temp_blockers()

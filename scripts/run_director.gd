@@ -437,8 +437,10 @@ func _spawn_mewtwo(from_cine: bool = false) -> void:
 	# Ataques do Mewtwo (plano ataques-dos-lendarios, L5): 3/7/10 por fase de vida; a pausa segue a dificuldade.
 	brain.set("pace", _cfg_num("boss_cd_mul", 1.20) / 1.20)
 	brain.call("setup", 2.2 * _cfg_num("boss_cd_mul", 1.20), 14.0 * _cfg_num("boss_dmg_mul", 0.80) * _threat(), 150, Color("c9a0ff"), int(body.get("side")))
+	body.call("start_orbit", brain.get("orbit_radius"))
 	_banner("Mewtwo despertou" if from_cine else "Mewtwo apareceu!", "boss")
-	_banner_left = 3.0 if from_cine else 2.0
+	# A faixa sai antes do primeiro aviso do leque.
+	_banner_left = 0.95
 
 
 ## Vida do Mewtwo (RunConfig.finale_hp: 35 × 900 × dificuldade × ameaça do local; o Fácil sem o RunConfig).

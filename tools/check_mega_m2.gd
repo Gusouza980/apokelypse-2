@@ -1,6 +1,6 @@
 extends SceneTree
 
-## Megaevolução, sprites (plano 2026-12-08-megaevolucao, M2): as 35 folhas carregam, batem com os metadados e o jogador troca de sprite.
+## Megaevolução, sprites (plano 2026-12-08-megaevolucao, M2): as 47 folhas carregam, batem com os metadados e o jogador troca de sprite.
 
 var _scene: Node
 var _frames := 0

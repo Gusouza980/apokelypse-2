@@ -317,21 +317,21 @@ func _draw() -> void:
 	var a := _title_alpha()
 	if a > 0.0:
 		var center := _title_at()
-		# o título entra com um leve zoom e brilha em volta (camadas de texto deslocadas)
-		var grow := 1.0 + 0.08 * (1.0 - _ease_out(clampf((_t - 0.55) / 0.6, 0.0, 1.0)))
-		var big := int(36.0 * _ui() * grow)
-		var small := int(16.0 * _ui())
-		for k in 8:
-			var off := Vector2.from_angle(TAU * float(k) / 8.0) * 3.0 * _ui()
-			_text("MEWTWO", center + off, big, MAIN, a * 0.22)
-		_text("MEWTWO", center + Vector2(0, 3), big, SHADOW, a * 0.9)
-		_text("MEWTWO", center, big, TITLE, a)
-		_text(_where, center + Vector2(0, 35.0 * _ui()), small, SHADOW, a * 0.9)
-		_text(_where, center + Vector2(0, 34.0 * _ui()), small, MAIN, a)
-		var line := 150.0 * _ui() * _ease_out(clampf((_t - 0.7) / 0.6, 0.0, 1.0))
-		var ly := center.y + 12.0 * _ui()
-		_hgrad(Rect2(center.x - line, ly, line, 2), Color(MAIN.r, MAIN.g, MAIN.b, 0.0), Color(TITLE.r, TITLE.g, TITLE.b, a))
-		_hgrad(Rect2(center.x, ly, line, 2), Color(TITLE.r, TITLE.g, TITLE.b, a), Color(MAIN.r, MAIN.g, MAIN.b, 0.0))
+		var scale_ui := _ui()
+		var span := roundf(230.0 * scale_ui * _ease_out(clampf((_t - 0.55) / 0.45, 0.0, 1.0)))
+		for side: int in [-1, 1]:
+			for k in 3:
+				var reach := maxf(0, span - k * 8)
+				var x := center.x - reach if side < 0 else center.x
+				draw_rect(Rect2(x, center.y + side * (60 - k * 4) * scale_ui, reach, 2), Color(MAIN, a * (0.8 - k * 0.3)))
+			for k in 7:
+				var h := 14 - absf(k - 3) * 4
+				draw_rect(Rect2(center.x + side * (span + 10 + k * 2), center.y - h, 2, 2 * h), Color(TITLE, a))
+		var big := roundi(54 * scale_ui)
+		_text("MEWTWO", center + Vector2(0, 7), big, SHADOW, a)
+		_text("MEWTWO", center + Vector2(0, 3), big, Color("a27ddd"), a)
+		_text("MEWTWO", center, big, Color("fff1ff"), a)
+		_text(_where, center + Vector2(0, 33 * scale_ui), roundi(17 * scale_ui), TITLE, a)
 	if _ported and _lab:
 		var bars := float(_lab.call("bars", _t - PORT))
 		if bars > 0.01:
@@ -348,7 +348,7 @@ func _draw() -> void:
 	if _flash > 0.0:
 		draw_rect(Rect2(Vector2.ZERO, box), Color(_flash_col.r, _flash_col.g, _flash_col.b, _flash))
 	if OS.is_debug_build() and _t > 1.2 and _t < END - 1.0:
-		_text("Espaço pula a entrada", Vector2(box.x - 150.0, box.y - 28.0), 14, Color(0.85, 0.78, 0.94, 0.7), 1.0)
+		_text("Espaço pula a entrada", Vector2(box.x - 166.0, box.y - 28.0), 14, Color(0.85, 0.78, 0.94, 0.7), 1.0)
 
 
 ## Olhos acesos: fenda branca com halo roxo e um reflexo horizontal (lab-fx.js drawLight).
@@ -391,8 +391,8 @@ func _ui() -> float:
 
 
 func _text(text: String, at: Vector2, font_size: int, color: Color, alpha: float) -> void:
-	var font := ThemeDB.fallback_font
+	var font: Font = preload("res://assets/fonts/Silkscreen-Bold.ttf")
 	var width := font.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, font_size).x
 	var ink := color
 	ink.a *= alpha
-	font.draw_string(get_canvas_item(), Vector2(at.x - width * 0.5, at.y), text, HORIZONTAL_ALIGNMENT_LEFT, -1, font_size, ink)
+	font.draw_string(get_canvas_item(), Vector2(at.x - width * 0.5, at.y).round(), text, HORIZONTAL_ALIGNMENT_LEFT, -1, font_size, ink)

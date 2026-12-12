@@ -39,7 +39,7 @@ func _process(_delta: float) -> bool:
 
 
 func _static_checks(M: Variant) -> void:
-	_check((M.get("dexes") as PackedInt32Array).size() == 35, "35 espécies")
+	_check((M.get("dexes") as PackedInt32Array).size() == 47, "47 espécies")
 	_check(M.call("form_name", 6) == "Mega Charizard X", "nome %s" % M.call("form_name", 6))
 	_check(absf(float(M.call("bonus", 0.49, "l"))) < 1e-6, "sem bônus abaixo de 50%")
 	_check(absf(float(M.call("bonus", 0.5, "c")) - 0.10) < 1e-6, "c 50%")

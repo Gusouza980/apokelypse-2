@@ -96,14 +96,14 @@ func _theme() -> void:
 
 
 func _atlas() -> void:
-	var tex := (_deco as MultiMeshInstance2D).texture as Texture2D
+	var tex := ((_deco as CanvasItem).material as ShaderMaterial).get_shader_parameter("formations") as Texture2D
 	var img := tex.get_image()
 	for cell: int in NEW_PIECES:
 		var solid := 0
 		var shadow := 0
-		for y in Deco.CELL:
-			for x in Deco.CELL:
-				var a := img.get_pixel(cell * Deco.CELL + x, y).a
+		for y in 80:
+			for x in 96:
+				var a := img.get_pixel((cell - Deco.SPIRE) * 96 + x, y).a
 				if a > 0.5:
 					solid += 1
 				elif a > 0.0:

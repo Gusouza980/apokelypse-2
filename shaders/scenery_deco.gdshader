@@ -21,6 +21,7 @@ uniform int blink_mask = 0;
 uniform int ember_mask = 0;
 // Caverna Cerúlea (plano kanto K7): a célula da pedra que flutua (-1 = nenhuma). Ela sobe 0 a 2 px de arte em vaivém, cada uma
 // na sua fase; os pixels de alfa < 0,5 da célula (a sombra) ficam no chão.
+uniform sampler2D formations : source_color, filter_nearest, repeat_disable;
 uniform int float_cell = -1;
 // Musgo roxo de Fuchsia (2026-12-11; -1 = nenhum): metade das almofadas espelhada (variedade sem outra célula), a almofada
 // afunda 1 px de arte quando o jogador está em cima, um brilho de vento corre pelo musgo em faixas presas ao mundo (as
@@ -65,24 +66,29 @@ void fragment() {
 			sy0 = tp.y - 1.0; // pisada: o alto da almofada desce 1 px
 		}
 	}
-	if (sx >= 0.0 && sx < CELL && sy0 >= 0.0) {
+	int column = cell_i - float_cell + 1;
+	bool cave = float_cell >= 0 && column >= 0 && column < 4;
+	if (cave) {
+		vec2 q = floor(UV * vec2(96.0, 80.0));
+		if (cd.y >= 2.0) q.x = 95.0 - q.x;
+		// Só o fragmento suspenso acompanha a oscilação, preservando o leito de pedra.
+		if (column == 1 && q.y < 53.0) q.y += floor(1.5 + 1.4 * sin(t * 1.15 + ph));
+		q += vec2(float(column) * 96.0, mod(cd.y, 2.0) * 80.0);
+		c = texture(formations, (q + 0.5) / vec2(textureSize(formations, 0)));
+		float shine = max(c.g, c.b);
+		c.rgb *= 0.84 + smoothstep(0.44, 0.96, shine) * (0.14 + 0.18 * sin(t * 1.7 + ph - q.y * 0.13));
+	} else if (sx >= 0.0 && sx < CELL && sy0 >= 0.0) {
 		vec2 atlas = vec2(textureSize(TEXTURE, 0));
 		c = texture(TEXTURE, (vec2(cd.x * CELL + sx, sy0) + 0.5) / atlas);
-		if (cell_i == float_cell) {
-			float lift = floor(1.0 + 1.45 * sin(t * 1.15 + ph));
-			float sy = tp.y + lift;
-			vec4 up = (lift > 0.0 && sy < CELL) ? texture(TEXTURE, (vec2(cd.x * CELL + sx, sy) + 0.5) / atlas) : vec4(0.0);
-			if (lift > 0.0) {
-				c = up.a > 0.5 ? up : (c.a < 0.5 ? c : vec4(0.0));
-			}
-		}
 	}
 	vec2 w = base + (UV - vec2(0.5, 1.0)) * CELL * SC_PX;
 	if (c.a > 0.5 && dot(wx_look, vec4(1.0)) > 0.0) {
 		// Capim e flores: a ponta (alto da célula) pega a neve primeiro; preso ao pé da peça, não ao balanço.
 		c.rgb = sc_weather(c.rgb, ivec2(vec2(sx, tp.y) + floor(base / SC_PX)), h * 0.8, false, t);
 	}
-	if (cell_i >= 32 && ((ember_mask >> (cell_i - 32)) & 1) != 0 && c.a > 0.6 && c.a < 0.9) {
+	if (cave) {
+		c.rgb *= deco_tint;
+	} else if (cell_i >= 32 && ((ember_mask >> (cell_i - 32)) & 1) != 0 && c.a > 0.6 && c.a < 0.9) {
 		float pulse = 0.5 + 0.5 * sin(t * 1.4 + ph);
 		c = vec4(c.rgb * mix(0.55, 1.45, pulse), 1.0);
 	} else if (((blink_mask >> cell_i) & 1) != 0 && c.a > 0.6 && c.a < 0.9) {

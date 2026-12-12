@@ -1,5 +1,6 @@
 #include "res://shaders/league_seal.gdshaderinc"
 
+uniform sampler2D hall_cells : filter_nearest, repeat_disable;
 uniform int hall = -1;
 uniform vec2 hall_origin;
 uniform float hall_wave = -1.0;
@@ -118,21 +119,13 @@ vec3 league_tiles(vec2 p,float t) {
 vec3 league_relief(vec3 col, vec2 p, float t) {
 	vec2 span = vec2(128.0,96.0);
 	ivec2 id = ivec2(floor(p/span));
-	vec2 offset = vec2(sc_hash(id,136),sc_hash(id,453));
-	vec2 anchor = vec2(id)*span + vec2(64.0,65.0) + floor((offset-0.5)*vec2(30.0,12.0));
-	vec2 rel = p-anchor;
-	vec2 local = mod(anchor+vec2(256.0,192.0),vec2(512.0,384.0))-vec2(256.0,192.0);
-	float roll = sc_hash(id,391+hall);
-	if (length(local)<130.0 || roll<0.21 || abs(rel.x)>=48.0 || rel.y < -58.0 || rel.y>=22.0) return col;
-	if (kind_at(ivec2(floor(anchor/16.0)))!=FLOOR) return col;
-	int variant = int(floor((roll-0.21)*5.05));
-	// As peças altas flanqueiam o caminho. Nos outros pontos há entulho e peças quebradas.
-	if (abs(local.y)<98.0 && abs(local.x)<216.0) {
-		variant = local.y<0.0 ? 0 : (local.x>0.0 ? 3 : 2);
-	} else {
-		variant = max(variant,2);
-	}
-	if (offset.x<0.48) rel.x *= -1.0;
+	ivec2 cell = ivec2(mod(vec2(id), vec2(textureSize(hall_cells, 0))));
+	ivec4 data = ivec4(floor(texelFetch(hall_cells, cell, 0)*255.0+0.5));
+	if (data.z == 0) return col;
+	vec2 rel = p - vec2(id)*span - vec2(data.xy);
+	if (rel.x < -48.0 || rel.x >= 48.0 || rel.y < -58.0 || rel.y >= 22.0) return col;
+	int variant = data.z - 1;
+	if (data.w > 0) rel.x = -1.0-rel.x;
 	ivec2 uv = ivec2(rel)+ivec2(48+variant*96,58+hall*80);
 	vec4 paint = texelFetch(reliefs,uv,0);
 	float foot = length(vec2(rel.x*0.64,rel.y));
@@ -151,7 +144,7 @@ vec3 league_relief(vec3 col, vec2 p, float t) {
 		if (abs(step_d-11.0)<0.65) col = mix(col,f_moss[0],0.65);
 	}
 	vec3 c = mix(col,paint.rgb,paint.a);
-	float pulse = sin(t*3.0+offset.x*23.0);
+	float pulse = sin(t*3.0+sc_hash(id,136)*23.0);
 	if (hall==0) {
 		float vein = abs(rel.y - floor(rel.x*0.29) - floor(3.0*sin(rel.x*0.38)));
 		if (rel.y<-7.0 && variant<3) {

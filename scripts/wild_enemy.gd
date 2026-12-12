@@ -35,6 +35,7 @@ var mon_name := "Rattata"
 var hp := 12.0
 var max_hp := 12.0
 var speed := 48.0
+var orbit_radius := 0.0 ## Chefe de longa distância. Zero mantém a perseguição direta.
 var touch := 6.0
 var hovers := false
 var airborne := false ## Voador ou Levitação (MapFx.is_airborne): ignora o chão do mapa
@@ -190,6 +191,7 @@ func setup(info: Dictionary) -> void:
 	xp_value = int(info.get("xp", 4))
 	shiny = bool(info.get("shiny", false))
 	if _sprite:
+		_sprite.set_hover_depth(hovers)
 		_sprite.shiny = shiny
 		if info.has("shoot") or info.has("charge"):
 			var book := {"Idle": info.get("idle", {}), "Walk": info.get("walk", {})}
@@ -231,6 +233,7 @@ func setup(info: Dictionary) -> void:
 
 
 func _ready() -> void:
+	set_physics_process(false)
 	radius = Balance.horde_radius
 	add_to_group("enemy")
 	Combat.register(self)
@@ -241,6 +244,8 @@ func _ready() -> void:
 	_sprite = PmdSprite.new()
 	_sprite.name = "Sprite"
 	add_child(_sprite)
+	_sprite.use_relief()
+	_sprite.set_hover_depth(hovers)
 
 
 func _exit_tree() -> void:
@@ -1024,7 +1029,22 @@ func _legend_advance() -> void:
 		rift.call("note_phase", self, legend_phase)
 
 
+## O deslocamento orbital e os disparos compartilham o relógio de física do chefe.
+func start_orbit(distance: float) -> void:
+	orbit_radius = distance
+	set_process(false)
+	set_physics_process(true)
+
+
+func _physics_process(delta: float) -> void:
+	_tick_body(delta)
+
+
 func _process(delta: float) -> void:
+	_tick_body(delta)
+
+
+func _tick_body(delta: float) -> void:
 	if legend_phase > 0 and legend_lock > 0.0:
 		legend_lock = maxf(0.0, legend_lock - delta)
 	if burn_stacks > 0:
@@ -1122,6 +1142,10 @@ func _process(delta: float) -> void:
 					var around := _field.next_dir(global_position, tile, FlowField.LINE_RADIUS)
 					if around != Vector2.ZERO:
 						wish = around
+		# Sem espaço para ler o leque, a aproximação vira uma órbita de frente para o alvo.
+		if orbit_radius > 0.0 and dist < orbit_radius * 1.5:
+			var radial := clampf((dist / orbit_radius - 1.0) * 2.0, -1.0, 1.0)
+			wish = (wish * radial + wish.orthogonal() * (1.0 - absf(radial))).normalized()
 		if conf > 0:
 			wish = wish.rotated(_conf_off(delta))
 		var step := _free_step(wish, delta)
@@ -1129,7 +1153,8 @@ func _process(delta: float) -> void:
 			global_position += step
 			moving = true
 			wish = step.normalized()
-		aim = wish * dist
+		if orbit_radius <= 0.0:
+			aim = wish * dist
 	elif not harmless and _touch_cd <= 0.0 and _player.has_method("hurt") and not bool(_player.get("down")):
 		_player.hurt(touch * weak_mul(), mon_name, side, -1, -1, Balance.boss_true_frac if _big() else 0.0) # chefe: parte é dano real
 		_touch_cd = Balance.touch_cooldown
@@ -1207,6 +1232,9 @@ static func can_step(point: Vector2, hover: bool) -> bool:
 	# Arena do ginásio (ArenaGrid, plano kanto K3): pilares, muros e o anel do disco no lugar do terreno.
 	if ArenaGrid.active:
 		return not ArenaGrid.blocks(point, Balance.horde_radius)
+	if Obstacles.relief != null and Obstacles.relief.sanctuary:
+		# A gruta tem um piso próprio, sem muros ou árvores do mapa anterior.
+		return not Obstacles.relief.blocks(point, Balance.horde_radius)
 	var tx := int(floor(point.x / float(Gen.TILE)))
 	var ty := int(floor(point.y / float(Gen.TILE)))
 	var kind := Gen.terrain(tx, ty)

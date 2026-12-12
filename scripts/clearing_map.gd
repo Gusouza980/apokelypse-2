@@ -57,6 +57,8 @@ var _tree_h := 0
 ## Profundidade das árvores para quem é desenhado em lote por cima delas (horda): por pixel de
 ## arte da janela, a linha (codificada, DEPTH_WRAP) do pé da árvore mais à frente que cobre o pixel.
 var _depth_img: Image
+var relief: Obstacles.Relief
+var _relief_dirty := false
 var _depth_tex: ImageTexture
 var _depth_users: Array[ShaderMaterial] = []
 var _map_bytes := PackedByteArray()
@@ -129,6 +131,9 @@ func _ready() -> void:
 	_tree_mat = ShaderMaterial.new()
 	_tree_mat.shader = TREE_SHADER
 	_build_terrain()
+	if theme.site == "cerulean_cave" or theme.site == "elite_four":
+		relief = Obstacles.Relief.new(_depth_img, theme.site == "elite_four")
+	Obstacles.relief = relief
 	_slot_cx.resize(SLOTS)
 	_slot_cy.resize(SLOTS)
 	_slot_ready.resize(SLOTS)
@@ -159,6 +164,15 @@ func _ready() -> void:
 		mech.name = "MapMechanics"
 		mech.set_script(load("res://scripts/map_mechanics.gd"))
 		add_child(mech)
+
+
+func _exit_tree() -> void:
+	if relief != null and Obstacles.relief == relief:
+		Obstacles.relief = null
+
+
+func relief_texture() -> Texture2D:
+	return _depth_tex if relief != null else null
 
 
 func _process(delta: float) -> void:
@@ -214,6 +228,7 @@ func hold_disc(center: Vector2, radius: float) -> void:
 	_veil_r = radius
 	_veil_hide = radius + 520.0
 	_sync_veil()
+	_suspend_relief(true)
 
 
 func release_disc() -> void:
@@ -224,6 +239,7 @@ func release_disc() -> void:
 	_veil_hide = _disc_hide
 	_disc_on = false
 	_sync_veil()
+	_suspend_relief(false)
 
 
 func open_disc(center: Vector2, radius: float) -> void:
@@ -231,6 +247,27 @@ func open_disc(center: Vector2, radius: float) -> void:
 	_veil_r = radius
 	_veil_hide = radius + 980.0
 	_sync_veil()
+	_suspend_relief(true)
+
+
+func _suspend_relief(value: bool) -> void:
+	if relief == null or relief.suspended == value:
+		return
+	relief.suspended = value
+	if value:
+		_depth_img.fill(Color.BLACK)
+		_depth_tex.update(_depth_img)
+	else:
+		_apply_deco()
+	_props_seen = -1
+
+
+func sanctuary_depth(feet: PackedVector2Array, variants: PackedInt32Array) -> void:
+	if relief == null:
+		return
+	relief.suspended = false
+	relief.pillars(feet, variants)
+	_depth_tex.update(_depth_img)
 
 
 func solid(point: Vector2) -> bool:
@@ -238,6 +275,8 @@ func solid(point: Vector2) -> bool:
 		var gap := point.distance_to(_veil_c)
 		if gap < _veil_r - 28.0:
 			# Arena do ginásio (ArenaGrid, plano kanto K3): pilares e muros dela bloqueiam dentro do disco.
+			if relief != null and relief.sanctuary:
+				return relief.blocks(point, 0.0)
 			return ArenaGrid.active and ArenaGrid.solid_at(point)
 		if gap < _veil_r:
 			return true
@@ -295,6 +334,8 @@ func push_out(at: Vector2, r: float) -> Vector2:
 			if ArenaGrid.active:
 				inner = ArenaGrid.push(inner, r)
 				inner = _veil_c + (inner - _veil_c).limit_length(room)
+			if relief != null and relief.sanctuary:
+				inner = relief.push_in_disc(inner, r, _veil_c, room)
 			return inner
 	var e := at
 	var size := float(Gen.TILE)
@@ -424,6 +465,9 @@ func _pump(t0: int, budget: int) -> void:
 	if _depth_dirty:
 		_depth_dirty = false
 		_depth_tex.update(_depth_img)
+	if _queue.is_empty() and _relief_dirty:
+		_relief_dirty = false
+		_deco_dirty = true
 	if _deco_dirty:
 		_deco_dirty = false
 		_apply_deco()
@@ -481,8 +525,11 @@ func _stamp_step(s: int) -> bool:
 	elif phase <= DECO_STEPS:
 		_stamp_deco(s, tx0, ty0, phase - 1)
 	elif phase == DECO_STEPS + 1:
-		_stamp_depth(tx0, ty0)
-		_depth_dirty = true
+		if relief == null:
+			_stamp_depth(tx0, ty0)
+			_depth_dirty = true
+		else:
+			_relief_dirty = true
 	else:
 			var trees: Array = _slot_trees[s]
 			if not _tree_tex.is_empty():
@@ -650,9 +697,11 @@ func _stamp_props() -> void:
 		if i < shot_grid.size() and shot_grid[i] == SHOT_PROP:
 			shot_grid[i] = 0
 	_prop_cells.clear()
-	for k in Obstacles.count:
-		var foot := Obstacles.pos[k]
-		var rr := Obstacles.rad[k]
+	var extra := relief.count if relief != null and not relief.suspended and not relief.sanctuary else 0
+	for k in Obstacles.count + extra:
+		var index := k - Obstacles.count
+		var foot := Obstacles.pos[k] if index < 0 else relief.centers[index]
+		var rr := Obstacles.rad[k] if index < 0 else relief.radii[index]
 		var reach := int(ceil(rr / float(SHOT_CELL))) + 1
 		var fc := int(floor((foot.x - shot_origin.x) / SHOT_CELL))
 		var fr := int(floor((foot.y - shot_origin.y) / SHOT_CELL))
@@ -686,6 +735,13 @@ func _apply_deco() -> void:
 			if _slot_cx[s] == cx and _slot_cy[s] == cy:
 				buf.append_array(_slot_deco[s])
 	(_deco as DECO).apply(buf, window_rect())
+	if relief != null and not relief.suspended and not relief.sanctuary and _queue.is_empty():
+		if theme.site == "elite_four":
+			relief.league(window_rect())
+		else:
+			relief.cave(buf)
+		_depth_tex.update(_depth_img)
+		_props_seen = -1
 
 
 func _place_tree(tx: int, ty: int) -> Sprite2D:
@@ -753,6 +809,12 @@ func _build_terrain() -> void:
 func dress_league_hall(stage: int, cfg: Dictionary) -> void:
 	theme = SiteTheme.chamber(cfg)
 	_deco.hide()
+	relief.stage = stage
+	_terrain_mat.set_shader_parameter("hall_cells", relief.placements)
+	if not relief.suspended:
+		relief.league(window_rect())
+		_depth_tex.update(_depth_img)
+		_stamp_props()
 	_terrain_mat.set_shader_parameter("reliefs", load("res://assets/maps/league_reliefs.png"))
 	_terrain_mat.set_shader_parameter("hall", stage)
 	_terrain_mat.set_shader_parameter("hall_origin", _focus * 0.5)
@@ -808,6 +870,7 @@ func use_tree_depth(mat: ShaderMaterial) -> void:
 	mat.set_shader_parameter("foot_y", float(TREE_FOOT_Y))
 	mat.set_shader_parameter("depth_wrap", float(DEPTH_WRAP))
 	mat.set_shader_parameter("depth_on", true)
+	mat.set_shader_parameter("relief_mode", relief != null)
 	_depth_users.append(mat)
 	_sync_veil()
 

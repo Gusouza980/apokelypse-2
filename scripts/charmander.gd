@@ -125,7 +125,11 @@ var down := false
 ## Saindo de uma fenda (vitória ou expulsão): não apanha até estar de volta ao mapa (rift_system.gd).
 var rift_safe := false
 ## Flutua no sprite (data/hovers.json, hv do web): passa por cima de muro e árvore.
-var hovers := false
+var hovers := false:
+	set(value):
+		hovers = value
+		if body_sprite != null:
+			body_sprite.set_hover_depth(value)
 ## Raio do corpo para a colisão com o mapa (o mesmo do CircleShape2D "Body").
 const BODY_R := 12.0
 var _map: Node
@@ -171,6 +175,7 @@ var _dug := false ## o corpo está escondido pelo Cavar (só o desenho)
 
 func _ready() -> void:
 	add_to_group("player")
+	body_sprite.use_relief(true, _shadow)
 	motion_mode = MOTION_MODE_FLOATING
 	bag = BagScript.new()
 	bag.name = "MoveBag"

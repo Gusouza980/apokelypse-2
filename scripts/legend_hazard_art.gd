@@ -238,8 +238,10 @@ func draw(hz: LegendHazards) -> void:
 				var v: Vector2 = hz.vel[i]
 				ax = v.normalized() if v.length_squared() > 0.01 else Vector2.RIGHT
 				var rb: float = hz.rad[i]
+				if sk == LegendHazards.SK_SHADOW_BALL:
+					flag = v.length() # velocidade do rastro em px/s
 				x0 = -rb - (SHADOW_TRAIL if sk == LegendHazards.SK_SHADOW_BALL else SHARD_TRAIL) - PAD
-				x1 = (rb * 1.6 if tm >= hz.tele[i] else SHARD_RAY) + PAD
+				x1 = (rb * 1.6 if tm >= hz.tele[i] else (156.0 if sk == LegendHazards.SK_SHADOW_BALL else SHARD_RAY)) + PAD
 				hy = rb * 1.6 + PAD
 		if y0 == 0.0:
 			y0 = -hy
@@ -274,7 +276,7 @@ func draw(hz: LegendHazards) -> void:
 	draw_usec = Time.get_ticks_usec() - t0
 
 
-## Centro do Cerco: média das esferas do Mewtwo vivas (legend_brain._cast_siege põe as seis em volta do jogador).
+## Centro do Cerco: média das esferas do Mewtwo vivas (legend_brain._cast_siege põe as oito em volta do jogador).
 func _siege_center(hz: LegendHazards) -> Vector2:
 	var sum := Vector2.ZERO
 	var c := 0

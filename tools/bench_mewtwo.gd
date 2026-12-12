@@ -5,7 +5,7 @@ extends SceneTree
 ## inteira tocar e mais FIGHT segundos de luta na arena. Precisa de janela (sem --headless).
 ## Uso:
 ##   __GL_SYNC_TO_VBLANK=0 godot --path . --disable-vsync --fixed-fps 60 \
-##     -s res://tools/bench_mewtwo.gd -- [--out=/pasta] [--fight=10]
+##     -s res://tools/bench_mewtwo.gd -- [--out=/pasta] [--fight=10] [--site=cerulean_cave]
 ## Com --out, salva quadros nos tempos da cinemática listados em SHOTS (cine_TT.png) e um da luta.
 ## Resultado: linhas "MEWBENCH cine ..." e "MEWBENCH fight ..." no stdout.
 
@@ -32,6 +32,8 @@ func _initialize() -> void:
 	for arg in OS.get_cmdline_user_args():
 		if arg.begins_with("--out="):
 			_out = arg.substr(6)
+		elif arg.begins_with("--site="):
+			root.get_node("RunConfig").set("site", arg.trim_prefix("--site="))
 		elif arg.begins_with("--fight="):
 			_fight = float(arg.substr(8))
 	root.get_node("Rng").set("fixed_seed", 1)

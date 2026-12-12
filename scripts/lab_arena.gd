@@ -96,7 +96,11 @@ var _tex_down: Texture2D
 var _tex_up: Texture2D
 
 
+const CAVE_ART := preload("res://assets/maps/cerulean.png")
+
+
 func _ready() -> void:
+	texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
 	z_index = -1
 	_walk = load("res://assets/pokemon/150/Walk.png")
 	_charge = load("res://assets/pokemon/150/Charge.png")
@@ -134,6 +138,15 @@ func set_local(L: float, dt: float) -> void:
 
 func settle() -> void:
 	_fight = true
+	if cave:
+		var map := get_tree().get_first_node_in_group("clearing_map")
+		if map and map.has_method("sanctuary_depth"):
+			var feet := PackedVector2Array()
+			var variants := PackedInt32Array()
+			for i in _caps.size():
+				feet.append(global_position + (_caps[i]["p"] as Vector2).snapped(Vector2(2, 2)))
+				variants.append(_pillar_variant(i))
+			map.call("sanctuary_depth", feet, variants)
 	_L = 99.0
 	visible = true
 	process_mode = Node.PROCESS_MODE_INHERIT
@@ -198,13 +211,14 @@ func camera_at(L: float) -> Dictionary:
 	var feet := here + _path(L)
 	var at := here
 	var zoom := 1.0
+	var north := 776.0 if cave else 600.0
 	if L < OFF:
-		at = Vector2(lerpf(here.x - 230.0, here.x + 230.0, _smooth(L / OFF)), here.y - 600.0)
+		at = Vector2(lerpf(here.x - 230.0, here.x + 230.0, _smooth(L / OFF)), here.y - north)
 	elif L < WALK0:
 		var k := _smooth((L - OFF) / 1.0)
-		at = Vector2(lerpf(here.x + 230.0, here.x, k), here.y - 600.0)
+		at = Vector2(lerpf(here.x + 230.0, here.x, k), here.y - north)
 	elif L < WALK1 + 0.3:
-		at = Vector2(lerpf(here.x, feet.x, 0.6), minf(feet.y + 140.0 + (L - WALK0) * 4.0, here.y - 30.0))
+		at = Vector2(lerpf(here.x, feet.x, 0.6), minf(feet.y + (46.0 if cave else 140.0) + (L - WALK0) * 4.0, here.y - 30.0))
 	elif L < EYES:
 		at = here + Vector2(0, -30)
 		zoom = 1.04
@@ -715,107 +729,38 @@ func _draw_capsule(i: int, L: float) -> void:
 
 # ---------------------------------------------------------------- santuário de cristal (cave, fatia K7)
 
-## Boca da gruta na parede norte: a rocha em volta (polígono irregular, luz em cima), o vão escuro ou a luz de dentro e a
-## cortina de cristal em duas folhas facetadas que se abrem como as portas; a lâmpada vira um cristal violeta pendurado.
 func _draw_grotto(L: float) -> void:
-	var open := 1.0 if _fight else _door_open(L)
-	var w := DOOR_W * TS
-	var h := DOOR_H * TS
-	var y0 := -RB * TS - h
-	var rock := PackedVector2Array([Vector2(-w - 46.0, -RB * TS), Vector2(-w - 40.0, y0 + 30.0), Vector2(-w - 18.0, y0 - 22.0),
-		Vector2(-w * 0.4, y0 - 40.0), Vector2(w * 0.3, y0 - 36.0), Vector2(w + 20.0, y0 - 18.0), Vector2(w + 44.0, y0 + 36.0),
-		Vector2(w + 48.0, -RB * TS)])
-	draw_colored_polygon(rock, Color("#0d1d28"))
-	draw_polyline(rock, Color("#2c5468"), 3.0)
-	var inside := Color("#03080d")
-	var arch := PackedVector2Array([Vector2(-w, -RB * TS), Vector2(-w, y0 + 26.0), Vector2(-w * 0.55, y0 + 2.0), Vector2(0, y0 - 6.0),
-		Vector2(w * 0.55, y0 + 2.0), Vector2(w, y0 + 26.0), Vector2(w, -RB * TS)])
-	var fade := _door_fade(L) if not _fight else 0.25
-	draw_colored_polygon(arch, Color(0.6, 0.5, 0.95).lerp(inside, 1.0 - open * fade) if open > 0.0 else inside)
-	# cortina de cristal: duas folhas que correm para os lados
-	var leaf := lerpf(w, w * 0.14, open)
-	for side in [-1.0, 1.0]:
-		var x0 := -w if side < 0.0 else w - leaf
-		var top := y0 + 20.0
-		_vgrad(Rect2(x0, top, leaf, -RB * TS - top), Color("#3fb8c8"))
-		var k := 0
-		var x := x0
-		while x < x0 + leaf - 2.0:
-			var ww := minf(14.0, x0 + leaf - x)
-			draw_rect(Rect2(x, top, 3.0, -RB * TS - top), Color(0.85, 1.0, 1.0, 0.35) if k % 2 == 0 else Color(0.05, 0.2, 0.28, 0.4))
-			draw_colored_polygon(PackedVector2Array([Vector2(x, top), Vector2(x + ww * 0.5, top - 10.0 - _h(k + int(side) * 7) * 10.0), Vector2(x + ww, top)]),
-				Color("#9ff0ff") if k % 2 == 0 else Color("#3aa6b8"))
-			x += ww
-			k += 1
-	# cristal pendurado (a lâmpada de emergência)
-	var lamp := 0.35 if _fight else _lamp(L)
-	var lp := _lamp_at()
-	draw_line(lp + Vector2(0, -26), lp + Vector2(0, -10), Color("#0a141c"), 2.0)
-	draw_colored_polygon(PackedVector2Array([lp + Vector2(0, -12), lp + Vector2(8, 0), lp + Vector2(0, 14), lp + Vector2(-8, 0)]),
-		Color("#2a1846").lerp(PU_HOT, clampf(lamp, 0.0, 1.0)))
+	var opening := 1.0 if _fight else _door_open(L)
+	var fade := 0.25 if _fight else _door_fade(L)
+	var threshold := Vector2(0, -RB * TS)
+	draw_rect(Rect2(threshold - Vector2(84, 148), Vector2(168, 148)), Color("090d24").lerp(Color("c59efa"), opening * fade))
+	var width := roundf(42.0 * (1.0 - opening))
+	if width > 0:
+		for side: int in [-1, 1]:
+			var x := -84.0 if side < 0 else 84.0 - width * 2.0
+			var u := 272.0 - width if side < 0 else 272.0
+			draw_texture_rect_region(CAVE_ART, Rect2(x, threshold.y - 148, width * 2, 148), Rect2(u, 246, width, 74))
+	draw_texture_rect_region(CAVE_ART, Rect2(-224, threshold.y - 270, 448, 320), Rect2(0, 240, 224, 160))
 
 
-## Cristais da parede (no lugar das telas): um cacho de três prismas que brilha em ciano/violeta enquanto o santuário está
-## "ligado" e se apaga piscando no OFF.
+func _formation(at: Vector2, col: int, light: float) -> void:
+	var ink := Color("6574a2").lerp(Color.WHITE, clampf(light, 0.0, 1.0))
+	draw_texture_rect_region(CAVE_ART, Rect2(at.snapped(Vector2(2, 2)) - Vector2(96, 116), Vector2(192, 160)), Rect2(col * 96, 160, 96, 80), ink)
+
+
 func _draw_wall_crystals(L: float) -> void:
-	var live := 0.0 if _fight or L >= OFF else 1.0
-	var collapse := clampf((L - OFF) / 0.22, 0.0, 1.0) if L >= OFF and L < OFF + 0.22 and not _fight else 0.0
+	var live := 0.0 if _fight else 1.0 - clampf((L - OFF) / 0.22, 0.0, 1.0)
 	for s in SCREEN_U.size():
-		var p := _screen_at(s)
-		var ink := CY if s % 2 == 0 else PU
-		var lit := live
-		if collapse > 0.0:
-			lit = (1.0 - collapse) * (0.5 + 0.5 * signf(sin(collapse * 40.0)))
-		var body := Color(0.05, 0.12, 0.17).lerp(ink.lerp(Color.WHITE, 0.25), 0.25 + 0.65 * lit)
-		for k in 3:
-			var off := float(k - 1) * 14.0
-			var hh := 34.0 + float(1 - absi(k - 1)) * 14.0
-			var base := p + Vector2(off, 22.0)
-			draw_colored_polygon(PackedVector2Array([base + Vector2(-6, 0), base + Vector2(-6, -hh + 8.0), base + Vector2(0, -hh), base + Vector2(6, -hh + 8.0), base + Vector2(6, 0)]), body)
-			draw_rect(Rect2(base + Vector2(-5, -hh + 8.0), Vector2(3, hh - 8.0)), Color(1, 1, 1, 0.12 + 0.3 * lit))
+		_formation(_screen_at(s) + Vector2(0, 42), s % 4, live)
 
 
-## Pilar de cristal (no lugar da cápsula): a rocha do pé, o prisma alto com a face clara, a aresta e a face escura, o miolo
-## que acende com a luz da cápsula (`_lit`) e as lascas em volta. Variante 3 = quebrado (toco com cacos), 4 = uma silhueta
-## presa no cristal, 1 = trincado.
-func _draw_pillar(i: int, L: float) -> void:
+func _pillar_variant(i: int) -> int:
+	return 3 if int(_caps[i]["v"]) == 3 else i % 3
+
+
+func _draw_pillar(i: int, _time: float) -> void:
 	var cap: Dictionary = _caps[i]
-	var p: Vector2 = cap["p"]
-	var lit := _lit_buf[i]
-	var v := int(cap["v"])
-	var glass := _glass(i)
-	_vgrad(Rect2(p.x - 20.0, p.y - 8.0, 40, 14), Color("#1b3446"))
-	draw_rect(Rect2(p.x - 20.0, p.y - 8.0, 40, 2), Color("#3d6a80"))
-	var tall := 30.0 if v == 3 else 80.0 + _h(i * 3) * 10.0
-	var core := Color(glass.r * 0.3, glass.g * 0.35, glass.b * 0.45).lerp(glass.lerp(Color.WHITE, 0.25), lit * 0.9)
-	var top := p.y - 8.0 - tall
-	var left := PackedVector2Array([Vector2(p.x - 13.0, p.y - 8.0), Vector2(p.x - 13.0, top + 12.0), Vector2(p.x, top), Vector2(p.x, p.y - 8.0)])
-	var right := PackedVector2Array([Vector2(p.x, p.y - 8.0), Vector2(p.x, top), Vector2(p.x + 13.0, top + 12.0), Vector2(p.x + 13.0, p.y - 8.0)])
-	draw_colored_polygon(left, core.lerp(Color.WHITE, 0.18))
-	draw_colored_polygon(right, core.darkened(0.35))
-	draw_line(Vector2(p.x, top), Vector2(p.x, p.y - 8.0), Color(1, 1, 1, 0.25 + 0.3 * lit), 1.5)
-	if v == 3:
-		# quebrado: a ponta serrilhada e cacos no chão
-		for k in 4:
-			var hk := _h(i * 7 + k)
-			draw_colored_polygon(PackedVector2Array([Vector2(p.x - 13.0 + float(k) * 6.5, top + 12.0), Vector2(p.x - 10.0 + float(k) * 6.5, top - 4.0 - hk * 8.0), Vector2(p.x - 7.0 + float(k) * 6.5, top + 12.0)]), core)
-			draw_rect(Rect2(p.x - 26.0 + hk * 52.0, p.y - 2.0, 4, 3), Color(0.7, 0.95, 1.0, 0.5))
-	if v == 4:
-		# silhueta presa no cristal
-		var ink := Color(0.05, 0.03, 0.12, 0.75)
-		draw_rect(Rect2(p.x - 5.0, p.y - 62.0, 9, 8), ink)
-		draw_rect(Rect2(p.x - 6.0, p.y - 54.0, 12, 18), ink)
-		draw_rect(Rect2(p.x + 5.0, p.y - 40.0, 6, 3), ink)
-	if v == 1:
-		var crack := Color(0.9, 0.97, 1.0, 0.55)
-		draw_line(Vector2(p.x - 8.0, top + 20.0), Vector2(p.x - 2.0, top + 36.0), crack, 1.0)
-		draw_line(Vector2(p.x - 2.0, top + 36.0), Vector2(p.x - 9.0, top + 52.0), crack, 1.0)
-	# lascas no pé
-	for k in 3:
-		var hk := _h(i * 13 + k)
-		var bx := p.x - 18.0 + hk * 36.0
-		var bh := 8.0 + hk * 10.0
-		draw_colored_polygon(PackedVector2Array([Vector2(bx - 3.0, p.y - 4.0), Vector2(bx, p.y - 4.0 - bh), Vector2(bx + 3.0, p.y - 4.0)]), core.lerp(Color(0.6, 0.95, 1.0), 0.4))
+	_formation(cap["p"], _pillar_variant(i), _lit_buf[i])
 
 
 func _draw_cables(L: float) -> void:
@@ -825,10 +770,13 @@ func _draw_cables(L: float) -> void:
 			continue
 		_cable_tips[c] = pts[pts.size() - 1]
 		if cave:
-			# fio de água que o Mewtwo ergue do rio
-			draw_polyline(pts, Color(0.02, 0.12, 0.16, 0.85), 6.0)
-			draw_polyline(pts, Color(0.35, 0.85, 0.95, 0.8), 2.5)
-			draw_polyline(pts, Color(0.9, 1.0, 1.0, 0.6), 1.0)
+			# Gotas só se desprendem quando a levitação começa.
+			var k := _cable_k(_cabs[c], L)
+			if k > 0.01:
+				for j in pts.size():
+					var at := pts[j].snapped(Vector2(2, 2))
+					draw_rect(Rect2(at, Vector2(4, 6)), Color(0.22, 0.65, 0.89, k))
+					draw_rect(Rect2(at, Vector2(2, 2)), Color(0.74, 1, 1, k))
 		else:
 			draw_polyline(pts, Color("#081218"), 5.0)
 			draw_polyline(pts, Color("#1f9fb3"), 2.0)
@@ -839,6 +787,13 @@ func _draw_frag(frag: Dictionary, L: float) -> void:
 	var p: Vector2 = st["p"]
 	var z := float(st["z"])
 	var size: Vector2 = frag["size"]
+	if cave:
+		var at := (p - Vector2(0, z)).snapped(Vector2(2, 2))
+		var col := Color("5c86ba").lerp(Color("c49bff"), float(frag["shade"]))
+		draw_rect(Rect2(at, Vector2(8, 6)), col.darkened(0.6))
+		draw_rect(Rect2(at + Vector2(2, -2), Vector2(4, 6)), col)
+		draw_rect(Rect2(at + Vector2(2, -2), Vector2(2, 2)), Color("b3ebff"))
+		return
 	draw_set_transform(p - Vector2(0, z), float(st["rot"]), Vector2.ONE)
 	var r := Rect2(-size * 0.5, size)
 	draw_rect(r.grow(1.0), ST[1])
@@ -883,7 +838,7 @@ func _mew_sprite(on: CanvasItem, pose: Dictionary, tint: Color, nudge: Vector2) 
 		frame = int(_anim_t * 8.0) % n
 	frame = clampi(frame, 0, n - 1)
 	var feet: Vector2 = pose["at"]
-	on.draw_set_transform(feet + nudge, float(pose["tilt"]), Vector2(SCALE, SCALE))
+	on.draw_set_transform((feet + nudge).snapped(Vector2(2, 2)), 0.0 if cave else float(pose["tilt"]), Vector2(SCALE, SCALE))
 	on.draw_texture_rect_region(tex, Rect2(-ax, -ay, w, h), Rect2(frame * w, 0, w, h), tint)
 	on.draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
 
@@ -910,7 +865,7 @@ func _draw_glow() -> void:
 		var y0 := -RB * TS - DOOR_H * TS
 		_glow_at(Vector2(0, y0 + DOOR_H * TS * 0.6), Vector2(w * 3.2 + 60.0, DOOR_H * TS * 1.6), Color(0.6, 0.45, 1.0, 0.55 * open * fade))
 		# feixe de luz que sai da porta e cai no piso
-		var spill := 0.45 * open * fade
+		var spill := (0.24 if cave else 0.45) * open * fade
 		g.draw_polygon(
 			PackedVector2Array([Vector2(-w, -RB * TS), Vector2(w, -RB * TS), Vector2(w * 2.6 + 120.0, -RB * TS + 520.0), Vector2(-w * 2.6 - 120.0, -RB * TS + 520.0)]),
 			PackedColorArray([Color(0.55, 0.45, 0.9, spill), Color(0.55, 0.45, 0.9, spill), Color(0.3, 0.2, 0.6, 0.0), Color(0.3, 0.2, 0.6, 0.0)]))
@@ -1030,11 +985,16 @@ func _lamp(L: float) -> float:
 
 
 func _lamp_at() -> Vector2:
+	if cave:
+		return Vector2(0, -RB * TS - 158)
 	return Vector2((DOOR_W + 1.05) * TS, -RB * TS - 4.2 * TS)
 
 
 func _screen_at(s: int) -> Vector2:
-	return Vector2(SCREEN_U[s] * TS, -RB * TS - 3.2 * TS)
+	var x := SCREEN_U[s] * TS
+	if cave:
+		return Vector2(x, -sqrt(RB * RB * TS * TS - x * x) - 86)
+	return Vector2(x, -RB * TS - 3.2 * TS)
 
 
 func _hands(L: float) -> float:

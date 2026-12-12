@@ -239,9 +239,17 @@
   },
   "150": {
    "name": "Mewtwo",
+   "opening_rest": 1.05,
+   "orbit_radius": 220,
+   "phases": [
+    {"rest": 0.86, "tele_k": 1.0, "speed": 370, "volleys": 2, "beat": 0.34, "lead": 0.18, "opening": "shadow_ball"},
+    {"rest": 0.56, "tele_k": 0.86, "speed": 445, "volleys": 3, "beat": 0.28, "lead": 0.27, "opening": "clones"},
+    {"rest": 0.32, "tele_k": 0.74, "speed": 520, "volleys": 4, "beat": 0.23, "lead": 0.34, "opening": "pulse"}
+   ],
    "attacks": [
     {
      "id": "shadow_ball",
+     "pattern": {"count": 5, "spread_deg": 17, "radius": 11, "range": 720},
      "name": "Bola Sombra",
      "phase": 1,
      "tele": 0.6,
@@ -250,6 +258,7 @@
     },
     {
      "id": "psychic",
+     "pattern": {"count": 5, "radius": 48, "anticipation": 0.42},
      "name": "Psíquico",
      "phase": 1,
      "tele": 0.9,
@@ -258,6 +267,7 @@
     },
     {
      "id": "barrier",
+     "pattern": {"offset": 74, "depth": 150, "width": 44, "range": 880, "lock": 0.39},
      "name": "Barreira",
      "phase": 1,
      "tele": 1.0,
@@ -267,6 +277,7 @@
     },
     {
      "id": "mind_wave",
+     "pattern": {"range": 640, "gap": 0.42, "offset": 0.68, "width": 24},
      "name": "Onda Mental",
      "phase": 2,
      "tele": 1.0,
@@ -275,6 +286,7 @@
     },
     {
      "id": "confuse",
+     "pattern": {"range": 780, "width": 30, "sweep": 1.48, "overshoot": 0.21},
      "name": "Raio Confuso",
      "phase": 2,
      "tele": 1.0,
@@ -283,6 +295,7 @@
     },
     {
      "id": "siege",
+     "pattern": {"count": 8, "radius": 43, "orbit": 112},
      "name": "Cerco Telecinético",
      "phase": 2,
      "tele": 1.0,
@@ -291,6 +304,7 @@
     },
     {
      "id": "clones",
+     "pattern": {"range": 820, "width": 30, "offset": 290},
      "name": "Clones",
      "phase": 2,
      "tele": 1.0,
@@ -299,6 +313,7 @@
     },
     {
      "id": "pulse",
+     "pattern": {"range": 700, "width": 26, "offset": 0.44, "gap": 0.37, "interval": 0.72},
      "name": "Pulso Psíquico",
      "phase": 3,
      "tele": 1.0,
@@ -307,6 +322,7 @@
     },
     {
      "id": "shatter",
+     "pattern": {"range": 680, "count": 8, "margin": 0.10},
      "name": "Quebra-Chão",
      "phase": 3,
      "tele": 1.1,
@@ -315,6 +331,7 @@
     },
     {
      "id": "storm",
+     "pattern": {"count": 14, "radius": 46, "anticipation": 0.50, "offset": 92},
      "name": "Tempestade Mental",
      "phase": 3,
      "tele": 0.9,

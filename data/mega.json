@@ -175,6 +175,66 @@
    "dex": 887,
    "suf": "",
    "stone": "dragapultite"
+  },
+  {
+   "dex": 227,
+   "suf": "",
+   "stone": "skarmorite"
+  },
+  {
+   "dex": 254,
+   "suf": "",
+   "stone": "sceptilite"
+  },
+  {
+   "dex": 491,
+   "suf": "",
+   "stone": "darkranite"
+  },
+  {
+   "dex": 530,
+   "suf": "",
+   "stone": "excadrite"
+  },
+  {
+   "dex": 560,
+   "suf": "",
+   "stone": "scraftinite"
+  },
+  {
+   "dex": 604,
+   "suf": "",
+   "stone": "eelektrossite"
+  },
+  {
+   "dex": 691,
+   "suf": "",
+   "stone": "dragalgite"
+  },
+  {
+   "dex": 701,
+   "suf": "",
+   "stone": "hawluchanite"
+  },
+  {
+   "dex": 718,
+   "suf": "",
+   "stone": "zygardite"
+  },
+  {
+   "dex": 780,
+   "suf": "",
+   "stone": "drampanite"
+  },
+  {
+   "dex": 807,
+   "suf": "",
+   "stone": "zeraorite"
+  },
+  {
+   "dex": 978,
+   "suf": "",
+   "stone": "tatsugirinite"
   }
  ],
  "tiers": [

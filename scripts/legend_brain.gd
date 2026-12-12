@@ -25,6 +25,12 @@ var phases: Array[Dictionary] = []
 var _rng := RandomNumberGenerator.new()
 var _body: Node2D
 var _player: Node2D
+var _opened_phase := 0
+var _previous_target := Vector2.ZERO
+var _motion := Vector2.ZERO
+var _pattern: Dictionary
+var _beat := 0.0
+var _lead := 0.0
 var _rest := 1.6
 var _busy := false
 var _center := Vector2.ZERO
@@ -38,6 +44,7 @@ var _dash_left := 0.0
 var _dash_v := Vector2.ZERO
 var _tk := 1.0 ## aviso base do ataque em curso (já com tele_k da fase)
 var _block_hp := 2.0
+var orbit_radius := 0.0
 var pace := 1.0 ## multiplica a pausa (dificuldade do Mewtwo: boss_cd_mul)
 var finale := false ## Mewtwo: sem arena; fases pela vida (70 % e 35 %)
 
@@ -70,12 +77,14 @@ func setup(wait: float, amount: float, dex_id := 0, tint := Color(0.7, 0.85, 1.0
 	_rng.seed = int(dex_id) * 7919 + 17
 	attacks.clear()
 	phases.clear()
-	for ph in _book.get("phases", []):
-		phases.append(ph as Dictionary)
 	var kit: Dictionary = (_book.get("legends", {}) as Dictionary).get(str(dex_id), {})
+	for ph in kit.get("phases", _book.get("phases", [])):
+		phases.append(ph as Dictionary)
 	for a in kit.get("attacks", []):
 		attacks.append(a as Dictionary)
-	_rest = 1.8
+	orbit_radius = float(kit.get("orbit_radius", 0.0))
+	_rest = float(kit.get("opening_rest", 1.8))
+	_opened_phase = 0
 	finale = _body != null and _body.is_in_group("finale")
 	_block_hp = 999.0 if dex_id == 145 else (3.0 if dex_id == 151 else 2.0) # as hastes do Zapdos não quebram
 	if hazards != null:
@@ -128,12 +137,17 @@ func available() -> Array[Dictionary]:
 	return out
 
 
-func _process(delta: float) -> void:
+func _physics_process(delta: float) -> void:
 	if _body == null or hazards == null or not enabled:
 		return
 	if _player == null or not is_instance_valid(_player):
 		_player = get_tree().get_first_node_in_group("player") as Node2D
+		if _player != null:
+			_previous_target = _player.global_position
 		return
+	if dex == 150:
+		_motion = _motion.lerp((_player.global_position - _previous_target) / delta, 0.25)
+		_previous_target = _player.global_position
 	if float(_body.get("hp")) <= 0.0:
 		return
 	if float(_body.get("legend_lock")) > 0.0:
@@ -169,6 +183,11 @@ func _pick_rest() -> float:
 func _pick() -> Dictionary:
 	var pool := available()
 	var ph := phase()
+	if dex == 150 and ph > _opened_phase:
+		_opened_phase = ph
+		for a in pool:
+			if a["id"] == phases[ph - 1]["opening"]:
+				return a
 	var total := 0.0
 	for a in pool:
 		if str(a.get("id", "")) == last_id and pool.size() > 1:
@@ -199,6 +218,10 @@ func start(a: Dictionary) -> void:
 	if finale:
 		dmg *= [1.0, 1.12, 1.2][phase() - 1] # o lendário da fenda recebe isto em wild_enemy._legend_advance
 		_center = _player.global_position
+	if dex == 150:
+		_pattern = a["pattern"]
+		_beat = _phase_num("beat", 0.34)
+		_lead = _phase_num("lead", 0.18)
 	last_id = id
 	fired[id] = int(fired.get(id, 0)) + 1
 	_busy = true
@@ -261,11 +284,11 @@ func start(a: Dictionary) -> void:
 		"shadow_ball":
 			_cast_shadow_ball(o, p, wait, dmg)
 		"psychic":
-			_cast_psychic(p, wait, dmg)
+			_cast_marks(wait, dmg, false)
 		"barrier":
 			_cast_barrier(o, p, wait, dmg)
 		"mind_wave":
-			_cast_mind_wave(o, wait, dmg)
+			_cast_wave(o, wait, dmg, false)
 		"confuse":
 			_cast_confuse(o, p, wait, dmg)
 		"siege":
@@ -273,11 +296,11 @@ func start(a: Dictionary) -> void:
 		"clones":
 			_cast_clones(p, wait, dmg)
 		"pulse":
-			_cast_pulse(o, wait, dmg)
+			_cast_wave(o, wait, dmg, true)
 		"shatter":
 			_cast_shatter(o, wait, dmg)
 		"storm":
-			_cast_storm(p, wait, dmg)
+			_cast_marks(wait, dmg, true)
 		_:
 			_busy = false
 
@@ -379,10 +402,20 @@ func _do_event(e: Dictionary) -> void:
 			_skin(hazards.add_circle(at, 52.0, 0.0, _tk * 0.85, 0.3, dmg, _tint), LegendHazards.SK_THUNDER)
 		"twins":
 			_spawn_twins(dmg, _tk * 0.7)
-		"psychic":
-			_skin(hazards.add_circle(_player.global_position + Vector2.from_angle(_rng.randf() * TAU) * 40.0, 56.0, 0.0, _tk * 0.9, 0.3, dmg, _tint), LegendHazards.SK_PSYCHIC)
-		"storm":
-			_skin(hazards.add_circle(_player.global_position + Vector2.from_angle(_rng.randf() * TAU) * _rng.randf_range(0.0, 130.0), 44.0, 0.0, _tk * 0.85, 0.3, dmg, _tint), LegendHazards.SK_STORM)
+		"psychic", "storm":
+			# A previsão trava assim que a marca aparece. Mudar de direção é uma defesa.
+			var storm: bool = e["op"] == "storm"
+			var n := int(e["n"])
+			var at := _player.global_position
+			if n % 2 == 1:
+				at += _motion * _lead * float(_pattern["anticipation"])
+			var radius := float(_pattern["radius"])
+			_skin(hazards.add_circle(at, radius, 0.0, _tk, 0.22, dmg, _tint), LegendHazards.SK_STORM if storm else LegendHazards.SK_PSYCHIC)
+			if storm and n % 3 == 0:
+				var side := _motion.normalized().orthogonal() if _motion.length_squared() > 1.0 else Vector2.RIGHT
+				for sign_x: int in [-1, 1]:
+					var flank := at + side * float(_pattern["offset"]) * sign_x
+					_skin(hazards.add_circle(flank, radius, 0.0, _tk, 0.22, dmg, _tint), LegendHazards.SK_STORM)
 
 
 func _angle_to(a: Vector2, b: Vector2) -> float:
@@ -574,78 +607,100 @@ func _cast_rupture(wait: float, dmg: float) -> void:
 # --- Mewtwo (boss da região; sem arena: o centro é o jogador no momento do ataque) ---
 
 func _cast_shadow_ball(o: Vector2, p: Vector2, wait: float, dmg: float) -> void:
-	var base := _angle_to(o, p)
-	for n in 3:
-		_skin(hazards.add_bolt(o, Vector2.from_angle(base + deg_to_rad(12.0) * float(n - 1)) * 230.0, 12.0, 0.0, wait, 2.2, dmg, _tint), LegendHazards.SK_SHADOW_BALL)
+	# Os leques se intercalam por meio intervalo. O alvo é travado antes da primeira salva.
+	var base := _angle_to(o, p + _motion * _lead)
+	var speed := _phase_num("speed", 370.0)
+	var volleys := int(_phase_num("volleys", 2))
+	var step := deg_to_rad(float(_pattern["spread_deg"]))
+	var count := int(_pattern["count"])
+	for j in volleys:
+		var n := count - j % 2
+		for i in n:
+			var ray := Vector2.from_angle(base + step * (i - (n - 1) * 0.5))
+			var z := hazards.add_bolt(o + ray * 34.0, ray * speed, float(_pattern["radius"]), j * _beat, wait, float(_pattern["range"]) / speed, dmg, _tint)
+			_skin(z, LegendHazards.SK_SHADOW_BALL)
+	_hold(wait + (volleys - 1) * _beat)
 
 
-func _cast_psychic(p: Vector2, wait: float, dmg: float) -> void:
-	_hold(4 * 0.35 + wait)
-	for n in 4:
-		_at(0.35 * float(n), "psychic", {"dmg": dmg})
+func _cast_marks(wait: float, dmg: float, storm: bool) -> void:
+	var count := int(_pattern["count"])
+	var beat := _beat * (0.8 if storm else 1.0)
+	_hold((count - 1) * beat + wait)
+	for n in count:
+		_at(beat * n, "storm" if storm else "psychic", {"dmg": dmg, "n": n})
 
 
-## Barreira (cenário criado pelo chefe): três cristais entre ele e o jogador seguram o raio; é preciso dar a volta.
+## O vão central fica exposto. Quem entra na sombra de uma coluna evita o disparo.
 func _cast_barrier(o: Vector2, p: Vector2, wait: float, dmg: float) -> void:
-	var d := (p - o).normalized()
-	var side := d.orthogonal()
-	for n in 3:
-		hazards.add_blocker(o + d * 150.0 + side * 52.0 * float(n - 1), 22.0, 2.0)
-	var i := hazards.add_line(o, d, 700.0, 44.0, 0.0, wait, 0.4, dmg, _tint, LegendHazards.F_AIM | LegendHazards.F_BLOCK)
+	var d := Vector2.from_angle(_angle_to(o, p))
+	for side: int in [-1, 1]:
+		hazards.add_blocker(o + d * float(_pattern["depth"]) + d.orthogonal() * float(_pattern["offset"]) * side, 22.0, 2.0)
+	var i := hazards.add_line(o, d, float(_pattern["range"]), float(_pattern["width"]), 0.0, wait, 0.36, dmg, _tint, LegendHazards.F_AIM | LegendHazards.F_BLOCK)
 	if i >= 0:
 		hazards.skin[i] = LegendHazards.SK_BARRIER
-		hazards.ring0[i] = 0.35
-	_hold(wait + 0.8)
+		hazards.ring0[i] = float(_pattern["lock"])
+	_hold(wait + 0.36)
 
 
-func _cast_mind_wave(o: Vector2, wait: float, dmg: float) -> void:
-	_skin(hazards.add_ring(o, 20.0, 360.0, 24.0, _rng.randf() * TAU, 0.45, 0.0, wait, 1.6, dmg, _tint), LegendHazards.SK_MIND_WAVE)
-	_hold(wait + 0.8)
+func _cast_wave(o: Vector2, wait: float, dmg: float, double: bool) -> void:
+	# A saída sempre fica perto do eixo do alvo. No pulso ela troca de lado.
+	var axis := _angle_to(o, _player.global_position)
+	var offset := float(_pattern["offset"]) * (-1 if _rng.randi() % 2 else 1)
+	var reach := float(_pattern["range"])
+	var life := reach / _phase_num("speed", 445)
+	for n in (2 if double else 1):
+		var delay := float(_pattern["interval"]) * n if double else 0.0
+		var gap := axis + offset * (1 - 2 * n)
+		var i := hazards.add_ring(o, 20, reach, float(_pattern["width"]), gap, float(_pattern["gap"]), delay, wait, life, dmg, _tint)
+		_skin(i, LegendHazards.SK_PULSE if double else LegendHazards.SK_MIND_WAVE)
+	_hold(wait + life)
 
 
 func _cast_confuse(o: Vector2, p: Vector2, wait: float, dmg: float) -> void:
-	var sgn := 1.0 if _rng.randf() < 0.5 else -1.0
-	var i := hazards.add_line(o, Vector2.from_angle(_angle_to(o, p) - 0.7 * sgn), 620.0, 26.0, 0.0, wait, 1.8, dmg, _tint)
-	if i >= 0:
-		hazards.skin[i] = LegendHazards.SK_CONFUSE
-		hazards.spin[i] = 0.8 * sgn
-	_hold(wait + 1.0)
+	var sweep := float(_pattern["sweep"]) * (-1 if _rng.randi() % 2 else 1)
+	var axis := _angle_to(o, p)
+	var duration := 4.0 * _beat
+	for n in 2:
+		var ray := Vector2.from_angle(axis - sweep + signf(sweep) * float(_pattern["overshoot"]) + n * PI)
+		var i := hazards.add_line(o, ray, float(_pattern["range"]), float(_pattern["width"]), 0.0, wait, duration, dmg, _tint, LegendHazards.F_AIM)
+		if i >= 0:
+			hazards.skin[i] = LegendHazards.SK_CONFUSE
+			hazards.ring0[i] = wait # sem girar antes de disparar
+			hazards.spin[i] = sweep / duration
+	_hold(wait + duration)
 
 
-## Cerco: seis esferas fecham um anel em volta do jogador; o centro é seguro.
+## O anel explode primeiro. A marca central força uma saída depois da detonação.
 func _cast_siege(p: Vector2, wait: float, dmg: float) -> void:
 	var a := _rng.randf() * TAU
-	for n in 6:
-		_skin(hazards.add_circle(p + Vector2.from_angle(a + TAU * float(n) / 6.0) * 110.0, 46.0, 0.0, wait, 0.4, dmg, _tint), LegendHazards.SK_SIEGE)
-	_hold(wait + 0.6)
+	var count := int(_pattern["count"])
+	for n in count:
+		var at := p + Vector2.from_angle(a + TAU * n / count) * float(_pattern["orbit"])
+		_skin(hazards.add_circle(at, float(_pattern["radius"]), 0.0, wait, 0.25, dmg, _tint), LegendHazards.SK_SIEGE)
+	_skin(hazards.add_circle(p, float(_pattern["radius"]), wait, wait, 0.24, dmg, _tint), LegendHazards.SK_PSYCHIC)
+	_hold(2.0 * wait)
 
 
 func _cast_clones(p: Vector2, wait: float, dmg: float) -> void:
-	var a := _rng.randf() * TAU
-	for n in 2:
-		var at := p + Vector2.from_angle(a + PI * float(n)) * 190.0
-		_skin(hazards.add_line(at, p - at, 420.0, 20.0, 0.0, wait, 0.3, dmg, _tint), LegendHazards.SK_CLONE)
-	_skin(hazards.add_line(_body.global_position, p - _body.global_position, 620.0, 20.0, 0.0, wait, 0.3, dmg, _tint), LegendHazards.SK_CLONE)
-	_hold(wait + 0.6)
+	var axis := _angle_to(_body.global_position, p)
+	var sign_y := 1 if _rng.randi() % 2 else -1
+	for n in 3:
+		var d := Vector2.from_angle(axis + sign_y * n * PI / 3.0)
+		var at := _body.global_position if n == 0 else p - d * float(_pattern["offset"])
+		_skin(hazards.add_line(at, d, float(_pattern["range"]), float(_pattern["width"]), n * _beat, wait, 0.24, dmg, _tint), LegendHazards.SK_CLONE)
+	_hold(wait + 2 * _beat)
 
 
-func _cast_pulse(o: Vector2, wait: float, dmg: float) -> void:
-	var g := _rng.randf() * TAU
-	_skin(hazards.add_ring(o, 20.0, 380.0, 26.0, g, 0.42, 0.0, wait, 1.7, dmg, _tint), LegendHazards.SK_PULSE)
-	_skin(hazards.add_ring(o, 20.0, 380.0, 26.0, g + PI, 0.42, 0.9, wait * 0.9, 1.7, dmg, _tint), LegendHazards.SK_PULSE)
-	_hold(wait + 1.6)
-
-
-## Quebra-Chão: seis fatias de 60° em volta do chefe; as três pares, depois as três ímpares.
+## Alternância em três tempos. O terceiro repete os setores da primeira batida.
 func _cast_shatter(o: Vector2, wait: float, dmg: float) -> void:
-	var a := _rng.randf() * TAU
-	for n in 6:
-		var delay := 0.0 if n % 2 == 0 else wait + 0.5
-		_skin(hazards.add_cone(o, Vector2.from_angle(a + PI / 3.0 * (float(n) + 0.5)), PI / 6.0, 430.0, delay, wait, 0.4, dmg, _tint), LegendHazards.SK_SHATTER)
-	_hold(wait * 2.0 + 1.0)
-
-
-func _cast_storm(p: Vector2, wait: float, dmg: float) -> void:
-	_hold(18 * 0.17 + wait)
-	for n in 18:
-		_at(0.17 * float(n), "storm", {"dmg": dmg})
+	var count := int(_pattern["count"])
+	var step := TAU / count
+	var axis := _angle_to(o, _player.global_position)
+	# Sempre há uma fronteira a um passo do alvo, inclusive quando ele está longe.
+	axis += (step * 0.5 - float(_pattern["margin"])) * (-1 if _rng.randi() % 2 else 1)
+	for beat in 3:
+		for n in range(beat % 2, count, 2):
+			var ray := Vector2.from_angle(axis + step * n)
+			var i := hazards.add_cone(o, ray, step * 0.5, float(_pattern["range"]), beat * (wait + 0.24), wait, 0.24, dmg, _tint)
+			_skin(i, LegendHazards.SK_SHATTER)
+	_hold(3 * (wait + 0.24))

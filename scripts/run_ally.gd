@@ -117,6 +117,7 @@ func setup(species: int, iv_value: PackedInt32Array, bond_rarity: int, trait_lis
 	_build_nodes()
 	_equip(loadout["attacks"], loadout["buffs"])
 	_hovers = _is_hover(dex)
+	_sprite.set_hover_depth(_hovers)
 	set_physics_process(true)
 
 
@@ -129,6 +130,7 @@ func _build_nodes() -> void:
 	_sprite = PmdSprite.new()
 	_sprite.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
 	add_child(_sprite)
+	_sprite.use_relief(false, shadow)
 	_view = (load("res://scripts/run_ally_view.gd") as GDScript).new()
 	_view.name = "View"
 	add_child(_view)
@@ -245,6 +247,7 @@ func evolve_to(to_dex: int) -> void:
 	if dex != 4 and meta is Dictionary and (meta as Dictionary).has(str(dex)):
 		_sprite.use_line(dex, (meta as Dictionary)[str(dex)])
 	_hovers = _is_hover(dex)
+	_sprite.set_hover_depth(_hovers)
 
 
 ## O sprite some durante a cena de evolução (a cena mostra a espécie por conta própria).

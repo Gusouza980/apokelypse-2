@@ -13,6 +13,7 @@ const SHEETS := {
 	"Charge": {"w": 32, "h": 40, "n": 10, "r": 8, "d": [2, 2, 2, 2, 2, 2, 2, 2, 2, 2], "ax": 16.5, "ay": 23.5},
 }
 
+var _relief_mat: ShaderMaterial
 var facing := 0
 var dex := 4
 ## Folha brilhante (plano 2026-12-08-shinies): trocar de versão descarta as texturas já carregadas. Espécie sem folha brilhante usa a normal.
@@ -51,6 +52,28 @@ func _ready() -> void:
 	texture_filter = TEXTURE_FILTER_NEAREST
 	centered = false
 	loop("Idle", 1.0)
+
+
+func use_relief(player := false, shadow: CanvasItem = null) -> void:
+	var map := get_tree().get_first_node_in_group("clearing_map")
+	if map == null or not map.has_method("relief_texture"):
+		return
+	var field := map.call("relief_texture") as Texture2D
+	if field == null:
+		return
+	_relief_mat = ShaderMaterial.new()
+	_relief_mat.shader = preload("res://shaders/relief_actor.gdshader")
+	_relief_mat.set_shader_parameter("field", field)
+	if shadow != null:
+		shadow.material = _relief_mat.duplicate()
+	_relief_mat.set_shader_parameter("behind", 0.40 if player else 0.0)
+	material = _relief_mat
+	_place()
+
+
+func set_hover_depth(hover: bool) -> void:
+	if _relief_mat != null:
+		_relief_mat.set_shader_parameter("above", hover)
 
 
 func use_mon(species: int, idle: Dictionary, walk: Dictionary) -> void:
@@ -233,3 +256,5 @@ func _place() -> void:
 		at = _tilt_pivot + (at - _tilt_pivot).rotated(_tilt)
 	rotation = _tilt
 	position = at
+	if _relief_mat != null:
+		_relief_mat.set_shader_parameter("pivot", transform.affine_inverse().origin)

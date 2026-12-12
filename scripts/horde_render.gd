@@ -44,6 +44,7 @@ const SIGN_SHIELD := 0.5
 ## Fantasma da Torre Pokémon (plano kanto, K6; SiteTheme.phantom_near/far): só aparece perto do jogador (o shader dissolve o
 ## corpo pela distância). 1/8 no alfa, abaixo dos outros dois sinais.
 const SIGN_PHANTOM := 0.125
+const SIGN_ABOVE := 0.0625
 ## Medo (golpes-sombrio, T6): o inimigo assustado treme 1 px para os lados (a cada 2 quadros) e a tinta puxa para o lilás.
 const FEAR_SHAKE := 1.0
 const FEAR_TINT := Color(1.0, 0.8, 1.0)
@@ -80,6 +81,7 @@ var _atk_textures: Array[ImageTexture] = []
 var _empty_atk_tex: ImageTexture
 var _material: ShaderMaterial
 var _depth_linked := false
+var _above_mask := 0
 ## Fantasmas que só aparecem perto (Torre Pokémon): espécie -> 1 se é do tipo Fantasma (do elenco da run), raios e jogador.
 var _phantom_sp := PackedByteArray()
 var _phantom_near := 0.0
@@ -160,6 +162,8 @@ func _link_depth() -> void:
 	var map := get_tree().get_first_node_in_group("clearing_map")
 	if map and map.has_method("use_tree_depth"):
 		map.call("use_tree_depth", _material)
+		if _material.get_shader_parameter("relief_mode") == true:
+			_above_mask = HordeSystem.FLAG_HOVERS
 	if map and map.has_method("use_weather_fog"):
 		map.call("use_weather_fog", _material) # névoa do clima (plano 2026-12-08-clima-no-mapa)
 
@@ -270,7 +274,7 @@ func _fill() -> void:
 		_buf[b + 10] = tint_b if flashing else (FEAR_TINT.b if afraid else 1.0)
 		var phantom := ph_on and species[i] < ph_n and _phantom_sp[species[i]] == 1
 		var signs := (SIGN_PACKED if (f_i & packed) != 0 else 0.0) + (SIGN_SHIELD if shield[i] > 0.0 else 0.0) + (SIGN_PHANTOM if phantom else 0.0)
-		_buf[b + 11] = 1.0 - signs # contorno dourado, aura do escudo e fantasma no shader
+		_buf[b + 11] = 1.0 - signs - (SIGN_ABOVE if (f_i & _above_mask) != 0 else 0.0)
 		_buf[b + 12] = _sheet_ox[sheet] + float(col) * w
 		_buf[b + 13] = _sheet_oy[sheet] + float(_sheet_page[sheet]) * PAGE_ENCODE + float(row) * fh
 		_buf[b + 14] = w

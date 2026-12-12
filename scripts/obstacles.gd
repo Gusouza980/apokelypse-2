@@ -13,6 +13,8 @@ const TILE := 32
 const MASK := 256
 const _MASK_BITS := 8
 
+const Relief := preload("res://scripts/relief_field.gd")
+static var relief: Relief
 static var version := 0
 static var count := 0
 static var pos := PackedVector2Array()
@@ -59,6 +61,8 @@ static func remove(id: int) -> void:
 
 ## Algum obstáculo a menos de `reach` + raio dele de `point`? (círculo contra círculo, como o `isFree` do web)
 static func blocks(point: Vector2, reach: float) -> bool:
+	if relief != null and relief.blocks(point, reach):
+		return true
 	if count == 0 or not _near(point):
 		return false
 	for i in count:
@@ -70,6 +74,8 @@ static func blocks(point: Vector2, reach: float) -> bool:
 
 ## Empurra o círculo (centro `at`, raio `r`) para fora de cada obstáculo (collide() do web).
 static func push(at: Vector2, r: float) -> Vector2:
+	if relief != null:
+		at = relief.resolve(at, r, false)
 	if count == 0 or not _near(at):
 		return at
 	var e := at
@@ -85,6 +91,13 @@ static func push(at: Vector2, r: float) -> Vector2:
 
 ## Fecha no campo de caminho (flow field) o tile de cada obstáculo.
 static func close_tiles(open: PackedByteArray, ox: int, oy: int, n: int) -> void:
+	if relief != null and not relief.suspended:
+		for i in relief.count:
+			var p := relief.centers[i]
+			var tx := floori(p.x / TILE) - ox
+			var ty := floori(p.y / TILE) - oy
+			if tx >= 0 and ty >= 0 and tx < n and ty < n:
+				open[ty * n + tx] = 0
 	for i in count:
 		var x := int(floor(pos[i].x / float(TILE))) - ox
 		var y := int(floor(pos[i].y / float(TILE))) - oy

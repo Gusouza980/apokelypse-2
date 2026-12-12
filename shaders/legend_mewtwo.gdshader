@@ -30,7 +30,7 @@ bool flash(Hz h, float st) {
 	return st < 0.05 && grain(h.rel, vec2(0.0), 0.8, 1.0, true, 0.0) > 0.0;
 }
 
-// --- Bola Sombra: três esferas escuras velozes ---
+// --- Bola Sombra: leques intercalados ---
 
 vec4 sk_shadow_ball(Hz h) {
 	vec2 lp = h.lp;
@@ -61,18 +61,18 @@ vec4 sk_shadow_ball(Hz h) {
 			acc = vec4(d < core - 2.0 ? K_VOID : P_MAG, 1.0);
 		}
 		// rumo: pontilhado até onde a bola sai
-		if (lp.x > r + 4.0 && lp.x < r + 4.0 + 52.0 * u && abs(lp.y) < 1.0 && fract((lp.x - h.tm * 110.0) / 10.0) < 0.5) {
+		if (lp.x > r + 4.0 && lp.x < r + 4.0 + 139.0 * u && abs(lp.y) < 1.5 && fract((lp.x - h.tm * 110.0) / 10.0) < 0.5) {
 			acc = vec4(u > 0.7 && fract(h.tm * 9.0) < 0.5 ? K_WHITE : P_PINK, 1.0);
 		}
 		return acc;
 	}
 	float st = h.tm - h.tele;
-	// rastro: fumaça escura em grãos parados no mundo (a bola anda a 230 px/s em +x), que rareia para trás
+	// rastro: fumaça escura em grãos parados no mundo (extra traz a velocidade desta salva), que rareia para trás
 	if (lp.x < 0.0 && sd >= 0.0) {
 		float back = -lp.x / (r + 50.0);
 		float wide = r * (1.0 - back * 0.55);
 		if (back < 1.0 && abs(lp.y) < wide) {
-			float g = grain(lp, vec2(-st * 230.0, 0.0), 0.6 * (1.0 - back), 7.0, back < 0.45, h.tm * 2.0);
+			float g = grain(lp, vec2(-st * h.extra, 0.0), 0.6 * (1.0 - back), 7.0, back < 0.45, h.tm * 2.0);
 			if (g > 0.0) {
 				acc = vec4(g > 1.5 ? P_PINK : (back < 0.5 ? P_MAG : K_DEEP), 0.95);
 			}
@@ -380,7 +380,7 @@ vec4 sk_confuse(Hz h) {
 	return acc;
 }
 
-// --- Cerco Telecinético: seis esferas em volta do jogador; o centro é seguro ---
+// --- Cerco Telecinético: oito esferas em volta do jogador; o centro é seguro na primeira batida ---
 // Aqui o eixo +x aponta para o centro do cerco e len guarda a distância até ele (legend_hazard_art.gd).
 
 vec4 sk_siege(Hz h) {
@@ -395,7 +395,7 @@ vec4 sk_siege(Hz h) {
 	vec2 dv = lp - vec2(dist, 0.0);
 	float dd = length(dv);
 	float safe_r = dist - r - 6.0;
-	if (dist > 0.0 && abs(dd - safe_r) < 1.0 && adiff(ang(dv), 3.14159265) < 0.5236 && fract(ang(dv) * safe_r / 8.0 + h.tm) < 0.5) {
+	if (dist > 0.0 && abs(dd - safe_r) < 1.0 && adiff(ang(dv), 3.14159265) < 0.3927 && fract(ang(dv) * safe_r / 8.0 + h.tm) < 0.5) {
 		return vec4(P_SAFE, 1.0);
 	}
 	if (h.tm < h.tele) {
@@ -565,7 +565,7 @@ vec4 sk_clone(Hz h) {
 	return acc;
 }
 
-// --- Quebra-Chão: seis fatias de 60°; o chão racha no aviso e estilhaça no golpe ---
+// --- Quebra-Chão: oito fatias de 45°; o chão racha no aviso e estilhaça no golpe ---
 
 vec4 sk_shatter(Hz h) {
 	vec2 lp = h.lp;

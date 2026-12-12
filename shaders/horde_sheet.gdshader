@@ -27,6 +27,8 @@ uniform sampler2D atk_atlas_0 : filter_nearest, repeat_disable;
 uniform sampler2D atk_atlas_1 : filter_nearest, repeat_disable;
 uniform sampler2D atk_atlas_2 : filter_nearest, repeat_disable;
 uniform sampler2D tree_depth : filter_nearest, repeat_disable;
+#include "res://shaders/relief_depth.gdshaderinc"
+uniform bool relief_mode = false;
 uniform bool depth_on = false;
 uniform float tile_px = 32.0;
 uniform float foot_y = 28.0; // pé da árvore dentro do tile (ClearingMap.TREE_FOOT_Y)
@@ -58,6 +60,7 @@ varying flat float shield_aura; // 1 = com escudo: aura ciano em volta do corpo
 varying flat float phantom_on; // 1 = Fantasma que só aparece perto (Torre Pokémon)
 varying vec2 wpos;
 varying float feet;
+varying flat float above;
 
 void vertex() {
 	atlas_page = floor(INSTANCE_CUSTOM.y / 8192.0);
@@ -65,7 +68,9 @@ void vertex() {
 	feet = COLOR.r;
 	// O alfa da instância leva os sinais (HordeRender._fill); a cor do quadro sempre sai opaca.
 	// Oitavos: 1 = fantasma, 2 = reforçado, 4 = escudo (HordeRender.SIGN_*).
-	float signs = floor((1.0 - COLOR.a) * 8.0 + 0.5);
+	float encoded = floor((1.0 - COLOR.a) * 16.0 + 0.5);
+	above = mod(encoded, 2.0);
+	float signs = floor(encoded * 0.5);
 	phantom_on = mod(signs, 2.0) >= 1.0 ? 1.0 : 0.0;
 	packed_outline = mod(floor(signs / 2.0), 2.0) >= 1.0 ? 1.0 : 0.0;
 	shield_aura = signs >= 4.0 ? 1.0 : 0.0;
@@ -130,7 +135,9 @@ void fragment() {
 			c.rgb = mix(c.rgb, vec3(0.55, 0.85, 1.0), 0.16 + sheen);
 		}
 	}
-	if (depth_on && c.a > 0.0) {
+	if (relief_mode && c.a > 0.0) {
+		if (above < 0.5) c.a *= 1.0 - relief_cover(tree_depth, wpos, feet);
+	} else if (depth_on && c.a > 0.0) {
 		vec2 ap = floor(wpos / 2.0);
 		vec2 size = vec2(textureSize(tree_depth, 0));
 		float row = floor(texelFetch(tree_depth, ivec2(ap - size * floor(ap / size)), 0).r * 255.0 + 0.5);

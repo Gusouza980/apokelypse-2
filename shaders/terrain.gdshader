@@ -1575,9 +1575,9 @@ vec3 cerulean_ground(ivec2 ap, ivec2 tile, ivec2 lp, float t) {
 		float n = sc_fbm(p / 36.0, 1305);
 		col = mix(f_moss[2], f_moss[3], clamp(0.3 + n * 0.8 + (b - 0.5) * 0.35, 0.0, 1.0));
 		float hg = sc_hash(ap >> 1, 1306);
-		if (hg < 0.03) {
+		if (hg < 0.012) {
 			col = mix(mix(f_litter[3], f_litter[1], 0.35), f_moss[3], 0.3);
-		} else if (hg > 0.955) {
+		} else if (hg > 0.98) {
 			col = f_moss[1];
 		}
 	} else {
@@ -1625,9 +1625,7 @@ vec3 cerulean_ground(ivec2 ap, ivec2 tile, ivec2 lp, float t) {
 	return col * mix(vec3(1.0), SC_SHADE * 0.72 * f_shade, s * 0.85);
 }
 
-// Paredão de cristal (ground_style 13): na cara, colunas de cristal sextavadas (prismas de 5 px de largura com a face clara à
-// esquerda, a aresta, a face escura e a ponta), de alturas sorteadas, sobre a rocha escura; no alto, rocha em blocos com
-// drusas de cristal (pontos ciano) e um veio violeta (f_litter[2]) que pulsa devagar, como a aura que vem do fundo.
+// Xisto estratificado, com bolsões descontínuos de minério entre as lajes.
 vec3 cerulean_wall(vec3 col, ivec2 ap, ivec2 tile, ivec2 lp, float t) {
 	bool face = kind_at(tile + ivec2(0, 1)) != WALL && lp.y >= ART - FACE_H;
 	vec2 p = vec2(ap);
@@ -1635,28 +1633,17 @@ vec3 cerulean_wall(vec3 col, ivec2 ap, ivec2 tile, ivec2 lp, float t) {
 	vec3 outc;
 	if (face) {
 		int fy = lp.y - (ART - FACE_H);
-		int col5 = floor_div(ap.x, 5);
-		int lx = ap.x - col5 * 5;
-		float hc = sc_hash(ivec2(col5, tile.y), 1311);
-		int top = int(hc * 5.0); // onde começa o prisma (0 = já no alto)
-		outc = mix(f_moss[0], f_moss[1], step(0.5, sc_noise(vec2(p.x / 3.0, p.y / 5.0), 1312) + (b - 0.5) * 0.3));
-		if (hc < 0.7 && fy >= top) {
-			// Prisma: face clara (lx 0-1), aresta (2), face escura (3-4); a ponta em V no topo.
-			bool tip = fy == top && (lx == 0 || lx == 4);
-			if (!tip) {
-				outc = lx < 2 ? mix(f_litter[1], f_litter[3], 0.25) : (lx == 2 ? f_litter[1] : mix(f_moss[2], f_litter[1], 0.35));
-				if (fy == top || (fy == top + 1 && lx == 2)) {
-					outc = f_litter[3];
-				}
-				// Brilho que sobe pela coluna, cada uma no seu ritmo.
-				float run = fract(t * 0.22 + hc * 7.0);
-				if (abs(float(FACE_H - fy) / float(FACE_H) - run) < 0.09 && lx < 3) {
-					outc = mix(outc, vec3(0.92, 1.0, 1.0), 0.55);
-				}
-			}
-		}
-		if (fy == 0) {
-			outc = f_moss[3];
+		float seam = sc_noise(p / vec2(17.0, 6.0), 1311);
+		int layer = (fy + int(seam * 5.0)) / 3;
+		int slab = floor_div(ap.x + layer * 7, 13);
+		float h = sc_hash(ivec2(slab, tile.y * 5 + layer), 1312);
+		float ridge = mod(float(fy) + floor(seam * 5.0), 3.0);
+		outc = mix(f_moss[0], f_moss[2], h * 0.62);
+		if (ridge == 0.0) outc *= 1.45;
+		if (ridge == 2.0 || fy == FACE_H - 1) outc *= 0.58;
+		if (seam > 0.58 && fy > 0 && fy < FACE_H - 1) {
+			float light = 0.34 + 0.16 * sin(t * 1.2 + p.x * 0.04);
+			outc = mix(outc, mix(f_litter[1], f_litter[2], h), light * (ridge == 0.0 ? 1.0 : 0.38));
 		}
 	} else {
 		// Rocha do alto: lisa e escura em dois tons (ruído e pontilhado), com drusas de cristal raras (prisma de 3 × 4 px com a
@@ -2025,10 +2012,14 @@ vec3 water(ivec2 ap, ivec2 tile, ivec2 lp, float t, out bool hole) {
 		// para leste (listras de correnteza esticadas, mais claras no raso), redemoinhos e o plâncton que brilha.
 		vec2 p = vec2(ap);
 		float b = sc_bayer(ap);
-		if (d < 2.0) {
-			return d < 1.0 ? f_moss[1] : f_moss[2];
+		// Quebra a borda reta do tile em saliências e seixos meio submersos.
+		float bed = sc_noise(p / 5.0, 1325);
+		float bank = d - floor(bed * 5.0) + 1.0;
+		if (bank < 1.0) {
+			float facet = sc_hash(ap >> 1, 1326);
+			return mix(f_moss[0], f_moss[3], facet * (bank < -0.5 ? 0.7 : 0.42));
 		}
-		if (d < 3.0) {
+		if (bank < 2.5) {
 			float foam = sc_fbm(vec2(p.x / 6.0 - t * 1.2, p.y / 6.0), 1321) + (b - 0.5) * 0.2;
 			if (foam > 0.52) {
 				return mix(f_litter[3], f_litter[1], 0.45);
@@ -2036,7 +2027,7 @@ vec3 water(ivec2 ap, ivec2 tile, ivec2 lp, float t, out bool hole) {
 		}
 		vec2 flow = vec2(p.x / 34.0 - t * 0.55, p.y / 7.0 + sin(p.x / 40.0 + t * 0.3) * 0.4);
 		float n = sc_fbm(flow, 1322) + (b - 0.5) * 0.18;
-		float depth = clamp((d - 3.0) / 7.0, 0.0, 1.0);
+		float depth = clamp((bank - 3.0) / 7.0, 0.0, 1.0);
 		vec3 deep = mix(vec3(0.05, 0.26, 0.34), vec3(0.02, 0.12, 0.2), depth);
 		vec3 pc = n > 0.64 ? mix(deep, f_litter[1], 0.42) : (n > 0.5 ? mix(deep, f_litter[1], 0.16) : deep);
 		vec2 c = vec2(tile * ART) + vec2(8.0);

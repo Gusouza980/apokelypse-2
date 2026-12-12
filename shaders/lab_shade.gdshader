@@ -29,7 +29,7 @@ uniform float surge = 0.0;
 uniform vec2 focus = vec2(640.0, 360.0);
 
 void fragment() {
-	vec2 px = UV * view;
+	vec2 px = floor(UV * view * 0.5) * 2.0 + 1.0;
 	float m = min(view.x, view.y);
 	float big = max(view.x, view.y);
 	float alpha = 0.0;

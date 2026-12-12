@@ -21,6 +21,7 @@ const PATH := "res://data/regions.json"
 const MODES: Array[String] = ["easy", "normal", "hard"]
 const KIND_GYM := "gym"
 const KIND_FINAL := "final"
+const KIND_LEAGUE := "league"
 ## Veredito do termômetro de poder.
 const RISKY := 0
 const EVEN := 1
@@ -442,12 +443,18 @@ static func badge_total(save: Dictionary) -> int:
 	return n
 
 
+## Modo debug (build de desenvolvimento com janela, F5 no editor): todas as regiões e todos os locais abertos, sem insígnias
+## nem vitórias. Fora disso (release, checks em --headless) valem as regras normais.
+static func debug_open() -> bool:
+	return OS.is_debug_build() and DisplayServer.get_name() != "headless"
+
+
 ## A primeira região está sempre aberta; as outras, ao vencer o local final da anterior.
 static func region_open(save: Dictionary, region_id: String) -> bool:
 	ensure()
 	for i in regions.size():
 		if regions[i].id == region_id:
-			return i == 0 or site_won(save, regions[i - 1].final_site)
+			return i == 0 or debug_open() or site_won(save, regions[i - 1].final_site)
 	return false
 
 
@@ -457,6 +464,8 @@ static func lock_reason(save: Dictionary, site_id: String) -> String:
 	var s := site(site_id)
 	if s == null:
 		return "Local desconhecido."
+	if debug_open():
+		return ""
 	if not region_open(save, s.region):
 		return "Região fechada."
 	var have := badge_count(save, s.region)

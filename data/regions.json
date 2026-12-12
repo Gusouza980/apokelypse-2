@@ -158,6 +158,16 @@
 					"reward": "Captura de lendários, o selo Campeão de Kanto, MT Hiper-Raio, 1 ticket ×10 e 2000 moedas",
 					"first_reward": {"tm": "hyper-beam", "coins": 2000, "ticket10": 1},
 					"boss_name": "Mewtwo"
+				},
+				{
+					"id": "elite_four", "name": "Elite 4", "kind": "league", "order": 14,
+					"theme": "Planalto Índigo. Atravesse as quatro câmaras da Liga com a mesma equipe. Cada adversário usa golpes no nível máximo e fica mais perigoso a cada barra perdida.",
+					"types": ["ice", "fighting", "ghost", "dragon"],
+					"threat": 1.40, "duration_s": 720, "pos": [62, 94],
+					"requires": {"sites": ["cerulean_cave"], "badges": 8},
+					"reward": "2500 moedas e 2 tickets ×10",
+					"first_reward": {"coins": 2500, "ticket10": 2},
+					"boss_name": "Lance"
 				}
 			],
 			"links": [
@@ -176,7 +186,8 @@
 				["vermilion_gym", "fuchsia_gym"],
 				["rocket_hideout", "fuchsia_gym"],
 				["fuchsia_gym", "cinnabar_gym"],
-				["cinnabar_gym", "viridian_gym"]
+				["cinnabar_gym", "viridian_gym"],
+				["viridian_gym", "elite_four"]
 			]
 		}
 	],

@@ -14,6 +14,8 @@ const MODE_COLOR := {"easy": Color("3f8f4a"), "normal": Color("b8862a"), "hard":
 var limit := 900.0
 var _finale_label := "MEWTWO"
 var _theme: SiteTheme
+var _stage := -1
+var _wave := -1
 const SIZE := Vector2(392, 60)
 const LEFT := Rect2(6, 6, 112, 48)
 const MID := Rect2(120, 6, 152, 48)
@@ -71,6 +73,16 @@ func tick(_delta: float) -> void:
 		_secs = -1
 	var view := "run"
 	var secs := floori(float(r.get("time")))
+	var stage := int(r.get("league_stage")) if th != null and th.finale == SiteTheme.FINALE_LEAGUE else -1
+	var wave := -1
+	if stage >= 0:
+		var chamber := Gyms.league[stage]
+		limit = chamber.horde_s
+		secs = floori(float(r.get("league_elapsed")))
+		wave = int(r.get("league_wave")) if not hud.finale_up else -1
+		if stage != _stage:
+			_finale_label = chamber.leader.to_upper()
+			_secs = -1
 	var left := -1.0
 	var rift: Node = hud.rift
 	if rift and rift.has_method("arena_left"):
@@ -78,9 +90,10 @@ func tick(_delta: float) -> void:
 	if left >= 0.0:
 		view = "rift"
 		secs = ceili(left)
-	elif hud.finale_up and secs >= int(limit):
+	elif hud.finale_up and (stage >= 0 or secs >= int(limit)):
 		view = "finale"
-		secs -= int(limit)
+		if stage < 0:
+			secs -= int(limit)
 	if secs != _secs or view != _view:
 		_secs = secs
 		_view = view
@@ -115,13 +128,19 @@ func tick(_delta: float) -> void:
 		dirty = true
 	var mode := str(cfg.get("mode")) if cfg else "easy"
 	var site := str(cfg.get("site")) if cfg else ""
-	if mode != _mode or site != _site:
+	if mode != _mode or site != _site or stage != _stage or wave != _wave:
+		_stage = stage
+		_wave = wave
 		_mode = mode
 		_site = site
 		_mode_text = str(MODE_NAME.get(mode, "Fácil")).to_upper()
 		# Local do mapa regional (plano kanto, K1): o nome vai na mesma plaquinha.
 		var where: Regions.Site = Regions.site(site)
-		if where:
+		if stage >= 0:
+			var g := Gyms.league[stage]
+			var progress := "ONDA %d/%d" % [wave + 1, g.waves.size()] if wave >= 0 else "DUELO"
+			_mode_text = "%d/%d · %s · %s · %s" % [stage + 1, Gyms.league.size(), g.leader.to_upper(), progress, _mode_text]
+		elif where:
 			_mode_text = "%s · %s" % [where.name.to_upper(), _mode_text]
 		_mode_w = HudKit.text_width(UiStyle.bold, _mode_text, 10) + 20.0
 		dirty = true

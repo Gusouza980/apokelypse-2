@@ -11,6 +11,7 @@ const PATH := "res://data/site_themes.json"
 const FINALE_MEWTWO := "mewtwo"
 ## Final de ginásio (fatia K3): a luta do líder (data/gyms.json, Gyms), depois da horda do local.
 const FINALE_GYM := "gym"
+const FINALE_LEAGUE := "league"
 
 var site := ""
 ## Run: duração em s (a do local quando ele tem final próprio; senão default_s) e o final ("mewtwo" ou id de `finales`).
@@ -188,6 +189,13 @@ static func of(site_id: String) -> SiteTheme:
 	return t
 
 
+static func chamber(cfg: Dictionary) -> SiteTheme:
+	_ensure()
+	var t := SiteTheme.new()
+	t._fill("elite_four", _raw["default"], cfg)
+	return t
+
+
 ## Tema da run atual (RunConfig.site). O autoload é buscado na árvore (não pelo nome): as ferramentas `--script`
 ## compilam este arquivo antes de os autoloads existirem.
 static func current() -> SiteTheme:
@@ -207,6 +215,9 @@ func final_ready() -> bool:
 
 ## O local tem final próprio (não é o Mewtwo de 15:00). O ginásio só tem quando a luta do líder existe nos dados.
 func own_finale() -> bool:
+	if finale == FINALE_LEAGUE:
+		Gyms.ensure()
+		return not Gyms.league.is_empty() and Gyms.league[0].site == site
 	if finale == FINALE_GYM:
 		return Gyms.has_fight(site)
 	return finale != FINALE_MEWTWO and not finale_cfg.is_empty()
@@ -219,12 +230,16 @@ func gym_finale() -> bool:
 
 ## Nome do final para o painel e o placar ("Mewtwo" no padrão; o líder no ginásio).
 func finale_name() -> String:
+	if finale == FINALE_LEAGUE:
+		return Gyms.league[-1].leader
 	if gym_finale():
 		return Gyms.of(site).leader
 	return str(finale_cfg.get("name", "Mewtwo")) if own_finale() else "Mewtwo"
 
 
 func finale_clock() -> String:
+	if finale == FINALE_LEAGUE:
+		return finale_name().to_upper()
 	if gym_finale():
 		return Gyms.of(site).leader.to_upper()
 	return str(finale_cfg.get("clock", "MEWTWO")) if own_finale() else "MEWTWO"

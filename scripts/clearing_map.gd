@@ -546,6 +546,8 @@ func _stamp_ground(s: int, tx0: int, ty0: int) -> void:
 
 ## Decoração do pedaço em DECO_STEPS partes (`part` = 0..DECO_STEPS - 1); a última entrega o buffer da vaga.
 func _stamp_deco(s: int, tx0: int, ty0: int, part: int) -> void:
+	if theme.site == "elite_four":
+		return
 	var deco := _deco as DECO
 	if part == 0:
 		_deco_spots.clear()
@@ -747,7 +749,23 @@ func _build_terrain() -> void:
 	(_deco as DECO).use_theme(theme)
 
 
-## Paleta e estilo do chão do tema (terrain.gdshader: style 1 = chão de mata). O estilo 0 deixa o shader como sempre.
+## O shader da Liga desenha os relevos na própria superfície. Mantém grade e colisão nas transições.
+func dress_league_hall(stage: int, cfg: Dictionary) -> void:
+	theme = SiteTheme.chamber(cfg)
+	_deco.hide()
+	_terrain_mat.set_shader_parameter("reliefs", load("res://assets/maps/league_reliefs.png"))
+	_terrain_mat.set_shader_parameter("hall", stage)
+	_terrain_mat.set_shader_parameter("hall_origin", _focus * 0.5)
+	var wave := create_tween()
+	wave.tween_method(_hall_wave, 0.0, 600.0, 1.25)
+	wave.tween_callback(_hall_wave.bind(-1.0))
+	_apply_ground_theme()
+
+
+func _hall_wave(radius: float) -> void:
+	_terrain_mat.set_shader_parameter("hall_wave", radius)
+
+
 func _apply_ground_theme() -> void:
 	_terrain_mat.set_shader_parameter("ground_style", theme.ground_style)
 	_terrain_mat.set_shader_parameter("wall_moss", theme.wall_moss)

@@ -2,7 +2,7 @@ extends SceneTree
 
 ## Regiões, K1 (plano docs/plans/2026-12-09-kanto.md): mapa-múndi e mapa regional ligados à run.
 ## Uso: godot --headless --path . --script res://tools/check_regions_map_k1.gd
-## Confere: "Partir" abre o mapa-múndi (não a run); Kanto abre o mapa com os 13 pontos e o foco no primeiro local aberto;
+## Confere: "Partir" abre o mapa-múndi (não a run); Kanto abre o mapa com os 14 pontos e o foco no primeiro local aberto;
 ## local bloqueado mostra o motivo e não inicia; Esc (pelo viewport) volta do painel ao ponto, do mapa ao mundo e fecha;
 ## Enter num ponto leva o foco ao painel; o foco escolhe a dificuldade; termômetro com os números de Regions; "Iniciar"
 ## parte com o local, a dificuldade e a ameaça no RunConfig; a horda nasce com a ameaça (RunCast); a HUD mostra o local;
@@ -92,7 +92,7 @@ func _menu_and_map() -> void:
 	kanto.pressed.emit()
 	_check(str(_map.call("view")) == "region" and str(_map.call("region_id")) == "kanto", "Kanto devia abrir o mapa regional")
 	var nodes := _map.find_children("Local_*", "Button", true, false)
-	_check(nodes.size() == 13, "13 pontos no mapa: %d" % nodes.size())
+	_check(nodes.size() == 14, "14 pontos no mapa: %d" % nodes.size())
 	_check(str(_map.call("selected_site")) == "viridian_forest", "começa na Floresta: %s" % str(_map.call("selected_site")))
 	var start := _map.find_child("Iniciar", true, false) as Button
 	_check(not start.disabled and str(_map.call("state_text")) == "Aberto", "Floresta aberta: %s" % str(_map.call("state_text")))

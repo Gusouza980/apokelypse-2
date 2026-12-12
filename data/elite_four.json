@@ -1,0 +1,76 @@
+{
+	"_doc": "A Liga divide duration_s de regions.json pelas quatro câmaras e cada câmara igualmente pelas ondas de waves. tier é o índice da faixa de atributos de enemies.json. Cada Pokémon tem bars barras. Perder uma acrescenta bar_bonus ao multiplicador de dano e frequência dos golpes até o fim da equipe.",
+	"site": "elite_four",
+	"bars": 3,
+	"bar_bonus": 0.08,
+	"leaders": [
+		{
+			"leader": "Lorelei", "title": "Galeria glacial", "type": "ice", "color": "#91f6ff",
+			"quote": "Até a maré congela quando eu entro em campo.",
+			"arena": {"text": "Maré Polar", "rage_text": "A Maré Polar acelera!"},
+			"waves": [
+				{"tier": 0, "dex": [86, 90, 60, 116]},
+				{"tier": 1, "dex": [86, 79, 120, 61]},
+				{"tier": 2, "dex": [87, 91, 117, 124]}
+			],
+			"team": [
+				{"dex": 87,  "hp": 3000, "spd": 76, "touch": 14, "scale": 1.5, "radius_k": 1.4, "moves": {"slots": 4, "every": 2.4, "dmg": 7}},
+				{"dex": 91,  "hp": 3600, "spd": 68, "touch": 15, "scale": 1.5, "radius_k": 1.4, "moves": {"slots": 4, "every": 2.4, "dmg": 7}},
+				{"dex": 80,  "hp": 4500, "spd": 64, "touch": 16, "scale": 1.6, "radius_k": 1.5, "moves": {"slots": 4, "every": 2.4, "dmg": 7}},
+				{"dex": 124, "hp": 5100, "spd": 84, "touch": 16, "scale": 1.6, "radius_k": 1.5, "moves": {"slots": 4, "every": 2.4, "dmg": 7}},
+				{"dex": 131, "hp": 7500, "spd": 72, "touch": 18, "scale": 1.9, "radius_k": 1.8, "moves": {"slots": 5, "every": 2.4, "dmg": 7}}
+			]
+		},
+		{
+			"leader": "Bruno", "title": "Dojo da pedreira", "type": "fighting", "color": "#ffae61",
+			"quote": "Sinta o chão sob os pés. Ele entrega o meu próximo golpe.",
+			"arena": {"text": "Punho Sísmico", "rage_text": "O Punho Sísmico acelera!"},
+			"waves": [
+				{"tier": 2, "dex": [74, 66, 56, 95]},
+				{"tier": 2, "dex": [75, 67, 57, 111]},
+				{"tier": 3, "dex": [76, 106, 107, 62]}
+			],
+			"team": [
+				{"dex": 95,  "hp": 9000,  "spd": 72, "touch": 17, "scale": 1.5, "radius_k": 1.4, "moves": {"slots": 4, "every": 2.3, "dmg": 8}},
+				{"dex": 107, "hp": 10500, "spd": 90, "touch": 18, "scale": 1.6, "radius_k": 1.5, "moves": {"slots": 4, "every": 2.3, "dmg": 8}},
+				{"dex": 106, "hp": 12000, "spd": 94, "touch": 19, "scale": 1.6, "radius_k": 1.5, "moves": {"slots": 4, "every": 2.3, "dmg": 8}},
+				{"dex": 95,  "hp": 15000, "spd": 80, "touch": 20, "scale": 1.7, "radius_k": 1.6, "moves": {"slots": 4, "every": 2.3, "dmg": 8}},
+				{"dex": 68,  "hp": 21000, "spd": 88, "touch": 22, "scale": 1.9, "radius_k": 1.8, "moves": {"slots": 5, "every": 2.3, "dmg": 8}}
+			]
+		},
+		{
+			"leader": "Agatha", "title": "Cripta das almas", "type": "ghost", "color": "#c09aff",
+			"quote": "Consegue distinguir uma sombra do que se esconde nela?",
+			"arena": {"text": "Cortejo das Almas", "rage_text": "O Cortejo das Almas acelera!"},
+			"waves": [
+				{"tier": 3, "dex": [92, 41, 23, 109]},
+				{"tier": 4, "dex": [93, 42, 24, 88]},
+				{"tier": 4, "dex": [94, 93, 110, 89]}
+			],
+			"team": [
+				{"dex": 94, "hp": 18000, "spd": 92, "touch": 19, "scale": 1.5, "radius_k": 1.4, "moves": {"slots": 4, "every": 2.2, "dmg": 9}},
+				{"dex": 42, "hp": 21000, "spd": 98, "touch": 20, "scale": 1.6, "radius_k": 1.5, "moves": {"slots": 4, "every": 2.2, "dmg": 9}},
+				{"dex": 93, "hp": 25500, "spd": 92, "touch": 21, "scale": 1.6, "radius_k": 1.5, "moves": {"slots": 4, "every": 2.2, "dmg": 9}},
+				{"dex": 24, "hp": 30000, "spd": 88, "touch": 22, "scale": 1.7, "radius_k": 1.6, "moves": {"slots": 4, "every": 2.2, "dmg": 9}},
+				{"dex": 94, "hp": 40500, "spd": 96, "touch": 24, "scale": 1.9, "radius_k": 1.8, "moves": {"slots": 5, "every": 2.2, "dmg": 9}}
+			]
+		},
+		{
+			"leader": "Lance", "title": "Terraço da tempestade", "type": "dragon", "color": "#8caaff",
+			"quote": "Meus dragões ainda têm todo o céu para lutar.",
+			"arena": {"text": "Ira dos Céus", "rage_text": "A Ira dos Céus acelera!"},
+			"waves": [
+				{"tier": 4, "dex": [147, 148, 18, 22]},
+				{"tier": 5, "dex": [148, 142, 130, 85]},
+				{"tier": 5, "dex": [149, 148, 6, 142]}
+			],
+			"team": [
+				{"dex": 130, "hp": 27000, "spd": 86,  "touch": 22, "scale": 1.5, "radius_k": 1.4, "moves": {"slots": 4, "every": 2.1, "dmg": 10}},
+				{"dex": 148, "hp": 33000, "spd": 92,  "touch": 23, "scale": 1.6, "radius_k": 1.5, "moves": {"slots": 4, "every": 2.1, "dmg": 10}},
+				{"dex": 148, "hp": 39000, "spd": 96,  "touch": 24, "scale": 1.6, "radius_k": 1.5, "moves": {"slots": 4, "every": 2.1, "dmg": 10}},
+				{"dex": 142, "hp": 48000, "spd": 104, "touch": 26, "scale": 1.7, "radius_k": 1.6, "moves": {"slots": 4, "every": 2.1, "dmg": 10}},
+				{"dex": 149, "hp": 66000, "spd": 94,  "touch": 28, "scale": 1.9, "radius_k": 1.8, "moves": {"slots": 5, "every": 2.1, "dmg": 10}}
+			]
+		}
+	]
+}

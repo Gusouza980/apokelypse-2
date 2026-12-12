@@ -1279,6 +1279,17 @@ func _physics_process(delta: float) -> void:
 	_sync_draw()
 
 
+## Troca de arena. Cancela também as rajadas pendentes e devolve os rastros de brasa ao pool.
+func clear() -> void:
+	_pin_t.clear()
+	_pin_aim.clear()
+	_pin_from.clear()
+	_pin_proto.clear()
+	while count > 0:
+		_remove_at(count - 1)
+	_sync_draw()
+
+
 func _tick_pins(delta: float) -> void:
 	var k := _pin_t.size() - 1
 	while k >= 0:

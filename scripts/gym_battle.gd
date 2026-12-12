@@ -14,6 +14,7 @@ extends Node
 
 signal member_spawned(index: int, body: Node2D)
 signal member_down(index: int)
+signal chamber_cleared
 
 const Parts := preload("res://scripts/fx_particles.gd")
 const IntroScript := preload("res://scripts/gym_intro.gd")
@@ -37,6 +38,7 @@ var _cd_k := 1.0
 var _books: Dictionary = {}
 var _shot_col := Color.WHITE
 var _type_ix := -1
+var _return_at := Vector2.ZERO
 
 
 func _ready() -> void:
@@ -44,8 +46,8 @@ func _ready() -> void:
 
 
 ## Começa a luta do líder do local `site_id`. false se o local não tem luta (o RunDirector cai no Mewtwo).
-func begin(site_id: String) -> bool:
-	gym = Gyms.of(site_id)
+func begin(site_id: String, league_stage := -1) -> bool:
+	gym = Gyms.league[league_stage] if league_stage >= 0 else Gyms.of(site_id)
 	_run = get_parent()
 	var player := get_tree().get_first_node_in_group("player") as Node2D
 	var world := get_tree().get_first_node_in_group("world")
@@ -67,6 +69,7 @@ func begin(site_id: String) -> bool:
 	_sweep()
 	# A arena nasce em volta do jogador (o centro é o tile dele) e ele vai para o seu lado do campo.
 	var at := player.global_position
+	_return_at = at
 	var center_tile := Vector2i(floori(at.x / float(TILE)), floori(at.y / float(TILE)))
 	arena = GymArena.new()
 	arena.name = "GymArena"
@@ -78,7 +81,7 @@ func begin(site_id: String) -> bool:
 	var map := get_tree().get_first_node_in_group("clearing_map")
 	if map != null and map.has_method("warp_to"):
 		map.call("warp_to", player.global_position)
-	_announce("O líder %s entra na arena!" % gym.leader, 3.0)
+	_announce("%s entra na arena!" % gym.leader, 3.0)
 	_start_intro()
 	return true
 
@@ -106,10 +109,20 @@ func _sweep() -> void:
 		horde.clear()
 		if horde.shots != null:
 			horde.shots.clear()
+		if horde.hazards != null:
+			horde.hazards.clear()
+	if gym.league_stage >= 0:
+		_clear_player_shots()
 	# Presságio de elite que ia surgir: cancelado (não entra na arena).
 	var elites := _run.get_node_or_null("Elite") if _run != null else null
 	if elites != null and elites.has_method("reset"):
 		elites.call("reset")
+
+
+func _clear_player_shots() -> void:
+	var shots := _run.get_parent().get_node_or_null("ShotSystem") as ShotSystem
+	if shots != null:
+		shots.clear()
 
 
 ## Peças do mapa que caíram dentro do disco (altar, armadilha, baú, fonte): somem e não nascem durante a luta (o chão da
@@ -117,7 +130,8 @@ func _sweep() -> void:
 func _hide_props() -> void:
 	var props := get_tree().get_first_node_in_group("prop_stream")
 	if props != null:
-		props.call("hold", arena.center, arena.radius + 48.0)
+		# A câmera da Liga enquadra também as arquibancadas.
+		props.call("hold", arena.center, GymArena.FLOOR_HALF if gym.league_stage >= 0 else arena.radius + 48.0)
 
 
 func _start_intro() -> void:
@@ -200,11 +214,17 @@ func _spawn(i: int) -> void:
 	b.add_to_group("boss")
 	b.add_to_group("gym_member")
 	if m.ace:
-		b.add_to_group("finale")
+		if not _another_chamber():
+			b.add_to_group("finale")
 		b.set_meta("hud_tag", "ÁS DE %s" % gym.leader.to_upper())
 		b.set_meta("hud_marks", PackedFloat32Array([Gyms.rage_at]))
 	else:
 		b.set_meta("hud_tag", "%s %d/%d" % [gym.leader.to_upper(), i + 1, gym.team.size()])
+	if gym.league_stage >= 0:
+		var marks := PackedFloat32Array()
+		for bar in range(1, m.bars):
+			marks.append(float(bar) / float(m.bars))
+		b.set_meta("hud_marks", marks)
 	HiveEvent.dress(b, m.scale, m.radius_k)
 	var g := GymMon.new()
 	g.name = "Gym"
@@ -242,16 +262,43 @@ func _on_down() -> void:
 	brain = null
 	member_down.emit(was)
 	if was >= gym.team.size() - 1:
-		# O ás caiu: o WildEnemy já chamou RunDirector.win (grupo "finale").
+		# Só o último ás da Liga (ou o ás do ginásio) está no grupo que chama RunDirector.win.
 		phase = "done"
 		if is_instance_valid(arena):
 			arena.stop()
 		remove_from_group(&"gym_fight")
 		remove_from_group(&"finale")
+		if _another_chamber():
+			_leave_arena.call_deferred()
 		return
 	phase = "gap"
 	_gap = Gyms.gap_s
 	_announce("%s volta para a bola. %s chama o próximo..." % [gym.team[was].name, gym.leader], Gyms.gap_s)
+
+
+func _another_chamber() -> bool:
+	return gym.league_stage >= 0 and gym.league_stage + 1 < Gyms.league.size()
+
+
+## A saída do corpo ainda pode estar desmontando filhos do mundo. Só restaura as peças ao fim do quadro.
+func _leave_arena() -> void:
+	if not is_inside_tree() or _run.get("state") == "over":
+		return
+	var map := get_tree().get_first_node_in_group("clearing_map")
+	var props := get_tree().get_first_node_in_group("prop_stream")
+	var player := get_tree().get_first_node_in_group("player") as Node2D
+	arena.queue_free()
+	_clear_player_shots()
+	if player != null:
+		player.global_position = _return_at
+		player.set("velocity", Vector2.ZERO)
+	if map != null:
+		map.call("release_disc")
+		map.call("warp_to", _return_at)
+	if props != null:
+		props.call("release")
+	chamber_cleared.emit()
+	queue_free()
 
 
 func _on_rage() -> void:

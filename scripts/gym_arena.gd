@@ -48,7 +48,9 @@ func build(g: Gyms.Gym, center_tile: Vector2i, dmg_k: float) -> void:
 	ArenaGrid.build(center_tile, radius, g.layout, g.fixed_chars(), g.pass_chars(), g.mark_chars())
 	center = ArenaGrid.center
 	var map := get_tree().get_first_node_in_group("clearing_map")
-	if map != null and map.has_method("open_disc"):
+	if g.league_stage >= 0 and map != null and map.has_method("hold_disc"):
+		map.call("hold_disc", center, radius)
+	elif map != null and map.has_method("open_disc"):
 		map.call("open_disc", center, radius)
 	var floor_cfg: Dictionary = g.arena_cfg.get("floor", {})
 	_pal = _colors(floor_cfg.get("block", ["#4a4236", "#6b6252", "#8f846e", "#b3a88e"]))

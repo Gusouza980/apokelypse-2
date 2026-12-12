@@ -8,6 +8,7 @@ extends RefCounted
 
 const PATH := "res://data/gyms.json"
 const MOVES_PATH := "res://data/gym_moves.json"
+const LEAGUE_PATH := "res://data/elite_four.json"
 
 
 ## Um golpe sorteado para um Pokémon do líder (data/gym_moves.json): padrão do perigo com aviso (GymMon lança).
@@ -71,11 +72,17 @@ class Member:
 	var slots := 3 ## golpes sorteados ao entrar
 	var every := 1.7 ## pausa entre golpes, em s
 	var dmg := 12.0 ## dano-base dos golpes
+	var bars := 1
+	var bar_bonus := 0.0
+	var bars_before := 0
 	var types: Array[String] = [] ## tipos do Pokémon (data/pokedex.json)
 
 
 class Gym:
 	var site := ""
+	var league_stage := -1
+	var waves: Array[PackedInt32Array] = []
+	var wave_tiers := PackedInt32Array()
 	var leader := ""
 	var title := ""
 	var portrait := ""
@@ -161,6 +168,7 @@ static var lvl_first := Vector2i(1, 3)
 static var lvl_ace := Vector2i(3, 5)
 static var _shot_color: Dictionary = {}
 static var _gyms: Dictionary = {}
+static var league: Array[Gym] = []
 static var _loaded := false
 
 
@@ -194,27 +202,53 @@ static func ensure() -> void:
 		var g := _gym_from(site_id, leaders[site_id], arenas)
 		if g != null:
 			_gyms[site_id] = g
+	_load_league()
 
 
-static func _gym_from(site_id: String, ld: Dictionary, arenas: Dictionary) -> Gym:
+## A Liga é um único local. Cada câmara aproveita a mesma ficha de luta de um ginásio, sem conceder insígnia.
+static func _load_league() -> void:
+	var d: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(LEAGUE_PATH))
+	var site_id := str(d["site"])
+	var leaders: Array = d["leaders"]
+	for i in leaders.size():
+		var ld: Dictionary = leaders[i]
+		var g := _gym_from(site_id, ld, {}, i)
+		g.horde_s /= float(leaders.size())
+		g.badge_name = "Elite 4 · %d/%d" % [i + 1, leaders.size()]
+		g.card_tag = "LIGA DE KANTO  ·  %s" % g.badge_name.to_upper()
+		g.arena_cfg = {"floor": {"shader": "res://shaders/league_floor.gdshader", "stage": i}}
+		_shot_color[g.badge_type] = ld["color"]
+		for wave: Dictionary in ld["waves"]:
+			g.waves.append(PackedInt32Array(wave["dex"]))
+			g.wave_tiers.append(int(wave["tier"]))
+		for j in g.team.size():
+			var m := g.team[j]
+			m.bars = int(d["bars"])
+			m.bars_before = j * m.bars
+			m.bar_bonus = float(d["bar_bonus"])
+		league.append(g)
+
+
+static func _gym_from(site_id: String, ld: Dictionary, arenas: Dictionary, stage := -1) -> Gym:
 	var s := Regions.site(site_id)
-	if s == null or s.kind != Regions.KIND_GYM:
+	if s == null or s.kind != (Regions.KIND_LEAGUE if stage >= 0 else Regions.KIND_GYM):
 		push_error("gyms.json: %s não é ginásio em regions.json" % site_id)
 		return null
 	var g := Gym.new()
 	g.site = site_id
+	g.league_stage = stage
 	g.leader = str(ld.get("leader", s.leader))
 	g.title = str(ld.get("title", ""))
 	g.portrait = str(ld.get("portrait", ""))
 	g.quote = str(ld.get("quote", ""))
-	g.badge_type = s.badge_type
+	g.badge_type = str(ld.get("type", s.badge_type))
 	g.badge_name = s.badge_name
 	g.horde_s = float(s.duration_s)
 	var ar: Dictionary = ld["arena"]
-	g.mechanic = str(ar["mechanic"])
+	g.mechanic = "league" if stage >= 0 else str(ar["mechanic"])
 	g.arena_text = str(ar.get("text", s.arena))
 	g.rage_text = str(ar.get("rage_text", "A arena acelera"))
-	for line: Variant in ar["layout"]:
+	for line: Variant in ar.get("layout", ["."]):
 		g.layout.append(str(line))
 	var pd: Dictionary = ar.get("pieces", {})
 	for key: String in pd.keys():

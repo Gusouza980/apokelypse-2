@@ -42,6 +42,9 @@ func play(g: Gyms.Gym) -> void:
 	_on = true
 	visible = true
 	_portrait = load(g.portrait) as Texture2D if g.portrait != "" and ResourceLoader.exists(g.portrait) else null
+	if g.league_stage >= 0:
+		_portrait = HudKit.idle_portrait(g.team[-1].dex)
+		texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
 	_type_col = UiIcons.type_color(g.badge_type)
 	_counters = Gyms.counter_types(g.badge_type)
 	_fit()
@@ -122,8 +125,12 @@ func _draw() -> void:
 	if _portrait != null:
 		var ps := Vector2(_portrait.get_size())
 		var h := 640.0
+		if gym.league_stage >= 0:
+			h = minf(448.0, 400.0 * ps.y / ps.x)
 		var w := ps.x * h / ps.y
 		var rect := Rect2(Vector2(250 + px - w * 0.5, 720 - h - 10), Vector2(w, h))
+		if gym.league_stage >= 0:
+			rect.position.y = 380.0 - h * 0.5
 		draw_texture_rect(_portrait, Rect2(rect.position + Vector2(10, 8), rect.size), false, Color(0, 0, 0, 0.45 * a))
 		draw_texture_rect(_portrait, rect, false, Color(1, 1, 1, a))
 	# Texto à direita.
@@ -147,6 +154,9 @@ func _draw() -> void:
 	var hx := tx + 96 + reg.get_string_size("golpes de ", HORIZONTAL_ALIGNMENT_LEFT, -1, 14).x
 	for t in _counters:
 		hx += _chip(Vector2(hx, 497), Mastery.type_name(t).to_upper(), UiIcons.type_color(t), a, 12) + 6.0
+	if gym.league_stage >= 0:
+		var bonus := roundi(gym.team[0].bar_bonus * 100.0)
+		_text(font, Vector2(tx, 474), "Golpes no nível máximo · +%d%% de dano e cadência por barra" % bonus, 13, Color(UiStyle.GOLD, a))
 	if _boss:
 		_draw_boss_front(a, tx)
 	draw_set_transform(Vector2.ZERO)

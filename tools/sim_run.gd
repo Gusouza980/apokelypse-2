@@ -8,6 +8,7 @@ extends SceneTree
 
 var _secs := 900.0
 var _mode := "easy"
+var _site := "" ## --site=elite_four: tema, ameaça e requisitos de insígnias do local
 var _seed := 1
 var _dex := 4
 var _no_buffs := false ## --nobuffs=1: sem potenciadores nas cartas (comparar o balanço, plano potenciadores T5)
@@ -36,6 +37,8 @@ func _initialize() -> void:
 			_secs = float(arg.substr(7))
 		elif arg.begins_with("--mode="):
 			_mode = arg.substr(7)
+		elif arg.begins_with("--site="):
+			_site = arg.substr(7)
 		elif arg.begins_with("--seed="):
 			_seed = int(arg.substr(7))
 		elif arg.begins_with("--dex="):
@@ -51,11 +54,20 @@ func _initialize() -> void:
 			_no_buffs = true
 		elif arg == "--legacy=1":
 			_legacy = true
+	_begin.call_deferred()
+
+
+func _begin() -> void:
 	var save := root.get_node_or_null("SaveGame")
 	if save:
 		save.call("use_memory_defaults")
 	var cfg := root.get_node("RunConfig")
 	cfg.mode = _mode
+	if _site != "":
+		var where := Regions.site(_site)
+		cfg.site = _site
+		cfg.threat = where.threat
+		Regions.grant_badges_for_test(save.call("data"), where.region, where.req_badges)
 	cfg.dex = _dex
 	cfg.owned = [_dex] as Array[int]
 	root.get_node("Rng").set("fixed_seed", _seed)
@@ -65,6 +77,8 @@ func _initialize() -> void:
 
 
 func _physics_process(_delta: float) -> bool:
+	if _scene == null:
+		return false
 	_frame += 1
 	if _frame == 3:
 		_director = _scene.get_node("RunDirector")
@@ -86,7 +100,7 @@ func _physics_process(_delta: float) -> bool:
 			root.get_node("Balance").set("buff_universal", [])
 			root.get_node("Balance").set("buff_excluded", all)
 		if not _legacy:
-			_horde.call("set_cast", RunCast.roll(root.get_node("Rng").get("spawn"), -1, _mode))
+			_horde.call("set_cast", RunCast.roll(root.get_node("Rng").get("spawn"), -1, _mode, Regions.threat_of(_site), SiteTheme.current()))
 		return false
 	if _frame < 3:
 		return false
@@ -96,14 +110,24 @@ func _physics_process(_delta: float) -> bool:
 		if ui != null:
 			ui.call("_choose", 0)
 		return false
+	if state == "item":
+		for n in _scene.get_children():
+			if n.has_method("is_open") and n.has_method("cancel") and bool(n.call("is_open")):
+				n.set("_opened_ms", 0)
+				n.call("cancel")
+		return false
 	var t := float(_director.get("time"))
+	if state == "over":
+		return _end("VENCEU" if bool(_director.get("won")) else "MORREU", t)
+	if state != "playing":
+		return false
 	var combat := root.get_node("Combat")
 	_move_bot(t)
 	var foe: int = int(combat.call("nearest_ref", _player.global_position, 500.0))
 	if foe != int(combat.get("NONE")):
 		_player.set("aim", (combat.call("pos", foe) - _player.global_position).angle())
 	_peak = maxi(_peak, int(_horde.call("alive_count")))
-	if bool(_player.get("down")) or state == "over":
+	if bool(_player.get("down")):
 		return _end("MORREU", t)
 	if t >= _secs:
 		return _end("FIM", t)

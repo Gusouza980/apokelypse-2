@@ -24,6 +24,9 @@ var species_bag := PackedInt32Array()
 var species_weight := PackedFloat32Array()
 ## Espécie do enxame do local (Colmeia e final da Floresta; fora da sacola), -1 se o local não tem enxame.
 var swarm_sid := -1
+## Uma sacola por onda da Liga. Os sprites das quatro câmaras entram no mesmo atlas ao carregar a run.
+var _league_bags: Array[PackedInt32Array] = []
+var _league_bag := -1
 const BAG_NORMAL := 0
 const BAG_SUPPORT := 1
 const BAG_NEVER := 2
@@ -78,6 +81,9 @@ static func roll(rng: RandomNumberGenerator, region_gen: int = -1, mode: String 
 ## Espécie (sid) que nasce no segundo `t`: cada espécie dos tramos já abertos pesa `weight_new`, e `weight_old` quando
 ## o tramo abriu há mais de `old_after` s.
 func pick(t: float, rng: RandomNumberGenerator) -> int:
+	if _league_bag >= 0:
+		var bag := _league_bags[_league_bag]
+		return bag[rng.randi() % bag.size()]
 	var total := 0
 	for sid in defs.size():
 		total += _weight(sid, t)
@@ -232,6 +238,9 @@ func _roll(rng: RandomNumberGenerator, region_gen: int, theme: SiteTheme) -> voi
 		hovers[int(dex)] = true
 	var tiers: Array = _cfg["tiers"]
 	tier_count = tiers.size()
+	if theme != null and theme.finale == SiteTheme.FINALE_LEAGUE:
+		_roll_league(tiers, dex_by, sheets, hovers)
+		return
 	var size := int(_cfg["cast_size"])
 	for ti in tier_count:
 		var tier: Dictionary = tiers[ti]
@@ -294,6 +303,31 @@ func _roll(rng: RandomNumberGenerator, region_gen: int, theme: SiteTheme) -> voi
 			species_tier.append(ti)
 			species_bag.append(BAG_NEVER)
 			species_weight.append(1.0)
+
+
+func _roll_league(tiers: Array, dex_by: Dictionary, sheets: Dictionary, hovers: Dictionary) -> void:
+	for tier: Dictionary in tiers:
+		tier_from.append(float(tier["from"]))
+	for g in Gyms.league:
+		for i in g.waves.size():
+			var ti := g.wave_tiers[i]
+			var bag := PackedInt32Array()
+			for dex in g.waves[i]:
+				bag.append(defs.size())
+				defs.append(_def_for(dex_by[dex], tiers[ti], sheets, hovers, ti))
+				species_tier.append(ti)
+				species_bag.append(BAG_NORMAL)
+				species_weight.append(1.0)
+			_league_bags.append(bag)
+	_league_bag = 0
+
+
+func set_league_wave(stage: int, wave: int) -> void:
+	if _league_bags.is_empty():
+		return
+	_league_bag = wave
+	for i in stage:
+		_league_bag += Gyms.league[i].waves.size()
 
 
 ## Papéis do elenco de um tramo (enemies.js:146-190): `1 + extra` apoios distintos em espécies sorteadas e, entre as

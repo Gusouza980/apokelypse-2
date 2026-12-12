@@ -2,16 +2,16 @@ extends SceneTree
 
 ## Regiões, K0 (plano docs/plans/2026-12-09-kanto.md): dados e progresso, sem UI.
 ## Uso: godot --headless --path . --script res://tools/check_regions_k0.gd
-## Confere: data/regions.json vira estruturas tipadas (Kanto, 13 locais na ordem e com a ameaça e o tipo do plano, 8
+## Confere: data/regions.json vira estruturas tipadas (Kanto, 14 locais na ordem e com a ameaça e o tipo do plano, 8
 ## ginásios com líder, insígnia e equipe da tabela, rotas válidas); regras de abertura (Floresta abre tudo; Viridian
 ## exige as outras 7 insígnias; Caverna Cerúlea as 8; ordem livre); record_win (melhor dificuldade, contagem,
 ## insígnia só no ginásio e uma vez, a insígnia vale em qualquer dificuldade); save novo com `regions` vazio; ida e
 ## volta pelo JSON; save antigo sem o campo abre e começa do zero; saneamento do que veio estragado; termômetro.
 
 const ORDER: Array[String] = ["viridian_forest", "pewter_gym", "mt_moon", "cerulean_gym", "vermilion_gym", "rocket_hideout",
-	"celadon_gym", "pokemon_tower", "fuchsia_gym", "saffron_gym", "cinnabar_gym", "viridian_gym", "cerulean_cave"]
-const THREAT: Array[float] = [0.85, 0.90, 0.95, 1.00, 1.05, 1.10, 1.12, 1.15, 1.18, 1.22, 1.26, 1.30, 1.35]
-const KINDS: Array[String] = ["special", "gym", "special", "gym", "gym", "special", "gym", "special", "gym", "gym", "gym", "gym", "final"]
+	"celadon_gym", "pokemon_tower", "fuchsia_gym", "saffron_gym", "cinnabar_gym", "viridian_gym", "cerulean_cave", "elite_four"]
+const THREAT: Array[float] = [0.85, 0.90, 0.95, 1.00, 1.05, 1.10, 1.12, 1.15, 1.18, 1.22, 1.26, 1.30, 1.35, 1.40]
+const KINDS: Array[String] = ["special", "gym", "special", "gym", "gym", "special", "gym", "special", "gym", "gym", "gym", "gym", "final", "league"]
 ## Plano de Kanto, tabela "Ginásios" (equipes aprovadas pelo dono).
 const TEAMS := {
 	"pewter_gym": ["Brock", "rock", [74, 95, 141]],
@@ -124,7 +124,7 @@ func _check_data() -> void:
 	_check(k != null and k.gen == 1 and k.name == "Kanto" and k.final_site == "cerulean_cave", "Kanto")
 	if k == null:
 		return
-	_check(k.sites.size() == 13 and k.gyms() == 8, "13 locais e 8 ginásios: %d %d" % [k.sites.size(), k.gyms()])
+	_check(k.sites.size() == 14 and k.gyms() == 8, "14 locais e 8 ginásios: %d %d" % [k.sites.size(), k.gyms()])
 	for i in k.sites.size():
 		var s := k.sites[i]
 		_check(s.id == ORDER[i] and s.order == i + 1, "ordem %d: %s" % [i, s.id])

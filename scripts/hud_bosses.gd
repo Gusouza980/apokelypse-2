@@ -40,6 +40,9 @@ class BossView:
 	## Selo e marcas próprios (Pokémon do líder do ginásio, plano kanto K3: metas "hud_tag" e "hud_marks" do corpo).
 	var tag := ""
 	var marks := PackedFloat32Array()
+	var league_brain: GymMon
+	var bars_lost := 0
+	var boost := ""
 
 
 func _ready() -> void:
@@ -87,6 +90,10 @@ func tick(delta: float) -> void:
 			dirty = true
 			if hp <= 0.0:
 				_poll = 0.0
+		if is_instance_valid(v.league_brain) and v.bars_lost != v.league_brain.bars_lost:
+			v.bars_lost = v.league_brain.bars_lost
+			v.boost = "+%d%% DANO E RITMO" % roundi((v.league_brain.bar_factor - 1.0) * 100.0)
+			dirty = true
 		if v.flash > 0.0:
 			v.flash = maxf(0.0, v.flash - delta)
 			dirty = true
@@ -139,6 +146,9 @@ func _view_of(node: Node) -> BossView:
 		v.role = "gym"
 		v.tag = str(node.get_meta("hud_tag"))
 		v.marks = node.get_meta("hud_marks", PackedFloat32Array())
+		var brain := node.get_node_or_null("Gym") as GymMon
+		if brain != null and brain.member.bars > 1:
+			v.league_brain = brain
 	v.name = str(mon.get("name", node.get("mon_name") if "mon_name" in node else "Chefe")).to_upper()
 	# Final com nome próprio (Beedrill-rei da Floresta; plano kanto K2): o nome do corpo, não o da espécie.
 	if v.role == "finale" and "mon_name" in node and str(node.get("mon_name")) != "":
@@ -173,6 +183,8 @@ func _paint_plate(v: BossView) -> void:
 	for i in v.type_labels.size():
 		x += HudKit.chip(self, Vector2(x, 8), v.type_labels[i], 8, v.type_colors[i].darkened(0.15), Color.WHITE, 14.0) + 4.0
 	HudKit.text(self, UiStyle.bold, Vector2(BAR.end.x, 20), v.pct_text, 10, UiStyle.GOLD, 2, 0)
+	if v.boost != "":
+		HudKit.text(self, UiStyle.bold, Vector2(BAR.end.x - 44.0, 20), v.boost, 8, Color("ff9955"), 2, 0)
 	if not HudKit.shapes():
 		return
 	var fill: Color = Color("e0a040") if v.role == "milestone" else (ROLE_COLOR[v.role] as Color).lightened(0.25)

@@ -43,6 +43,8 @@ var hazards: LegendHazards
 
 var _dmg_k := 1.0
 var _cd_k := 1.0
+var bars_lost := 0
+var bar_factor := 1.0
 var _color := Color.WHITE
 var _puff := Color(0.8, 0.74, 0.6) ## poeira da investida: a cor do tiro puxada para o claro
 var _type := -1
@@ -77,6 +79,8 @@ func setup(m: Gyms.Member, dmg_k: float, cd_k: float, color: Color, type_ix: int
 	_roll_moves()
 	fired.resize(moves.size())
 	_rest = m.every * cd_k * 0.8 # primeiro golpe logo depois de entrar
+	if m.bars > 1:
+		_update_bars()
 	_lane = Node2D.new()
 	_lane.name = "DashLane"
 	_lane.z_as_relative = false
@@ -120,6 +124,8 @@ func _physics_process(delta: float) -> void:
 		_player = get_tree().get_first_node_in_group("player") as Node2D
 	if _player == null:
 		return
+	if member.bars > 1:
+		_update_bars()
 	if member.ace and not angry and float(body.get("hp")) < float(body.get("max_hp")) * Gyms.rage_at:
 		_enrage()
 	if angry:
@@ -176,7 +182,25 @@ func _usable(i: int) -> bool:
 	return angry or not moves[i].rage_only
 
 
+## A cada barra perdida (inclusive dos Pokémon anteriores), cresce a frequência dos golpes.
+## A recarga em andamento preserva a fração já cumprida. O tempo de aviso continua intacto.
+func _update_bars() -> void:
+	var left := ceili(float(body.get("hp")) * float(member.bars) / float(body.get("max_hp")))
+	var lost := member.bars_before + member.bars - left
+	if lost <= bars_lost:
+		return
+	bars_lost = lost
+	var factor := 1.0 + float(lost) * member.bar_bonus
+	var ratio := factor / bar_factor
+	_dmg_k *= ratio
+	_cd_k /= ratio
+	_rest /= ratio
+	bar_factor = factor
+
+
 func _roll_level() -> int:
+	if member.bars > 1:
+		return Gyms.lvl_dmg.size()
 	var r := Gyms.lvl_ace if member.ace else Gyms.lvl_first
 	return Rng.elite.randi_range(r.x, r.y)
 

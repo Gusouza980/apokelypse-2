@@ -137,6 +137,7 @@
 		}
 	},
 	"sites": {
+		"elite_four": {"run": {"finale": "league"}, "trees": {"lone": 0, "grove_hash": 0}, "air": {"fog": 0.04, "shafts": 0.12, "spores": 0, "pollen": 0}, "cast": {"types": ["water", "ice"], "quota": 0.8, "min": 3}},
 		"viridian_forest": {
 			"run": {"finale": "hive_king"},
 			"cast": {"types": ["bug", "normal", "grass"], "quota": 0.7, "min": 3, "weight": {"bug": 2.0}},

@@ -2147,6 +2147,8 @@ vec3 water(ivec2 ap, ivec2 tile, ivec2 lp, float t, out bool hole) {
 	return col;
 }
 
+#include "res://shaders/league_hall.gdshaderinc"
+
 void fragment() {
 	ivec2 ap = ivec2(floor(wpos / SC_PX));
 	ivec2 tile = ivec2(floor(vec2(ap) / float(ART)));
@@ -2205,9 +2207,12 @@ void fragment() {
 		float lum = dot(col, vec3(0.3, 0.55, 0.15));
 		col = mix(vec3(lum) * vec3(1.12, 1.04, 0.92), col, 0.18);
 	}
-	if (kind == FLOOR || hole) {
+	if (hall >= 0 && (kind == FLOOR || hole)) {
+		col = league_tiles(vec2(ap), t);
+	} else if (kind == FLOOR || hole) {
 		col = forest ? forest_ground(ap, tile, lp, t) : (rocky ? rock_ground(ap, tile, lp) : (pooly ? pool_ground(ap, tile, lp, t) : (steel ? steel_ground(ap, tile, lp, t) : (garden ? garden_ground(ap, tile, lp, t) : (swamp ? swamp_ground(ap, tile, lp, t) : (city ? city_ground(ap, tile, lp, t) : (volcano ? volcano_ground(ap, tile, lp, t) : (quarry ? quarry_ground(ap, tile, lp, t) : (cave ? cave_ground(ap, tile, lp, t) : (hideout ? hideout_ground(ap, tile, lp, t) : (tower ? tower_ground(ap, tile, lp, t) : (cerulean ? cerulean_ground(ap, tile, lp, t) : ground(ap, tile, lp, kind, t)))))))))))));
 	}
+	if (hall >= 0) col = league_relief(col, vec2(ap), t);
 	// Clima no mapa (neve, seca, areia, molhado): só em terra e muro; a água fica como está.
 	if (!wet) {
 		col = sc_weather(col, ap, kind == WALL ? 0.35 : 0.0, true, t);

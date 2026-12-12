@@ -1946,7 +1946,6 @@ KT_NODES = {
     "r22": (50, 169),
     "vr_south": (43, 100),
     "vr_north": (37, 64),
-    "indigo": (31, 47),
     "moon_w": (146, 59),
     "moon_e": (178, 59),
     "nugget_s": (276, 51),
@@ -1973,7 +1972,7 @@ KT_EDGES = [
     ("viridian_gym", "r22", "dirt", [(64, 172)]),                                    # Rota 22
     ("r22", "vr_south", "dirt", [(43, 152), (47, 126)]),                             # Rota 23
     ("vr_south", "vr_north", "tunnel", []),                                          # Estrada Vitória
-    ("vr_north", "indigo", "dirt", [(35, 56)]),
+    ("vr_north", "elite_four", "dirt", [(35, 56)]),
     ("pewter_gym", "moon_w", "dirt", [(100, 64), (124, 57)]),                        # Rota 3
     ("moon_w", "mt_moon", "tunnel", []),
     ("mt_moon", "moon_e", "tunnel", []),

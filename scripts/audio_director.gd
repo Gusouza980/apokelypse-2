@@ -91,6 +91,9 @@ var _gain_db := PackedFloat32Array()
 var _level := PackedFloat32Array() ## volume linear atual de cada camada
 var _goal := PackedFloat32Array() ## alvo linear (0..1)
 var _run_player: AudioStreamPlayer
+var _league_player: AudioStreamPlayer
+var _league_level := 0.0
+var _league_goal := 0.0
 var _run_sync: AudioStreamSynchronized
 var _run_level := 0.0
 var _run_goal := 0.0
@@ -147,6 +150,8 @@ func _ready() -> void:
 	_level.fill(0.0)
 	_goal.fill(0.0)
 	_run_player = _player("run_music", &"Music")
+	_league_player = _player("league", &"Music")
+	_request(DIR + "music/league.wav", "league")
 	_request(DIR + "music/run_music.wav", "run_music")
 	_request(DIR + "music/run_boss.wav", "run_boss")
 	for group: String in ONE_SHOTS:
@@ -301,7 +306,10 @@ func _process(delta: float) -> void:
 		_level[i] = lv
 		_set_player(_players[i], lv, _gain_db[i])
 	_duck = move_toward(_duck, _duck_goal, delta * 1.5)
-	_run_level = move_toward(_run_level, _run_goal * _duck, delta / MUSIC_FADE)
+	_league_level = move_toward(_league_level, _league_goal * _duck, delta / 0.65)
+	_set_player(_league_player, _league_level, RUN_MUSIC_DB - 4.0) # mix da Liga 5,6 dB acima da marcha
+	var fade := 0.65 if _league_goal > 0.0 or _league_level > 0.0 else MUSIC_FADE
+	_run_level = move_toward(_run_level, _run_goal * _duck, delta / fade)
 	_boss_level = move_toward(_boss_level, _boss_goal, delta / BOSS_FADE)
 	if _run_sync != null:
 		_set_player(_run_player, _run_level, RUN_MUSIC_DB)
@@ -359,6 +367,7 @@ func _read_context() -> void:
 	for layer: String in CAMP_LAYERS:
 		_goal[_names.find(layer)] = 1.0 if camp else 0.0
 	_run_goal = 0.0
+	_league_goal = 0.0
 	_boss_goal = 0.0
 	_duck_goal = 1.0
 	_weather_k = 1.0
@@ -393,6 +402,10 @@ func _run_context(tree: SceneTree) -> void:
 		_duck_goal = SCREAM_DUCK
 	if tree.get_first_node_in_group("boss") != null or tree.get_first_node_in_group("elite") != null:
 		_boss_goal = 1.0
+	if _run_goal > 0.0 and tree.has_group("gym_fight") and SiteTheme.current().site == "elite_four" and _league_player.stream != null:
+		_league_goal = 1.0
+		_run_goal = 0.0
+		_boss_goal = 0.0
 	if _elite_run == null or not is_instance_valid(_elite_run):
 		_elite_run = tree.get_first_node_in_group("elite_run")
 		if _elite_run != null and not _elite_run.is_connected("scream_started", scream):
@@ -497,6 +510,9 @@ func _collect_loaded() -> void:
 		if i >= 0:
 			make_loop(s)
 			_players[i].stream = s
+		elif sound == "league":
+			make_loop(s)
+			_league_player.stream = s
 		elif sound == "run_music" or sound == "run_boss":
 			make_loop(s)
 			_build_run_stream()

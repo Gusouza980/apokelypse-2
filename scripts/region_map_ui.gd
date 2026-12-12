@@ -20,7 +20,7 @@ const RUN_END := preload("res://scripts/run_end_ui.gd")
 const MODE_NAME: Dictionary = RUN_END.MODE_NAME
 const MapArt := preload("res://scripts/map_art.gd")
 const MAP_SHADER := preload("res://shaders/pixel_map.gdshader")
-const KIND_NAME := {"special": "Local especial", "gym": "Ginásio", "final": "Final da região"}
+const KIND_NAME := {"special": "Local especial", "gym": "Ginásio", "final": "Final da região", "league": "Liga de Kanto"}
 const VERDICT_TEXT: Array[String] = ["Arriscado", "Equilibrado", "Tranquilo"]
 const VERDICT_COLOR: Array[Color] = [UiStyle.RED, UiStyle.GOLD, UiStyle.GREEN]
 
@@ -1306,6 +1306,11 @@ func _paint_panel() -> void:
 	var facts: Array = []
 	var mins := s.duration_s / 60
 	match s.kind:
+		Regions.KIND_LEAGUE:
+			Gyms.ensure()
+			facts.append(["Duração", "%d min de horda antes de cada duelo" % int(Gyms.league[0].horde_s / 60.0)])
+			for g in Gyms.league:
+				facts.append([g.leader, "%s · %s (ás)" % [g.arena_text, g.team[-1].name]])
 		Regions.KIND_GYM:
 			var gym := Gyms.of(s.id)
 			if gym != null:

@@ -88,7 +88,14 @@ func _paint() -> void:
 	if open <= 0.01:
 		return
 	var center := Vector2(roundf(size.x * 0.5), roundf(size.y * AT))
-	draw_set_transform(center, 0.0, Vector2(1.0, open))
+	# Na Liga a arena inteira fica visível. Deixa livre a entrada do adversário no norte.
+	var fit := 1.0
+	if hud.finale_up and hud.run != null and hud.run.get("league_stage") != null and int(hud.run.get("league_stage")) >= 0:
+		var margin := 0.5 * (size.x - size.y * 0.69)
+		if margin > 240.0:
+			fit = minf(0.86, (margin - 20.0) / (_w + 44.0))
+			center = Vector2(roundf(margin * 0.5), roundf(size.y * 0.36))
+	draw_set_transform(center, 0.0, Vector2(fit, fit * open))
 	var tone: Color = TONE[_tone]
 	var r := Rect2(-_w * 0.5, -_h * 0.5, _w, _h)
 	var ty := r.position.y + 30.0

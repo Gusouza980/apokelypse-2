@@ -2,6 +2,12 @@ extends Node
 
 ## Relógio e estado da run Fácil. Continua a processar com a árvore pausada.
 
+signal league_changed(stage: int, battle: bool)
+
+var league_stage := -1
+var league_wave := -1
+var league_elapsed := 0.0 ## tempo de horda ou duelo na câmara atual, sem as pausas
+
 var time: float = 0.0
 var state: String = "playing"
 var pending_levels: int = 0
@@ -120,10 +126,53 @@ func _ready() -> void:
 		var ambush := RocketAmbush.new()
 		ambush.name = "Ambush"
 		add_child(ambush)
+	if theme.finale == SiteTheme.FINALE_LEAGUE:
+		var halls := preload("res://scripts/arena_league.gd").new()
+		halls.name = "LeagueHall"
+		add_child(halls)
+		halls.watch(self)
+		_start_chamber()
 	_pause_menu = CanvasLayer.new()
 	_pause_menu.name = "PauseMenu"
 	_pause_menu.set_script(PauseMenuScript)
 	add_child(_pause_menu)
+
+
+func _start_chamber() -> void:
+	league_stage += 1
+	league_elapsed = 0.0
+	_finale_spawned = false
+	_league_wave(0)
+	league_changed.emit(league_stage, false)
+
+
+func _league_wave(index: int) -> void:
+	league_wave = index
+	var horde := get_parent().get_node_or_null("Horda") as HordeSystem
+	if horde != null and horde.run_cast != null:
+		horde.run_cast.set_league_wave(league_stage, index)
+	var g := Gyms.league[league_stage]
+	var line := "%s · Onda %d/%d" % [g.leader, index + 1, g.waves.size()]
+	if index == 0 and league_stage > 0:
+		line = "Vitória sobre %s!  %s" % [Gyms.league[league_stage - 1].leader, line]
+	announce(line, 3.0, "tide")
+
+
+## O relógio da partida continua durante os duelos. Só o da câmara decide quando mudar de onda.
+func _physics_process(delta: float) -> void:
+	if league_stage < 0 or state != "playing" or get_tree().paused:
+		return
+	var rift := get_node_or_null("Rift")
+	if rift != null and rift.call("busy"):
+		return
+	league_elapsed += delta
+	if _finale_spawned:
+		return
+	var g := Gyms.league[league_stage]
+	if league_elapsed + 0.00001 >= g.horde_s:
+		_begin_gym()
+	elif league_elapsed + 0.00001 >= float(league_wave + 1) * g.horde_s / float(g.waves.size()):
+		_league_wave(league_wave + 1)
 
 
 func _process(delta: float) -> void:
@@ -141,18 +190,20 @@ func _process(delta: float) -> void:
 		time += delta
 		var rift := get_node_or_null("Rift")
 		var held := rift != null and rift.has_method("busy") and bool(rift.call("busy"))
-		if not held:
+		if not held and league_stage < 0:
 			_cross_marks(_mark_cursor, time)
 			_mark_cursor = time
 		if _banner_left > 0.0:
 			_banner_left -= delta
 			if _banner_left <= 0.0:
 				_banner("")
-		if time >= run_s:
+		if league_stage < 0 and time >= run_s:
 			_begin_finale()
 
 
 func _cross_marks(prev: float, now: float) -> void:
+	if league_stage >= 0:
+		return
 	for slot in _MARKS:
 		var at := int(slot["at"])
 		# Marco no fim da run ou depois dele não sai (web enemies.js rollRun: slot.at >= finaleAt).
@@ -197,6 +248,8 @@ func _spawn_milestone(slot: Dictionary) -> void:
 
 ## Segundo do próximo chefe (marco ainda não saído ou o final), para quem não quer atropelar a luta (Colmeia).
 func next_boss_at(t: float) -> float:
+	if league_stage >= 0:
+		return t + maxf(0.0, Gyms.league[league_stage].horde_s - league_elapsed)
 	var best := run_s
 	for slot in _MARKS:
 		var at := float(slot["at"])
@@ -208,7 +261,7 @@ func next_boss_at(t: float) -> float:
 ## Fim do tempo do local: a luta do líder (ginásio com luta nos dados), o final próprio do tema (Floresta: Beedrill-rei)
 ## ou o Mewtwo de sempre.
 func _begin_finale() -> void:
-	if theme != null and theme.gym_finale():
+	if league_stage >= 0 or (theme != null and theme.gym_finale()):
 		_begin_gym()
 	elif theme != null and theme.own_finale():
 		_begin_own_finale()
@@ -233,10 +286,15 @@ func _begin_gym() -> void:
 	var battle := GymBattle.new()
 	battle.name = "Gym"
 	add_child(battle)
-	if not battle.begin(theme.site):
+	if not battle.begin(theme.site, league_stage):
 		battle.queue_free()
 		_finale_spawned = false
-		_begin_mewtwo()
+		if league_stage < 0:
+			_begin_mewtwo()
+	elif league_stage >= 0:
+		league_elapsed = 0.0
+		battle.chamber_cleared.connect(_start_chamber, CONNECT_ONE_SHOT)
+		league_changed.emit(league_stage, true)
 
 
 ## A luta do líder em curso (null fora do ginásio).
@@ -1148,10 +1206,17 @@ func debug_add_time(seconds: float) -> void:
 		return
 	var prev := time
 	time += seconds
+	if league_stage >= 0:
+		league_elapsed += seconds
 	_cross_marks(prev, time)
 
 
 func debug_to_boss() -> void:
+	if league_stage >= 0:
+		if not _finale_spawned:
+			time += maxf(0.0, Gyms.league[league_stage].horde_s - league_elapsed)
+			_begin_gym()
+		return
 	for slot in _MARKS:
 		_mark_done[int(slot["at"])] = true
 	time = run_s

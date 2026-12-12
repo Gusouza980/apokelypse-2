@@ -11,10 +11,14 @@ config_version=5
 [application]
 
 config/name="Apokelypse2"
-config/version="0.1.10"
+config/version="0.1.11"
 run/main_scene="res://scenes/title.tscn"
 config/features=PackedStringArray("4.7", "GL Compatibility")
 config/icon="res://icon.svg"
+
+[audio]
+
+buses/default_bus_layout="uid://boq16uaukb2iq"
 
 [autoload]
 
@@ -34,6 +38,10 @@ window/size/viewport_width=1280
 window/size/viewport_height=720
 window/stretch/mode="canvas_items"
 window/stretch/aspect="expand"
+
+[editor]
+
+movie_writer/movie_file="/home/gustavo/godot-projects/apokelypse-2/gravacoes/gravacao.avi"
 
 [physics]
 

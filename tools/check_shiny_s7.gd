@@ -242,8 +242,6 @@ func _gacha_part() -> void:
 	var coin := ui.get("_coin_lbl") as Label
 	_check(not (coin.visible and coin.text.contains("REPETIDO")), "sem REPETIDO +0 no brilhante (%s)" % coin.text)
 	_check(stamp_ok, "selo NOVO! dourado no brilhante novo")
-	var summary := (ui.get("_summary_lbl") as Label).text
-	_check(summary.contains("10 BRILHANTES") and not summary.contains("+0 MOEDAS"), "resumo do ×10 sem +0 moedas (%s)" % summary)
 	root.get_node("Balance").set("gacha_shiny_chance", chance0)
 	title.queue_free()
 	await _frames(2)

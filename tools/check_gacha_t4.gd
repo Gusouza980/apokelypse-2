@@ -76,20 +76,14 @@ func _process(_delta: float) -> bool:
 			var order: Array = _ui.get("_order")
 			if int(order[order.size() - 1]) != best or order.size() != 10:
 				return _fail("a melhor não abre por último")
-			var fresh := 0
-			var coins := 0
-			var shinies := 0
 			for i in 10:
 				var slot: Dictionary = _slots()[i]
 				var item: Dictionary = items[i]
 				if not (slot["mon"] as TextureRect).visible or (slot["cap"] as TextureRect).visible or (slot["name"] as Label).text != str(item["name"]).to_upper() or (slot["tag"] as Label).text == "":
 					return _fail("casa %d não terminou" % i)
-				fresh += 1 if bool(item["fresh"]) else 0
-				coins += int(item["refund"])
-				shinies += 1 if bool(item["shiny"]) else 0
-			var summary := (_ui.get("_summary_lbl") as Label).text
-			if not summary.begins_with("%d " % fresh) or (coins > 0 or shinies == 0) and not summary.ends_with("+%d MOEDAS" % coins) or not (_ui.get("_summary_lbl") as Label).visible:
-				return _fail("resumo '%s', esperado %d novos e %d moedas" % [summary, fresh, coins])
+			# A linha de totais saiu (plano 2026-12-12-gacha-resultado-aceitar-todos); o fundo do resultado fica opaco.
+			if not (_ui.get("_iv_lbl") as Label).visible or not is_equal_approx((_ui.get("_veil") as ColorRect).color.a, 1.0):
+				return _fail("resultado sem a linha de IV ou com fundo transparente")
 			if (_ui.get("_coin_hdr") as Label).text != UiStyle.thousands(int(save.call("coins"))):
 				return _fail("contador final '%s'" % (_ui.get("_coin_hdr") as Label).text)
 			if (_ui.get("_mon") as TextureRect).visible:
@@ -107,8 +101,8 @@ func _process(_delta: float) -> bool:
 				paid += int(item["refund"])
 				if bool(item["fresh"]):
 					return _fail("tudo era repetido")
-			if paid <= 0 or int(save.call("coins")) != before + paid or not (_ui.get("_summary_lbl") as Label).text.begins_with("0 NOVOS"):
-				return _fail("repetidos: pagou %d, save %d -> %d, '%s'" % [paid, before, int(save.call("coins")), (_ui.get("_summary_lbl") as Label).text])
+			if paid <= 0 or int(save.call("coins")) != before + paid:
+				return _fail("repetidos: pagou %d, save %d -> %d" % [paid, before, int(save.call("coins"))])
 			print("GACHA_T4_OK")
 			quit()
 			return true

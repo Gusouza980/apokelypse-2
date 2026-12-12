@@ -1,7 +1,8 @@
 extends SceneTree
 
-## IV no ×10 (plano ivs-e-bolas-do-gacha, T5): cada casa mostra a bola, a nota do IV e o selo ("IV ATUAL",
-## "IV MELHOR!"); depois do resumo as casas viram botões (foco na primeira com IV melhor) e o resumo conta
+## IV no ×10 (plano ivs-e-bolas-do-gacha, T5): cada casa mostra a bola, a nota do IV, a diferença para o IV atual
+## ("+33%" verde, "-5%" vermelho, "=" cinza, nada no novo; plano 2026-12-12-gacha-resultado-aceitar-todos) e o selo
+## "IV ATUAL"; depois do resumo as casas viram botões (foco na primeira com IV melhor) e o resumo conta
 ## as melhores; o cartão de uma repetida compara com o IV ATUAL (que muda a cada escolha); só uma cópia por
 ## espécie fica; casas novas só mostram os IVs (FECHAR); Esc fecha o cartão e não o gacha; Continuar volta à
 ## máquina. (Com -s o SaveGame fica desligado.)
@@ -38,6 +39,15 @@ func _slot(i: int) -> Dictionary:
 
 func _tag2(i: int) -> String:
 	return (_slot(i)["tag2"] as Label).text
+
+
+func _delta(i: int) -> String:
+	return (_slot(i)["delta"] as Label).text
+
+
+func _gain(a: int, b: int) -> String:
+	var d := Ivs.pct(PackedInt32Array([a, a, a, a, a, a])) - Ivs.pct(PackedInt32Array([b, b, b, b, b, b]))
+	return ("+%d%%" if d > 0 else "%d%%") % d
 
 
 func _card() -> IvCard:
@@ -78,8 +88,15 @@ func _process(_delta: float) -> bool:
 					return _fail("casa %d sem bola ou nota" % i)
 			if (_slot(0)["chip"] as Label).text != "%d%%" % Ivs.pct(PackedInt32Array([20, 20, 20, 20, 20, 20])):
 				return _fail("nota da casa 0: '%s'" % (_slot(0)["chip"] as Label).text)
-			if _tag2(0) != "IV MELHOR!" or _tag2(1) != "IV MELHOR!" or _tag2(2) != "" or _tag2(3) != "IV ATUAL":
+			if _tag2(0) != "" or _tag2(1) != "" or _tag2(2) != "" or _tag2(3) != "IV ATUAL":
 				return _fail("selos: '%s' '%s' '%s' '%s'" % [_tag2(0), _tag2(1), _tag2(2), _tag2(3)])
+			if _delta(0) != _gain(20, 10) or _delta(1) != _gain(25, 10) or _delta(2) != _gain(5, 15) or _delta(3) != "" or _delta(4) != "=":
+				return _fail("diferenças: '%s' '%s' '%s' '%s' '%s'" % [_delta(0), _delta(1), _delta(2), _delta(3), _delta(4)])
+			if (_slot(0)["delta"] as Label).get_theme_color("font_color") != UiStyle.GREEN or (_slot(2)["delta"] as Label).get_theme_color("font_color") != UiStyle.RED \
+					or (_slot(4)["delta"] as Label).get_theme_color("font_color") != UiStyle.MUTED:
+				return _fail("cores das diferenças")
+			if not (_ui.get("_accept") as Button).visible:
+				return _fail("com IV melhor pendente, ACEITAR IVS MELHORES devia aparecer")
 			if (_ui.get("_iv_lbl") as Label).text != "2 COM IV MELHOR: ESCOLHA PARA COMPARAR":
 				return _fail("resumo de IV: '%s'" % (_ui.get("_iv_lbl") as Label).text)
 			if (_slot(0)["btn"] as Button).focus_mode != Control.FOCUS_ALL or root.gui_get_focus_owner() != _slot(0)["btn"]:
@@ -91,8 +108,8 @@ func _process(_delta: float) -> bool:
 				return _fail("casa 0: sem comparação ou foco errado")
 			(card.get("_keep_new") as Button).pressed.emit()
 			_ui.call("_close_compare")
-			if Array(cfg.call("iv_of", 7)) != [20, 20, 20, 20, 20, 20] or _tag2(0) != "IV ATUAL" or _tag2(1) != "IV MELHOR!":
-				return _fail("depois de conservar a casa 0: '%s' '%s'" % [_tag2(0), _tag2(1)])
+			if Array(cfg.call("iv_of", 7)) != [20, 20, 20, 20, 20, 20] or _tag2(0) != "IV ATUAL" or _delta(0) != "=" or _delta(1) != _gain(25, 20):
+				return _fail("depois de conservar a casa 0: '%s' '%s' '%s'" % [_tag2(0), _delta(0), _delta(1)])
 			# Casa 1 (mesma espécie): compara com o IV ATUAL (20), não com o do sorteio (10); conservar tira a casa 0.
 			_press(1)
 			if Array(card.get("_old")) != [20, 20, 20, 20, 20, 20] or not card.decision_pending():
@@ -101,6 +118,8 @@ func _process(_delta: float) -> bool:
 			_ui.call("_close_compare")
 			if Array(cfg.call("iv_of", 7)) != [25, 25, 25, 25, 25, 25] or _tag2(0) != "" or _tag2(1) != "IV ATUAL":
 				return _fail("só uma cópia por espécie: '%s' '%s'" % [_tag2(0), _tag2(1)])
+			if (_ui.get("_accept") as Button).visible or (_ui.get("_iv_lbl") as Label).text != "NENHUM REPETIDO TRAZ IV MELHOR":
+				return _fail("sem pendente, ACEITAR IVS MELHORES devia sumir: '%s'" % (_ui.get("_iv_lbl") as Label).text)
 			# Casa 2 (pior): foco em MANTER O MEU; manter não muda nada.
 			_press(2)
 			if root.gui_get_focus_owner() != card.get("_keep_old"):

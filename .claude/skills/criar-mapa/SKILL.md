@@ -1,0 +1,1 @@
+../../../.agents/skills/criar-mapa/SKILL.md

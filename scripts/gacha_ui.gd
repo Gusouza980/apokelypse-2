@@ -90,8 +90,8 @@ var _scene_center := Vector2(528.0, 290.0)
 var _items: Array[Dictionary] = []
 var _slots: Array[Dictionary] = []
 var _grid: Control
-var _summary_lbl: Label
-var _best_lbl: Label
+## Aceita de uma vez todos os IVs melhores da tiragem de 10 (plano 2026-12-12-gacha-resultado-aceitar-todos).
+var _accept: Button
 var _best := 0
 var _order: Array[int] = []
 var _chips: Array[ColorRect] = []
@@ -434,6 +434,13 @@ func _unhandled_input(event: InputEvent) -> void:
 		return
 	if _compare_open and event.is_action_pressed("ui_cancel"):
 		_close_compare()
+		get_viewport().set_input_as_handled()
+		return
+	var key := event as InputEventKey
+	var pad := event as InputEventJoypadButton
+	if _ten_mode and _done and not _compare_open and (key and key.pressed and not key.echo and key.keycode == KEY_T
+			or pad and pad.pressed and pad.button_index == JOY_BUTTON_Y):
+		_accept_better()
 		get_viewport().set_input_as_handled()
 		return
 	if event is InputEventKey and (event as InputEventKey).pressed and not (event as InputEventKey).echo \
@@ -1179,7 +1186,7 @@ func _on_iv_chosen(keep_new: bool) -> void:
 	_iv_item["kept"] = keep_new
 	Sfx.ui(Sfx.CONFIRM)
 	if keep_new:
-		get_node("/root/RunConfig").call("set_iv", int(_iv_item["dex"]), _iv_item["iv"] as PackedInt32Array)
+		_keep_iv(_iv_item)
 	if _ten_mode:
 		# No ×10 só uma cópia por espécie fica: a escolhida passa a ser o IV atual e as casas se repintam.
 		var close := _sub()
@@ -1256,7 +1263,7 @@ func _build_grid() -> void:
 		mon.material = mat
 		mon.visible = false
 		root.add_child(mon)
-		# Linha de cima: a bola (ícone e nome) e a nota do IV.
+		# Linha de cima: o ícone da bola e a nota do IV que saiu; à direita, quanto ela ganha ou perde contra o IV atual.
 		var ball_icon := TextureRect.new()
 		ball_icon.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
 		ball_icon.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
@@ -1266,8 +1273,8 @@ func _build_grid() -> void:
 		ball_icon.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		ball_icon.visible = false
 		root.add_child(ball_icon)
-		var ball := _slot_label(root, 10, true, UiStyle.TEXT, Vector2(31, 9), Vector2(96, 14))
-		var chip := _slot_label(root, 14, true, UiStyle.GOLD, Vector2(SLOT.x - 8.0 - 58.0, 7), Vector2(58, 18), HORIZONTAL_ALIGNMENT_RIGHT)
+		var chip := _slot_label(root, 14, true, UiStyle.TEXT, Vector2(31, 7), Vector2(70, 18))
+		var delta := _slot_label(root, 14, true, UiStyle.MUTED, Vector2(SLOT.x - 8.0 - 76.0, 7), Vector2(76, 18), HORIZONTAL_ALIGNMENT_RIGHT)
 		# Estrela do brilhante, ao lado do sprite.
 		var star := TextureRect.new()
 		star.texture = UiIcons.stat_icon("shiny_star")
@@ -1280,7 +1287,7 @@ func _build_grid() -> void:
 		star.visible = false
 		root.add_child(star)
 		var name := _slot_label(root, 13, true, UiStyle.TEXT, Vector2(6, 98), Vector2(SLOT.x - 12.0, 18), HORIZONTAL_ALIGNMENT_CENTER)
-		# Situação (NOVO!, BRILHANTE!, +moedas) à esquerda e o IV (atual, melhor) à direita.
+		# Situação (NOVO!, BRILHANTE!, +moedas) à esquerda e IV ATUAL à direita.
 		var tag := _slot_label(root, 11, true, UiStyle.GOLD, Vector2(9, 120), Vector2(SLOT.x * 0.5 - 6.0, 15))
 		var tag2 := _slot_label(root, 10, true, UiStyle.GREEN, Vector2(SLOT.x * 0.5, 121), Vector2(SLOT.x * 0.5 - 9.0, 15), HORIZONTAL_ALIGNMENT_RIGHT)
 		# Faixa da trait: borda esquerda na cor da raridade, nome, raridade e NOVA/JÁ TINHA, efeito curto.
@@ -1320,45 +1327,48 @@ func _build_grid() -> void:
 		sparks.initial_velocity_max = 260.0
 		sparks.lifetime = 0.9
 		_slots.append({"root": root, "frame": frame, "mon": mon, "mat": mat, "name": name, "tag": tag, "cap": cap, "sparks": sparks,
-			"icon": ball_icon, "ball": ball, "chip": chip, "tag2": tag2, "btn": btn, "badge": badge, "star": star,
+			"icon": ball_icon, "chip": chip, "delta": delta, "tag2": tag2, "btn": btn, "badge": badge, "star": star,
 			"t_name": t_name, "t_rar": t_rar, "t_new": t_new, "t_desc": t_desc})
 	_build_detail()
-	_summary_lbl = UiStyle.label("", UiStyle.bold, 22, UiStyle.GOLD)
-	_summary_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	_summary_lbl.add_theme_color_override("font_outline_color", Color("1a0a14"))
-	_summary_lbl.add_theme_constant_override("outline_size", 6)
-	_summary_lbl.position = Vector2(0, 584)
-	_summary_lbl.size = Vector2(1056, 30)
-	_summary_lbl.visible = false
-	_grid.add_child(_summary_lbl)
-	_best_lbl = UiStyle.label("", UiStyle.regular, 12, UiStyle.TEXT)
-	_best_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
-	_best_lbl.position = Vector2(24, 620)
-	_best_lbl.size = Vector2(500, 18)
-	_best_lbl.visible = false
-	_grid.add_child(_best_lbl)
+	# Embaixo do painel: quantos IVs melhores faltam decidir, ACEITAR IVS MELHORES (só com algum pendente) e CONTINUAR.
 	_iv_lbl = UiStyle.label("", UiStyle.bold, 12, UiStyle.GOLD)
-	_iv_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
-	_iv_lbl.position = Vector2(548, 620)
-	_iv_lbl.size = Vector2(484, 18)
+	_iv_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_iv_lbl.position = Vector2(24, 590)
+	_iv_lbl.size = Vector2(1008, 18)
 	_iv_lbl.visible = false
 	_grid.add_child(_iv_lbl)
-	_cont = Button.new()
-	_cont.text = "CONTINUAR"
-	_cont.position = Vector2(528.0 - 110.0, 646)
-	_cont.size = Vector2(220, 40)
-	_cont.add_theme_font_override("font", UiStyle.bold)
-	_cont.add_theme_font_size_override("font_size", 16)
-	for which in ["font_color", "font_hover_color", "font_pressed_color", "font_focus_color"]:
-		_cont.add_theme_color_override(which, Color("2a0f14"))
-	_cont.add_theme_stylebox_override("normal", _face(ONE_COLOR, Color("2a0f14"), 5))
-	_cont.add_theme_stylebox_override("hover", _face(ONE_COLOR.lightened(0.18), Color("2a0f14"), 5))
-	_cont.add_theme_stylebox_override("pressed", _face(ONE_COLOR.darkened(0.12), Color("2a0f14"), 2))
-	_cont.add_theme_stylebox_override("focus", _face(ONE_COLOR, Color.WHITE, 5))
-	_cont.visible = false
-	_cont.focus_mode = Control.FOCUS_NONE
+	_accept = _result_button("ACEITAR IVS MELHORES", ACCEPT_COLOR, RESULT_ACCEPT_W)
+	_accept.pressed.connect(_accept_better)
+	_grid.add_child(_accept)
+	_cont = _result_button("CONTINUAR", ONE_COLOR, RESULT_CONT_W)
 	_cont.pressed.connect(_end_scene)
 	_grid.add_child(_cont)
+
+
+const ACCEPT_COLOR := Color("5fe08a")
+const RESULT_BTN_Y := 620.0
+const RESULT_CONT_W := 220.0
+const RESULT_ACCEPT_W := 300.0
+const RESULT_BTN_GAP := 20.0
+
+
+## Botão grande do resultado do ×10 (CONTINUAR, ACEITAR IVS MELHORES): face na cor, texto escuro, aro branco no foco.
+func _result_button(text: String, col: Color, width: float) -> Button:
+	var b := Button.new()
+	b.text = text
+	b.position = Vector2(528.0 - width * 0.5, RESULT_BTN_Y)
+	b.size = Vector2(width, 40)
+	b.add_theme_font_override("font", UiStyle.bold)
+	b.add_theme_font_size_override("font_size", 16)
+	for which in ["font_color", "font_hover_color", "font_pressed_color", "font_focus_color"]:
+		b.add_theme_color_override(which, Color("2a0f14"))
+	b.add_theme_stylebox_override("normal", _face(col, Color("2a0f14"), 5))
+	b.add_theme_stylebox_override("hover", _face(col.lightened(0.18), Color("2a0f14"), 5))
+	b.add_theme_stylebox_override("pressed", _face(col.darkened(0.12), Color("2a0f14"), 2))
+	b.add_theme_stylebox_override("focus", _face(col, Color.WHITE, 5))
+	b.visible = false
+	b.focus_mode = Control.FOCUS_NONE
+	return b
 
 
 var _detail: Panel
@@ -1512,9 +1522,8 @@ func _play_ten(got: Array) -> void:
 func _prep_ten() -> void:
 	_grid.visible = true
 	_grid.modulate.a = 1.0
-	_summary_lbl.visible = false
-	_best_lbl.visible = false
 	_iv_lbl.visible = false
+	_accept.visible = false
 	_cont.visible = false
 	_detail.visible = false
 	_d_slot = -1
@@ -1528,8 +1537,8 @@ func _prep_ten() -> void:
 		(slot["tag"] as Label).text = ""
 		(slot["tag2"] as Label).text = ""
 		(slot["chip"] as Label).text = ""
+		(slot["delta"] as Label).text = ""
 		(slot["icon"] as TextureRect).visible = false
-		(slot["ball"] as Label).text = ""
 		(slot["star"] as TextureRect).visible = false
 		(slot["badge"] as Panel).visible = false
 		var cap := slot["cap"] as TextureRect
@@ -1685,41 +1694,74 @@ func _clear_center() -> void:
 			node.visible = false)
 
 
-## Resumo: quantos novos, as moedas dos repetidos (que voam para o contador) e a melhor da tiragem.
+## Fim das revelações: o fundo fica opaco (o resto do gacha não polui o resultado), as moedas dos repetidos voam para o
+## contador e aparece a linha dos IVs melhores. A linha de totais (novos, traits, moedas) saiu no plano
+## 2026-12-12-gacha-resultado-aceitar-todos: cada casa já mostra NOVO!, a trait e as moedas.
 func _summary() -> void:
-	var fresh := 0
+	_sub().tween_property(_veil, "color:a", 1.0, 0.3)
 	var coins := 0
-	var shinies := 0
 	for item in _items:
-		fresh += 1 if bool(item["fresh"]) else 0
 		coins += int(item["refund"])
-		shinies += 1 if bool(item["shiny"]) else 0
-	_summary_lbl.text = "%d %s" % [fresh, "NOVO" if fresh == 1 else "NOVOS"]
-	# Brilhantes na tiragem (plano shinies, S7): contam à parte e, sem repetido, o "+0 MOEDAS" não aparece.
-	if shinies > 0:
-		_summary_lbl.text += "     %d %s" % [shinies, "BRILHANTE" if shinies == 1 else "BRILHANTES"]
-	# Traits novas da tiragem (plano 2026-12-09-traits): antes das moedas, que fecham a linha.
-	var new_traits := 0
+	_update_pending()
+	if coins > 0:
+		_fly_coins(coins, Vector2(528.0, 600.0))
+
+
+## Repetido cujo IV sorteado é melhor que o atual da espécie: ainda dá para trocar.
+func _is_better(item: Dictionary) -> bool:
+	var cur: PackedInt32Array = get_node("/root/RunConfig").call("iv_of", int(item["dex"]))
+	return not bool(item["fresh"]) and not _is_current(item) and Ivs.total(item["iv"] as PackedInt32Array) > Ivs.total(cur)
+
+
+func _better_count() -> int:
+	var n := 0
 	for item in _items:
-		new_traits += 1 if bool(item.get("trait_new", false)) else 0
-	if new_traits > 0:
-		_summary_lbl.text += "     %d %s" % [new_traits, "TRAIT" if new_traits == 1 else "TRAITS"]
-	if coins > 0 or shinies == 0:
-		_summary_lbl.text += "     +%d MOEDAS" % coins
-	_summary_lbl.visible = true
-	var best_item := _items[_best]
-	_best_text = "MELHOR DA TIRAGEM: %s (%s)" % [str(best_item["name"]).to_upper(), "BRILHANTE" if bool(best_item["shiny"]) else GachaMachine.BALL_NAME[int(best_item["ball"])].to_upper()]
-	_best_lbl.text = _best_text
-	_best_lbl.visible = true
-	var better := 0
-	for item in _items:
-		var cur: PackedInt32Array = get_node("/root/RunConfig").call("iv_of", int(item["dex"]))
-		if not _is_current(item) and Ivs.total(item["iv"] as PackedInt32Array) > Ivs.total(cur):
-			better += 1
+		n += 1 if _is_better(item) else 0
+	return n
+
+
+## Contador de IVs melhores, botão ACEITAR IVS MELHORES (só com algum pendente; CONTINUAR fica ao lado) e a linha de teclas.
+func _update_pending() -> void:
+	var better := _better_count()
 	_iv_lbl.text = "%d COM IV MELHOR: ESCOLHA PARA COMPARAR" % better if better > 0 else "NENHUM REPETIDO TRAZ IV MELHOR"
 	_iv_lbl.visible = true
-	if coins > 0:
-		_fly_coins(coins, _summary_lbl.position + Vector2(780, 16))
+	if not _cont.visible:
+		return
+	var show := better > 0
+	if _accept.has_focus() and not show:
+		_cont.grab_focus()
+	_accept.visible = show
+	_accept.focus_mode = _cont.focus_mode if show else Control.FOCUS_NONE
+	_accept.mouse_filter = _cont.mouse_filter if show else Control.MOUSE_FILTER_IGNORE
+	var total := RESULT_ACCEPT_W + RESULT_BTN_GAP + RESULT_CONT_W if show else RESULT_CONT_W
+	var x := 528.0 - total * 0.5
+	_accept.position.x = x
+	_cont.position.x = x + RESULT_ACCEPT_W + RESULT_BTN_GAP if show else x
+	_prompt.text = "[SETAS] ESCOLHER      [ENTER] VER OS IVS      %s[ESC] FECHAR" % ("[T] ACEITAR IVS MELHORES      " if show else "")
+
+
+## Fica com o IV sorteado: vira o IV atual da espécie (a escolha no cartão e o ACEITAR IVS MELHORES passam por aqui).
+func _keep_iv(item: Dictionary) -> void:
+	item["kept"] = true
+	get_node("/root/RunConfig").call("set_iv", int(item["dex"]), item["iv"] as PackedInt32Array)
+
+
+## ACEITAR IVS MELHORES (botão, [T] ou Y do controle): troca o IV de toda casa melhor que o atual. Na ordem das casas, cada
+## troca refaz a comparação; com duas cópias da mesma espécie, fica a de IV maior, como escolhendo uma a uma.
+func _accept_better() -> void:
+	if not _ten_mode or not _done or _compare_open:
+		return
+	var any := false
+	for item in _items:
+		if _is_better(item):
+			_keep_iv(item)
+			any = true
+	if not any:
+		return
+	Sfx.ui(Sfx.CONFIRM)
+	_repaint_slots()
+	if _d_slot >= 0:
+		_show_detail(_d_slot)
 
 
 ## Botão transparente sobre a casa: só responde depois do resumo (foco e clique), com anel branco.
@@ -1747,9 +1789,6 @@ func _slot_button(i: int) -> Button:
 	return b
 
 
-var _best_text := ""
-
-
 ## Liga ou desliga a interação das casas e do botão Continuar (só depois do resumo).
 func _set_slots_interactive(on: bool) -> void:
 	for slot in _slots:
@@ -1758,59 +1797,64 @@ func _set_slots_interactive(on: bool) -> void:
 		b.mouse_filter = Control.MOUSE_FILTER_STOP if on else Control.MOUSE_FILTER_IGNORE
 	_cont.focus_mode = Control.FOCUS_ALL if on else Control.FOCUS_NONE
 	_cont.mouse_filter = Control.MOUSE_FILTER_STOP if on else Control.MOUSE_FILTER_IGNORE
+	var accept := on and _accept.visible
+	_accept.focus_mode = Control.FOCUS_ALL if accept else Control.FOCUS_NONE
+	_accept.mouse_filter = Control.MOUSE_FILTER_STOP if accept else Control.MOUSE_FILTER_IGNORE
 
 
 func _is_current(item: Dictionary) -> bool:
 	return Array(item["iv"]) == Array(get_node("/root/RunConfig").call("iv_of", int(item["dex"])))
 
 
-## Bola, nota do IV e selo de cada casa; refeito a cada escolha (o IV atual pode mudar).
+## Bola, nota do IV, diferença para o IV atual e selo de cada casa; refeito a cada escolha (o IV atual pode mudar).
+## Diferença em pontos de %: verde "+3%" ganha, vermelho "-5%" perde, cinza "=" igual (ou já é o atual). Quando a soma muda
+## mas o % arredondado não, mostra "+<1%"/"-<1%". Pokémon novo na coleção não tem IV anterior: sem diferença (já diz NOVO!).
 func _paint_slot_iv(i: int) -> void:
 	var item := _items[i]
 	var slot := _slots[i]
 	var icon := slot["icon"] as TextureRect
 	icon.texture = GachaMachine.capsule(GachaMachine.SHINY if bool(item["shiny"]) else int(item["ball"]))
 	icon.visible = true
-	var ball := slot["ball"] as Label
-	ball.text = GachaMachine.BALL_NAME[int(item["ball"])].to_upper()
-	ball.add_theme_color_override("font_color", GachaMachine.BALL_COLOR[int(item["ball"])].lightened(0.3))
 	var cur: PackedInt32Array = get_node("/root/RunConfig").call("iv_of", int(item["dex"]))
 	var iv := item["iv"] as PackedInt32Array
-	var chip := slot["chip"] as Label
-	chip.text = "%d%%" % Ivs.pct(iv)
-	var tag2 := slot["tag2"] as Label
-	var color := UiStyle.GOLD
-	if _is_current(item):
-		tag2.text = "IV ATUAL"
-		color = UiStyle.GREEN
-	elif Ivs.total(iv) > Ivs.total(cur):
-		tag2.text = "IV MELHOR!"
-		color = UiStyle.GOLD
+	(slot["chip"] as Label).text = "%d%%" % Ivs.pct(iv)
+	var delta := slot["delta"] as Label
+	var gain := Ivs.total(iv) - Ivs.total(cur)
+	var pts := Ivs.pct(iv) - Ivs.pct(cur)
+	if bool(item["fresh"]):
+		delta.text = ""
+	elif gain == 0 or _is_current(item):
+		delta.text = "="
+		delta.add_theme_color_override("font_color", UiStyle.MUTED)
+	elif gain > 0:
+		delta.text = "+%d%%" % pts if pts > 0 else "+<1%"
+		delta.add_theme_color_override("font_color", UiStyle.GREEN)
 	else:
-		tag2.text = ""
-		color = UiStyle.RED if Ivs.total(iv) < Ivs.total(cur) else UiStyle.MUTED
-	tag2.add_theme_color_override("font_color", UiStyle.GREEN if _is_current(item) else UiStyle.GOLD)
-	chip.add_theme_color_override("font_color", color)
+		delta.text = "%d%%" % pts if pts < 0 else "-<1%"
+		delta.add_theme_color_override("font_color", UiStyle.RED)
+	var tag2 := slot["tag2"] as Label
+	tag2.text = "IV ATUAL" if _is_current(item) else ""
+	tag2.add_theme_color_override("font_color", UiStyle.GREEN)
 
 
 func _repaint_slots() -> void:
 	for i in _items.size():
 		if (_slots[i]["icon"] as TextureRect).visible:
 			_paint_slot_iv(i)
+	_update_pending()
 
 
 ## Depois do resumo: as casas viram botões (setas e Enter ou mouse) e o foco vai para a primeira
 ## com IV melhor que o atual (ou para Continuar, se nenhuma tem).
 func _enter_results() -> void:
-	_set_slots_interactive(true)
+	_veil.color.a = 1.0
 	_cont.visible = true
 	_prompt.position.y = 700.0
-	_prompt.text = "[SETAS] ESCOLHER      [ENTER] VER OS IVS      [ESC] FECHAR"
+	_update_pending()
+	_set_slots_interactive(true)
 	var first := -1
 	for i in _items.size():
-		var item := _items[i]
-		var cur: PackedInt32Array = get_node("/root/RunConfig").call("iv_of", int(item["dex"]))
-		if not _is_current(item) and Ivs.total(item["iv"] as PackedInt32Array) > Ivs.total(cur):
+		if _is_better(_items[i]):
 			first = i
 			break
 	_detail.visible = true

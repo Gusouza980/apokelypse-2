@@ -5,6 +5,9 @@ Port do Apokelypse web (bullet heaven, JS vanilla + Canvas 2D) para Godot 4.7, r
 (GitHub `Gusouza980/apokelypse`). O objetivo é ganhar efeitos visuais e animação, sem perder
 desempenho com hordas grandes.
 
+Para criar, reformular ou revisar mapas, fases e arenas, consulte a skill
+[criar-mapa](.agents/skills/criar-mapa/SKILL.md) antes de planejar ou editar.
+
 Estas regras valem para todo código, cena e plano deste repositório. Quando uma regra for
 quebrada de propósito, registre o motivo no plano da fatia ou num comentário curto no código.
 

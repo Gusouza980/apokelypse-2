@@ -187,7 +187,6 @@ func _run() -> void:
 	for key in ["t_name", "t_rar", "t_new"]:
 		var l := s0[key] as Label
 		_check(l.get_theme_font("font").get_string_size(l.text.to_upper(), HORIZONTAL_ALIGNMENT_LEFT, -1, l.get_theme_font_size("font_size")).x <= l.size.x, "%s não cabe" % key)
-	_check((gacha.get("_summary_lbl") as Label).text.contains("2 TRAITS"), "resumo sem traits: %s" % (gacha.get("_summary_lbl") as Label).text)
 	gacha.call("_show_detail", 0)
 	_check((gacha.get("_detail") as Control).visible and (gacha.get("_d_trait_name") as Label).text == "EMBLEMA DO PUNHO"
 		and (gacha.get("_d_trait_desc") as Label).text == "+9% de dano.", "painel de detalhe sem a trait: %s" % (gacha.get("_d_trait_name") as Label).text)

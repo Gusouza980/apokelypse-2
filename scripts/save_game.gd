@@ -69,6 +69,8 @@ static func new_save() -> Dictionary:
 		"partner": STARTER_DEX,
 		"shiny": {},  # forma -> {at, from}: brilhantes que o jogador tem (plano shinies, S2)
 		"shinyOff": {},  # raiz da linha -> true: linhas cujo brilhante o jogador escolheu NÃO usar (sem a chave, quem tem o brilhante joga com ele)
+		"skins": {},  # forma -> {id da skin: {at}}: skins que o jogador tem (web save.skins; plano skins-e-shinies-do-web, F2)
+		"skinPick": {},  # forma -> id da skin escolhida (web save.skinPick; só vale se o jogador a tem: Skins.selected)
 		"seen": {},  # forma -> {at, from}: vistas na Pokédex sem possuir (capturas e evoluções de companheiros)
 		"starter": STARTER_DEX,
 		"tickets": {"t1": 0, "t10": 0},
@@ -125,6 +127,9 @@ static func migrate(save: Dictionary) -> Dictionary:
 	# `partnerShiny` (um só liga/desliga, falso por padrão) virou `shinyOff` por linha, com o brilhante ligado por padrão (plano
 	# 2026-12-10-correcoes-pos-release, item 1: quem tirou um brilhante não o via em lugar nenhum além do gacha).
 	save.erase("partnerShiny")
+	# Como o web (db.js: backfillSave na leitura, sanitize no migrate): completa a linha antes de limpar.
+	Skins.backfill(save)
+	Skins.sanitize(save)
 	MegaEvo.sanitize(save)
 	Mastery.sanitize(save)
 	Traits.sanitize(save)
@@ -287,6 +292,76 @@ func set_plays_shiny(dex: int, on: bool) -> void:
 		off.erase(str(ShinyCollection.root_of(dex)))
 	else:
 		off[str(ShinyCollection.root_of(dex))] = true
+
+
+## Tem a skin `id` na forma `dex`?
+func owns_skin(dex: int, id: String) -> bool:
+	return Skins.owns(_data, dex, id)
+
+
+## Skin com que `dex` aparece fora da run (acampamento, Pokédex, telas): a escolhida (`skinPick`), se o jogador a tem e se
+## ela vale com a versão em uso (a variante do brilhante some quando a linha usa a normal). Ponto único, como plays_shiny.
+func plays_skin(dex: int) -> String:
+	return Skins.effective(Skins.selected(_data, dex), plays_shiny(dex))
+
+
+## Skin do parceiro de agora.
+func partner_skin() -> String:
+	return plays_skin(_partner_dex())
+
+
+## Escolhe a aparência de `dex` (plano skins-e-shinies-do-web, F3): versão brilhante ou normal (vale para a linha toda,
+## `shinyOff`) e a skin desta forma ("" = sem skin; `skinPick`). Recusa o que o jogador não tem (brilhante, skin, ou a
+## variante do brilhante na versão normal) sem mudar nada. Não grava: quem chama grava (save_file).
+func set_appearance(dex: int, shiny: bool, skin: String) -> bool:
+	if shiny and not owns_shiny(dex):
+		return false
+	if skin != "" and (not Skins.owns(_data, dex, skin) or (Skins.shiny_only(skin) and not shiny)):
+		return false
+	if owns_shiny(dex):
+		set_plays_shiny(dex, shiny)
+	Skins.select(_data, dex, skin)
+	return true
+
+
+## Como se ganha um brilhante no Godot (gacha_roll.gd e shiny_wild.gd).
+const SHINY_HOW := "Tire o brilhante no gacha ou derrote um selvagem brilhante numa run."
+
+
+## Aparências de `dex` para a ficha da Pokédex (plano skins-e-shinies-do-web, F3), na ordem da ficha: normal, brilhante, cada
+## skin e a versão brilhante dela, e as variantes do brilhante. Cada uma: {shiny, skin, own, how}. Só entra o que o jogador
+## pode ter: sem brilhante possível (legendários, espécie sem folha brilhante) não há versões brilhantes; a variante do
+## brilhante só aparece para quem tem o brilhante ou já a tem (o web só a lista com o Pokémon brilhante). `how` explica a
+## trancada sem mostrar o desenho.
+func appearances(dex: int) -> Array[Dictionary]:
+	var out: Array[Dictionary] = [{"shiny": false, "skin": "", "own": true, "how": ""}]
+	var lit_ok := ShinyCollection.can_hold(dex)
+	var lit := owns_shiny(dex)
+	if lit_ok:
+		out.append({"shiny": true, "skin": "", "own": lit, "how": "" if lit else SHINY_HOW})
+	var variants: Array[Dictionary] = []
+	for sk in Skins.of(dex):
+		var got := Skins.owns(_data, dex, sk.id)
+		var how := Skins.how_text(sk.id)
+		if sk.shiny:
+			if lit_ok and (lit or got):
+				variants.append({"shiny": true, "skin": sk.id, "own": got and lit, "how": how if not got else ("Precisa do brilhante: " + SHINY_HOW)})
+			continue
+		out.append({"shiny": false, "skin": sk.id, "own": got, "how": "" if got else how})
+		if lit_ok:
+			var why := ""
+			if not got:
+				why = how
+			elif not lit:
+				why = "Precisa do brilhante: " + SHINY_HOW
+			out.append({"shiny": true, "skin": sk.id, "own": got and lit, "how": why})
+	out.append_array(variants)
+	return out
+
+
+## A aparência que `dex` usa agora: {shiny, skin}.
+func appearance(dex: int) -> Dictionary:
+	return {"shiny": plays_shiny(dex), "skin": plays_skin(dex)}
 
 
 ## Copia o RunConfig para o save e grava (se `enabled`). Devolve se gravou.

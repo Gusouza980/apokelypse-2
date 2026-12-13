@@ -7,7 +7,9 @@ extends SceneTree
 ## --cast=1 troca os 1000 Rattata parados por 1000 inimigos do elenco da run (RunCast, sacola do segundo 600) com as
 ## personalidades ligadas (investem, atiram, avisam no chão) entre 300 e 800 px, andando: a meta completa do
 ## plano horda-variada (1000 inimigos variados e agindo + 2000 tiros).
-## Uso: godot --path . --fixed-fps 60 --disable-vsync -s tools/bench_shots.gd -- --shots=2000 [--cast=1]
+## --skin=1 liga a cor da skin do jogador nos tiros (Squirtle Halloween: Água em verde tóxico; plano skins-e-shinies-do-web,
+## F2): mede o desvio por tiro no buffer e a troca de paleta no shader.
+## Uso: godot --path . --fixed-fps 60 --disable-vsync -s tools/bench_shots.gd -- --shots=2000 [--cast=1] [--skin=1]
 
 const WARMUP := 120
 const FRAMES := 600
@@ -20,6 +22,7 @@ var _frame := 0
 var _phase := 0 ## 0 sem tiros, 1 com tiros
 var _target := 2000
 var _cast := false
+var _skin := false
 var _last := 0
 var _ms := PackedFloat32Array()
 var _move: Dictionary = {}
@@ -32,6 +35,8 @@ func _initialize() -> void:
 			_target = int(arg.trim_prefix("--shots="))
 		elif arg == "--cast=1":
 			_cast = true
+		elif arg == "--skin=1":
+			_skin = true
 	var cfg := root.get_node("RunConfig")
 	cfg.dex = 7
 	cfg.owned = [7] as Array[int]
@@ -77,6 +82,8 @@ func _process(_delta: float) -> bool:
 			hp[int(_horde.call("index_of", h))] = 1.0e9
 			_horde.set("hp", hp)
 		_sys = (load("res://scripts/shot_system.gd") as GDScript).call("of", self)
+		if _skin:
+			_sys.call("set_skin_tints", {"water": Skins.attack_tint(7, "halloween", "water")})
 		return false
 	if _frame < 3:
 		return false

@@ -59,8 +59,13 @@ func _process(_delta: float) -> bool:
 			for want in ["Ataque", "At. Esp.", "Defesa", "Def. Esp.", "IV total", "IV 31", "IV 0", "IV 20", "IV 14", "IV 7", "122", "%d%%" % Ivs.pct(PackedInt32Array([31, 0, 20, 14, 7, 31]))]:
 				if not t.has(want):
 					return _fail("aba Dados sem '%s': %s" % [want, str(t)])
-			# [Q] volta da primeira para a última (Maestria, plano maestria seção 8: Grama e Veneno do Bulbasaur), outro [Q]
-			# vai para Mega (plano megaevolucao M4: Bulbasaur não tem mega); [E] [E] voltam para Dados.
+			# [Q] volta da primeira para a última (Visual, plano skins-e-shinies-do-web F3: os cartões de aparência), outro [Q]
+			# vai para Maestria (plano maestria seção 8: Grama e Veneno do Bulbasaur), outro para Mega (plano megaevolucao M4:
+			# Bulbasaur não tem mega); [E] [E] [E] voltam para Dados.
+			_key(KEY_Q)
+			t = _texts()
+			if int(_dex.get("_tab")) != 5 or not t.has("NORMAL"):
+				return _fail("Q não foi para Visual: %s" % str(t))
 			_key(KEY_Q)
 			t = _texts()
 			if int(_dex.get("_tab")) != 4 or not t.has("GRAMA") or not t.has("VENENO") or not t.has("Nv. 0 / 30"):
@@ -68,6 +73,7 @@ func _process(_delta: float) -> bool:
 			_key(KEY_Q)
 			if int(_dex.get("_tab")) != 3 or not _texts().has("MEGAEVOLUÇÃO"):
 				return _fail("Q não foi para Mega: %s" % str(_texts()))
+			_key(KEY_E)
 			_key(KEY_E)
 			_key(KEY_E)
 			if int(_dex.get("_tab")) != 0:

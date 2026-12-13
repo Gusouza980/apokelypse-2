@@ -6,17 +6,20 @@ global uniform float attack_alpha; // opacidade dos golpes (Configurações)
 // Base: drawEmber em js/entities/vfx-fire.js:146 (cauda de discos, núcleo branco com k > 0,45).
 
 #include "res://shaders/fire_pixel.gdshaderinc"
+#include "res://shaders/skin_tint.gdshaderinc"
 
 uniform vec2 quad_px = vec2(96.0, 48.0); // tamanho do quad em px (sem escala)
 // Uma instância por brasa no lote do ShotSystem (plano 2026-12-09-fogo-no-sistema-comum). Parâmetros na cor da
 // instância: r = k do web (0..1 conforme a distância voada), g = seed, a = fade. Paleta em INSTANCE_CUSTOM.x:
 // 0 = fogo, 1 = fogo-fátuo (azul-violeta, brasas do fantasma).
 varying float v_wisp;
+varying float v_skin; // INSTANCE_CUSTOM.y: skin do jogador (0 nenhuma, 1 ou 2; skin_tint.gdshaderinc)
 
 const float HEAD_X = 0.7;
 
 void vertex() {
 	v_wisp = INSTANCE_CUSTOM.x;
+	v_skin = INSTANCE_CUSTOM.y;
 	fp_world = (MODEL_MATRIX * vec4(VERTEX, 0.0, 1.0)).xy;
 }
 
@@ -58,6 +61,9 @@ void fragment() {
 		vec2 e = min(uv, 1.0 - uv) * quad_px;
 		halo *= step(4.0, min(e.x, e.y)) * fade;
 		c = fp_glints(halo, seed * 13.0, t, wisp);
+	}
+	if (v_skin > 0.5 && c.a > 0.0) {
+		c.rgb = skin_tint(c.rgb / c.a, v_skin) * c.a; // alfa pré-multiplicado
 	}
 	COLOR = c;
 	COLOR *= attack_alpha;

@@ -95,6 +95,7 @@ const vec3 G4 = vec3(0.918, 1.0, 0.816);
 #include "res://shaders/dark_common.gdshaderinc"
 #include "res://shaders/ghost_common.gdshaderinc"
 #include "res://shaders/ice_common.gdshaderinc"
+#include "res://shaders/skin_tint.gdshaderinc"
 
 const float PI_SB = 3.14159;
 
@@ -304,6 +305,12 @@ void fragment() {
 	float age = v_custom.x;
 	float fade = clamp((v_custom.y - age) * 4.0, 0.0, 1.0);
 	float look = v_custom.w;
+	// Skin do jogador (skin_tint.gdshaderinc): o ShotSystem soma 1000 ou 2000 ao visual.
+	float skin = 0.0;
+	if (look > 999.5) {
+		skin = floor(look / 1000.0);
+		look -= skin * 1000.0;
+	}
 	vec3 col = COLOR.rgb;
 	float a = 0.0;
 	if (look > 74.5) {
@@ -1833,6 +1840,9 @@ void fragment() {
 		if (a <= 0.0) discard;
 	} else {
 		discard;
+	}
+	if (skin > 0.5) {
+		col = skin_tint(col, skin);
 	}
 	COLOR = vec4(col, a * (look > 30.5 ? 1.0 : fade));
 	COLOR.a *= attack_alpha;

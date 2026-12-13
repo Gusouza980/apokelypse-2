@@ -513,6 +513,13 @@ static func _ui_spec(name: String) -> Dictionary:
 			"............", "..kkkkkkkk..", ".klyllllylk.", "kbbybbbbybbk", "knnonnnnonnk", "kkkkkyykkkkk",
 			"kbbykookybbk", "kbbybbbbybbk", "knbybbbbybnk", "knnonnnnonnk", "kkkkkkkkkkkk", "............"])},
 		# Baú com cadeado no radar (B5): madeira vermelha, moldura dourada e o cadeado de aço no meio.
+		# Aparências da Pokédex (plano skins-e-shinies-do-web, F3): cadeado da aparência trancada e camiseta de quem tem skin.
+		"padlock": {"pal": {"k": k, "w": Color("e8e8f0"), "g": Color("9a9ab4"), "y": Color("ffcb3d"), "d": Color("b8862a")}, "rows": PackedStringArray([
+			"............", "....kkkk....", "...kwggwk...", "..kwk..kgk..", "..kgk..kgk..", ".kkkkkkkkkk.",
+			".kyyyyyyyyk.", ".kyyykkyyyk.", ".kyyykkyyyk.", ".kyyyykyyyk.", ".kddddddddk.", ".kkkkkkkkkk."])},
+		"outfit": {"pal": {"k": k, "p": Color("c78bff"), "d": Color("8a55c9"), "w": Color("f1e2ff")}, "rows": PackedStringArray([
+			"............", "..kkk..kkk..", ".kpppkkpppk.", "kppppwwppppk", "kpwppppppppk", ".kkppppppkk.",
+			"..kppppppk..", "..kppppppk..", "..kppppppk..", "..kddddddk..", "..kkkkkkkk..", "............"])},
 		"chest_lock": {"pal": {"k": k, "l": Color("b85a3c"), "b": Color("8e3b2a"), "y": Color("ffcb3d"), "g": Color("c9c9e0")}, "rows": PackedStringArray([
 			"............", ".kkkkkkkkkk.", "kyllllllllyk", "kybbbkkbbbyk", "kkkkkggkkkkk", "kybbkyykbbyk",
 			"kybbkyykbbyk", "kybbbkkbbbyk", "kybbbbbbbbyk", "kyyyyyyyyyyk", "kkkkkkkkkkkk", "............"])},

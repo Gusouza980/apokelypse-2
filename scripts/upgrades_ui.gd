@@ -1245,6 +1245,7 @@ func _show_sprite() -> void:
 	# O parceiro pode ter trocado de versão (normal/brilhante) na Pokédex com esta tela fechada: a folha segue o save.
 	var save := get_node_or_null("/root/SaveGame")
 	_sprite.shiny = save != null and bool(save.call("partner_shiny")) and _dex == int(save.call("partner_dex"))
+	_sprite.skin = str(save.call("partner_skin")) if save != null and _dex == int(save.call("partner_dex")) else ""
 	if _sprite_dex == _dex:
 		return
 	_sprite_dex = _dex

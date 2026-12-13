@@ -168,12 +168,15 @@ func _paint(dex: int) -> void:
 	# O parceiro atual aparece na versão com que joga (brilhante, se ligado no save); as outras espécies, normais.
 	var save := get_node_or_null("/root/SaveGame")
 	var shiny := save != null and bool(save.call("partner_shiny")) and dex == int(save.call("partner_dex"))
-	var path := PokemonSprites.icon_path(dex, shiny)
+	var skin := str(save.call("partner_skin")) if save != null and dex == int(save.call("partner_dex")) else ""
+	var path := Skins.sheet_path(dex, skin, "Idle", shiny)
 	if not ResourceLoader.exists(path):
 		_portrait.texture = null
 		return
 	var sheet := load(path) as Texture2D
-	var spec: Dictionary = (_meta.get(str(dex), {}) as Dictionary).get("Idle", {})
+	var spec: Dictionary = Skins.book(dex, skin).get("Idle", {}) if skin != "" else {}
+	if spec.is_empty():
+		spec = (_meta.get(str(dex), {}) as Dictionary).get("Idle", {})
 	var atlas := AtlasTexture.new()
 	atlas.atlas = sheet
 	atlas.region = Rect2(0, 0, int(spec.get("w", 32)), int(spec.get("h", 32)))

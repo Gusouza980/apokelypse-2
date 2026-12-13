@@ -1,7 +1,7 @@
 # Plano: skins e shinies do web no Godot
 
 - Data: 2026-12-12
-- Estado: **em andamento** (fatia 1 feita aqui; fatias 2 e 3 pendentes)
+- Estado: **fatias 1, 2 e 3 feitas** (F2 e F3 em 2026-12-13; ver seções 7 a 10)
 - Pedido original (dono): "Precisamos trazer do web as skins de halloween que foram implementadas no jogo, as skins de natal, o tóxico aurora do koffing e o aurora boreal do charmander. Tiveram shinies que foram reformulados, como o do abra. Precisamos de tudo isso presente aqui no Godot, pois iremos construir uma feature para trazer tudo o que o jogador tem no web, para a versão do godot (pokemons liberados, skins liberadas, traits, shinies, etc)."
 - Referência: `origin/main` do repositório web (`/home/gustavo/Work/personal/apokelypse`). O checkout local estava 23 commits atrás; a comparação é com `origin/main` (commit `44e667a1`).
 
@@ -10,6 +10,9 @@
 - Fatia 1 (sem tela nova): as folhas e os dados de todas as skins e shinies do web ficam no port. Nada muda na tela ainda.
 - Fatia 2: a skin escolhida aparece no Pokémon do jogador e do parceiro, e o ataque do elemento troca de cor como no web.
 - Fatia 3: o jogador só vê as skins que tem, com a mesma regra do web (`owned`, `skinPick`, linha evolutiva).
+- Pedido da F3 (dono, 2026-12-13): "O que ficou faltando agora é uma forma do jogador selecionar a skin/shiny que ele quer
+  utilizar em um pokemon. Provavelmente isso deve ficar na pokedex. (...) garantindo que o visual fique bem bonito, dentro da
+  arte do jogo e fácil do jogador acessar e modificar a skin/shiny que vai utilizar."
 
 ## 2. Fora de escopo
 
@@ -62,3 +65,102 @@ Os dados de skin e de cor de ataque: `skins.js` define `colors[dex][tipo]` como 
 
 - As folhas de skin não entram no atlas da horda. Carregam sob demanda, como as folhas brilhantes (plano `2026-12-08-shinies.md`, seção 5).
 - Tamanho: as pastas somam cerca de 6 MB (7 animações cada no web; no port ficam as 4 usadas).
+
+## 7. Fatias 2 e 3: o que foi feito (2026-12-13)
+
+Regras copiadas de `origin/main` do web (`js/data/skins.js`, `js/core/sprites.js`, `js/systems/combat.js` castLook,
+`js/entities/player.js`, `js/systems/evolve.js`, `js/ui/menu.js` paintSkinSeg/openSkinPicker, `js/core/db.js`):
+
+| Regra do web | Godot |
+| --- | --- |
+| `save.skins[dex][id] = {at}`, `save.skinPick[dex] = id` | mesmas chaves no save (`SaveGame.new_save`, migrate) |
+| `grantLine`: ganhar vale para a linha; quem tinha a escolhida numa forma ganha a escolha nas formas novas | `Skins.grant_line` |
+| `backfillSave` na leitura, `sanitize` no migrate | `SaveGame.migrate`: `Skins.backfill` e depois `Skins.sanitize` |
+| `selected`: a escolhida só vale se o jogador a tem | `Skins.selected` |
+| `forRun`: na run a skin segue na evolução se a forma nova a tem; senão a escolhida da forma | `Skins.for_run`, `Charmander.apply_skin` (começo, evolução, mega) |
+| skin `shiny: true` só vale com o Pokémon brilhante (Animator larga a forma) | `Skins.effective`; `PmdSprite.skin` |
+| folhas `<dex>/<id>/`, `<id>/s/`, mega da variante em `<id>/mega/s/` | `Skins.sheet_path` |
+| `G.SKIN_SPRITE[487]` (geometria e `vs` 0,5) | `Skins.book`, `Skins.visual_scale`; `PmdSprite` usa `_skin_book` e `_skin_mul` |
+| `attackTint(dex, skin, type)`: 5 paradas; na mega só a skin com folha mega própria | `Skins.attack_tint`; `Charmander.skin_tints`, `attack_color` |
+
+Peças novas e mexidas:
+
+- `scripts/skins.gd` (`class_name Skins`): lê `data/skins.json` uma vez e expõe `of`, `owns`, `selected`, `for_run`,
+  `select`, `grant_line`, `backfill`, `sanitize`, `effective`, `sheet_path`, `book`, `visual_scale`, `attack_tint`,
+  `how_text`, `display_name`.
+- `SaveGame`: `owns_skin`, `plays_skin`, `partner_skin`, `set_appearance(dex, shiny, skin)`, `appearances(dex)`,
+  `appearance(dex)`. **Ponto único** da aparência: brilhante (`shinyOff` por linha, já existente) e skin (`skinPick` por forma).
+- `PmdSprite.skin`: folha da skin sob demanda (load na troca, fora do atlas da horda). Usam: jogador na run, parceiro na
+  fogueira, retrato da pausa, Tenda (upgrades), seletor de Pokémon, retrato do cartão da HUD (`HudKit.idle_portrait`) e a
+  cinemática da mega.
+- Cor do ataque: `MoveCaster` passa a cor da skin no lugar da cor do tipo (tiros, áreas, aura do potenciador). O
+  `ShotSystem` marca por slot qual paleta o golpe usa (`set_skin_tints`, até 2 tipos) e soma 1000/2000 ao visual do tiro no
+  buffer; `shot_blob.gdshader` e `fire_ball.gdshader` trocam a cor final pela parada da mesma luminosidade
+  (`shaders/skin_tint.gdshaderinc`). As faíscas do rastro da Brasa usam a rampa da skin. Tiros de companheiro nunca.
+- Pokédex: aba **Visual** (6ª aba; tecla [V] ou o botão "Aparência [V]" na tela principal). Cartões com a prévia animada
+  (pose parada recortada, escala inteira), estrela na versão brilhante, selo EM USO, cadeado e silhueta na trancada; a linha
+  embaixo diz o estado ou como conseguir. Um clique usa e grava; [A]/[D] ou ←→ escolhem (passando do primeiro/último, troca
+  de aba); [X] (teclado ou controle) usa. A tela principal mostra a aparência escolhida (a trancada só em silhueta).
+- Lista da Pokédex: camiseta lilás na linha de quem tem skin (acesa = tem alguma; apagada = a forma tem skin que falta).
+- Acampamento, aba Jogar: botão "Visual n/m" na placa do parceiro abre a Pokédex já no parceiro e na aba Visual (2 cliques
+  do acampamento até trocar). A Coleção diz "Veja a coleção, o parceiro e o visual."
+- Importação do web: `skins`/`skinPick` entram pela fusão comum e o migrate completa e limpa; `partnerShiny` do web vira a
+  versão (`shinyOff`) da linha do parceiro do web.
+
+## 8. Desvios do web (intencionais)
+
+- **Um lugar só para a aparência.** O web tem `partnerShiny` (um liga/desliga global, no menu) e o seletor de skin (modal da
+  ficha). O Godot já tinha trocado `partnerShiny` por `shinyOff` por linha (plano 2026-12-10-correcoes-pos-release); agora o
+  "Ver brilhante" da Pokédex e o "Escolher como parceiro (brilhante)" saíram, e brilhante e skin se escolhem juntos na aba
+  Visual. Escolher o parceiro não muda a aparência.
+- **Ficha com as combinações.** O web lista as skins (o desenho segue o `partnerShiny`); aqui cada combinação é um cartão:
+  Normal, Brilhante, cada skin, a versão brilhante dela e as variantes do brilhante. O brilhante vale para a linha toda
+  (como o `shinyOff` já fazia); a skin, para a forma (como `skinPick`).
+- **Variante do brilhante** (Tóxico Aurora, Aurora Boreal) só aparece para quem tem o brilhante da forma ou já tem a
+  skin (o web só a lista com o Pokémon brilhante). Sem brilhante possível (legendários: `ShinyCollection.can_hold`; Q7 do
+  plano de shinies), não há cartões brilhantes.
+- **Como conseguir.** O web não tem texto para isso (só `how: {via, id}` nas variantes). `Skins.HOW_BY_SKIN` e
+  `HOW_BY_EVENT` dizem a fonte do web (Loja Mimikyu/Halloween, Loja do Delibird/Natal, evento semanal Cresselia/Suicune),
+  porque nenhuma delas existe no Godot ainda: hoje as skins chegam pela importação.
+- **Nomes em português**: Boneco de Neve, Suéter Natalino e Floco de Neve (o web os nomeia em espanhol; os ids são os mesmos).
+- **Cor do ataque**: o web recolore a paleta do desenho do golpe; aqui o desenho é outro (shaders próprios), então a troca é
+  por luminosidade na cor final, nos tiros (`shot_blob`) e na bola da Brasa (`fire_ball`) e nas faíscas dela. Golpes de
+  área (`AreaSystem`: feixes, jatos, golpes corpo a corpo, vórtices…) recebem só a cor base da skin, que a maioria dos
+  desenhos de área não usa: **ficam com a cor do tipo** (pendente, ver seção 10).
+
+## 9. Critérios de aceite (F2 e F3)
+
+- [x] `scripts/skins.gd` carrega `data/skins.json` uma vez e responde as consultas do web (check `check_skins`).
+- [x] Cada skin de cada forma (33 × 4 animações) tem a folha no caminho certo, com a largura e a altura que a geometria
+  pede; a mega da Aurora Boreal; a Giratina Halloween com geometria e escala próprias (check).
+- [x] Posse e escolha seguem o web: linha toda ao ganhar, escolha só do que tem, `for_run` na evolução, variante só com o
+  brilhante; `set_appearance` recusa o que não tem (check).
+- [x] Persistência: save novo com as chaves, migrate completa e limpa, o arquivo grava e relê `skins`/`skinPick` (check).
+- [x] Importação do web leva skins, escolha e o `partnerShiny` (check).
+- [x] Na run, o jogador começa com a skin escolhida; o tipo dela muda de cor no `MoveCaster` e no `ShotSystem`; a evolução
+  segue ou larga a skin (check; captura `visual_7_partida`: Brasa verde do Charmander Halloween).
+- [x] Acampamento, HUD e pausa usam a skin (captura `visual_6_acampamento`, retrato da HUD em `visual_7_partida`).
+- [x] Pokédex: aba Visual com liberadas e trancadas, prévia animada, EM USO e troca com um clique; camiseta na lista;
+  atalho na placa do parceiro (capturas `visual_0` a `visual_5c`, 1280×720).
+- [x] `check_shiny_s7`, `check_pokedex_tabs` e `check_pokedex_mastery` atualizados (aba Visual; última aba agora é a Visual).
+- [x] Suíte inteira: `tools/run_checks.sh` 317 checks, 0 falhas (514 s, JOBS=4).
+- [x] Medição dos tiros com e sem skin (seção 10); sem a do código anterior.
+
+## 10. Desempenho e pendências
+
+- Folhas de skin: `load` só quando a forma/skin muda (PmdSprite, Pokédex, retratos), nunca no atlas da horda.
+- Laço quente: no desenho dos tiros, um `if` por tiro (`_skin_any` e o bit de companheiro) e uma leitura de
+  `PackedByteArray` por slot; nada alocado. Nos shaders, um `if` e uma rampa de 5 cores só nos tiros marcados.
+- Medição (`tools/bench_shots.gd --shots=2000`, 1000 inimigos + 2000 tiros, `--fixed-fps 60 --disable-vsync`, Intel
+  Mesa RPL-P, 2 rodadas de cada; `--skin=1` novo liga a paleta de skin em todos os tiros, o pior caso):
+
+  | Caso | sem tiros (ms) | 2000 tiros (ms) | nós |
+  | --- | --- | --- | --- |
+  | sem skin (o caminho de todo jogador sem skin) | 10,89 / 10,66 | 19,72 / 19,82 | 1183 / 1186 |
+  | com skin em todos os tiros | 10,71 / 10,66 | 19,91 / 19,81 | 1183 / 1186 |
+
+  Diferença dentro do ruído (≤ 0,2 ms). Não houve medição do código de antes desta fatia nesta máquina (o worktree não
+  podia trocar de versão); o caminho sem skin só ganhou um `if` por tiro. A cena `stress_horde` não foi rodada: a horda não
+  foi tocada.
+- Pendente: cor da skin nos golpes de área (`AreaSystem`) e nos efeitos próprios de tipo (`FireFx`, `GhostFx`…), que têm
+  paletas próprias; Kyurem e Delibird Gigamax continuam fora (seção 2).

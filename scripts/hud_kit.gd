@@ -207,15 +207,20 @@ static var _portraits: Dictionary = {} ## dex (negativo = brilhante) -> AtlasTex
 ## Retrato de HUD da espécie `dex`: o quadro 0 da folha Idle (de frente) recortado no que tem pixel, como AtlasTexture
 ## (cartão do parceiro, cartões dos companheiros, aba Companheiros). Lido uma vez por espécie; null se não há folha.
 ## `shiny`: a folha brilhante (só o Pokémon que o jogador joga; sem folha brilhante, a normal).
-static func idle_portrait(dex: int, shiny := false) -> AtlasTexture:
-	var key := -dex if shiny and PokemonSprites.has_shiny(dex) else dex
+## `skin`: a skin do jogador (Skins; plano skins-e-shinies-do-web, F2), com a geometria própria quando a skin tem.
+static func idle_portrait(dex: int, shiny := false, skin := "") -> AtlasTexture:
+	var lit := shiny and PokemonSprites.has_shiny(dex)
+	var eff := Skins.effective(skin, shiny) if skin != "" and Skins.dex_has(dex, skin) else ""
+	var key: Variant = (-dex if lit else dex) if eff == "" else "%d/%s/%d" % [dex, eff, int(shiny)]
 	if _portraits.has(key):
 		return _portraits[key] as AtlasTexture
 	_portraits[key] = null
-	var path := PokemonSprites.icon_path(dex, key < 0)
+	var path := Skins.sheet_path(dex, eff, "Idle", shiny) if eff != "" else PokemonSprites.icon_path(dex, lit)
 	if not ResourceLoader.exists(path):
 		return null
-	var meta: Dictionary = PmdSprite.SHEETS.get("Idle", {}) if dex == 4 else {}
+	var meta: Dictionary = (Skins.book(dex, eff).get("Idle", {}) as Dictionary) if eff != "" else {}
+	if meta.is_empty() and dex == 4:
+		meta = PmdSprite.SHEETS.get("Idle", {})
 	if meta.is_empty():
 		var parsed: Variant = JSON.parse_string(FileAccess.get_file_as_string("res://data/sprites_meta.json"))
 		if parsed is Dictionary:

@@ -110,6 +110,7 @@ var _rng := RandomNumberGenerator.new()
 # Pokémon: forma normal e mega
 var _stone_dex := 0
 var _shiny := false
+var _skin := "" ## skin do jogador (Skins.sheet_path: a forma normal e, se a skin tem, a mega)
 var _base_dex := 0
 var _base_book: Dictionary = {}
 var _mega_book: Dictionary = {}
@@ -338,6 +339,7 @@ func play(mega_run: Node) -> void:
 		get_tree().paused = true
 	_stone_dex = int(stone["dex"])
 	_shiny = _body.shiny
+	_skin = _body.skin
 	_base_dex = _body.dex
 	_base_book = _body.sheet_book()
 	_mega_book = MegaSprites.book(_stone_dex)
@@ -1291,7 +1293,7 @@ func _sheet(dex: int, anim: String, mega: bool) -> Texture2D:
 	var key := "%d:%s:%s" % [dex, anim, mega]
 	if _tex.has(key):
 		return _tex[key]
-	var path := MegaSprites.sheet_path(dex, anim, _shiny) if mega else PokemonSprites.sheet_path(dex, anim, _shiny)
+	var path := Skins.sheet_path(dex, _skin, anim, _shiny, mega)
 	var tex: Texture2D = load(path) as Texture2D if ResourceLoader.exists(path) else null
 	_tex[key] = tex
 	return tex

@@ -210,6 +210,9 @@ func spawn_generic(base: Dictionary) -> void:
 func _spawn_cast(base: Dictionary) -> void:
 	var stats := _adjusted(base)
 	var tint := tint_of(str(stats.get("type", "")))
+	# Skin do jogador (web combat.js castLook): o tipo que ela pinta muda de cor. Companheiros nunca.
+	if not Combat.by_ally and host.has_method("attack_color"):
+		tint = host.call("attack_color", str(stats.get("type", "")), tint)
 	var aim := float(host.get("aim"))
 	var hp := float(host.get("hp"))
 	var pinch: String = host.get("pinch_type")
@@ -271,7 +274,7 @@ func tick_buffs(delta: float) -> void:
 		if host.has_method("pay_buff_cost"):
 			host.call("pay_buff_cost", move)
 		if aura != null:
-			aura.pulse(tint_of(str(move.get("type", ""))))
+			aura.pulse(_host_tint(str(move.get("type", ""))))
 			if str(move.get("type", "")) == "ground":
 				_earth_buff_fx(id)
 			elif str(move.get("type", "")) == "steel":
@@ -313,7 +316,7 @@ func _update_aura(owned: Array, buffs: Buffs, aura: BuffAura) -> void:
 		var frac := float(n) / maxf(1.0, float(move.get("stacks", 1)))
 		if n > 0 and frac > best:
 			best = frac
-			tint = tint_of(str(move.get("type", "")))
+			tint = _host_tint(str(move.get("type", "")))
 	aura.set_ground(tint, best)
 
 
@@ -325,6 +328,12 @@ func cooldown_left(id: String) -> float:
 func fire_now(move: Dictionary, total_cd: float) -> void:
 	generic_cd[str(move.get("id", ""))] = total_cd
 	spawn_generic(move)
+
+
+## Cor do tipo para quem lança: a da skin do jogador, se ela pinta o tipo (halo e aura do potenciador, web player.js draw).
+func _host_tint(type_id: String) -> Color:
+	var base := tint_of(type_id)
+	return host.call("attack_color", type_id, base) if host.has_method("attack_color") else base
 
 
 static func tint_of(type_id: String) -> Color:

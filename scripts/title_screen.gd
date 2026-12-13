@@ -58,6 +58,7 @@ func _ready() -> void:
 	_menu.depart_requested.connect(open_map)
 	_menu.badges_requested.connect(open_badges)
 	_menu.dex_requested.connect(open_dex)
+	_menu.looks_requested.connect(open_looks)
 	_menu.gacha_requested.connect(open_gacha)
 	_menu.traits_requested.connect(open_traits)
 	_menu.tcg_requested.connect(open_tcg)
@@ -204,6 +205,15 @@ func open_modes() -> void:
 func open_dex() -> void:
 	_menu.select("collection")
 	_show_screen("dex")
+
+
+## Aparência do parceiro (plano skins-e-shinies-do-web, F3): a Pokédex já na aba Visual, com o parceiro escolhido.
+func open_looks() -> void:
+	open_dex()
+	var cfg := get_node_or_null("/root/RunConfig")
+	if cfg:
+		_dex.call("_select", int(cfg.dex))
+	_dex.call("open_looks")
 
 
 ## A Tenda de Pesquisa mora no Progresso: abrir marca a aba, e fechar volta para ela.
@@ -411,6 +421,13 @@ func _refresh_partner() -> void:
 		_menu.set_records(int(save.call("stat", "runs")), int(save.call("stat", "bestTime")), int(save.call("stat", "bestLevel")), int(save.call("stat", "totalKills")))
 	var mon: Dictionary = _dex_rows.get(dex, {"name": "Charmander", "types": ["fire"]})
 	_menu.show_partner(mon)
+	if save:
+		var looks: Array = save.call("appearances", dex)
+		var have := 0
+		for lk: Dictionary in looks:
+			if bool(lk["own"]):
+				have += 1
+		_menu.set_partner_looks(have, looks.size())
 	_refresh_upgrades(dex, mon)
 	_menu.set_mastery_summary(Mastery.total_levels(), Mastery.TYPES.size() * Mastery.max_level, Mastery.medal_count())
 	_refresh_market()

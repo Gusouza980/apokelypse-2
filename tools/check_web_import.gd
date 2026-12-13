@@ -13,7 +13,12 @@ var _fail := ""
 
 
 func _initialize() -> void:
+	# Os autoloads só se enxergam (SaveGame → RunConfig) com a árvore ativa.
+	await process_frame
 	var save: Node = root.get_node("SaveGame")
+	# Rodando como script o save vem desligado; liga num arquivo próprio, nunca o da partida.
+	save.set("path", "user://check_web_import.json")
+	save.set("enabled", true)
 	var text := FileAccess.get_file_as_string(SAMPLE)
 	# Leitura: envelope válido; recusas.
 	var ok := WebImport.read_export(text)
@@ -32,6 +37,7 @@ func _initialize() -> void:
 	local["ptm"] = ["ember"]
 	local["pnat"] = ["Modest", 42]
 	local["tickets"] = {"t1": 0, "t10": 0}
+	local["partner"] = 25
 	var web: Dictionary = WebImport.read_export(text)["save"]
 	WebImport.merge(local, web)
 	_check(int(local["coins"]) == 900, "moedas: máximo (900), veio %s" % local["coins"])
@@ -48,6 +54,7 @@ func _initialize() -> void:
 	_check(int(local["stats"]["runs"]) >= 7 and int(local["stats"]["bestTime"]) >= 300, "estatísticas: máximo: %s" % local["stats"])
 	_check(local["skins"]["4"]["halloween"]["at"] == 300 and local["skinPick"]["4"] == "halloween", "skins e skinPick do web entram como vieram")
 	_check(int(local["v"]) == 4 and int(local["updated"]) != 1702000000000 and not local.has("name"),"v, name e updated não vêm do web")
+	_check(int(local["partner"]) == 4, "parceiro: o do web (4), veio %s" % local["partner"])
 	# Idempotente: importar de novo não muda nada.
 	var once := JSON.stringify(local)
 	WebImport.merge(local, web)
@@ -60,6 +67,12 @@ func _initialize() -> void:
 	_check(applied["ok"], "apply devia gravar: %s" % applied["error"])
 	_check(int(applied["owned_added"]) >= 1, "apply: Pokémon novos: %s" % applied)
 	_check((save.call("data")["owned"] as Dictionary).has("25"), "apply: 25 no save do Godot")
+	# O jogo aberto passa a ver a partida importada, e o commit seguinte não a desfaz.
+	var cfg: Node = root.get_node("RunConfig")
+	_check((cfg.get("owned") as Array).has(25), "apply: 25 no RunConfig")
+	_check(int(cfg.get("dex")) == 4, "apply: parceiro no RunConfig: %s" % cfg.get("dex"))
+	save.call("pull_from_config")
+	_check(int(save.call("data")["partner"]) == 4 and int(save.call("data")["tickets"]["t1"]) >= 2, "commit depois de importar mantém parceiro e tickets")
 	var bad := WebImport.apply(save, "{}")
 	_check(not bad["ok"], "apply recusa arquivo ruim")
 

@@ -57,3 +57,8 @@ Depois da fusão, `SaveGame.migrate` sanitiza tudo, como já faz com um save de 
 - [x] Godot: `check_web_import` passa (fusão de número, data, IV, booleano, união, chave só do web, rejeição de arquivo inválido, `apply` grava). A cópia `user://save.antes-do-web.json` não é conferida pelo check.
 - [x] `run_checks.sh web_import camp title save trait`: 25 checks, 0 falhas.
 - [ ] Um JSON exportado de verdade do web importa no Godot sem erro. O teste usa `tools/fixtures/web_export_sample.json`, escrito à mão a partir do `newSave` do web.
+
+## Correção (2026-12-13)
+
+- `apply` chama `apply_to_config`: sem isso o jogo aberto não via a importação e o commit seguinte gravava por cima o parceiro e os tickets antigos.
+- `partner` não entra mais na regra do máximo: vale o do web (o `migrate` troca se o jogador não o tiver).

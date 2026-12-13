@@ -10,6 +10,8 @@ signal depart_requested
 ## "Insígnias" (aba Jogar): abre o estojo de insígnias (plano kanto, K4).
 signal badges_requested
 signal dex_requested
+## Atalho da placa do parceiro: a aba Visual da Pokédex, já no parceiro (plano skins-e-shinies-do-web, F3).
+signal looks_requested
 signal gacha_requested
 ## Abrir a tela de Traits (plano 2026-12-09-traits).
 signal traits_requested
@@ -103,6 +105,7 @@ var _region_sub: Label
 var _badges_btn: Button
 var _partner_name: Label
 var _chips: HBoxContainer
+var _looks_btn: Button
 var _footer: Label
 var _plaque: PanelContainer
 var _type_colors: Dictionary = {}
@@ -209,6 +212,14 @@ func show_partner(mon: Dictionary) -> void:
 	wood.shadow_color = Color(0, 0, 0, 0.4)
 	wood.shadow_size = 2
 	_plaque.add_theme_stylebox_override("panel", wood)
+
+
+## Atalho de aparência na placa: só aparece se o parceiro tem o que escolher (`total` > 1); `have` = quantas ele já tem.
+func set_partner_looks(have: int, total: int) -> void:
+	if _looks_btn == null:
+		return
+	_looks_btn.visible = total > 1
+	_looks_btn.text = "Visual %d/%d" % [have, total]
 
 
 func set_tickets(single: int, ten: int) -> void:
@@ -465,6 +476,27 @@ func _build_play() -> void:
 	_chips = HBoxContainer.new()
 	_chips.add_theme_constant_override("separation", 6)
 	who.add_child(_chips)
+	# Aparência do parceiro (brilhante e skins): um clique leva à aba Visual da Pokédex com ele escolhido.
+	_looks_btn = Button.new()
+	_looks_btn.name = "Aparencia"
+	_looks_btn.text = "Visual"
+	_looks_btn.icon = UiIcons.stat_icon("outfit")
+	_looks_btn.tooltip_text = "Trocar a aparência do parceiro (brilhante e skins)."
+	_looks_btn.custom_minimum_size = Vector2(0, 26)
+	_looks_btn.add_theme_constant_override("h_separation", 5)
+	_looks_btn.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
+	_ghost(_looks_btn, 11)
+	for which in ["normal", "hover", "pressed", "focus"]:
+		var box := (_looks_btn.get_theme_stylebox(which) as StyleBoxFlat).duplicate() as StyleBoxFlat
+		box.content_margin_left = 7
+		box.content_margin_right = 8
+		box.set_corner_radius_all(6)
+		_looks_btn.add_theme_stylebox_override(which, box)
+	_looks_btn.visible = false
+	_looks_btn.pressed.connect(func() -> void:
+		Sfx.ui(Sfx.CONFIRM)
+		looks_requested.emit())
+	who.add_child(_looks_btn)
 	col.add_child(_build_records())
 	_region_sub = _text("", 14, INK)
 	_region_sub.name = "ResumoRegiao"
@@ -835,7 +867,7 @@ func _label_in(parent: Control, id: String, at: Vector2, size: Vector2, font_siz
 
 func _build_collection() -> void:
 	var col := _panel_shell("collection")
-	var dex := _option("Pokédex", "Veja a coleção e escolha o parceiro.")
+	var dex := _option("Pokédex", "Veja a coleção, o parceiro e o visual.")
 	dex.add_child(_count_label("ContagemDex"))
 	dex.name = "Pokedex"
 	dex.pressed.connect(func() -> void: dex_requested.emit())

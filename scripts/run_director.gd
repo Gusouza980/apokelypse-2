@@ -1168,6 +1168,9 @@ func _apply_evo_job() -> void:
 		var sprite: Node = player.get_node_or_null("Sprite")
 		if sprite and sprite.has_method("use_line"):
 			sprite.call("use_line", dex, book)
+		# Skin na forma nova (web evolve.js: Skins.forRun): segue se ela também a tem.
+		if player.has_method("apply_skin"):
+			player.call("apply_skin", dex)
 		if sprite is CanvasItem:
 			(sprite as CanvasItem).visible = true
 	_evo_job = {}

@@ -403,6 +403,16 @@ var _splat_k := PackedFloat32Array()
 var _seek_clean := PackedByteArray() ## Ferrão Venenoso
 var _ice_of := PackedInt32Array() ## Gelo: Frio mínimo do alvo para o Estilhaço evoluído (`crack`) se partir em cone; 0 = não parte
 var _ice_evo := PackedByteArray() ## só o desenho (golpes-gelo, T6): 1 = golpe de Gelo evoluído
+## Skin do jogador (plano 2026-12-12-skins-e-shinies-do-web, F2): os tipos que ela pinta (até 2), a paleta de cada um e, por
+## slot, qual paleta o golpe usa (0 = nenhuma). Só os tiros do jogador (sem FLAG_ALLY) levam; o shader troca a cor
+## (skin_tint.gdshaderinc). SKIN_LOOK é somado ao visual no buffer (o shot_blob o separa de volta).
+const SKIN_LOOK := 1000.0
+var _skin_types := PackedStringArray()
+var _skin_pals: Array[PackedColorArray] = []
+var _skin_of := PackedByteArray()
+var _skin_any := false
+var _ember_node: MultiMeshInstance2D
+var _skin_spark_mats: Array[ParticleProcessMaterial] = [null, null]
 var _ghost_of := PackedByteArray() ## Fantasma: 1 = edgeBlast (Bola), 2 = chama (Sombra Furtiva), 4 = estilhaços em cone (Osso)
 var _dark_of := PackedByteArray() ## Sombrio: 1 = Soco Enganador (sai para quem está fugindo de medo)
 var _steel_of := PackedByteArray() ## Aço: 1 = Tiro Espelhado (ricocheteia a quem tem menos Ímã), 2 = Bomba Ímã (mais Ímã; o dano é o estouro)
@@ -446,6 +456,11 @@ var _draw_node: MultiMeshInstance2D
 ## numa chamada só por quadro (RenderingServer.multimesh_set_buffer), como a horda faz.
 const FLOATS := 16
 var _buffer := PackedFloat32Array()
+
+
+## O sistema do mundo atual, sem criar (null se ainda não existe).
+static func existing() -> ShotSystem:
+	return _inst if is_instance_valid(_inst) and _inst.is_inside_tree() else null
 
 
 ## O sistema do mundo atual (cria na primeira vez).
@@ -539,6 +554,12 @@ func _ready() -> void:
 	_rig_root.name = "EmberRigs"
 	add_child(_rig_root)
 	_make_ember_layer()
+	# A skin pode ter chegado antes do sistema existir (o jogador monta primeiro): pega a dele.
+	var player := get_tree().get_first_node_in_group("player")
+	if player != null and player.get("skin_tints") is Dictionary and not (player.get("skin_tints") as Dictionary).is_empty():
+		set_skin_tints(player.get("skin_tints"))
+	elif _skin_any:
+		_push_skin_uniforms()
 
 
 # ---------------------------------------------------------------- disparo
@@ -1061,6 +1082,7 @@ func _proto(move: Dictionary, power: float, tint: Color) -> Dictionary:
 		_stick_of.append(0)
 		_roll_of.append(0.0)
 		_ember_of.append(0)
+		_skin_of.append(0)
 		_grow_of.append(0.0)
 		_star_of.append(0)
 		_eblast_of.append(0.0)
@@ -1112,6 +1134,7 @@ func _proto(move: Dictionary, power: float, tint: Color) -> Dictionary:
 	# Brasa (Fogo): bola de fogo que cresce com a distância e, evoluída, estoura em estrela.
 	var ember := str(move.get("type", "")) == "fire" and str(move.get("kind", "")) == "projectile"
 	_ember_of[sl] = (2 if str(move.get("palette", "")) == "wisp" else 1) if ember else 0
+	_skin_of[sl] = _skin_types.find(str(move.get("type", ""))) + 1
 	if ember:
 		var evolved := bool(move.get("evolved", false))
 		_grow_of[sl] = float(move.get("grow", 0.5))
@@ -1257,7 +1280,8 @@ func _spawn(proto: Dictionary, from: Vector2, aim: float) -> int:
 	if _ember[i] > 0:
 		_ember_serial += 1
 		_eseed[i] = fmod(float(_ember_serial) * 0.618034, 1.0)
-		_rig[i] = _rig_take(_ember[i] == 2, dir.angle())
+		var sk := _skin_of[move_slot[i]] if (flags[i] & FLAG_ALLY) == 0 else 0
+		_rig[i] = _rig_take(_ember[i] == 2, dir.angle(), sk)
 	return i
 
 
@@ -2819,7 +2843,10 @@ func _sync_draw() -> void:
 		_buffer[o + 12] = age[i]
 		_buffer[o + 13] = life[i]
 		_buffer[o + 14] = radius[i]
-		_buffer[o + 15] = float(lk)
+		var lkf := float(lk)
+		if _skin_any and (flags[i] & FLAG_ALLY) == 0:
+			lkf += SKIN_LOOK * float(_skin_of[move_slot[i]])
+		_buffer[o + 15] = lkf
 	RenderingServer.multimesh_set_buffer(_mm.get_rid(), _buffer)
 	_mm.visible_instance_count = count
 	if _ember_n > 0 or _ember_mm.visible_instance_count > 0:
@@ -2934,7 +2961,7 @@ func _put_ember(i: int) -> void:
 	_ember_buf[o + 10] = 0.0
 	_ember_buf[o + 11] = fade
 	_ember_buf[o + 12] = 1.0 if _ember[i] == 2 else 0.0
-	_ember_buf[o + 13] = 0.0
+	_ember_buf[o + 13] = float(_skin_of[move_slot[i]]) if _skin_any and (flags[i] & FLAG_ALLY) == 0 else 0.0
 	_ember_buf[o + 14] = 0.0
 	_ember_buf[o + 15] = 0.0
 	var r := _rig[i]
@@ -2952,7 +2979,7 @@ func _put_ember(i: int) -> void:
 ## criados na primeira vez que faltam e reaproveitados (sem nó por brasa): a brasa além disso voa sem rastro.
 ## Pixel art (plano 2026-12-10-fogo-pixel-art): pixels de arte em degraus (FireVfx.px_*) e sem luz (o halo é a camada
 ## fire_ball em grãos).
-func _rig_take(wisp: bool, angle: float) -> int:
+func _rig_take(wisp: bool, angle: float, skin := 0) -> int:
 	var r := -1
 	for q in _rig_free.size():
 		if _rig_free[q] >= 0.0 and _rig_free[q] <= _clock:
@@ -2965,7 +2992,8 @@ func _rig_take(wisp: bool, angle: float) -> int:
 	_rig_free[r] = -1.0
 	var sparks := _rig_sparks[r]
 	var smoke := _rig_smoke[r]
-	sparks.process_material = _wisp_spark_mat if wisp else _spark_mat
+	var tinted := _skin_sparks(skin)
+	sparks.process_material = tinted if tinted != null else (_wisp_spark_mat if wisp else _spark_mat)
 	sparks.rotation = angle
 	smoke.rotation = angle
 	sparks.restart()
@@ -3026,11 +3054,60 @@ func _make_ember_layer() -> void:
 	_ember_mm.custom_aabb = AABB(Vector3(-1.0e5, -1.0e5, -1.0), Vector3(2.0e5, 2.0e5, 2.0))
 	_ember_buf.resize(CAP * FLOATS)
 	var node := MultiMeshInstance2D.new()
+	_ember_node = node
 	node.multimesh = _ember_mm
 	node.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
 	node.light_mask = Vfx.LIGHT_MASK_ADDITIVE
 	node.material = Vfx.shader_material(EMBER_SHADER)
 	add_child(node)
+
+
+## Cores dos ataques com a skin do jogador (Charmander.apply_skin): tipo -> 5 cores. Vazio = sem skin. Chamado ao começar a
+## run, evoluir e megaevoluir (fora do laço quente): refaz a paleta por slot e os uniformes dos dois shaders.
+func set_skin_tints(tints: Dictionary) -> void:
+	_skin_types.clear()
+	_skin_pals.clear()
+	var keys: Array = tints.keys()
+	keys.sort()
+	for typ: Variant in keys:
+		if _skin_types.size() >= 2:
+			break
+		var pal: Variant = tints[typ]
+		if pal is PackedColorArray and (pal as PackedColorArray).size() == 5:
+			_skin_types.append(str(typ))
+			_skin_pals.append(pal)
+	_skin_any = not _skin_types.is_empty()
+	for sl in _skin_of.size():
+		_skin_of[sl] = _skin_types.find(str(_moves_of[sl].get("type", ""))) + 1
+	_skin_spark_mats.fill(null) # refeitos sob demanda em _skin_sparks (o material base nasce com o primeiro rastro)
+	_push_skin_uniforms()
+
+
+## Faíscas do rastro da brasa na paleta da skin `k` (1 ou 2): cópia do material comum com a rampa da skin, feita uma vez.
+func _skin_sparks(k: int) -> ParticleProcessMaterial:
+	if k <= 0 or k > _skin_pals.size() or _spark_mat == null:
+		return null
+	if _skin_spark_mats[k - 1] == null:
+		var pal := _skin_pals[k - 1]
+		var m := _spark_mat.duplicate() as ParticleProcessMaterial
+		m.color_ramp = Vfx.px_ramp(PackedColorArray([pal[4], pal[3], pal[2], pal[1], Color(pal[1], 0.0)]), PackedFloat32Array([0.0, 0.2, 0.45, 0.75, 0.92]))
+		_skin_spark_mats[k - 1] = m
+	return _skin_spark_mats[k - 1]
+
+
+func _push_skin_uniforms() -> void:
+	var a := _skin_pals[0] if _skin_pals.size() > 0 else PackedColorArray([Color.BLACK, Color.BLACK, Color.BLACK, Color.BLACK, Color.BLACK])
+	var b := _skin_pals[1] if _skin_pals.size() > 1 else a
+	for node: CanvasItem in [_draw_node, _ember_node]:
+		if node == null or not (node.material is ShaderMaterial):
+			continue
+		(node.material as ShaderMaterial).set_shader_parameter("skin_a", a)
+		(node.material as ShaderMaterial).set_shader_parameter("skin_b", b)
+
+
+## Paleta da skin para o tipo (0 = nenhuma): testes.
+func skin_slot_of_type(type: String) -> int:
+	return _skin_types.find(type) + 1
 
 
 ## Tiros vivos (testes).

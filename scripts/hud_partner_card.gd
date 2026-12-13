@@ -185,7 +185,10 @@ func _set_species(dex: int) -> void:
 ## Quadro 0 da linha de frente da folha Idle, recortado no que tem pixel e ampliado em escala inteira.
 func _load_portrait(dex: int) -> void:
 	var save := get_node_or_null("/root/SaveGame")
-	_portrait = HudKit.idle_portrait(dex, save != null and bool(save.call("partner_shiny")))
+	# A skin é a da run (o jogador a resolve ao começar e ao evoluir; Skins.for_run).
+	var p: Node = hud.player if hud != null else null
+	var skin := str(p.get("run_skin")) if p != null and p.get("run_skin") != null else ""
+	_portrait = HudKit.idle_portrait(dex, save != null and bool(save.call("partner_shiny")), skin)
 	if _portrait:
 		_portrait_dst = HudKit.portrait_rect(_portrait, PORTRAIT, 12.0, 6.0)
 

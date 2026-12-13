@@ -683,6 +683,8 @@ func _show_sprite(dex: int) -> void:
 	_sprite.visible = true
 	var save := get_node_or_null("/root/SaveGame")
 	_sprite.shiny = save != null and bool(save.call("partner_shiny"))
+	var p := player()
+	_sprite.skin = str(p.get("run_skin")) if p != null and p.get("run_skin") != null else ""
 	_sprite.use_line(dex, book)
 	_sprite.facing = 0
 	var frame_h := float((book.get("Idle", {}) as Dictionary).get("h", 32))

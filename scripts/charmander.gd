@@ -115,6 +115,13 @@ var _side_st := PackedFloat32Array([1.0, 1.0, 75.0, 75.0])
 ## playStats(next, shinyWanted) com o IV da linha, ivs.js of → rootDex).
 var _run_iv := PackedInt32Array()
 var _run_shiny := false
+## Skin da run (plano 2026-12-12-skins-e-shinies-do-web, F2; web pl.skin): a escolhida do parceiro ao começar; na evolução
+## segue se a forma nova também a tem (Skins.for_run). "" = sem skin.
+var run_skin := ""
+var species_at_skin := -1 ## forma de quando a skin foi resolvida (a mesma forma não reavalia a skin)
+## Cor dos ataques com a skin (Skins.attack_tint, web combat.js castLook): tipo -> 5 cores. Refeita ao começar, evoluir e
+## megaevoluir; o MoveCaster e o ShotSystem só leem.
+var skin_tints: Dictionary = {}
 var regen := 0.0
 var magnet := 78.0
 var count_add := 0
@@ -715,6 +722,7 @@ func _apply_species() -> void:
 	_run_shiny = shiny
 	body_sprite.shiny = shiny
 	ShinyFx.dress_player(self, shiny)
+	run_skin = str(save.call("partner_skin")) if save != null else ""
 	_set_species_stats(dex, mode_spd)
 	vit_stacks = Vitamins.empty()
 	bitter_n = 0
@@ -726,6 +734,7 @@ func _apply_species() -> void:
 	var book := _sheet(dex)
 	if dex != 4 and book.has("Idle"):
 		body_sprite.use_line(dex, book)
+	apply_skin(dex)
 	if bag:
 		var base_move := _start_move(dex, types)
 		var moves_book: Variant = _json("res://data/moves.json")
@@ -749,6 +758,32 @@ func _set_species_stats(dex: int, mode_spd: float) -> void:
 	base_hp = float(st["hp"])
 	speed_base = float(st["spd"]) * mode_spd
 	_side_st = PackedFloat32Array([float(st["pa"]), float(st["sa"]), float(st["df"]), float(st["sd"])])
+
+
+## Skin da forma `dex` (começo da run, evolução e megaevolução): a folha do corpo e as cores dos ataques. Na evolução, a skin
+## que vinha segue se a forma nova também a tem; senão vale a escolhida dessa forma (Skins.for_run). A variante do
+## brilhante só vale com o brilhante. Mega: só a skin com folha mega própria continua pintando os ataques (web castLook).
+func apply_skin(dex: int) -> void:
+	var save := get_node_or_null("/root/SaveGame")
+	if save != null and dex != species_at_skin:
+		run_skin = Skins.effective(Skins.for_run(save.call("data"), dex, run_skin), _run_shiny)
+	species_at_skin = dex
+	body_sprite.skin = run_skin
+	skin_tints.clear()
+	var mega_form := body_sprite.mega
+	if run_skin != "" and (not mega_form or Skins.has_mega(run_skin, body_sprite.dex)):
+		for typ in Skins.tinted_types(dex, run_skin):
+			skin_tints[typ] = Skins.attack_tint(dex, run_skin, typ)
+	# Sem criar o sistema (no _ready o mundo ainda monta os filhos): se ele nascer depois, pega as cores daqui no _ready dele.
+	var shots := ShotSystem.existing()
+	if shots:
+		shots.set_skin_tints(skin_tints)
+
+
+## Cor de um ataque de `type` lançado pelo jogador: a da skin, se ela pinta esse tipo; senão a do tipo.
+func attack_color(type: String, base: Color) -> Color:
+	var pal: Variant = skin_tints.get(type)
+	return (pal as PackedColorArray)[2] if pal is PackedColorArray else base
 
 
 ## Evolução na run (player.js evolveTo): a forma `dex` com o mesmo IV, brilhante e natureza da linha, vitaminas e cartas

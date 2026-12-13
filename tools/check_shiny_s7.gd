@@ -1,9 +1,9 @@
 extends SceneTree
 
 ## Visual e interface do brilhante (plano 2026-12-08-shinies, S7):
-## - Pokédex com um brilhante na coleção: a marca ✦ na linha de quem o tem (e só nela), o botão "Ver brilhante"/"Ver normal" troca a
-##   folha do herói e os atributos (×1,15), o botão de parceiro vira "(brilhante)", escolher grava `partnerShiny`, e o mesmo parceiro troca
-##   de versão sem trocar de parceiro.
+## - Pokédex com um brilhante na coleção: a marca ✦ na linha de quem o tem (e só nela); o botão "Aparência" leva à aba Visual
+##   (plano skins-e-shinies-do-web, F3), onde um clique no cartão Brilhante troca a folha do herói e os atributos (×1,15) e grava
+##   a versão (shinyOff), e o cartão Normal volta sem trocar de parceiro.
 ## - WildEnemy brilhante: halo, estrelinhas e brilho no sprite, aviso no tom "shiny"; ao morrer a rajada some sozinha e nada vaza
 ##   (da segunda vida em diante, cada vida e morte deixa a mesma contagem de nós, fora as gemas soltas).
 ## - Gacha ×10 com todos brilhantes: miniaturas da folha brilhante, selo NOVO! dourado, nenhum "REPETIDO +0".
@@ -71,36 +71,48 @@ func _dex_part() -> void:
 	_check((row4.get_node("Brilho") as CanvasItem).visible, "marca de brilhante na linha do Charmander")
 	_check(not (row1.get_node("Brilho") as CanvasItem).visible, "sem marca no Bulbasaur (não tem o brilhante)")
 	_check(not str((row4.get_node("Mini") as TextureRect).texture.get("atlas").resource_path).contains("/s/"), "a miniatura da lista continua normal")
-	var btn := dex.get("_shiny_btn") as Button
+	# Aparência (plano skins-e-shinies-do-web, F3): o botão "Ver brilhante" virou "Aparência [V]", que leva à aba Visual; lá
+	# um clique no cartão usa a versão e grava (o botão de parceiro não escolhe mais a versão).
+	var btn := dex.get("_look_btn") as Button
 	var pick := dex.get("_pick") as Button
-	_check(btn.visible and btn.text == "VER BRILHANTE", "botão Ver brilhante (%s, %s)" % [btn.visible, btn.text])
-	_check(pick.text == "É o seu parceiro" and pick.disabled, "parceiro normal atual: É o seu parceiro (%s)" % pick.text)
+	_check(btn.visible and btn.text.begins_with("APARÊNCIA"), "botão Aparência (%s, %s)" % [btn.visible, btn.text])
+	_check(pick.text == "É o seu parceiro" and pick.disabled, "parceiro atual: É o seu parceiro (%s)" % pick.text)
 	var hp_normal := _stat_value(dex, "Vida")
 	btn.emit_signal("pressed")
-	_check(bool(dex.get("_view_shiny")) and btn.text == "VER NORMAL", "o botão alterna para o brilhante")
-	_check(_hero_path(dex).contains("/s/"), "o herói usa a folha brilhante (%s)" % _hero_path(dex))
+	_check(int(dex.get("_tab")) == int(dex.get("LOOK_TAB")), "o botão abre a aba Visual")
+	var cards: Array = dex.get("_look_cards")
+	var looks: Array = dex.call("looks")
+	var lit_at := -1
+	var plain_at := -1
+	for i in looks.size():
+		if bool(looks[i]["shiny"]) and str(looks[i]["skin"]) == "":
+			lit_at = i
+		if not bool(looks[i]["shiny"]) and str(looks[i]["skin"]) == "":
+			plain_at = i
+	_check(lit_at >= 0 and plain_at >= 0 and bool(looks[lit_at]["own"]), "cartões Normal e Brilhante (liberado)")
+	(cards[lit_at] as Button).emit_signal("pressed")
+	_check(bool(save.call("partner_shiny")), "um clique no cartão grava o parceiro brilhante")
+	_check(bool(dex.get("_view_shiny")) and _hero_path(dex).contains("/s/"), "o herói usa a folha brilhante (%s)" % _hero_path(dex))
 	_check((dex.get("_hero_sprite") as CanvasItem).material is ShaderMaterial, "brilho no herói brilhante")
+	dex.call("_set_tab", 0)
 	var hp_shiny := _stat_value(dex, "Vida")
 	_check(hp_normal > 0 and absf(float(hp_shiny) / float(hp_normal) - 1.15) < 0.02, "vida ×1,15 na versão brilhante (%d → %d)" % [hp_normal, hp_shiny])
-	_check(pick.text == "Escolher como parceiro (brilhante)" and not pick.disabled, "botão de parceiro brilhante (%s)" % pick.text)
-	pick.emit_signal("pressed")
-	_check(bool(save.call("partner_shiny")), "escolher grava o parceiro brilhante")
-	_check(pick.text == "É o seu parceiro" and pick.disabled, "depois de escolher: É o seu parceiro (%s)" % pick.text)
-	# Outro Pokémon sem brilhante: sem botão; ao voltar, a vista abre na versão com que o parceiro joga.
+	_check(pick.text == "É o seu parceiro" and pick.disabled, "a versão não mexe no parceiro (%s)" % pick.text)
+	# Outro Pokémon sem brilhante nem skin: sem botão.
 	dex.call("_select", 1)
-	_check(not btn.visible and not bool(dex.get("_view_shiny")), "sem brilhante, sem botão")
+	_check(not btn.visible or (dex.call("looks") as Array).size() > 1, "sem o que escolher, sem botão")
 	dex.call("_select", 4)
-	_check(bool(dex.get("_view_shiny")) and btn.text == "VER NORMAL", "o parceiro brilhante abre na versão brilhante")
-	btn.emit_signal("pressed")
-	_check(pick.text == "Escolher como parceiro" and not pick.disabled, "a versão normal do mesmo parceiro pode ser escolhida (%s)" % pick.text)
-	pick.emit_signal("pressed")
-	_check(not bool(save.call("partner_shiny")) and int(cfg.dex) == 4, "volta ao normal sem trocar de parceiro")
-	# Tecla V alterna também.
+	_check(bool(dex.get("_view_shiny")), "o parceiro brilhante abre na versão brilhante")
+	# Tecla V abre a aba Visual; o cartão Normal volta à versão normal sem trocar de parceiro.
 	var e := InputEventKey.new()
 	e.pressed = true
 	e.keycode = KEY_V
 	dex.call("_unhandled_input", e)
-	_check(bool(dex.get("_view_shiny")), "V alterna a versão")
+	_check(int(dex.get("_tab")) == int(dex.get("LOOK_TAB")), "V abre a aba Visual")
+	cards = dex.get("_look_cards")
+	(cards[plain_at] as Button).emit_signal("pressed")
+	_check(not bool(save.call("partner_shiny")) and int(cfg.dex) == 4, "volta ao normal sem trocar de parceiro")
+	dex.call("_set_tab", 0)
 	save.call("set_partner_shiny", true)
 	title.queue_free()
 	await _frames(2)

@@ -23,8 +23,26 @@ var shiny := false:
 			return
 		shiny = value
 		_textures.clear()
+		var had := _skin_book.is_empty()
+		_skin_geometry()
 		if _cur != "":
-			texture = _texture_for(_cur)
+			if had != _skin_book.is_empty():
+				_start(_cur if _book().has(_cur) else "Idle", false)
+			else:
+				texture = _texture_for(_cur)
+## Skin (plano 2026-12-12-skins-e-shinies-do-web, F2): só o Pokémon do jogador a usa. Folhas em assets/pokemon/<dex>/<id>/
+## (Skins.sheet_path), carregadas sob demanda; sem a skin nesta forma, a folha comum. Trocar descarta as texturas já carregadas.
+var skin := "":
+	set(value):
+		if value == skin:
+			return
+		skin = value
+		_textures.clear()
+		_skin_geometry()
+		if _cur != "":
+			_start(_cur if _book().has(_cur) else "Idle", false)
+var _skin_book: Dictionary = {} ## geometria própria da skin nesta forma (Giratina Halloween); vazio = a da forma
+var _skin_mul := 1.0 ## escala visual da folha da skin (Skins.visual_scale), por cima de art_mul
 var _extra: Dictionary = {}
 ## Forma mega (mega_sprites.gd): `dex` passa a ser o da pedra e as folhas vêm de mega/. `art_mul` é a escala visual extra da forma.
 var mega := false
@@ -84,6 +102,7 @@ func use_line(species: int, book: Dictionary) -> void:
 	dex = species
 	_extra = book
 	_textures.clear()
+	_skin_geometry()
 	_cur = ""
 	_once = false
 	loop("Idle", 1.0)
@@ -111,7 +130,22 @@ func use_mega(stone_dex: int) -> void:
 
 
 func _book() -> Dictionary:
+	if not mega and not _skin_book.is_empty():
+		return _skin_book
 	return SHEETS if dex == 4 and not mega else _extra
+
+
+## Geometria e escala da skin na forma atual (Skins.book e Skins.visual_scale; a mega tem as suas).
+func _skin_geometry() -> void:
+	_skin_book = {}
+	_skin_mul = 1.0
+	if mega or skin == "":
+		return
+	var eff := Skins.effective(skin, shiny)
+	if eff != "":
+		_skin_book = Skins.book(dex, eff)
+		_skin_mul = Skins.visual_scale(dex, eff)
+	_place()
 
 
 func loop(anim: String, spd: float = 1.0) -> void:
@@ -199,7 +233,11 @@ func _start(anim: String, once: bool) -> void:
 func _texture_for(anim: String) -> Texture2D:
 	if _textures.has(anim):
 		return _textures[anim]
-	var path := MegaSprites.sheet_path(dex, anim, shiny) if mega else PokemonSprites.sheet_path(dex, anim, shiny)
+	var path := ""
+	if skin != "":
+		path = Skins.sheet_path(dex, skin, anim, shiny, mega)
+	else:
+		path = MegaSprites.sheet_path(dex, anim, shiny) if mega else PokemonSprites.sheet_path(dex, anim, shiny)
 	var tex := load(path) as Texture2D
 	if tex == null:
 		push_error("Folha ausente: %s" % path)
@@ -248,7 +286,7 @@ func set_tilt(angle: float, pivot: Vector2) -> void:
 
 
 func _place() -> void:
-	var art := ART * art_mul
+	var art := ART * art_mul * _skin_mul
 	scale = Vector2(art, art) * _pose_scale
 	# O canto do quadro, escalado, deixa o pixel (ax, ay) na origem (os pés).
 	var at := -_anchor * art * _pose_scale + _pose_offset

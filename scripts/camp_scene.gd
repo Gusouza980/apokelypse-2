@@ -278,6 +278,8 @@ func set_partner(dex: int, book: Dictionary) -> void:
 	# Brilhante (plano shinies, S5): o parceiro da fogueira usa a folha brilhante se o jogador escolheu jogar com ela.
 	var save := get_node_or_null("/root/SaveGame")
 	_partner.shiny = save != null and bool(save.call("partner_shiny")) and dex == int(save.call("partner_dex"))
+	# Skin escolhida na Pokédex (plano skins-e-shinies-do-web, F3): folha da skin, carregada só agora.
+	_partner.skin = str(save.call("partner_skin")) if save != null and dex == int(save.call("partner_dex")) else ""
 	_partner.use_line(dex, book)
 	ShinyFx.dress_player(_partner.get_parent() as Node2D, _partner.shiny, Vector2(0, -22))
 	if changed and _partner_hops > 0:

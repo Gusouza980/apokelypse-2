@@ -10,7 +10,7 @@ extends RefCounted
 const APP := "apokelypse-web"
 const FORMAT := 1
 ## Campos de controle do web que não se importam: o Godot põe os seus.
-const SKIP := ["v", "created", "updated", "name"]
+const SKIP := ["v", "created", "updated", "name", "partner", "partnerShiny"]
 ## Cópia do save antes de importar (nada do Godot se perde se a importação não agradar).
 const BACKUP := "user://save.antes-do-web.json"
 
@@ -48,6 +48,8 @@ static func apply(save: Node, text: String) -> Dictionary:
 	save.call("migrate", local)
 	if not save.call("save_file"):
 		return {"ok": false, "error": "Não foi possível gravar a partida.", "owned_added": 0, "shiny_added": 0}
+	# O RunConfig é o que o jogo consulta, e o próximo commit o grava por cima: sem isto a importação se perderia.
+	save.call("apply_to_config")
 	return {
 		"ok": true, "error": "",
 		"owned_added": (local["owned"] as Dictionary).size() - owned_before,
@@ -57,6 +59,10 @@ static func apply(save: Node, text: String) -> Dictionary:
 
 ## Funde `web` em `local` (no lugar). Ver as regras no topo do arquivo.
 static func merge(local: Dictionary, web: Dictionary) -> void:
+	# O parceiro é uma escolha, não um número a maximizar: vale o do web (o migrate troca se não for do jogador).
+	if web.get("partner") is int or web.get("partner") is float:
+		local["partner"] = int(web["partner"])
+	_partner_shiny(local, web)
 	for key: Variant in web.keys():
 		if SKIP.has(str(key)):
 			continue
@@ -64,6 +70,21 @@ static func merge(local: Dictionary, web: Dictionary) -> void:
 			local[key] = _copy(web[key])
 		else:
 			local[key] = _merge_value(str(key), local[key], web[key])
+
+
+## Aparência (plano skins-e-shinies-do-web, F3): o web tem um só liga/desliga do brilhante (`partnerShiny`, do parceiro); o
+## Godot guarda a versão por linha (`shinyOff`). A escolha do web vale para a linha do parceiro do web. As skins (`skins`)
+## e a skin escolhida (`skinPick`) entram pela fusão comum; o migrate completa a linha e limpa o que não vale (Skins).
+static func _partner_shiny(local: Dictionary, web: Dictionary) -> void:
+	if not web.has("partnerShiny") or not (web.get("partner") is int or web.get("partner") is float):
+		return
+	if not (local.get("shinyOff") is Dictionary):
+		local["shinyOff"] = {}
+	var root := str(ShinyCollection.root_of(int(web["partner"])))
+	if bool(web["partnerShiny"]):
+		(local["shinyOff"] as Dictionary).erase(root)
+	else:
+		local["shinyOff"][root] = true
 
 
 static func _merge_value(key: String, a: Variant, b: Variant) -> Variant:

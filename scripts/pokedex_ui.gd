@@ -57,8 +57,10 @@ var _anim_i := 0
 var _anim_t := 0.0
 var _foot_cache: Dictionary = {}
 ## Abas da tela de dados (T3), trocadas com [Q]/[E], ←→ ou clique; ficam ao trocar de Pokémon.
-const TABS: Array[String] = ["Dados", "Golpes", "Evolução", "Mega", "Maestria"]
-const TAB_W := 78.0 ## largura da tecla de aba: 5 (com a Maestria) cabem com o "[Q] [E]" na metade esquerda em 1280×720
+const TABS: Array[String] = ["Dados", "Golpes", "Evolução", "Mega", "Maestria", "Visual"]
+## As teclas de aba têm a largura do texto mais TAB_PAD de cada lado e dividem a sobra: 6 (com a Visual) cabem com o
+## "[Q] [E]" na metade esquerda em 1280×720.
+const TAB_PAD := 7
 var _tab := 0
 var _arrow_tex: Dictionary = {} ## seta da natureza (1 sobe, 0 desce), feita uma vez
 var _tab_keys: Array[Button] = []
@@ -83,10 +85,28 @@ var _hero_seen: Label
 var _hero_trait: Label
 ## Brilhante (plano shinies, S7): quem tem o brilhante alterna a versão vista no detalhe; a lista só ganha a marca ✦ (ícone).
 const SHINY_NAME_INK := Color("ffe9a0")
-var _shiny_btn: Button
+## Aparência mostrada na tela principal e nos atributos (plano skins-e-shinies-do-web, F3): a que o Pokémon usa
+## (SaveGame.appearance) ou, na aba Visual, a do cartão escolhido, se o jogador a tem.
 var _view_shiny := false
-var _view_dex := -1 ## Pokémon de quem `_view_shiny` vale (ao trocar, volta à versão com que a linha joga: SaveGame.plays_shiny)
+var _view_skin := ""
 var _hero_glint: ShaderMaterial
+## Aba Visual: aparências do Pokémon (SaveGame.appearances), o cartão escolhido ([A]/[D], ←→, mouse), os cartões montados
+## e os quadros animados de cada miniatura.
+const LOOK_TAB := 5
+const LOOK_CARD_H := 84.0
+const LOOK_THUMB_TOP := 4.0
+const LOOK_THUMB_H := 64.0 ## altura livre da miniatura no cartão (as poses paradas têm até ~31 px: cabem em 2×)
+const LOOK_COLS := 4
+const LOOK_USE_INK := Color("ffc857") ## selo EM USO e borda da aparência em uso (o âmbar do VISTO e do filtro)
+const LOOK_SHINY_INK := Color("ffe9a0")
+var _look_btn: Button ## "Aparência [V]" na tela principal: leva à aba Visual
+var _look_list: Array[Dictionary] = []
+var _look_at := 0
+var _look_dex := -1 ## Pokémon da lista; ao trocar, o cartão escolhido volta para a aparência em uso
+var _look_cards: Array[Button] = []
+var _look_thumbs: Array[Dictionary] = [] ## {rect, frames, d, i, t} por cartão
+var _look_note := "" ## resultado do último clique (fica até trocar de Pokémon)
+var _look_cache: Dictionary = {} ## caminho da folha -> {frames, d, size}: quadros recortados no que tem pixel
 ## Aba Mega (plano 2026-12-08-megaevolucao, M4): pedras da linha por raridade, vínculo, bônus, equipar e fundir.
 ## [A]/[D] escolhem a pedra (ou clique na célula), [X] equipa, [U] desequipa, [F] funde 10 → 1 (controle: X, B, Y).
 const MEGA_TAB := 3
@@ -324,14 +344,17 @@ func _build() -> void:
 	_hero_sprite.stretch_mode = TextureRect.STRETCH_SCALE
 	_hero_sprite.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	stage.add_child(_hero_sprite)
-	_shiny_btn = Button.new()
-	_shiny_btn.name = "VerBrilhante"
-	_shiny_btn.position = Vector2(10, 30)
-	_shiny_btn.focus_mode = Control.FOCUS_NONE
-	_shiny_btn.icon = UiIcons.stat_icon("shiny_star")
-	_shiny_btn.add_theme_font_override("font", _bold)
-	_shiny_btn.add_theme_font_size_override("font_size", 10)
-	_shiny_btn.add_theme_constant_override("h_separation", 6)
+	# Atalho para a aba Visual (troca de aparência), à vista em todas as abas de quem tem o que escolher.
+	_look_btn = Button.new()
+	_look_btn.name = "Aparencia"
+	_look_btn.position = Vector2(10, 30)
+	_look_btn.focus_mode = Control.FOCUS_NONE
+	_look_btn.icon = UiIcons.stat_icon("outfit")
+	_look_btn.text = "APARÊNCIA [V]"
+	_look_btn.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
+	_look_btn.add_theme_font_override("font", _bold)
+	_look_btn.add_theme_font_size_override("font_size", 10)
+	_look_btn.add_theme_constant_override("h_separation", 6)
 	var lcd_key := _flat(LCD_BG, LCD_INK, 2, 0)
 	lcd_key.content_margin_left = 6
 	lcd_key.content_margin_right = 8
@@ -340,14 +363,14 @@ func _build() -> void:
 	var lcd_lit := lcd_key.duplicate() as StyleBoxFlat
 	lcd_lit.bg_color = Color(LCD_INK, 0.22)
 	for state in ["normal", "focus"]:
-		_shiny_btn.add_theme_stylebox_override(state, lcd_key)
+		_look_btn.add_theme_stylebox_override(state, lcd_key)
 	for state in ["hover", "pressed"]:
-		_shiny_btn.add_theme_stylebox_override(state, lcd_lit)
+		_look_btn.add_theme_stylebox_override(state, lcd_lit)
 	for which in ["font_color", "font_hover_color", "font_pressed_color", "font_focus_color"]:
-		_shiny_btn.add_theme_color_override(which, LCD_INK)
-	_shiny_btn.pressed.connect(_toggle_shiny)
-	_shiny_btn.visible = false
-	hero.add_child(_shiny_btn)
+		_look_btn.add_theme_color_override(which, LCD_INK)
+	_look_btn.pressed.connect(func() -> void: open_looks())
+	_look_btn.visible = false
+	hero.add_child(_look_btn)
 	_hero_seen = _seen_tag(12)
 	_hero_seen.position = Vector2(12, 30)
 	_hero_seen.visible = false
@@ -376,7 +399,9 @@ func _build() -> void:
 	for i in TABS.size():
 		var key := Button.new()
 		key.text = TABS[i]
-		key.custom_minimum_size = Vector2(TAB_W, 28)
+		key.name = "Aba%s" % TABS[i]
+		key.custom_minimum_size = Vector2(0, 28)
+		key.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		key.focus_mode = Control.FOCUS_NONE
 		key.add_theme_font_override("font", _bold)
 		key.add_theme_font_size_override("font_size", 10)
@@ -385,7 +410,6 @@ func _build() -> void:
 		_tab_keys.append(key)
 	var tab_hint := Label.new()
 	tab_hint.text = "[Q] [E]"
-	tab_hint.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	tab_hint.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 	tab_hint.add_theme_font_override("font", _bold)
 	tab_hint.add_theme_font_size_override("font_size", 10)
@@ -1463,6 +1487,20 @@ func _make_row() -> Button:
 	mark.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	mark.visible = false
 	row.add_child(mark)
+	# Aparências (plano skins-e-shinies-do-web, F3): camiseta acesa = tem skin para escolher; apagada = a forma tem skin que
+	# ainda falta. Fica à esquerda da estrela do brilhante (ou no lugar dela).
+	var outfit := TextureRect.new()
+	outfit.name = "Skin"
+	outfit.texture = UiIcons.stat_icon("outfit")
+	outfit.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	outfit.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	outfit.stretch_mode = TextureRect.STRETCH_SCALE
+	outfit.set_anchors_preset(PRESET_TOP_RIGHT)
+	outfit.position = Vector2(-56, 3)
+	outfit.size = Vector2(24, 24)
+	outfit.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	outfit.visible = false
+	row.add_child(outfit)
 	var seen := _seen_tag(9)
 	seen.name = "Visto"
 	seen.set_anchors_preset(PRESET_TOP_RIGHT)
@@ -1500,7 +1538,22 @@ func _fill_row(row: Button, dex: int, cfg: Node) -> void:
 	(row.get_node("Nome") as Label).text = str((_by_dex.get(dex, {}) as Dictionary).get("name", "")) if know else "???"
 	(row.get_node("Parceiro") as Label).text = "★" if cfg and int(cfg.dex) == dex else ""
 	(row.get_node("Visto") as Label).visible = know and not own
-	(row.get_node("Brilho") as TextureRect).visible = own and _owns_shiny(dex)
+	var lit := own and _owns_shiny(dex)
+	(row.get_node("Brilho") as TextureRect).visible = lit
+	var outfit := row.get_node("Skin") as TextureRect
+	var skins := Skins.of(dex)
+	outfit.visible = own and not skins.is_empty()
+	# Ancorados à direita: a posição vai nos offsets (a linha já tem largura; `position` seria a partir da esquerda).
+	var mast := row.get_node("Maestria") as Label
+	var shift := 24.0 if outfit.visible and lit else 0.0
+	mast.offset_left = -182.0 - shift
+	mast.offset_right = -62.0 - shift
+	if outfit.visible:
+		var save := get_node_or_null("/root/SaveGame")
+		var got := save != null and Skins.owned_count(save.call("data"), dex) > 0
+		outfit.modulate = Color.WHITE if got else Color(1, 1, 1, 0.3)
+		outfit.offset_left = -80.0 if lit else -56.0
+		outfit.offset_right = outfit.offset_left + 24.0
 	_fill_row_mastery(row, dex, own)
 	var mini := row.get_node("Mini") as TextureRect
 	mini.material = null if know else _silhouette()
@@ -1587,7 +1640,12 @@ func _row_input(event: InputEvent, row: Button = null) -> void:
 		return
 	if event.is_action_pressed("ui_left") or event.is_action_pressed("ui_right"):
 		get_viewport().set_input_as_handled()
-		_set_tab(_tab + (1 if event.is_action_pressed("ui_right") else -1))
+		var dir := 1 if event.is_action_pressed("ui_right") else -1
+		# Na aba Visual, ←→ andam pelos cartões; passando do primeiro ou do último, trocam de aba.
+		if _tab == LOOK_TAB and _look_cards.size() > 1 and _look_at + dir >= 0 and _look_at + dir < _look_cards.size():
+			_look_pick(_look_at + dir)
+			return
+		_set_tab(_tab + dir)
 		return
 	var step := 0
 	if event.is_action_pressed("ui_up"):
@@ -1660,21 +1718,13 @@ func _fill_detail() -> void:
 	var cfg := get_node_or_null("/root/RunConfig")
 	var own: bool = cfg != null and bool(cfg.call("owns", _sel))
 	var know: bool = cfg != null and bool(cfg.call("knows", _sel))
-	var has_shiny := own and _owns_shiny(_sel)
-	if _view_dex != _sel:
-		_view_dex = _sel
-		# A ficha abre na versão com que a linha joga (SaveGame.plays_shiny): quem tem o brilhante o vê brilhante, salvo se escolheu a normal.
-		_view_shiny = has_shiny and _plays_shiny(_sel)
-	if not has_shiny:
-		_view_shiny = false
-	_shiny_btn.visible = has_shiny
-	_shiny_btn.text = "VER NORMAL" if _view_shiny else "VER BRILHANTE"
-	# O mesmo parceiro com a outra versão ainda pode ser escolhido (troca só a versão).
-	var current := cfg != null and int(cfg.dex) == _sel and _partner_shiny() == _view_shiny
-	_pick.text = "É o seu parceiro" if current else ("Escolher como parceiro (brilhante)" if _view_shiny else "Escolher como parceiro")
+	_sync_looks(own)
+	_look_btn.visible = own and _look_list.size() > 1 and _tab != LOOK_TAB
+	# A aparência (brilhante e skin) se escolhe na aba Visual e vale na hora; escolher o parceiro não mexe nela.
+	var current := cfg != null and int(cfg.dex) == _sel
+	_pick.text = "É o seu parceiro" if current else "Escolher como parceiro"
 	_pick.disabled = current or not own
-	# O texto do brilhante é longo: fonte menor para caber ao lado do Voltar sem empurrar a metade do aparelho.
-	_pick.add_theme_font_size_override("font_size", 11 if _pick.text.length() > 26 else 14)
+	_pick.add_theme_font_size_override("font_size", 14)
 	if not own:
 		_pick.text = "Só visto: ainda não o tem" if know else "Ainda não o tem"
 	_paint_hero(mon, know)
@@ -1684,7 +1734,7 @@ func _fill_detail() -> void:
 		var locked := _lcd_label("Registro incompleto: ainda não o tem.", 12, LCD_DIM)
 		_body.add_child(locked)
 		return
-	if not own and _tab == 0:
+	if not own and (_tab == 0 or _tab == LOOK_TAB):
 		# Visto numa run (companheiro capturado ou evoluído): forma e nome, sem atributos nem IVs.
 		_body.add_child(_lcd_head("Registro de campo"))
 		var note := _lcd_label("Visto numa run, como companheiro. Atributos e IVs aparecem quando ele for seu.", 12, SEEN_INK)
@@ -1708,12 +1758,18 @@ func _fill_detail() -> void:
 			_body.add_child(_evo_row(_sel))
 		MASTERY_TAB:
 			_tab_mastery(own)
+		LOOK_TAB:
+			_tab_looks()
 		_:
 			_tab_mega(own)
 
 
 func _set_tab(i: int) -> void:
+	var was := _tab
 	_tab = posmod(i, TABS.size())
+	# Entrando na aba Visual, o cartão escolhido começa na aparência em uso.
+	if _tab == LOOK_TAB and was != LOOK_TAB:
+		_look_dex = -1
 	_close_use_pop()
 	_paint_tab_keys()
 	_fill_detail()
@@ -1725,6 +1781,9 @@ func _paint_tab_keys() -> void:
 		var on := i == _tab
 		var box := _flat(LCD_BG if on else Color("5a0d10"), DexBody.INK, 2, 0)
 		var hover := _flat(Color("7a1418"), DexBody.INK, 2, 0)
+		for b: StyleBoxFlat in [box, hover]:
+			b.content_margin_left = TAB_PAD
+			b.content_margin_right = TAB_PAD
 		for state in ["normal", "pressed"]:
 			_tab_keys[i].add_theme_stylebox_override(state, box)
 		_tab_keys[i].add_theme_stylebox_override("hover", box if on else hover)
@@ -1765,6 +1824,11 @@ func _unhandled_input(event: InputEvent) -> void:
 		if open_traits():
 			get_viewport().set_input_as_handled()
 			return
+	# X do controle na aba Visual: usa a aparência escolhida.
+	if pad and pad.pressed and pad.button_index == JOY_BUTTON_X and _tab == LOOK_TAB:
+		if look_key(KEY_X):
+			get_viewport().set_input_as_handled()
+			return
 	if pad and pad.pressed and _tab == MEGA_TAB and _mega_pad(pad.button_index):
 		get_viewport().set_input_as_handled()
 		return
@@ -1790,7 +1854,8 @@ func _unhandled_input(event: InputEvent) -> void:
 		KEY_C:
 			_step_gen(1)
 		KEY_V:
-			_toggle_shiny()
+			if not open_looks(true):
+				return
 		KEY_S:
 			_cycle_status()
 		KEY_T:
@@ -1807,7 +1872,10 @@ func _unhandled_input(event: InputEvent) -> void:
 			if _use_kind != "" or not open_use_pop():
 				return
 		KEY_A, KEY_D, KEY_X, KEY_U, KEY_F:
-			if _tab != MEGA_TAB or not mega_key(key.keycode):
+			if _tab == LOOK_TAB:
+				if not look_key(key.keycode):
+					return
+			elif _tab != MEGA_TAB or not mega_key(key.keycode):
 				return
 		_:
 			return
@@ -2390,6 +2458,11 @@ func _paint_hero_trait(own: bool) -> void:
 	_hero_trait.visible = own
 	if not own:
 		return
+	# Na aba Visual, embaixo do nome, a regra da escolha (no lugar da trait).
+	if _tab == LOOK_TAB:
+		_hero_trait.text = "BRILHANTE: A LINHA TODA · SKIN: SÓ ESTA FORMA"
+		_hero_trait.add_theme_color_override("font_color", LCD_DIM)
+		return
 	var sel := Traits.equipped(_save_data(), _sel)
 	var parts: Array[String] = []
 	var best := -1
@@ -2505,15 +2578,19 @@ func _paint_hero(mon: Dictionary, own: bool) -> void:
 			_hero_sprite.material = null
 			_show_frame()
 			return
+	var hide := _tab == LOOK_TAB and own and _look_at < _look_list.size() and not bool(_look_list[_look_at]["own"])
 	if own:
-		_idle_frames(_sel, _view_shiny)
+		_idle_frames(_sel, _view_shiny, _view_skin)
 	if _anim.is_empty():
 		var still := _frame(_sel)
 		if still:
 			_anim.append(still)
 			_anim_d.append(1.0)
-	_hero_sprite.material = null if own else _silhouette()
-	if own and _view_shiny:
+	# Na aba Visual, a aparência trancada escolhida aparece só como silhueta (o web não mostra o desenho).
+	_hero_sprite.material = null if own and not hide else _silhouette()
+	if hide:
+		_hero_name.add_theme_color_override("font_color", LCD_DIM)
+	elif own and _view_shiny:
 		if _hero_glint == null:
 			_hero_glint = ShinyFx.glint_for_ui(48.0 * HERO_SCALE, HERO_SCALE)
 		_hero_sprite.material = _hero_glint
@@ -2569,10 +2646,14 @@ func _silhouette() -> ShaderMaterial:
 	return _sil_mat
 
 
-## Quadros da pose parada de frente (linha 0 da folha Idle) e a duração de cada um (d em 1/60 s).
-func _idle_frames(dex: int, shiny := false) -> void:
-	var spec: Dictionary = (_meta.get(str(dex), {}) as Dictionary).get("Idle", {})
-	var path := PokemonSprites.icon_path(dex, shiny)
+## Quadros da pose parada de frente (linha 0 da folha Idle) e a duração de cada um (d em 1/60 s). Com skin, a folha dela
+## (Skins.sheet_path) e, se ela tem geometria própria (Giratina Halloween), a escala desce até caber, como a da mega.
+func _idle_frames(dex: int, shiny := false, skin := "") -> void:
+	var spec: Dictionary = Skins.book(dex, skin).get("Idle", {}) if skin != "" else {}
+	var own_geometry := not spec.is_empty()
+	if spec.is_empty():
+		spec = (_meta.get(str(dex), {}) as Dictionary).get("Idle", {})
+	var path := Skins.sheet_path(dex, skin, "Idle", shiny) if skin != "" else PokemonSprites.icon_path(dex, shiny)
 	if spec.is_empty() or not ResourceLoader.exists(path):
 		return
 	var sheet := load(path) as Texture2D
@@ -2585,6 +2666,11 @@ func _idle_frames(dex: int, shiny := false) -> void:
 		at.region = Rect2(k * w, 0, w, h)
 		_anim.append(at)
 		_anim_d.append(maxf(1.0, float(d[k]) if k < d.size() else 8.0) / 60.0)
+	if own_geometry and not _anim.is_empty():
+		var img := (_anim[0] as AtlasTexture).get_image()
+		var used := img.get_used_rect() if img != null else Rect2i()
+		if used.size.x > 0 and used.size.y > 0:
+			_hero_scale = clampf(floorf(minf(HERO_STAGE_H / float(used.size.y), 360.0 / float(used.size.x))), 1.0, HERO_SCALE)
 
 
 func _show_frame() -> void:
@@ -2600,6 +2686,7 @@ func _process(delta: float) -> void:
 	if not is_visible_in_tree():
 		return
 	_poll_pending()
+	_tick_looks(delta)
 	if _anim.size() < 2:
 		return
 	_anim_t += delta
@@ -2699,13 +2786,374 @@ func _line(dex: int) -> Array[Dictionary]:
 	return out
 
 
+# ---------------------------------------------------------------- aba Visual (aparências)
+
+## Lista de aparências do Pokémon escolhido e a aparência mostrada (_view_shiny/_view_skin). Ao trocar de Pokémon, o cartão
+## escolhido volta para a aparência em uso.
+func _sync_looks(own: bool) -> void:
+	var save := get_node_or_null("/root/SaveGame")
+	_look_list.clear()
+	if own and save != null:
+		_look_list.assign(save.call("appearances", _sel))
+	var cur: Dictionary = save.call("appearance", _sel) if own and save != null else {"shiny": false, "skin": ""}
+	if _look_dex != _sel:
+		_look_dex = _sel
+		_look_note = ""
+		_look_at = maxi(0, _look_index(cur))
+	_look_at = clampi(_look_at, 0, maxi(0, _look_list.size() - 1))
+	var shown := cur
+	if _tab == LOOK_TAB and _look_at < _look_list.size() and bool(_look_list[_look_at]["own"]):
+		shown = _look_list[_look_at]
+	_view_shiny = own and bool(shown.get("shiny", false))
+	_view_skin = str(shown.get("skin", "")) if own else ""
+
+
+func _look_index(look: Dictionary) -> int:
+	for i in _look_list.size():
+		if bool(_look_list[i]["shiny"]) == bool(look.get("shiny", false)) and str(_look_list[i]["skin"]) == str(look.get("skin", "")):
+			return i
+	return -1
+
+
+## Nome da aparência: Normal, Brilhante ou o nome da skin (a versão brilhante da skin leva a estrela no cartão).
+func _look_name(look: Dictionary) -> String:
+	var skin := str(look.get("skin", ""))
+	if skin != "":
+		return Skins.display_name(skin)
+	return "Brilhante" if bool(look.get("shiny", false)) else "Normal"
+
+
+## Abre a aba Visual (o botão "Aparência" e a tecla [V]; `toggle`: na própria aba, [V] volta para Dados). false se o
+## Pokémon escolhido não tem o que escolher.
+func open_looks(toggle := false) -> bool:
+	if toggle and _tab == LOOK_TAB:
+		_set_tab(0)
+		return true
+	var cfg := get_node_or_null("/root/RunConfig")
+	if cfg == null or not bool(cfg.call("owns", _sel)):
+		return false
+	Sfx.ui(Sfx.SELECT)
+	_set_tab(LOOK_TAB)
+	return true
+
+
+## Aba Visual (plano skins-e-shinies-do-web, F3): as aparências em cartões com a prévia animada. A em uso leva o selo EM USO
+## e a borda âmbar; a trancada, a silhueta e o cadeado (sem mostrar o desenho, como o web) e o texto de como conseguir.
+## Um clique usa na hora; [A]/[D] (ou ←→) escolhem e [X] usa.
+func _tab_looks() -> void:
+	_look_cards.clear()
+	_look_thumbs.clear()
+	var save := get_node_or_null("/root/SaveGame")
+	var cur: Dictionary = save.call("appearance", _sel) if save != null else {"shiny": false, "skin": ""}
+	var have := 0
+	for lk in _look_list:
+		if bool(lk["own"]):
+			have += 1
+	var head := HBoxContainer.new()
+	head.add_child(_lcd_head("Aparências · [A] [D] escolhem · [X] usa"))
+	var tally := _lcd_label("%d / %d" % [have, _look_list.size()], 10, LCD_INK)
+	tally.name = "VisuaisLiberados"
+	tally.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	tally.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+	head.add_child(tally)
+	_body.add_child(head)
+	var grid := GridContainer.new()
+	grid.name = "Visuais"
+	grid.columns = LOOK_COLS
+	grid.add_theme_constant_override("h_separation", 6)
+	grid.add_theme_constant_override("v_separation", 6)
+	_body.add_child(grid)
+	for i in _look_list.size():
+		var card := _look_card(i, cur)
+		grid.add_child(card)
+		_look_cards.append(card)
+	# Linha do cartão escolhido: nome e situação, ou como conseguir.
+	var lk: Dictionary = _look_list[_look_at] if _look_at < _look_list.size() else {}
+	var line := ""
+	var ink := LCD_INK
+	if not lk.is_empty():
+		var nm := _look_name(lk) + (" brilhante" if bool(lk["shiny"]) and str(lk["skin"]) != "" and not Skins.shiny_only(str(lk["skin"])) else "")
+		if not bool(lk["own"]):
+			line = "%s: %s" % [nm, str(lk["how"])]
+			ink = LCD_DIM
+		elif _look_index(cur) == _look_at:
+			line = "%s · em uso." % nm
+			ink = LOOK_USE_INK
+		else:
+			line = "%s · [X] ou clique para usar. Na run, a skin segue na evolução se a forma nova também a tem." % nm if str(lk["skin"]) != "" else "%s · [X] ou clique para usar." % nm
+	if _look_note != "":
+		line = _look_note
+		ink = LOOK_USE_INK
+	var info := _wrap(_lcd_label(line, 10, ink))
+	info.name = "VisualInfo"
+	_body.add_child(info)
+
+
+## Cartão de uma aparência: miniatura animada (ou silhueta com cadeado), estrela da versão brilhante, selo EM USO e nome.
+func _look_card(i: int, cur: Dictionary) -> Button:
+	var lk: Dictionary = _look_list[i]
+	var own := bool(lk["own"])
+	var lit := bool(lk["shiny"])
+	var in_use := own and lit == bool(cur.get("shiny", false)) and str(lk["skin"]) == str(cur.get("skin", ""))
+	var at := i == _look_at
+	var b := Button.new()
+	b.name = "Visual_%d" % i
+	b.focus_mode = Control.FOCUS_NONE
+	b.custom_minimum_size = Vector2(0, LOOK_CARD_H)
+	b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	b.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
+	b.tooltip_text = "" if own else str(lk["how"])
+	var edge := LOOK_USE_INK if in_use else (Color.WHITE if at else Color(LCD_INK, 0.28 if own else 0.14))
+	var fill := Color("0b231c") if own else Color("08180f")
+	var box := _flat(Color(LCD_INK, 0.16) if at else fill, edge, 2, 0)
+	var hover := _flat(Color(LCD_INK, 0.12), Color.WHITE if at or in_use else Color(LCD_INK, 0.6), 2, 0)
+	if in_use:
+		hover.border_color = LOOK_USE_INK
+	for state in ["normal", "pressed", "focus", "disabled"]:
+		b.add_theme_stylebox_override(state, box)
+	b.add_theme_stylebox_override("hover", hover)
+	b.pressed.connect(_look_click.bind(i))
+	b.mouse_entered.connect(_look_hover.bind(i))
+	# Miniatura: os quadros recortados no que tem pixel, pés no chão do cartão, em escala inteira.
+	var anim := _look_frames(_sel, lit if own else false, str(lk["skin"]) if own else "")
+	var thumb := TextureRect.new()
+	thumb.name = "Miniatura"
+	thumb.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	thumb.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	thumb.stretch_mode = TextureRect.STRETCH_SCALE
+	thumb.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var frames: Array = anim.get("frames", [])
+	if not frames.is_empty():
+		var fsize: Vector2 = anim["size"]
+		# Escala inteira que cabe; só a folha grande demais (Giratina Halloween, desenhada em dobro) encolhe sem ser inteira.
+		var fit := minf(LOOK_THUMB_H / fsize.y, 92.0 / fsize.x)
+		var k := clampf(floorf(fit), 1.0, 3.0) if fit >= 1.0 else fit
+		var px := fsize * k
+		thumb.texture = frames[0]
+		thumb.set_anchors_preset(Control.PRESET_CENTER_TOP)
+		thumb.offset_left = -px.x * 0.5
+		thumb.offset_right = px.x * 0.5
+		thumb.offset_top = LOOK_THUMB_TOP + LOOK_THUMB_H - px.y
+		thumb.offset_bottom = LOOK_THUMB_TOP + LOOK_THUMB_H
+		if not own:
+			thumb.material = _silhouette()
+			thumb.modulate = Color(1, 1, 1, 0.5)
+		elif lit:
+			thumb.material = ShinyFx.glint_for_ui(maxf(px.x, px.y), k)
+		_look_thumbs.append({"rect": thumb, "frames": frames, "d": anim["d"], "i": 0, "t": 0.0})
+	b.add_child(thumb)
+	# Sombra no chão da miniatura (a mesma linha de pés de todos os cartões).
+	var ground := ColorRect.new()
+	ground.color = Color(LCD_INK, 0.10)
+	ground.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	ground.set_anchors_preset(Control.PRESET_TOP_WIDE)
+	ground.offset_left = 10
+	ground.offset_right = -10
+	ground.offset_top = LOOK_THUMB_TOP + LOOK_THUMB_H
+	ground.offset_bottom = LOOK_THUMB_TOP + LOOK_THUMB_H + 2.0
+	b.add_child(ground)
+	b.move_child(ground, 0)
+	if not own:
+		var lock := TextureRect.new()
+		lock.name = "Cadeado"
+		lock.texture = UiIcons.stat_icon("padlock")
+		lock.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+		lock.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+		lock.stretch_mode = TextureRect.STRETCH_SCALE
+		lock.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		lock.set_anchors_preset(Control.PRESET_CENTER_TOP)
+		lock.offset_left = -12
+		lock.offset_right = 12
+		lock.offset_top = LOOK_THUMB_TOP + LOOK_THUMB_H * 0.5 - 12.0
+		lock.offset_bottom = lock.offset_top + 24.0
+		b.add_child(lock)
+	if lit:
+		var star := TextureRect.new()
+		star.name = "Estrela"
+		star.texture = UiIcons.stat_icon("shiny_star")
+		star.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+		star.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+		star.stretch_mode = TextureRect.STRETCH_SCALE
+		star.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		star.set_anchors_preset(Control.PRESET_TOP_RIGHT)
+		star.offset_left = -22
+		star.offset_right = -4
+		star.offset_top = 4
+		star.offset_bottom = 22
+		star.modulate = Color.WHITE if own else Color(1, 1, 1, 0.4)
+		b.add_child(star)
+	if in_use:
+		var tag := Label.new()
+		tag.name = "EmUso"
+		tag.text = "EM USO"
+		tag.add_theme_font_override("font", _bold)
+		tag.add_theme_font_size_override("font_size", 8)
+		tag.add_theme_color_override("font_color", LCD_BG)
+		var tbox := _flat(LOOK_USE_INK, LOOK_USE_INK, 0, 0)
+		tbox.content_margin_left = 4
+		tbox.content_margin_right = 4
+		tag.add_theme_stylebox_override("normal", tbox)
+		tag.position = Vector2(2, 2)
+		tag.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		b.add_child(tag)
+	var name := Label.new()
+	name.name = "Nome"
+	name.text = _look_name(lk).to_upper()
+	name.clip_text = true
+	name.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	name.add_theme_font_override("font", _bold)
+	name.add_theme_font_size_override("font_size", 9)
+	name.add_theme_color_override("font_color", (LOOK_SHINY_INK if lit else Color("e9fff2")) if own else LCD_DIM)
+	name.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	name.set_anchors_preset(Control.PRESET_BOTTOM_WIDE)
+	name.offset_left = 4
+	name.offset_right = -4
+	name.offset_top = -15
+	name.offset_bottom = -3
+	b.add_child(name)
+	return b
+
+
+## Quadros da pose parada de frente, recortados na união do que tem pixel em todos (a miniatura não pula), e as durações.
+## Guardado por folha: a aba é refeita a cada troca, as folhas não.
+func _look_frames(dex: int, shiny: bool, skin: String) -> Dictionary:
+	var path := Skins.sheet_path(dex, skin, "Idle", shiny) if skin != "" else PokemonSprites.icon_path(dex, shiny)
+	if _look_cache.has(path):
+		return _look_cache[path]
+	var out := {}
+	_look_cache[path] = out
+	var spec: Dictionary = Skins.book(dex, skin).get("Idle", {}) if skin != "" else {}
+	if spec.is_empty():
+		spec = (_meta.get(str(dex), {}) as Dictionary).get("Idle", {})
+	if spec.is_empty() or not ResourceLoader.exists(path):
+		return out
+	var sheet := load(path) as Texture2D
+	var img := sheet.get_image()
+	if img == null:
+		return out
+	if img.is_compressed():
+		img.decompress()
+	var w := int(spec.get("w", 32))
+	var h := int(spec.get("h", 32))
+	var n := int(spec.get("n", 1))
+	var union := Rect2i()
+	for k in n:
+		var used := img.get_region(Rect2i(k * w, 0, w, h)).get_used_rect()
+		if used.size.x <= 0:
+			continue
+		union = used if union.size.x <= 0 else union.merge(used)
+	if union.size.x <= 0:
+		union = Rect2i(0, 0, w, h)
+	var frames: Array[Texture2D] = []
+	var durs := PackedFloat32Array()
+	var d: Array = spec.get("d", [])
+	for k in n:
+		var at := AtlasTexture.new()
+		at.atlas = sheet
+		at.region = Rect2(k * w + union.position.x, union.position.y, union.size.x, union.size.y)
+		frames.append(at)
+		durs.append(maxf(1.0, float(d[k]) if k < d.size() else 8.0) / 60.0)
+	out["frames"] = frames
+	out["d"] = durs
+	out["size"] = Vector2(union.size)
+	return out
+
+
+## Anima as miniaturas da aba Visual (no máximo uma dezena de cartões; só com a aba aberta).
+func _tick_looks(delta: float) -> void:
+	if _tab != LOOK_TAB:
+		return
+	for th in _look_thumbs:
+		var frames: Array = th["frames"]
+		if frames.size() < 2:
+			continue
+		var t: float = float(th["t"]) + delta
+		var i: int = th["i"]
+		var durs: PackedFloat32Array = th["d"]
+		if t >= durs[i]:
+			t = 0.0
+			i = (i + 1) % frames.size()
+			th["i"] = i
+			(th["rect"] as TextureRect).texture = frames[i]
+		th["t"] = t
+
+
+## Escolhe o cartão `i` (prévia na tela principal; não usa).
+func _look_pick(i: int) -> void:
+	if i < 0 or i >= _look_list.size() or i == _look_at:
+		return
+	_look_at = i
+	_look_note = ""
+	Sfx.ui(Sfx.SELECT)
+	_fill_detail()
+
+
+func _look_hover(i: int) -> void:
+	_look_pick(i)
+
+
+## Clique: escolhe o cartão e, se o jogador tem a aparência, já usa.
+func _look_click(i: int) -> void:
+	if i != _look_at:
+		_look_at = i
+		_look_note = ""
+	_use_look()
+
+
+## Teclas da aba Visual: [A]/[D] andam pelos cartões, [X] usa. true se usou a tecla.
+func look_key(code: Key) -> bool:
+	if _look_list.is_empty():
+		return false
+	match code:
+		KEY_A:
+			_look_pick(posmod(_look_at - 1, _look_list.size()))
+		KEY_D:
+			_look_pick(posmod(_look_at + 1, _look_list.size()))
+		KEY_X:
+			_use_look()
+		_:
+			return false
+	return true
+
+
+## Usa a aparência do cartão escolhido (SaveGame.set_appearance) e grava. Trancada: só avisa como conseguir.
+func _use_look() -> void:
+	if _look_at >= _look_list.size():
+		return
+	var lk: Dictionary = _look_list[_look_at]
+	var save := get_node_or_null("/root/SaveGame")
+	if not bool(lk["own"]) or save == null:
+		Sfx.ui(Sfx.ERROR)
+		_fill_detail()
+		return
+	var cur: Dictionary = save.call("appearance", _sel)
+	if _look_index(cur) == _look_at:
+		_fill_detail()
+		return
+	if not bool(save.call("set_appearance", _sel, bool(lk["shiny"]), str(lk["skin"]))):
+		Sfx.ui(Sfx.ERROR)
+		return
+	save.call("save_file")
+	Sfx.ui(Sfx.CONFIRM)
+	_look_note = "Agora em uso: %s%s." % [_look_name(lk), " brilhante" if bool(lk["shiny"]) and str(lk["skin"]) != "" and not Skins.shiny_only(str(lk["skin"])) else ""]
+	# A tela acende de novo com a aparência nova.
+	_shown_dex = -1
+	_fill_detail()
+
+
+## Aparência do Pokémon escolhido na Pokédex (testes e capturas).
+func looks() -> Array[Dictionary]:
+	return _look_list
+
+
+func look_at() -> int:
+	return _look_at
+
+
 func _choose() -> void:
 	var cfg := get_node_or_null("/root/RunConfig")
 	if cfg and cfg.choose_partner(_sel):
 		# Depois de escolher: o save grava a versão do parceiro novo (o choose_partner já pediu a gravação, adiada para o fim do quadro).
-		var save := get_node_or_null("/root/SaveGame")
-		if save:
-			save.call("set_partner_shiny", _view_shiny)
 		partner_changed.emit()
 		# A ★ do parceiro mudou de linha: as linhas se preenchem de novo.
 		for row in _pool:
@@ -2713,28 +3161,9 @@ func _choose() -> void:
 		refresh()
 
 
-## Alterna a versão vista (normal ou brilhante) de quem tem o brilhante.
-func _toggle_shiny() -> void:
-	if not _shiny_btn.visible:
-		return
-	_view_shiny = not _view_shiny
-	_shown_dex = -1
-	_fill_detail()
-
-
 func _owns_shiny(dex: int) -> bool:
 	var save := get_node_or_null("/root/SaveGame")
 	return save != null and bool(save.call("owns_shiny", dex))
-
-
-func _plays_shiny(dex: int) -> bool:
-	var save := get_node_or_null("/root/SaveGame")
-	return save != null and bool(save.call("plays_shiny", dex))
-
-
-func _partner_shiny() -> bool:
-	var save := get_node_or_null("/root/SaveGame")
-	return save != null and bool(save.call("partner_shiny"))
 
 
 func _sprite(dex: int, scale: float, silhouette: bool = false) -> TextureRect:

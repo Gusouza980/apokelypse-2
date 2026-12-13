@@ -97,13 +97,14 @@ func _process(_delta: float) -> bool:
 			var want := "MAESTRIA %d%%" % roundi(100.0 * float(Mastery.kills_of(23)) / float(Mastery.next_need(23, false)))
 			_check(r23 != null and (r23.get_node("Maestria") as Label).text == want, "Ekans: %s (queria %s)" % [(r23.get_node("Maestria") as Label).text if r23 else "?", want])
 			_check(not (r23.get_node("Medalha0") as Control).visible, "Ekans sem medalha")
-			# Aba Maestria: [Q] da primeira aba.
+			# Aba Maestria: [Q] [Q] da primeira aba.
 			_dex.call("_select", 4)
 			_dex.call("_set_tab", 0)
 			var q := InputEventKey.new()
 			q.keycode = KEY_Q
 			q.pressed = true
 			_dex.call("_unhandled_input", q)
+			_dex.call("_unhandled_input", q) # a última aba é a Visual (plano skins-e-shinies-do-web, F3); a Maestria vem antes
 			_check(int(_dex.get("_tab")) == 4, "[Q] não foi para a Maestria")
 			_step = 3
 			_wait = 0

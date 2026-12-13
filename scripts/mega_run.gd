@@ -164,6 +164,9 @@ func become_mega() -> void:
 	var sprite := _player.get("body_sprite") as PmdSprite
 	if sprite != null and MegaSprites.has(int(stone["dex"])):
 		sprite.use_mega(int(stone["dex"]))
+		# Skin na mega (web castLook): a folha mega da skin, e as cores do ataque só se ela tem folha mega própria.
+		if _player.has_method("apply_skin"):
+			_player.call("apply_skin", int(_player.get("species")))
 		if MegaSprites.hovers(int(stone["dex"])):
 			_player.set("hovers", true)
 	_player.call("rebuild_stats")

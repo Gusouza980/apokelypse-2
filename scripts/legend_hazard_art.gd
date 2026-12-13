@@ -35,7 +35,7 @@ const ELITE_SHADERS: Array[Shader] = [
 ## Atlas de motivos do integrante (uniform `motifs` do shader dele; null = o shader não usa). Bruno: fatia §17 do plano
 ## 2026-12-12 (tools/make_elite_bruno_motifs.py).
 const ELITE_ATLAS: Array[Texture2D] = [null, preload("res://assets/vfx/elite_bruno_motifs.png"),
-	preload("res://assets/vfx/elite_agatha_motifs.png"), null]
+	preload("res://assets/vfx/elite_agatha_motifs.png"), preload("res://assets/vfx/elite_lance_motifs.png")]
 ## Bruno (§17): quanto o quad de cada skin (ordem B_* de shaders/elite_bruno.gdshaderinc) cresce além da forma, para os
 ## desenhos que saem dela (punho armado na borda, pedras que saltam, nuvens de poeira), e quanto sobe (o que cai do alto).
 const BRUNO_PAD: PackedFloat32Array = [26.0, 50.0, 60.0, 30.0, 0.0, 104.0, 104.0, 104.0, 104.0, 0.0, 30.0, 50.0, 50.0, 30.0,
@@ -49,6 +49,13 @@ const AGATHA_PAD: PackedFloat32Array = [104.0, 22.0, 12.0, 40.0, 0.0, 8.0, 22.0,
 const AGATHA_SKY: PackedFloat32Array = [0.0, 0.0, 130.0, 0.0, 0.0, 0.0, 0.0, 0.0, 40.0, 0.0, 0.0, 0.0, 0.0, 0.0,
 	200.0, 0.0, 0.0, 200.0, 60.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0]
 const AGATHA_STAGE := 2
+## Lance (§21): o mesmo, na ordem L_* de shaders/elite_lance.gdshaderinc (orbe e faíscas do Hiper-raio, setas da
+## varredura, mandíbulas, funil do tornado, nuvem e raio, meteoro que desce em diagonal, o Aerodactyl que mergulha).
+const LANCE_PAD: PackedFloat32Array = [16.0, 26.0, 16.0, 16.0, 16.0, 24.0, 8.0, 40.0, 12.0, 34.0, 30.0, 36.0, 30.0, 36.0,
+	30.0, 14.0, 44.0, 14.0, 60.0, 34.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0]
+const LANCE_SKY: PackedFloat32Array = [0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 50.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0,
+	150.0, 0.0, 200.0, 126.0, 140.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0]
+const LANCE_STAGE := 3
 const GYM_FAMILY := 5
 const ELITE_FAMILY := 6
 ## Ordem dos estilos em shaders/gym_hazard.gdshader (TY_*); o índice de Journal.types é convertido por nome.
@@ -293,14 +300,14 @@ func draw(hz: LegendHazards) -> void:
 				len = hz.reach[i] # e a distância entre os dois
 			var e := sk - LegendHazards.SK_E4_0
 			var stage := e / LegendHazards.E4_PER_STAGE
-			if stage == 1 or stage == AGATHA_STAGE:
+			if stage == 1 or stage == AGATHA_STAGE or stage == LANCE_STAGE:
 				var en := e % LegendHazards.E4_PER_STAGE
-				var pad := BRUNO_PAD[en] if stage == 1 else AGATHA_PAD[en]
+				var pad := BRUNO_PAD[en] if stage == 1 else (AGATHA_PAD[en] if stage == AGATHA_STAGE else LANCE_PAD[en])
 				x0 -= pad
 				x1 += pad
 				hy += pad
 				if k == LegendHazards.CIRCLE:
-					y0 = -hy - (BRUNO_SKY[en] if stage == 1 else AGATHA_SKY[en])
+					y0 = -hy - (BRUNO_SKY[en] if stage == 1 else (AGATHA_SKY[en] if stage == AGATHA_STAGE else LANCE_SKY[en]))
 		if y0 == 0.0:
 			y0 = -hy
 		var c: Color = hz.tint[i]

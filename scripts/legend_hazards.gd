@@ -16,7 +16,7 @@ const F_BLOCK := 1 ## a linha ou a bola pára nos bloqueadores
 const F_ZONE := 2 ## fere de novo a cada ZONE_TICK enquanto o jogador está dentro
 const F_PULL := 4 ## puxa o jogador para o centro enquanto ativo
 const F_AIM := 8 ## durante o aviso, a direção segue o jogador (cone/linha)
-const F_HOME := 16 ## a bola faz curva atrás do jogador (HOME_TURN rad/s)
+const F_HOME := 16 ## a bola faz curva atrás do jogador (HOME_TURN rad/s); o círculo segue o jogador a |vel| px/s
 const F_TRAIL := 32 ## a bola deixa poças de fogo pelo caminho (TRAIL_EVERY s)
 ## Engano (regra da Agatha, plano 2026-12-12-elite-quatro-ataques §3.5, fatia E3). F_SHADOW: o perigo verdadeiro de um
 ## golpe com cópias (o desenho põe a sombra elíptica no chão). F_FAKE: cópia-isca, que anda, mira e some como a
@@ -385,6 +385,11 @@ func _step(i: int, delta: float, p: Vector2) -> void:
 	elif k == RING and spin[i] != 0.0 and not warn:
 		gap_a[i] = wrapf(gap_a[i] + spin[i] * delta, -PI, PI) # a abertura do anel gira (`coil`)
 	if not warn:
+		if k == CIRCLE and (fl & F_HOME) != 0:
+			# Zona que persegue (Furacão do Gyarados): segue o jogador a |vel| px/s depois do aviso.
+			var chase := p - pos[i]
+			if chase.length_squared() > 4.0:
+				vel[i] = chase.normalized() * vel[i].length()
 		pos[i] += vel[i] * delta
 	if k == LINE:
 		if (fl & F_BLOCK) != 0:

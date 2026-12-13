@@ -46,6 +46,7 @@ var _league := -1
 var _pin_body := true ## a captura dos kits solta o corpo (investida e salto andam)
 var _league_out := LEAGUE_OUT ## --out troca (testes)
 var _wide := false ## --wide=1: só os quadros de tela inteira (<integrante>-tela.png)
+var _move := "" ## --move=<id>: no --bench da Liga, só este golpe (achar o que pesa)
 var _anim := false ## --anim=1: só a tira de quadros em sequência (<integrante>-animacao.png)
 
 
@@ -64,6 +65,8 @@ func _initialize() -> void:
 			_site = a.substr(7)
 		elif a.begins_with("--bench="):
 			_bench = a.substr(8) != "0"
+		elif a.begins_with("--move="):
+			_move = a.substr(7)
 		elif a.begins_with("--league="):
 			_league = int(a.substr(9))
 	root.get_node("SaveGame").set("enabled", false)
@@ -261,7 +264,9 @@ const KIT_STRIKE := {"rot_cone": 0.6, "beam_sweep": 0.4, "wave_wall": 0.9, "radi
 	"homing": 0.7, "rain": 0.15, "marks": 0.05, "mind_wave": 0.35, "nova": 0.22, "fan": 0.12, "sectors_close": 0.15,
 	"leap": 0.05, "dash": 0.25, "cage": 0.6, "coil": 1.0,
 	"decoys": 0.1, "blink": 0.1, "blink_behind": 0.1, "shrink": 1.3, "volley": 0.25, "edge_lines": 0.5,
-	"edge_converge": 0.6, "dark": 0.5}
+	"edge_converge": 0.6, "dark": 0.5,
+	"beam": 0.2, "cone": 0.12, "dive": 0.05, "drift_zones": 0.8, "strikes": 0.45, "orbit_launch": 0.45, "vortex": 0.9,
+	"rush": 0.62} # Lance (fatia E4): a Velocidade Extrema no meio da 2ª travessia
 
 
 ## Corpo novo com o sprite (Idle) do Pokémon `m` e um GymMon com o kit dele.
@@ -439,6 +444,28 @@ const ANIM_AT := {
 	"sludge-bomb": [0.4, 0.72, 0.78, 0.9, 1.1, 1.4],
 	"dream-eater": [3.2, 3.5, 3.62, 3.7, 3.85, 4.1],
 	"phantom-parade": [0.2, 0.6, 0.75, 1.2, 1.65, 2.6],
+	# Lance (§21); "<id>@ace": a versão do ás (o Ultraje do Dragonite, com a onda das garras no fim)
+	"hyper-beam": [0.4, 1.0, 1.12, 1.35, 1.65, 1.9],
+	"dragon-rage": [0.3, 0.55, 0.8, 1.2, 1.8, 2.4],
+	"bite": [0.25, 0.5, 0.7, 0.86, 0.95, 1.15],
+	"hurricane": [0.4, 0.75, 0.9, 1.5, 2.6, 2.95],
+	"thunder-wave": [0.3, 0.6, 0.72, 0.85, 1.0, 1.15],
+	"tail-slam": [0.3, 0.55, 0.64, 0.72, 0.8, 1.0],
+	"hyper-beam-sweep": [0.5, 0.95, 1.02, 1.4, 1.9, 2.2],
+	"dragon-dance": [0.3, 0.6, 0.9, 1.2, 1.7, 2.0],
+	"aqua-tail": [0.4, 0.7, 0.82, 0.95, 1.4, 1.6],
+	"hyper-beam-twin": [0.5, 0.88, 0.96, 1.2, 1.45, 1.9],
+	"outrage": [0.3, 0.6, 0.8, 1.3, 1.7, 3.3],
+	"outrage@ace": [3.2, 3.6, 3.86, 3.94, 4.1, 4.6],
+	"sky-dive": [0.3, 0.7, 0.86, 0.96, 1.05, 1.3],
+	"ancient-power": [0.4, 0.85, 1.0, 1.3, 1.8, 2.4],
+	"rock-slide": [0.3, 0.6, 0.76, 0.9, 1.1, 1.4],
+	"wing-attack": [0.2, 0.45, 0.6, 0.75, 0.95, 1.2],
+	"sky-beam": [0.15, 0.5, 0.95, 1.05, 1.3, 1.7],
+	"hyper-beam-triple": [0.5, 1.1, 1.17, 1.4, 1.7, 1.95],
+	"thunder": [0.3, 0.56, 0.64, 0.75, 1.1, 1.3],
+	"draco-meteor": [0.4, 0.8, 0.92, 1.05, 1.4, 2.4],
+	"extreme-speed": [0.3, 0.58, 0.64, 0.72, 0.9, 1.25],
 }
 ## Quadros de tela inteira (--wide=1; <integrante>-tela.png): golpes do tamanho da arena, que não cabem no recorte.
 const WIDE_AT := {
@@ -447,6 +474,16 @@ const WIDE_AT := {
 	"phantom-parade": [0.5, 0.78, 1.25, 2.2],
 	"zubat-swarm": [0.5, 0.9, 1.3, 1.7],
 	"double-team": [0.12, 0.45, 0.76, 0.9],
+	# Lance (§21)
+	"twister": [0.6, 1.3, 2.5, 6.2],
+	"hurricane": [0.5, 1.2, 2.0, 3.0],
+	"thunder-wave": [0.5, 0.8, 1.0, 1.15],
+	"hyper-beam-sweep": [0.9, 1.2, 1.7, 2.1],
+	"sky-beam": [0.2, 0.9, 1.1, 1.6],
+	"hyper-beam-triple": [1.0, 1.2, 1.5, 1.8],
+	"thunder": [0.5, 0.7, 1.2, 2.3],
+	"draco-meteor": [0.6, 0.95, 1.3, 1.9],
+	"extreme-speed": [0.5, 0.66, 1.2, 1.78],
 }
 
 
@@ -458,14 +495,15 @@ func _league_anim(g: Gyms.Gym, who: String) -> void:
 			continue
 		var todo: PackedInt32Array = []
 		for i in m.kit.size():
-			if ANIM_AT.has(m.kit[i].id) and not m.kit[i].sub and not seen.has(m.kit[i].id):
-				seen[m.kit[i].id] = true
+			var key := m.kit[i].id + ("@ace" if m.ace and ANIM_AT.has(m.kit[i].id + "@ace") else "")
+			if ANIM_AT.has(key) and not m.kit[i].sub and not seen.has(key):
+				seen[key] = true
 				todo.append(i)
 		if todo.is_empty():
 			continue
 		await _league_body(m, Gyms.shot_color(g.badge_type))
 		for i in todo:
-			var times: Array = ANIM_AT[m.kit[i].id]
+			var times: Array = ANIM_AT[m.kit[i].id + ("@ace" if m.ace and ANIM_AT.has(m.kit[i].id + "@ace") else "")]
 			var row := Image.create_empty(CELL.x * times.size(), CELL.y, false, Image.FORMAT_RGBA8)
 			_league_reset()
 			await _frames(6)
@@ -586,6 +624,15 @@ func _league_signs(g: Gyms.Gym, who: String) -> void:
 				states.append("clone")
 			if mv.cast == Gyms.C_DARK:
 				states.append("escuro")
+			# Lance (E4v, §21): Recarga, cambaleio, asas do Ataque de Asa e o sumiço em rajada.
+			if mv.recharge and not states.has("recarga"):
+				states.append("recarga")
+			if mv.dazed:
+				states.append("cambaleio")
+			if mv.cast == Gyms.C_DASH and mv.width > 0.0:
+				states.append("asa")
+			if mv.cast == Gyms.C_RUSH or (mv.cast == Gyms.C_BLINK and mv.width > 0.0):
+				states.append("sumico")
 		for st in states:
 			_league_reset()
 			_brain.set("frost", 1 + cells.size() % 2)
@@ -598,14 +645,30 @@ func _league_signs(g: Gyms.Gym, who: String) -> void:
 			await _frames(4)
 			match st:
 				"exposto":
-					_brain.call("_begin_op", 5, m.kit[0], 9.0)
+					var plain: Gyms.Move = m.kit[0]
+					for mv in m.kit:
+						if not mv.recharge and not mv.dazed and mv.recover > 0.0:
+							plain = mv
+							break
+					_brain.call("_begin_op", 5, plain, 9.0)
+				"recarga", "cambaleio":
+					for mv in m.kit:
+						if (mv.recharge and st == "recarga") or (mv.dazed and st == "cambaleio"):
+							_brain.call("_begin_op", 5, mv, 9.0)
+							break
+				"asa":
+					for i in m.kit.size():
+						var mk := m.kit[i]
+						if mk.cast == Gyms.C_DASH and mk.width > 0.0:
+							_brain.call("_kit_start", i)
+							break
 				"guarda":
 					_brain.call("_begin_op", 3, m.kit[0], 9.0)
 				"canal":
 					for mv in m.kit:
 						if mv.cast == Gyms.C_CHANNEL:
 							_brain.call("_begin_op", 4, mv, _g_secs(mv))
-							_brain.set("buff_stacks", 2 if mv.channel_done == Gyms.DONE_BUFF_DMG else 0)
+							_brain.set("buff_stacks", 2 if mv.channel_done == Gyms.DONE_BUFF_DMG or mv.channel_done == Gyms.DONE_BUFF_CD else 0)
 				"ritmo":
 					# 4 tempos, 3 já bateram (o último acabou de acender), o finalizador ainda por vir.
 					var at := PackedFloat32Array([0.0, 0.4, 0.8, 1.2, 0.0, 0.0, 0.0, 0.0])
@@ -673,12 +736,13 @@ func _league_signs(g: Gyms.Gym, who: String) -> void:
 							break
 			if st == "ritmo" or st == "queda" or st == "cavar" or st == "entrada":
 				_brain.set("_rest", 1.0e9)
-			await _frames(3 if st == "salto" or st == "entrada" or st == "cavar" or st == "ritmo" else (6 if st == "sumico" else 18))
+			await _frames(3 if st == "salto" or st == "entrada" or st == "cavar" or st == "ritmo" else (6 if st == "sumico" else (42 if st == "asa" else 18)))
 			var img := await _grab()
 			# Recorte de meia célula em volta do corpo, ampliado 2× sem filtro: os sinais são de 1 a 3 pixels de arte.
 			var half := CELL / 2
 			var cell := Image.create_empty(half.x, half.y, false, Image.FORMAT_RGBA8)
-			var mid := root.get_viewport().get_canvas_transform() * (_hold + BODY_AT + Vector2(40.0, -24.0))
+			# Lance: sprites altos (Gyarados) e sinais em cima da cabeça (fumaça, espirais): o recorte sobe
+			var mid := root.get_viewport().get_canvas_transform() * (_hold + BODY_AT + Vector2(40.0, -64.0 if _league == 3 else -24.0))
 			var src := Rect2i(Vector2i(mid) - half / 2, half).intersection(Rect2i(Vector2i.ZERO, img.get_size()))
 			img.convert(Image.FORMAT_RGBA8)
 			cell.blit_rect(img, src, Vector2i.ZERO)
@@ -729,6 +793,8 @@ func _league_bench(g: Gyms.Gym) -> void:
 				for i in m.kit.size():
 					var mv: Gyms.Move = m.kit[i]
 					if mv.sub or mv.cast in [Gyms.C_DASH, Gyms.C_LEAP, Gyms.C_DIVE, Gyms.C_BURROW, Gyms.C_BLINK, Gyms.C_BLINK_BEHIND, Gyms.C_GUARD, Gyms.C_CHANNEL, Gyms.C_MIRROR]:
+						continue
+					if _move != "" and mv.id != _move:
 						continue
 					_brain.set("_dash_phase", 0)
 					_brain.call("_kit_cast", i)

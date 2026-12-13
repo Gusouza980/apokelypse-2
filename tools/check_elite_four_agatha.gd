@@ -238,8 +238,8 @@ func _run() -> void:
 		_check(p1 >= 3 and later >= 1, "%s: %d golpes na fase 1 e %d depois" % [m.name, p1, later])
 		_check(per_phase[0] >= 3 and per_phase[1] >= 3 and per_phase[2] >= 4, "%s: golpes por fase %s" % [m.name, str(per_phase)])
 		_check(rage == (1 if m.ace else 0), "%s: golpe de fúria só no ás" % m.name)
-	for m in Gyms.league[3].team:
-		_check(m.kit.is_empty() and m.slots > 0, "Lance/%s ainda no sorteio antigo" % m.name)
+	for m in Gyms.league[3].team: # Lance tem kit desde o E4 (check_elite_four_lance)
+		_check(not m.kit.is_empty() and m.slots == 0, "Lance/%s sem kit ou com sorteio" % m.name)
 
 	# 2) A isca nunca fere: um círculo e a cópia-isca dele em cima do jogador; só o original fere.
 	var g: Node = _brain(0)

@@ -193,9 +193,9 @@ func _run() -> void:
 		_check(top == PackedStringArray(KITS[j]), "%s: kit %s" % [m.name, str(top)])
 		_check(p1 >= 3 and later >= 1, "%s: %d golpes na fase 1 e %d depois" % [m.name, p1, later])
 		_check(rage == (1 if m.ace else 0), "%s: golpe de fúria só no ás" % m.name)
-	for li in range(3, Gyms.league.size()): # Agatha tem kit desde o E3
+	for li in range(2, Gyms.league.size()): # Agatha tem kit desde o E3 e Lance desde o E4: nenhum sorteio na Liga
 		for m in Gyms.league[li].team:
-			_check(m.kit.is_empty() and m.slots > 0, "%s/%s ainda no sorteio antigo" % [Gyms.league[li].leader, m.name])
+			_check(not m.kit.is_empty() and m.slots == 0, "%s/%s sem kit ou com sorteio" % [Gyms.league[li].leader, m.name])
 
 	# 2) Ritmo: em cada combo, os pontos acendem quando o passo começa a ferir (±1 quadro), o último é o finalizador e
 	# depois vem o Exposto (× 1,25).

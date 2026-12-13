@@ -45,6 +45,10 @@ enum { OP_IDLE, OP_AIR, OP_BLINK, OP_GUARD, OP_CHANNEL, OP_RECOVER }
 ## Passos próprios na linha do tempo (HazardCasts.OP_OWN, i0): segunda parede do Surfar e inversão do giro.
 const OWN_WALL := 1
 const OWN_FLIP := 2
+const OWN_RUSH := 3 ## Velocidade Extrema: a travessia seguinte (golpe x, rumo fa)
+## Lance (fatia E4): a Mordida corre até BITE_GAP px antes do jogador (nunca menos de BITE_MIN px) e fecha a boca ali.
+const BITE_GAP := 36.0
+const BITE_MIN := 40.0
 ## Skins da Liga (fatia E1v): id do golpe -> n da faixa SK_E4_0 + E4_PER_STAGE × estágio (ordem L_* em
 ## shaders/elite_<integrante>.gdshaderinc). LEAVE_ICE_KEY: a placa de gelo que fica no chão. Golpe fora da tabela: a skin
 ## de ginásio do tipo, ou a do lendário reaproveitado (tingida pela cor do integrante).
@@ -62,17 +66,20 @@ const E4_SKINS: Array[Dictionary] = [
 		"zubat-swarm": 7, "night-shade-hit": 8, "lick": 9, "hypnosis": 10, "mean-look": 11, "glare": 12, "wrap": 13,
 		"gunk-shot": 14, "shed-skin-burst": 15, "shadow-ball": 16, "sludge-bomb": 17, "dream-eater-bite": 18,
 		"phantom-parade": 19},
-	{},
+	{"hyper-beam": 0, "hyper-beam-sweep": 1, "hyper-beam-twin-1": 2, "hyper-beam-twin-2": 2, "sky-beam": 3,
+		"hyper-beam-triple": 4, "dragon-rage": 5, "twister": 6, "bite": 7, "hurricane": 8, "thunder-wave": 9, "tail-slam": 10,
+		"aqua-tail-leap": 11, "aqua-tail-splash": 12, "outrage-4": 13, "sky-dive": 14, "ancient-power": 15, "rock-slide": 16,
+		"thunder": 17, "draco-meteor": 18, "extreme-speed": 19},
 ]
 ## Integrantes com os golpes desenhados (fatia §17 do plano 2026-12-12: cada golpe tem um desenho reconhecível): os
 ## perigos ganham o eco de E4_ECHO s (poeira, cratera; LegendHazards.echo), os círculos levam de onde vem o golpe
 ## (`_face`) e o corpo faz a pose do golpe (`_pose_*`).
-const E4_DRAWN: Array[bool] = [false, true, true, false]
+const E4_DRAWN: Array[bool] = [false, true, true, true]
 const E4_ECHO := 0.45
 ## Pose do corpo por golpe (§17), feita por transformação do sprite (avanço, achatamento, inclinação) e cópias
 ## residuais: soco (recua o punho e avança), chute (inclina para trás e estica), cauda (ergue e gira), pisão (sobe e
 ## bate no chão), cutelo (braços ao alto e desce) e giro (o corpo estreita e alarga).
-enum { PO_NONE, PO_PUNCH, PO_KICK, PO_TAIL, PO_STOMP, PO_CHOP, PO_SPIN, PO_LOOM }
+enum { PO_NONE, PO_PUNCH, PO_KICK, PO_TAIL, PO_STOMP, PO_CHOP, PO_SPIN, PO_LOOM, PO_BEAM }
 const POSE_CAP := 6 ## golpes com pose na fila (um combo tem até 4 passos)
 const POSE_HIT := 0.16 ## s do golpe (o avanço)
 const POSE_BACK := 0.2 ## s para voltar ao normal
@@ -100,6 +107,18 @@ const AG_DARK_OPEN := 0.4 ## s do fim em que ela abre
 const AG_SHED_TINT := Color(0.88, 0.84, 0.94, 0.72) ## pele trocada: o sprite puxado para o lilás claro
 const AG_CLONE_TINT := Color(0.62, 0.42, 0.9, 0.28) ## clone do Desfile: o sprite levemente roxo
 const AG_TRAIL_TINT := Color(0.56, 0.38, 0.86, 0.85) ## rastro da investida: silhueta roxa (não pontilhada: pontilhado é isca)
+## Lance (fatia E4v, plano 2026-12-12 §21): sinais do corpo em cor de verdade (assets/vfx/elite_lance_signs.png,
+## tools/make_elite_lance_motifs.py; células de 32 pixels de arte, 8 por linha): fumaça da Recarga, espiral do cambaleio,
+## chama da Dança do Dragão, asas do Ataque de Asa, garras do Ultraje e a sombra de quem está no ar.
+const LANCE := 3
+const LA_SIGNS := preload("res://assets/vfx/elite_lance_signs.png")
+enum { LA_SMOKE, LA_DIZZY = 4, LA_AURA = 6, LA_WING = 8, LA_CLAW = 10 }
+const LA_SHADOW_RX: PackedFloat32Array = [28.0, 36.0, 44.0, 54.0] ## meio-eixo (px) das sombras da 3ª linha da folha
+const LA_HOVER := 12.0 ## px que o corpo sobe quando voa (Ataque de Asa, Hiper-raio Aéreo): a sombra fica no chão
+const LA_GUST_S := 0.25 ## s da nuvem de vento onde o corpo sumiu ou reapareceu
+const LA_GUST_TINT := Color(0.78, 0.9, 1.0) ## a fumaça da folha puxada para o azul do céu
+const LA_SWAY: PackedInt32Array = [0, 1, 2, 1, 0, -1, -2, -1] ## balanço em degraus (cambaleio e dança)
+const LA_RAGE_TINT := Color(1.0, 0.5, 0.24) ## rastro do Ultraje
 const PUNCH_ICE_KEY := "@punch-ice"
 const PUNCH_THUNDER_KEY := "@punch-thunder"
 const MIRROR_TINT := Color(0.57, 0.96, 1.0, 0.85) ## imagens do Espelho Gélido (pontilhadas, elite_body_sign modo 2)
@@ -184,6 +203,11 @@ var dark_r := 190.0
 ## Comedor de Sonhos (checks): passos condicionais que não saíram (jogador não confuso) e curas por acerto.
 var cond_skips := 0
 var heals := 0
+## Céu (regra do Lance, fatia E4). PONTOS DE LEITURA do visual (E4v): `recharging()` = Exposto depois de um Hiper-raio
+## (Recarga: fumaça); `dazed()` = Exposto do fim do Ultraje (cambaleia confuso); a Velocidade Extrema esconde o corpo
+## (`op` = OP_BLINK) por todas as travessias e ele reaparece em `blink_to` (o fim da última); `rush_lines` conta as
+## travessias já lançadas no golpe em curso (checks).
+var rush_lines := 0
 
 var _dmg_k := 1.0
 var _cd_k := 1.0
@@ -210,6 +234,9 @@ var _dash_true := 0.0
 var _dash_time := DASH_TIME
 var _dash_speed := DASH_SPEED
 var _dash_windup := 0.6
+var _dash_w := 0.0 ## meia largura da faixa da investida (asas abertas: Ataque de Asa); 0 = o raio do corpo
+var _dash_tmax := DASH_TIME ## Mordida: tempo máximo da corrida (a distância se ajusta ao jogador)
+var _spd_buff := 1.0 ## velocidade do corpo × isto (Dança do Dragão)
 var _lane: Node2D
 var _pulse := 0.0
 # Kit
@@ -294,6 +321,11 @@ var _rid_ag_solid := RID()
 var _rid_dark := RID()
 var _dark_mat: ShaderMaterial
 var _blink_from := Vector2.ZERO ## de onde o corpo sumiu (fumaça)
+# Lance: instante (no relógio das poses) em que o corpo sumiu e em que reapareceu, e onde (rajadas de vento).
+var _la_hidden := false
+var _la_hide_at := -9.0
+var _la_show_at := -9.0
+var _la_hide_pos := Vector2.ZERO
 var _signs_on := false
 var _tinted := false
 var _posed := false
@@ -550,7 +582,21 @@ func _cast(mv: Gyms.Move, lvl: int) -> bool:
 		_dash_drops = 0
 		_dash_sk = _skin_of(mv) if mv.kit and mv.leave != Gyms.LEAVE_NONE else 0
 		_dash_end = 0
-		if mv.kit and mv.r > 0.0:
+		_dash_w = mv.width * 0.5 if mv.kit else 0.0
+		_dash_tmax = _dash_time
+		if mv.kit and mv.half > 0.0:
+			# Mordida (Gyarados): corre até a boca chegar perto do jogador e a mandíbula (cone curto à frente) fecha na
+			# chegada. A distância acompanha o jogador enquanto a mira acompanha; o contato da corrida não fere.
+			_bite_aim(aim.length())
+			hazards.type_a = _type_index(mv.type)
+			var zb := hazards.add_cone(_clamp_arena(body.global_position + _dash_dir * _dash_reach), _dash_dir, mv.half, _g(mv.len, 120.0, true), 0.0, _dash_windup + _dash_time, DASH_END_ACT, _dash_dmg, _color)
+			if zb >= 0:
+				_tag_seq += 1
+				_dash_end = _tag_seq
+				hazards.tag[zb] = _dash_end
+				hazards.skin[zb] = _skin_of(mv)
+			_dash_dmg = 0.0
+		elif mv.kit and mv.r > 0.0:
 			# Soco no fim da corrida (Sequência Mach): o dano sai do círculo avisado na ponta da pista, que acompanha a mira
 			# enquanto ela acompanha; o contato da corrida não fere.
 			_dash_reach = _dash_speed * _dash_time * (Gyms.rage_spd_k if angry else 1.0)
@@ -565,7 +611,7 @@ func _cast(mv: Gyms.Move, lvl: int) -> bool:
 				if mv.fixed > 0.0:
 					hazards.true_k[z] = 1.0
 			_dash_dmg = 0.0
-		body.set("hold_t", _dash_windup + _dash_time + 0.1)
+		body.set("hold_t", _dash_windup + maxf(_dash_time, _dash_tmax) + 0.1)
 		_lane.queue_redraw()
 		dashes += 1
 		shots += 1
@@ -604,7 +650,7 @@ func _spawn(mv: Gyms.Move, lvl: int, from: Vector2, k: float, color: Color) -> v
 	var sz := Gyms.lvl_size[lvl - 1]
 	var gs := 1.0 if mv.kit else sz ## escala dos campos de tamanho que vêm do golpe
 	var kt := mv.kit
-	var n := mv.n if kt else mv.n + Gyms.lvl_n_add[lvl - 1] + (Gyms.rage_extra if angry else 0)
+	var n := (mv.n_phase3 if phase >= 3 and mv.n_phase3 > 0 else mv.n) if kt else mv.n + Gyms.lvl_n_add[lvl - 1] + (Gyms.rage_extra if angry else 0) # kit: Meteoro do Dragão na fase 3
 	var dmg := member.dmg * mv.k * Gyms.lvl_dmg[lvl - 1] * _dmg_k * k
 	var first := h.count
 	match mv.pattern:
@@ -728,7 +774,15 @@ func _dash_tick(delta: float) -> void:
 			var aim := _player.global_position - body.global_position
 			if aim.length_squared() > 1.0:
 				_dash_dir = -aim.normalized() if _dash_mv.flee else aim.normalized()
-				if _dash_end != 0:
+				if _dash_end != 0 and _dash_mv.half > 0.0:
+					_bite_aim(aim.length())
+					var at := _clamp_arena(body.global_position + _dash_dir * _dash_reach)
+					for h in hazards.count: # a mandíbula vai com a mira e a corrida
+						if hazards.tag[h] == _dash_end:
+							hazards.pos[h] = at
+							hazards.dir[h] = _dash_dir
+							hazards.tele[h] = _dash_windup + _dash_time
+				elif _dash_end != 0:
 					_move_tagged(_dash_end, _clamp_arena(body.global_position + _dash_dir * _dash_reach))
 		_lane.queue_redraw()
 		if _dash_left <= 0.0:
@@ -752,7 +806,7 @@ func _dash_tick(delta: float) -> void:
 			_dash_drops += 1
 			_leave_at(body.global_position, _dash_mv.leave, _dash_mv.leave_r, 0.0, _dash_mv.leave_life, _dash_dmg * _dash_mv.leave_k, _dash_sk)
 	if _dash_dmg > 0.0 and not _dash_hit and not bool(_player.get("down")):
-		var reach := float(body.get("radius")) + PLAYER_R
+		var reach := maxf(float(body.get("radius")), _dash_w) + PLAYER_R # asas abertas: a faixa toda fere
 		if body.global_position.distance_squared_to(_player.global_position) < reach * reach:
 			_dash_hit = true
 			_player.call("hurt", _dash_dmg, member.name, int(body.get("side")), _type, -1, _dash_true)
@@ -763,10 +817,17 @@ func _dash_tick(delta: float) -> void:
 		_lane.queue_redraw()
 
 
+## Mordida: a corrida para BITE_GAP px antes do jogador a `dist` px (entre BITE_MIN e o máximo do golpe).
+func _bite_aim(dist: float) -> void:
+	var spd := _dash_speed * (Gyms.rage_spd_k if angry else 1.0)
+	_dash_reach = clampf(dist - BITE_GAP, BITE_MIN, spd * _dash_tmax)
+	_dash_time = _dash_reach / maxf(spd, 1.0)
+
+
 func _enrage() -> void:
 	angry = true
 	_fury_next = true
-	body.set("speed", _base_speed * Gyms.rage_spd_k)
+	body.set("speed", _base_speed * Gyms.rage_spd_k * _spd_buff)
 	Parts.burst(get_tree(), Parts.EMBER, body.global_position - Vector2(0, 20), 16, 140.0, -PI * 0.5, TAU, Color(1.0, 0.45, 0.25), 3.0, 0.8)
 	Cam.kick_in(get_tree(), 1.6)
 	enraged.emit()
@@ -781,7 +842,7 @@ func _draw_lane() -> void:
 		return # fuga que não fere (Troca de Pele): sem pista, o que se vê é o que fere
 	var len := _dash_speed * _dash_time * (Gyms.rage_spd_k if angry else 1.0)
 	var u := clampf(1.0 - _dash_left / maxf(0.01, _dash_windup), 0.0, 1.0)
-	var hw := float(body.get("radius"))
+	var hw := maxf(float(body.get("radius")), _dash_w) # Ataque de Asa: os trilhos na ponta das asas
 	var ink := _sign_ink() if kit else Color(0.24, 0.05, 0.04)
 	var mid := _color if kit else Color(1.0, 0.4, 0.3)
 	var light := _sign_light() if kit else Color(1.0, 0.82, 0.72)
@@ -805,6 +866,14 @@ func _draw_lane() -> void:
 		_lane.draw_set_transform(tip, _dash_dir.angle(), Vector2(1.0, -1.0 if _dash_dir.x < 0.0 else 1.0))
 		_lane.draw_texture_rect_region(AG_SIGNS, Rect2(-AG_CELL, -AG_CELL, AG_CELL * 2.0, AG_CELL * 2.0),
 				Rect2(float(AG_JAW + (1 if shut else 0)) * AG_CELL - 8.0 * AG_CELL, AG_CELL, AG_CELL, AG_CELL))
+		_lane.draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
+	if _stage == LANCE and _dash_mv.type == "dragon":
+		# Ultraje: as garras na ponta da pista, finas; engrossam piscando quando vai sair.
+		var hot := u > 0.6 and fr % 2 == 0
+		var tip := ((body.global_position + _dash_dir * (len - 18.0)) / 2.0).floor() * 2.0 - body.global_position
+		_lane.draw_set_transform(tip, _dash_dir.angle(), Vector2.ONE)
+		_lane.draw_texture_rect_region(LA_SIGNS, Rect2(-32.0, -32.0, 64.0, 64.0),
+				Rect2(float((LA_CLAW + (1 if hot else 0)) % 8) * 32.0, float((LA_CLAW + (1 if hot else 0)) / 8) * 32.0, 32.0, 32.0))
 		_lane.draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
 	if kit and member.rule != null and member.rule.beat_pips:
 		# Ritmo (Bruno): linhas de velocidade de 1 pixel de arte entre os trilhos, traços de 4 que correm 2 por quadro.
@@ -889,6 +958,9 @@ func _ensure_sign_items() -> void:
 		_rid_dark = _sign_item(hi, -1, _dark_mat)
 		for rid in [_rid_ag_floor, _rid_top]:
 			RenderingServer.canvas_item_set_default_texture_filter(rid, RenderingServer.CANVAS_ITEM_TEXTURE_FILTER_NEAREST)
+	if _stage == LANCE:
+		for rid in [_rid_over, _rid_ground, _rid_top]:
+			RenderingServer.canvas_item_set_default_texture_filter(rid, RenderingServer.CANVAS_ITEM_TEXTURE_FILTER_NEAREST)
 	if _sprite != null:
 		_sprite_y = _sprite.position.y
 		_sprite_scale = _sprite.scale
@@ -917,7 +989,7 @@ func _draw_signs() -> void:
 	var digging := op == OP_AIR and _op_mv != null and _op_mv.cast == Gyms.C_BURROW
 	var want := frost > 0 or op == OP_GUARD or op == OP_RECOVER or op == OP_CHANNEL or flying or _mirror_t > 0.0 \
 			or _taken_base > 1.0 or beat_n > 0 or fallen or digging or buff_stacks > 0 or (_drawn and (_pose_on or _dash_phase != 0)) \
-			or _stage == AGATHA
+			or _stage == AGATHA or (_stage == LANCE and (op != OP_IDLE or _cur >= 0 or _pose_clock - _la_show_at < LA_GUST_S))
 	if not want and not _signs_on and not _tinted and not _posed and not _fell and _tilt_now == 0.0:
 		return
 	_ensure_sign_items()
@@ -966,6 +1038,27 @@ func _draw_signs() -> void:
 		p_off = _po_off
 		p_sq = _po_sq
 		p_tilt = _po_tilt
+	var hover := 0.0
+	if _stage == LANCE:
+		hover = _la_hover(fr)
+		p_off.y -= hover
+		if op == OP_RECOVER and _op_mv != null and (_op_mv.recharge or _op_mv.dazed):
+			if _op_mv.recharge:
+				# Recarga: curvado para a frente, ofegando (a janela de punição)
+				p_sq = Vector2(1.06, 0.9) if fr % 8 < 4 else Vector2(1.04, 0.93)
+				p_tilt = 0.2 * _la_face
+				p_off = Vector2(0.0, 2.0)
+			else:
+				# Cambaleio do Ultraje: balança de um lado para o outro, tonto
+				var sway := float(LA_SWAY[(fr / 2) % 8])
+				p_off = Vector2(sway * 2.0, 0.0)
+				p_tilt = sway * 0.09
+		elif op == OP_CHANNEL:
+			# Dança do Dragão: passo para um lado e para o outro, o corpo ondulando
+			var step := float(LA_SWAY[(fr / 2) % 8])
+			p_off = Vector2(step * 4.0, -2.0 if fr % 4 < 2 else 0.0)
+			p_tilt = step * 0.07
+			p_sq = Vector2(1.0 - 0.03 * absf(step), 1.0 + 0.04 * absf(step))
 	if fallen:
 		# Queda do Chute Alto: deitado de lado (giro de 90° nos pés) até levantar.
 		p_tilt = PI * 0.5
@@ -1008,6 +1101,8 @@ func _draw_signs() -> void:
 					_sign_px(_rid_ground, Vector2(float(ix) * 2.0, y), Color(ink, 0.7))
 				ix += 1
 			iy += 1
+	if _stage == LANCE:
+		_draw_sky(fr, rad, hover)
 	if not has_spr:
 		_draw_frost(fr)
 		return
@@ -1035,6 +1130,18 @@ func _draw_signs() -> void:
 			head = t * Vector2(rect.get_center().x, rect.position.y) + Vector2(0.0, -4.0)
 			orb *= 1.4
 			stars = 4
+		if _stage == LANCE and _op_mv != null and _op_mv.dazed:
+			# Cambaleio (fim do Ultraje): duas espirais tontas girando em volta da cabeça, no lugar das estrelas
+			stars = 0
+			for k in 2:
+				var an := TAU * (float(fr % 16) / 16.0 + float(k) * 0.5)
+				_la_sign(_rid_over, body.global_position, body.global_position + head + Vector2(cos(an) * orb * 1.3, sin(an) * orb * 0.4 - 6.0), LA_DIZZY + ((fr / 2 + k) % 2))
+		elif _stage == LANCE and _op_mv != null and _op_mv.recharge:
+			# Recarga (depois de um Hiper-raio): fumaça de pixel subindo da boca, três nuvens em fila
+			for k in 3:
+				var ph := (fr + k * 4) % 12
+				var at := head + Vector2((float(k) - 1.0) * 14.0 + _la_face * 6.0, 2.0 - float(ph) * 4.0)
+				_la_sign(_rid_over, body.global_position, body.global_position + at, LA_SMOKE + ph / 3)
 		for k in stars:
 			var an := TAU * (float(fr % 12) / 12.0 * (1.5 if fallen else 1.0) + float(k) / float(stars))
 			var c := head + Vector2(cos(an) * orb, sin(an) * orb * 0.3)
@@ -1059,8 +1166,17 @@ func _draw_signs() -> void:
 			_sign_px(_rid_over, p, light if k % 3 == 0 else _color)
 			if k % 4 == 0:
 				_sign_px(_rid_over, p + Vector2(2.0, 0.0), light)
-	# Fortalecer (e Dança do Dragão): uma divisa "^" por acúmulo sobre a cabeça, enquanto durar.
-	if buff_stacks > 0:
+	if _stage == LANCE:
+		# Dança do Dragão: quatro chamas azuis de dragão sobem girando em volta do corpo durante o canal, e cada acúmulo
+		# vira uma chama acesa sobre a cabeça.
+		if op == OP_CHANNEL:
+			for k in 4:
+				var an := TAU * (float(k) / 4.0 + float(fr) / 24.0)
+				_la_sign(_rid_over, body.global_position, body.global_position + Vector2(cos(an) * maxf(rad * 1.6, 38.0), sin(an) * maxf(rad * 0.6, 14.0) - 12.0 - float((fr + k * 3) % 6) * 2.0), LA_AURA + (fr / 2 + k) % 2)
+		for k in buff_stacks:
+			_la_sign(_rid_over, body.global_position, body.global_position + Vector2(cx + (float(k) - float(buff_stacks - 1) * 0.5) * 16.0, top - 14.0 - (2.0 if (fr / 3 + k) % 2 == 0 else 0.0)), LA_AURA + (fr / 3 + k) % 2)
+	# Fortalecer: uma divisa "^" por acúmulo sobre a cabeça, enquanto durar.
+	if buff_stacks > 0 and _stage != LANCE:
 		for k in buff_stacks:
 			var c := Vector2(cx + (float(k) - float(buff_stacks - 1) * 0.5) * 10.0, top - 8.0)
 			for q in BUFF_PX:
@@ -1091,11 +1207,107 @@ func _draw_signs() -> void:
 				continue
 			var xf := Transform2D(t.x, t.y, base + _ghost_at[k] + t.origin)
 			RenderingServer.canvas_item_add_set_transform(trail, xf)
-			RenderingServer.canvas_item_add_texture_rect_region(trail, rect, tex, src, AG_TRAIL_TINT if _stage == AGATHA else Color(light, 1.0 - age / GHOST_S))
+			var ghost_col := AG_TRAIL_TINT if _stage == AGATHA else Color(light, 1.0 - age / GHOST_S)
+			if _stage == LANCE and _dash_mv != null and _dash_mv.type == "dragon":
+				ghost_col = Color(LA_RAGE_TINT, 1.0 - age / GHOST_S) # Ultraje: o rastro em brasa
+			RenderingServer.canvas_item_add_texture_rect_region(trail, rect, tex, src, ghost_col)
 		RenderingServer.canvas_item_add_set_transform(trail, Transform2D.IDENTITY)
 		if _po_glow > 0.0:
 			_draw_glow(_po_glow_at, _po_glow, fr, ink, light)
 	_draw_frost(fr)
+
+
+# --- Lance (fatia E4v): sinais do céu no corpo ---
+
+var _la_face := 1.0 ## lado (±1) para onde o último golpe apontou (a Recarga curva o corpo para lá)
+
+## Um sinal (célula `cell` de LA_SIGNS, 64 px de mundo) centrado em `at` (mundo), preso à grade de arte, num item cuja
+## origem está em `origin` (mundo): o corpo ou o nó dos perigos.
+func _la_sign(rid: RID, origin: Vector2, at: Vector2, cell: int, tint := Color.WHITE) -> void:
+	var g := (at / 2.0).floor() * 2.0 - origin - Vector2(32.0, 32.0)
+	RenderingServer.canvas_item_add_texture_rect_region(rid, Rect2(g, Vector2(64.0, 64.0)), LA_SIGNS.get_rid(),
+			Rect2(float(cell % 8) * 32.0, float(cell / 8) * 32.0, 32.0, 32.0), tint)
+
+
+## Voando agora (Ataque de Asa: aviso e corrida; Hiper-raio Aéreo: da chegada à borda até o fim do feixe)? Quanto o corpo
+## sobe (px, em degraus, com um balanço de 2 px).
+func _la_hover(fr: int) -> float:
+	var up := false
+	if _dash_phase != 0 and _dash_w > 0.0:
+		up = true
+	elif _cur >= 0 and moves[_cur].cast == Gyms.C_BLINK and op != OP_BLINK and op != OP_RECOVER and body.visible:
+		up = true
+	if not up:
+		return 0.0
+	return LA_HOVER + (2.0 if fr % 6 < 3 else 0.0)
+
+
+## Sinais do Lance por quadro: a sombra no chão de quem voa, as asas enormes do Ataque de Asa (recolhidas no aviso,
+## abertas na corrida, do tamanho da faixa que fere), as garras à frente do corpo no Ultraje e as nuvens de vento onde o
+## corpo sumiu (Mergulho, Hiper-raio Aéreo, Velocidade Extrema) e onde reaparece.
+func _draw_sky(fr: int, rad: float, hover: float) -> void:
+	var at := body.global_position
+	var lane_o := at # o item do chão é filho da pista, que fica na origem do corpo
+	var hidden := not body.visible
+	if hidden != _la_hidden:
+		_la_hidden = hidden
+		if hidden:
+			_la_hide_at = _pose_clock
+			_la_hide_pos = _blink_from if op == OP_BLINK else at
+		else:
+			_la_show_at = _pose_clock
+	var mid := Vector2(0.0, -rad * 0.9)
+	var gone := _pose_clock - _la_hide_at
+	if hidden and gone < LA_GUST_S:
+		_la_sign(_rid_top, hazards.global_position, _la_hide_pos + mid, LA_SMOKE + 1 + clampi(int(gone / LA_GUST_S * 3.0), 0, 2), LA_GUST_TINT)
+	if hidden and op == OP_BLINK and _op_mv != null and _op_mv.cast == Gyms.C_BLINK:
+		# Hiper-raio Aéreo: a rajada e a sombra já estão na borda onde ele vai aparecer
+		_la_sign(_rid_top, hazards.global_position, blink_to + mid - Vector2(0.0, LA_HOVER), LA_SMOKE + 3 - clampi(int(gone / BLINK_S * 3.0), 0, 2), LA_GUST_TINT)
+	var back := _pose_clock - _la_show_at
+	if not hidden and back < LA_GUST_S and back >= 0.0:
+		_la_sign(_rid_top, hazards.global_position, at + mid, LA_SMOKE + 1 + clampi(int(back / LA_GUST_S * 3.0), 0, 2), LA_GUST_TINT)
+	if hidden:
+		return
+	if hover > 0.0:
+		# a sombra elíptica fica no chão enquanto o corpo sobe
+		var k := 1 if rad < 30.0 else 2
+		var g := ((at + Vector2(0.0, 4.0)) / 2.0).floor() * 2.0 - lane_o - Vector2(64.0, 32.0)
+		RenderingServer.canvas_item_add_texture_rect_region(_rid_ground, Rect2(g, Vector2(128.0, 64.0)), LA_SIGNS.get_rid(),
+				Rect2(float(k) * 64.0, 64.0, 64.0, 32.0))
+	if _dash_phase != 0 and _dash_w > 0.0:
+		# Ataque de Asa: as duas asas enormes, uma de cada lado até a borda da faixa que fere, com o bordo de ataque
+		# virado para o rumo. No aviso ficam recolhidas atrás do corpo e abrem piscando; na corrida vão abertas à frente
+		# dele (é com elas que ele bate), com riscos de vento nas pontas.
+		var open := _dash_phase == 2 or (_dash_left < _dash_windup * 0.35 and fr % 2 == 0)
+		var cell := LA_WING + (0 if open else 1)
+		var lead := 22.0 if _dash_phase == 2 else -6.0
+		var c := ((Vector2(0.0, -hover) + _dash_dir * lead) / 2.0).floor() * 2.0
+		var ortho := _dash_dir.orthogonal()
+		var beat := 2.0 if _dash_phase == 2 and fr % 4 < 2 else 0.0
+		var rid := _rid_over if _dash_phase == 2 else _rid_ground
+		for side in 2:
+			var sgn := float(side * 2 - 1)
+			RenderingServer.canvas_item_add_set_transform(rid, Transform2D(ortho * sgn, -_dash_dir, c - _dash_dir * beat))
+			RenderingServer.canvas_item_add_texture_rect_region(rid, Rect2(0.0, -32.0, 64.0, 64.0), LA_SIGNS.get_rid(),
+					Rect2(float(cell % 8) * 32.0, float(cell / 8) * 32.0, 32.0, 32.0))
+		RenderingServer.canvas_item_add_set_transform(rid, Transform2D.IDENTITY)
+		if _dash_phase == 2:
+			var sky := Color(0.933, 0.965, 0.98)
+			for side in 2:
+				var tip := c + ortho * float(side * 2 - 1) * (_dash_w - 2.0)
+				for k in 9:
+					if (k + fr) % 3 != 2:
+						_sign_px(_rid_ground, tip - _dash_dir * (8.0 + 4.0 * float(k)), sky)
+						if k < 5:
+							_sign_px(_rid_ground, tip - ortho * float(side * 2 - 1) * 6.0 - _dash_dir * (14.0 + 4.0 * float(k)), sky)
+	elif _dash_phase == 2 and _dash_mv != null and _dash_mv.type == "dragon":
+		# Ultraje: as garras rasgam à frente do corpo, alternando o lado a cada 2 quadros
+		var flip := -1.0 if fr % 4 < 2 else 1.0
+		var c := ((Vector2(0.0, -rad * 0.8) + _dash_dir * (rad + 18.0)) / 2.0).floor() * 2.0
+		RenderingServer.canvas_item_add_set_transform(_rid_over, Transform2D(_dash_dir, _dash_dir.orthogonal() * flip, c))
+		RenderingServer.canvas_item_add_texture_rect_region(_rid_over, Rect2(-32.0, -32.0, 64.0, 64.0), LA_SIGNS.get_rid(),
+				Rect2(float((LA_CLAW + 1) % 8) * 32.0, float((LA_CLAW + 1) / 8) * 32.0, 32.0, 32.0))
+		RenderingServer.canvas_item_add_set_transform(_rid_over, Transform2D.IDENTITY)
 
 
 # --- Agatha (fatia E3v): Engano no corpo e a escuridão do Pesadelo ---
@@ -1315,7 +1527,12 @@ func _pose_now(fr: int) -> void:
 			PO_LOOM:
 				_po_off = Vector2(0.0, -6.0 * w)
 				_po_sq = Vector2(1.0 + 0.12 * w, 1.0 + 0.12 * w)
-		_po_glow = w if kind != PO_STOMP and kind != PO_SPIN and kind != PO_LOOM else 0.0
+			PO_BEAM:
+				# Hiper-raio: ergue-se e incha (as asas abrem) enquanto a boca carrega
+				_po_off = -d * 4.0 * w + Vector2(0.0, -4.0 * w)
+				_po_sq = Vector2(1.0 + 0.12 * w, 1.0 + 0.08 * w)
+				_po_tilt = -0.1 * w * sx
+		_po_glow = w if kind != PO_STOMP and kind != PO_SPIN and kind != PO_LOOM and kind != PO_BEAM else 0.0
 	else:
 		match kind:
 			PO_PUNCH:
@@ -1338,6 +1555,11 @@ func _pose_now(fr: int) -> void:
 			PO_LOOM:
 				_po_off = d * 8.0 * k_hit
 				_po_sq = Vector2(1.0 + 0.16 * k_hit, 1.0 - 0.12 * k_hit)
+			PO_BEAM:
+				# o coice do disparo: recua e treme enquanto o feixe sai
+				_po_off = -d * 8.0 * k_hit + (d.orthogonal() * 2.0 if fr % 2 == 0 and back <= 0.0 else Vector2.ZERO)
+				_po_sq = Vector2(1.0 - 0.05 * k_hit, 1.0 + 0.05 * k_hit)
+				_po_tilt = -0.16 * k_hit * sx
 			PO_SPIN:
 				var turn := absf(cos(float(fr) * 0.9))
 				_po_sq = Vector2(0.45 + 0.6 * turn, 1.0) if back <= 0.0 else Vector2.ONE
@@ -1360,6 +1582,14 @@ func _draw_glow(at: Vector2, w: float, fr: int, ink: Color, light: Color) -> voi
 
 ## Pose do golpe `mv` (por padrão e tipo; PO_NONE = o corpo não se mexe).
 func _pose_of(mv: Gyms.Move) -> int:
+	if _stage == LANCE:
+		# Dragões: o Hiper-raio (todas as formas) ergue o corpo e dá o coice; a cauda gira o corpo; o resto é um rugido
+		# (assoma e se joga para a frente). Investida, salto, mergulho, sumiço e canal têm o seu próprio movimento.
+		if mv.recharge or mv.id.begins_with("hyper-beam"):
+			return PO_NONE if mv.cast == Gyms.C_COMBO else PO_BEAM
+		if mv.cast == Gyms.C_CONE:
+			return PO_TAIL
+		return PO_NONE if mv.cast in [Gyms.C_DASH, Gyms.C_LEAP, Gyms.C_DIVE, Gyms.C_RUSH, Gyms.C_CHANNEL, Gyms.C_COMBO] else PO_LOOM
 	if _stage == AGATHA:
 		# Fantasmas e cobras não socam: o corpo sobe e incha no aviso (assoma) e se joga para a frente no golpe.
 		return PO_NONE if mv.cast in [Gyms.C_DASH, Gyms.C_BLINK, Gyms.C_BLINK_BEHIND, Gyms.C_DECOYS, Gyms.C_DARK, Gyms.C_COMBO] else PO_LOOM
@@ -1396,7 +1626,9 @@ func _pose_push(mv: Gyms.Move, d: Vector2, tele: float) -> void:
 	_pose_kind[slot] = kind
 	_pose_at[slot] = _pose_clock + tele
 	_pose_tele[slot] = tele
-	_pose_hit[slot] = _g(mv.act, 1.5, true) if kind == PO_SPIN else POSE_HIT
+	_pose_hit[slot] = _g(mv.act, 1.5, true) if kind == PO_SPIN else (_g(mv.act, 0.5, true) if kind == PO_BEAM else POSE_HIT)
+	if absf(d.x) > 0.01:
+		_la_face = signf(d.x)
 	_pose_dir[slot] = d
 	_pose_on = true
 
@@ -1646,6 +1878,10 @@ func _own_event(kind: int, x: int, fa: float, fb: float) -> void:
 			for h in hazards.count:
 				if hazards.tag[h] == x:
 					hazards.spin[h] = -hazards.spin[h]
+		OWN_RUSH:
+			if x < 0 or x >= moves.size():
+				return
+			_rush_line(moves[x], fa)
 
 
 ## Fim do golpe em curso: Exposto (`recover`) e a pausa até o próximo.
@@ -1654,6 +1890,11 @@ func _kit_end() -> void:
 		return
 	var mv := moves[_cur]
 	_rest = _rest_of(mv)
+	if op == OP_BLINK:
+		# Sumiço que acaba junto com o golpe (Velocidade Extrema): reaparece antes do Exposto, nunca fica escondido.
+		body.global_position = _op_at
+		_hide(false)
+		op = OP_IDLE
 	var rec := mv.recover
 	if _fall_mv != null:
 		# Chute Alto (sozinho ou no fim da Rasteira): pouso que acertou = o Exposto curto dele; errou = Queda.
@@ -1983,6 +2224,8 @@ func _kit_cast(i: int) -> float:
 				body.call("play_attack", "Shoot", 1.3)
 			HazardCasts.hold(_ctx, tele + 0.35)
 			dur = tele + close # o corpo volta a agir enquanto a arena fica pequena
+		Gyms.C_RUSH:
+			dur = _begin_rush(i, mv, tele)
 		Gyms.C_COMBO:
 			dur = _schedule_steps(mv, 0.0)
 		Gyms.C_LEAP, Gyms.C_DIVE, Gyms.C_BURROW:
@@ -2019,6 +2262,12 @@ func _kit_cast(i: int) -> float:
 				if mv.reopen:
 					for h in range(first, hazards.count):
 						hazards.tag[h] = MINE_TAG + i
+				if mv.chase > 0.0:
+					# Furacão: a zona segue o jogador a `chase` px/s depois do aviso (LegendHazards: círculo com F_HOME).
+					for h in range(first, hazards.count):
+						if hazards.kind[h] == LegendHazards.CIRCLE:
+							hazards.flags[h] |= LegendHazards.F_HOME
+							hazards.vel[h] = Vector2.RIGHT * mv.chase
 				if _mirror_on and _mirror_t > 0.0 and mv.cast != Gyms.C_DASH:
 					mimic(_mirror_a, mv, MIRROR_K, _color)
 					mimic(_mirror_b, mv, MIRROR_K, _color)
@@ -2345,6 +2594,12 @@ func _begin_blink(mv: Gyms.Move, p: Vector2, tele: float, dmg: float, sk: int) -
 		z = hazards.add_cone(_op_at, p - _op_at, mv.half, _g(mv.len, 140.0, true), 0.0, tele, act, dmg, _color, LegendHazards.F_AIM)
 		if z >= 0:
 			hazards.ring0[z] = _g(mv.lock, 0.2, true)
+	elif mv.width > 0.0:
+		# Hiper-raio Aéreo (Aerodactyl): da borda onde ele reaparece, um feixe de borda a borda que mira o jogador até
+		# `lock` s antes.
+		z = hazards.add_line(_op_at, p - _op_at, _g(mv.len, 2.0 * _ctx.arena_r, true), mv.width, 0.0, tele, act, dmg, _color, LegendHazards.F_AIM)
+		if z >= 0:
+			hazards.ring0[z] = _g(mv.lock, 0.3, true)
 	elif mv.r > 0.0:
 		var hc := _op_at
 		if mv.ahead > 0.0:
@@ -2378,7 +2633,7 @@ func _begin_blink(mv: Gyms.Move, p: Vector2, tele: float, dmg: float, sk: int) -
 func _clamp_arena(at: Vector2) -> Vector2:
 	var r := float(body.get("radius")) if body.get("radius") != null else 20.0
 	var out := at
-	if _arena != null:
+	if _arena != null or kit: # kit = Liga: o disco do `_ctx` (nos checks e na captura ele é posto à mão)
 		out = _ctx.center + (out - _ctx.center).limit_length(maxf(0.0, _ctx.arena_r - r))
 	if ArenaGrid.active and ArenaGrid.blocks(out, LAND_R):
 		out = ArenaGrid.nearest_free(out, LAND_R)
@@ -2482,10 +2737,12 @@ func _channel_done(mv: Gyms.Move) -> void:
 				buff_stacks += 1
 				_buff_dmg = 1.0 + mv.channel_val * float(buff_stacks)
 		Gyms.DONE_BUFF_CD:
+			# Dança do Dragão: pausa × `value` e velocidade × `spd` por acúmulo, até `max`.
 			if buff_stacks < mv.channel_max:
 				buff_stacks += 1
 				_buff_cd = pow(mv.channel_val, float(buff_stacks))
-				body.set("speed", float(body.get("speed")) * 1.1)
+				_spd_buff = pow(mv.channel_spd, float(buff_stacks))
+				body.set("speed", _base_speed * _spd_buff * (Gyms.rage_spd_k if angry else 1.0))
 		Gyms.DONE_SMASH:
 			# Quebra-Concha: mais rápido e mais frágil até cair.
 			_buff_cd *= mv.channel_val
@@ -2496,3 +2753,51 @@ func _channel_done(mv: Gyms.Move) -> void:
 ## Exposto (janela de punição) ou Guarda agora? (HUD e checks)
 func exposed() -> bool:
 	return op == OP_RECOVER
+
+
+## Recarga do Hiper-raio agora (Exposto depois de um golpe `recharge`)? Visual E4v: fumaça.
+func recharging() -> bool:
+	return op == OP_RECOVER and _op_mv != null and _op_mv.recharge
+
+
+## Cambaleando no fim do Ultraje (Exposto depois de um golpe `dazed`)? Visual E4v.
+func dazed() -> bool:
+	return op == OP_RECOVER and _op_mv != null and _op_mv.dazed
+
+
+## Velocidade Extrema: o corpo some (como no `blink`, invisível e sem receber dano) durante as `n` travessias, uma a cada
+## `beat` s, e reaparece no fim da última. Devolve quanto o golpe ocupa.
+func _begin_rush(i: int, mv: Gyms.Move, tele: float) -> float:
+	var n := maxi(1, mv.n)
+	var beat := _g(mv.beat, 0.55, true)
+	var a0 := Rng.elite.randf() * TAU
+	var turn := PI - PI / float(n) # cada travessia volta quase pelo lado de onde a anterior saiu
+	rush_lines = 0
+	for k in n:
+		_ctx.tl.add(_ev_t + beat * float(k), HazardCasts.OP_OWN, OWN_RUSH, i, a0 + turn * float(k))
+	var dur := tele + beat * float(n - 1) + _g(mv.act, 0.24, true)
+	_op_at = body.global_position
+	blink_to = _op_at
+	_blink_from = body.global_position
+	_begin_op(OP_BLINK, mv, dur)
+	_hide(true)
+	body.set("hold_t", dur + 0.2)
+	if body.has_method("play_attack"):
+		body.call("play_attack", "Charge", 1.15)
+	return dur
+
+
+## Uma travessia da Velocidade Extrema: linha de borda a borda pela posição prevista do jogador (`lead` s à frente), no
+## rumo `ang`. O corpo vai reaparecer no fim dela.
+func _rush_line(mv: Gyms.Move, ang: float) -> void:
+	var q := _player.global_position + _ctx.motion * mv.lead
+	q = _ctx.center + (q - _ctx.center).limit_length(maxf(0.0, _ctx.arena_r - 24.0))
+	var d := Vector2.from_angle(ang)
+	var first := hazards.count
+	hazards.type_a = _type_index(mv.type)
+	var z := HazardCasts.chord(_ctx, q, d, _g(mv.width, 56.0, true), 0.0, _tele_of(mv, Gyms.lvl_dmg.size()), _g(mv.act, 0.24, true), _kit_dmg(mv), _skin_of(mv))
+	if z >= 0:
+		rush_lines += 1
+		_op_at = _clamp_arena(hazards.pos[z] + hazards.dir[z] * hazards.reach[z])
+		blink_to = _op_at
+	_post(first, mv)

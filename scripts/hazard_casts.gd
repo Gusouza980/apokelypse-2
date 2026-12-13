@@ -381,3 +381,17 @@ static func edge_converge(c: CastCtx, count: int, stagger: float, speed: float, 
 		var to := p - at
 		var life := to.length() / maxf(speed, 1.0) * 1.25
 		_skin(c, c.hazards.add_bolt(at, to.normalized() * speed, r, stagger * float(n), wait, life, dmg, c.tint), sk)
+
+
+## Linha de borda a borda da arena (corda do círculo de raio `c.arena_r`) que passa por `q` no rumo `d` (Velocidade
+## Extrema do Dragonite: cada travessia do corpo). Devolve o índice da linha (−1 sem espaço).
+static func chord(c: CastCtx, q: Vector2, d: Vector2, width: float, delay: float, wait: float, act: float, dmg: float,
+		sk: int) -> int:
+	var w := q - c.center
+	var b := w.dot(d)
+	var root := sqrt(maxf(0.0, b * b - w.length_squared() + c.arena_r * c.arena_r))
+	var back := b + root # de `q` até a borda, para trás
+	var fwd := root - b # e para a frente
+	var i := c.hazards.add_line(q - d * back, d, maxf(back + fwd, 1.0), width, delay, wait, act, dmg, c.tint)
+	_skin(c, i, sk)
+	return i

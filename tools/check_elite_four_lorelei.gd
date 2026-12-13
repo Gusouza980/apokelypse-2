@@ -169,9 +169,9 @@ func _run() -> void:
 		_check(top == PackedStringArray(KITS[m.dex]), "%s: kit %s" % [m.name, str(top)])
 		_check(p1 >= 3 and later >= 1, "%s: %d golpes na fase 1 e %d depois" % [m.name, p1, later])
 		_check(rage == (1 if m.ace else 0), "%s: golpe de fúria só no ás" % m.name)
-	for li in range(3, Gyms.league.size()): # Bruno tem kit desde o E2 e Agatha desde o E3
+	for li in range(1, Gyms.league.size()): # Bruno (E2), Agatha (E3) e Lance (E4) também têm kit: nenhum sorteio na Liga
 		for m in Gyms.league[li].team:
-			_check(m.kit.is_empty() and m.slots > 0, "%s/%s ainda no sorteio antigo" % [Gyms.league[li].leader, m.name])
+			_check(not m.kit.is_empty() and m.slots == 0, "%s/%s sem kit ou com sorteio" % [Gyms.league[li].leader, m.name])
 
 	# 2) Geada: 3 acertos de gelo → slow_t 1,4 s e zera; decai 4 s depois do último; o Raio Aurora soma.
 	var g: Node = _brain(0)

@@ -230,12 +230,64 @@
 				{"tier": 5, "dex": [148, 142, 130, 85]},
 				{"tier": 5, "dex": [149, 148, 6, 142]}
 			],
+			"rule": {"id": "sky", "name": "Céu", "text": "Hiper-raio cobra recarga. Fúria do Dragão: dano fixo.",
+				"fixed_dragon_rage": 18},
 			"team": [
-				{"dex": 130, "hp": 27000, "spd": 86,  "touch": 22, "scale": 1.5, "radius_k": 1.4, "moves": {"slots": 4, "every": 2.1, "dmg": 10}},
-				{"dex": 148, "hp": 33000, "spd": 92,  "touch": 23, "scale": 1.6, "radius_k": 1.5, "moves": {"slots": 4, "every": 2.1, "dmg": 10}},
-				{"dex": 148, "hp": 39000, "spd": 96,  "touch": 24, "scale": 1.6, "radius_k": 1.5, "moves": {"slots": 4, "every": 2.1, "dmg": 10}},
-				{"dex": 142, "hp": 48000, "spd": 104, "touch": 26, "scale": 1.7, "radius_k": 1.6, "moves": {"slots": 4, "every": 2.1, "dmg": 10}},
-				{"dex": 149, "hp": 66000, "spd": 94,  "touch": 28, "scale": 1.9, "radius_k": 1.8, "moves": {"slots": 5, "every": 2.1, "dmg": 10}}
+				{"dex": 130, "hp": 27000, "spd": 86, "touch": 22, "scale": 1.5, "radius_k": 1.4, "moves": {"every": 2.1, "dmg": 10},
+				 "kit": [
+					{"id": "hyper-beam", "name": "Hiper-raio", "type": "normal", "cast": "beam", "phase": 1, "rest": 1.4, "tele": 1.1, "lock": 0.4, "k": 2.92, "len": 760, "width": 64, "act": 0.5, "recover": 2.0, "recharge": true},
+					{"id": "dragon-rage", "name": "Fúria do Dragão", "type": "dragon", "cast": "homing", "phase": 1, "rest": 1.4, "tele": 0.6, "fixed": 18, "n": 1, "r": 16, "speed": 140, "life": 4.0},
+					{"id": "twister", "name": "Tornado", "type": "dragon", "cast": "drift_zones", "phase": 1, "rest": 1.4, "tele": 1.0, "k": 0.88, "n": 2, "r": 44, "speed": 46, "pull": 70, "life": 5.0},
+					{"id": "bite", "name": "Mordida", "type": "dark", "cast": "dash", "phase": 2, "rest": 1.4, "tele": 0.5, "k": 2.19, "speed": 560, "act": 0.45, "half": 0.7, "len": 120, "recover": 0.5},
+					{"id": "hurricane", "name": "Furacão", "type": "flying", "cast": "vortex", "phase": 3, "rest": 1.4, "tele": 0.8, "k": 1.46, "r": 90, "pull": 110, "act": 2.0, "chase": 40}
+				 ]},
+				{"dex": 148, "hp": 33000, "spd": 92, "touch": 23, "scale": 1.6, "radius_k": 1.5, "moves": {"every": 2.1, "dmg": 10},
+				 "kit": [
+					{"id": "thunder-wave", "name": "Onda de Trovão", "type": "electric", "cast": "nova", "phase": 1, "rest": 1.4, "tele": 0.65, "k": 0.81, "r0": 24, "r1": 320, "thick": 28, "gap": 0.5, "onhit": "slow", "onhit_s": 1.6},
+					{"id": "tail-slam", "name": "Pancada de Cauda", "type": "dragon", "cast": "cone", "phase": 1, "rest": 1.4, "tele": 0.6, "lock": 0.25, "k": 1.75, "half": 1.2, "len": 200, "push": 160, "act": 0.3},
+					{"id": "dragon-rage", "name": "Fúria do Dragão", "type": "dragon", "cast": "homing", "phase": 1, "rest": 1.4, "tele": 0.6, "fixed": 18, "n": 2, "spread": 0.6, "r": 16, "speed": 140, "life": 4.0},
+					{"id": "hyper-beam-sweep", "name": "Hiper-raio em Varredura", "type": "normal", "cast": "beam_sweep", "phase": 3, "rest": 1.4, "tele": 1.0, "lock": 0.3, "k": 2.15, "width": 54, "len": 700, "spin": 0.9, "act": 1.0, "recover": 1.8, "recharge": true}
+				 ]},
+				{"dex": 148, "hp": 39000, "spd": 96, "touch": 24, "scale": 1.6, "radius_k": 1.5, "moves": {"every": 2.1, "dmg": 10},
+				 "kit": [
+					{"id": "dragon-dance", "name": "Dança do Dragão", "type": "dragon", "cast": "channel", "phase": 1, "rest": 1.2, "big": false, "tele": 1.8, "channel": {"secs": 1.8, "break_pct": 0.05, "done": "buff_cd", "value": 0.88, "spd": 1.1, "max": 3}},
+					{"id": "aqua-tail", "name": "Cauda Aquática", "type": "water", "cast": "combo", "phase": 1, "rest": 1.2, "recover": 0.6,
+					 "steps": [{"at": 0.0, "use": "aqua-tail-leap"}, {"at": 0.85, "use": "aqua-tail-splash"}]},
+					{"id": "aqua-tail-leap", "name": "Cauda Aquática", "type": "water", "cast": "leap", "sub": true, "tele": 0.8, "lock": 0.35, "k": 2.03, "r": 70},
+					{"id": "aqua-tail-splash", "name": "Cauda Aquática", "type": "water", "cast": "nova", "sub": true, "tele": 0.45, "k": 1.02, "r0": 24, "r1": 140, "thick": 28, "gap": 0.6, "act": 0.35},
+					{"id": "twister", "name": "Tornado", "type": "dragon", "cast": "drift_zones", "phase": 1, "rest": 1.2, "tele": 1.0, "k": 0.87, "n": 3, "r": 44, "speed": 46, "pull": 70, "life": 5.0},
+					{"id": "hyper-beam-twin", "name": "Hiper-raio Duplo", "type": "normal", "cast": "combo", "phase": 2, "rest": 1.2, "recover": 2.0, "recharge": true,
+					 "steps": [{"at": 0.0, "use": "hyper-beam-twin-1"}, {"at": 0.7, "use": "hyper-beam-twin-2"}]},
+					{"id": "hyper-beam-twin-1", "name": "Hiper-raio Duplo", "type": "normal", "cast": "beam", "sub": true, "tele": 0.9, "lock": 0.35, "k": 1.45, "len": 760, "width": 56, "act": 0.4},
+					{"id": "hyper-beam-twin-2", "name": "Hiper-raio Duplo", "type": "normal", "cast": "beam", "sub": true, "tele": 0.7, "lock": 0.25, "k": 1.45, "len": 760, "width": 56, "act": 0.4},
+					{"id": "outrage", "name": "Ultraje", "type": "dragon", "cast": "combo", "phase": 3, "rest": 1.2, "recover": 1.6, "dazed": true,
+					 "steps": [{"at": 0.0, "use": "outrage-1"}, {"at": 1.0, "use": "outrage-2"}, {"at": 2.0, "use": "outrage-3"}]},
+					{"id": "outrage-1", "name": "Ultraje", "type": "dragon", "cast": "dash", "sub": true, "tele": 0.5, "k": 2.03, "speed": 520, "act": 0.45},
+					{"id": "outrage-2", "name": "Ultraje", "type": "dragon", "cast": "dash", "sub": true, "tele": 0.45, "k": 2.03, "speed": 620, "act": 0.45},
+					{"id": "outrage-3", "name": "Ultraje", "type": "dragon", "cast": "dash", "sub": true, "tele": 0.45, "k": 2.03, "speed": 720, "act": 0.45}
+				 ]},
+				{"dex": 142, "hp": 48000, "spd": 104, "touch": 26, "scale": 1.7, "radius_k": 1.6, "moves": {"every": 2.1, "dmg": 10},
+				 "kit": [
+					{"id": "sky-dive", "name": "Mergulho", "type": "flying", "cast": "dive", "phase": 1, "rest": 1.0, "tele": 1.0, "lock": 0.4, "k": 2.91, "r": 72, "recover": 0.7},
+					{"id": "ancient-power", "name": "Poder Ancestral", "type": "rock", "cast": "orbit_launch", "phase": 1, "rest": 1.0, "tele": 0.9, "k": 1.29, "n": 6, "orbit": 60, "speed": 220, "spin": 0.8, "r": 12, "life": 3.0},
+					{"id": "rock-slide", "name": "Deslize de Pedras", "type": "rock", "use_gym": "rock/rock-slide", "phase": 1, "rest": 1.0, "tele": 0.75, "k": 1.46},
+					{"id": "wing-attack", "name": "Ataque de Asa", "type": "flying", "cast": "dash", "phase": 1, "rest": 1.0, "tele": 0.55, "k": 1.46, "speed": 600, "act": 0.55, "width": 96},
+					{"id": "sky-beam", "name": "Hiper-raio Aéreo", "type": "normal", "cast": "blink", "phase": 3, "rest": 1.0, "tele": 1.0, "lock": 0.35, "k": 3.23, "dist": 900, "width": 60, "act": 0.5, "recover": 1.8, "recharge": true}
+				 ]},
+				{"dex": 149, "hp": 66000, "spd": 94, "touch": 28, "scale": 1.9, "radius_k": 1.8, "moves": {"every": 2.1, "dmg": 10},
+				 "kit": [
+					{"id": "outrage", "name": "Ultraje", "type": "dragon", "cast": "combo", "phase": 1, "rest": 1.0, "recover": 2.0, "dazed": true,
+					 "steps": [{"at": 0.0, "use": "outrage-1"}, {"at": 1.0, "use": "outrage-2"}, {"at": 2.0, "use": "outrage-3"}, {"at": 3.0, "use": "outrage-4"}]},
+					{"id": "outrage-1", "name": "Ultraje", "type": "dragon", "cast": "dash", "sub": true, "tele": 0.5, "k": 2.39, "speed": 520, "act": 0.45},
+					{"id": "outrage-2", "name": "Ultraje", "type": "dragon", "cast": "dash", "sub": true, "tele": 0.45, "k": 2.39, "speed": 620, "act": 0.45},
+					{"id": "outrage-3", "name": "Ultraje", "type": "dragon", "cast": "dash", "sub": true, "tele": 0.45, "k": 2.39, "speed": 720, "act": 0.45},
+					{"id": "outrage-4", "name": "Ultraje", "type": "dragon", "cast": "dash", "sub": true, "tele": 0.45, "k": 2.39, "speed": 800, "act": 0.4, "r": 60},
+					{"id": "hyper-beam-triple", "name": "Hiper-raio Triplo", "type": "normal", "cast": "fan", "phase": 1, "rest": 1.0, "tele": 1.15, "k": 3.07, "n": 3, "spread": 0.35, "width": 54, "len": 760, "act": 0.5, "recover": 2.2, "recharge": true},
+					{"id": "thunder", "name": "Trovão", "type": "electric", "cast": "strikes", "phase": 1, "rest": 1.0, "tele": 0.65, "k": 1.53, "n": 5, "r": 52, "beat": 0.5},
+					{"id": "draco-meteor", "name": "Meteoro do Dragão", "type": "dragon", "cast": "rain", "phase": 2, "rest": 1.0, "tele": 0.9, "k": 1.7, "n": 10, "n_phase3": 14, "r": 54, "stagger": 0.12},
+					{"id": "dragon-dance", "name": "Dança do Dragão", "type": "dragon", "cast": "channel", "phase": 2, "weight": 0.8, "rest": 1.0, "big": false, "tele": 1.8, "channel": {"secs": 1.8, "break_pct": 0.05, "done": "buff_cd", "value": 0.88, "spd": 1.1, "max": 3}},
+					{"id": "extreme-speed", "name": "Velocidade Extrema", "type": "normal", "cast": "rush", "rage": true, "rest": 1.0, "tele": 0.6, "k": 2.04, "n": 4, "beat": 0.55, "width": 56, "act": 0.24, "lead": 0.35, "recover": 2.2}
+				 ]}
 			]
 		}
 	]

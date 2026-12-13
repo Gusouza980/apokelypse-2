@@ -2,7 +2,8 @@
 
 Situação: **E0 concluída em 2026-12-12** (infraestrutura, ver §12). **E1 (Lorelei, lógica e dados) concluída em
 2026-12-12** (ver §13). **E1v (visual da Lorelei) concluída em 2026-12-12** (ver §14). Bruno: E2, E2v e E2w (§15 a §17).
-**E3 (Agatha, lógica e dados) em 2026-12-13** (ver §18; o visual E3v vem depois). Lance segue no sorteio antigo. O dono aprovou todas as
+**E3 (Agatha, lógica e dados) em 2026-12-13** (ver §18) e E3v (§19). **E4 (Lance, lógica e dados) em 2026-12-13** (ver §20; o
+visual E4v vem depois). Nenhum Pokémon da Liga usa mais o sorteio antigo. O dono aprovou todas as
 recomendações do §10 (P1 a P8). Depende da fatia `2026-12-11-elite-four.md`, que já está jogável.
 
 ## Pedido original
@@ -657,7 +658,7 @@ afeta o HUD. Sombra Noturna faz 12 × dificuldade. Comedor de Sonhos só sai com
 `dark`, feito como **um** quad de tela pixelado com borda pontilhada, um único material e sem `BackBufferCopy`
 (CLAUDE.md 1.5).
 
-### E4 / E4v. Lance
+### E4 / E4v. Lance — E4 (lógica e dados) em 2026-12-13 (registro em §20); E4v em 2026-12-13 (registro em §21)
 
 Check: Recarga depois de todo Hiper-raio. Dança do Dragão é interrompível e acumula até 3. Fúria do Dragão dá 18 ×
 dificuldade. Velocidade Extrema cruza a arena 4 vezes.
@@ -2053,3 +2054,383 @@ como controle a cada rodada.
 - `tools/run_checks.sh elite_four legend gym_moves gym_k boss_true`: 28 verdes (antes do último ajuste de desempenho e da sombra maior do corpo; os mesmos checks passaram de novo dentro da suíte inteira, rodada depois de tudo).
 - Suíte inteira (`tools/run_checks.sh`): **314 checks, 0 falhas** (395 s); `check_mewtwo_intro` falhou só em paralelo e passou no refazer em série.
 
+
+## 20. Registro da fatia E4, Lance: lógica e dados (2026-12-13)
+
+### 20.1 O que entrou
+
+- `data/elite_four.json`: `rule` do Lance (`id` sky, `name` "Céu", "Hiper-raio cobra recarga. Fúria do Dragão: dano fixo." — a
+  primeira versão, mais longa, encostava na borda do cartão, `fixed_dragon_rage` 18) e o `kit` dos cinco Pokémon. `moves` ficou só com `every` 2,1 e `dmg` 10 (sem `slots`):
+  **nenhum Pokémon da Liga sorteia mais golpes**.
+  - Gyarados: Hiper-raio (feixe reto 760 × 64, trava 0,4 s antes; Recarga 2,0), Fúria do Dragão (1 orbe, fixo 18), Tornado (2
+    zonas), Mordida (fase 2), Furacão (fase 3).
+  - Dragonair: Onda de Trovão (anel 24 → 320, lentidão 1,6 s), Pancada de Cauda (meia-lua half 1,2 / 200 px que empurra 160
+    px/s), Fúria do Dragão dupla (2 orbes), Hiper-raio em Varredura (fase 3, 54 × 700, gira 0,9 rad/s; Recarga 1,8).
+  - Dragonair 2 (kit **sem nenhum golpe em comum** com o Dragonair, P6): Dança do Dragão, Cauda Aquática (salto r 70 e, do
+    pouso, anel 24 → 140), Tornado triplo, Hiper-raio Duplo (fase 2: dois feixes, o 2º 0,7 s depois; Recarga 2,0), Ultraje
+    (fase 3: 3 investidas a 520, 620 e 720 px/s; cambaleio 1,6 s).
+  - Aerodactyl: Mergulho (some, sombra r 72 segue o jogador até 0,4 s antes; Exposto 0,7), Poder Ancestral (6 pedras em órbita
+    r 60 que saem em espiral), Deslize de Pedras (`use_gym rock/rock-slide`), Ataque de Asa (investida em faixa de 96 px),
+    Hiper-raio Aéreo (fase 3: some, reaparece na borda da arena do lado dele e dispara um feixe de borda a borda, width 60, que
+    mira o jogador; Recarga 1,8).
+  - Dragonite ás: Ultraje (4 investidas a 520/620/720/800 px/s; a 4ª termina numa onda r 60; cambaleio 2,0 s), Hiper-raio
+    Triplo (leque de 3 feixes, spread 0,35; Recarga 2,2), Trovão (5 raios r 52, um a cada 0,5 s), Meteoro do Dragão (fase 2: 10
+    meteoros r 54, 14 na fase 3), Dança do Dragão (fase 2, peso 0,8), Velocidade Extrema (fúria: some e cruza a arena 4 vezes;
+    Exposto 2,2).
+- `scripts/gyms.gd`: cast `rush` (no fim do enum, `C_RUSH`); campos `recharge`, `dazed`, `chase`, `lead` e `channel.spd`
+  (`channel_spd`).
+- `scripts/gym_mon.gd`:
+  - **Recarga**: o Hiper-raio é um golpe com `recover` e `recharge: true`; `recharging()` diz se o Exposto em curso é Recarga.
+    `dazed()` idem para o cambaleio do Ultraje.
+  - **Velocidade Extrema** (`_begin_rush`, `_rush_line`, passo próprio `OWN_RUSH`): o corpo some (como o `blink`: invisível e
+    sem receber dano) por todo o golpe; a cada `beat` s uma travessia é uma **corda de borda a borda** (`HazardCasts.chord`)
+    que passa pela posição prevista do jogador (`lead` 0,35 s de antecipação); cada travessia vem de um rumo
+    `π − π/n` depois da anterior (sai perto de onde a anterior chegou: o corpo ricocheteia). Reaparece no fim da última
+    (`blink_to`). `_kit_end` agora encerra um sumiço que ainda esteja em curso antes do Exposto (nunca fica escondido).
+  - **Mordida** (investida com `half`): a corrida para 36 px antes do jogador (entre 40 px e o máximo `speed × act`), a
+    distância acompanha o jogador enquanto a mira acompanha, e só a mandíbula (cone half 0,7 / 120 px na chegada) fere.
+  - **Ataque de Asa** (investida com `width`): a faixa que fere e os trilhos da pista ficam na meia largura das asas (48 px),
+    não no raio do corpo.
+  - **Hiper-raio Aéreo** (`blink` com `width`): linha que mira desde o ponto de chegada na borda (`len` padrão = 2 × raio).
+  - **Furacão** (`chase`): o vórtice ganha `F_HOME` e segue o jogador a 40 px/s depois do aviso.
+  - **Dança do Dragão** (`buff_cd`): pausa × 0,88 e velocidade × `channel.spd` (1,1) por acúmulo, até 3. A velocidade agora é
+    `base × 1,1^acúmulos × fúria`: a fúria do ás não apaga mais a Dança (antes o `_enrage` sobrescrevia; nenhum kit usava
+    `buff_cd`).
+  - Meteoro do Dragão: `n_phase3` passou a valer também para os padrões de ginásio do kit (`rain`).
+  - `_clamp_arena` limita ao disco do `_ctx` sempre que há kit (antes só com `GymArena`; na produção nada muda, nos checks e na
+    captura o disco é o posto à mão).
+- `scripts/legend_hazards.gd`: círculo com `F_HOME` segue o jogador a |`vel`| px/s depois do aviso (um teste de bit no laço).
+- `scripts/hazard_casts.gd`: `chord` (linha de borda a borda por um ponto, sem alocação).
+- Ferramentas: `tools/check_elite_four_lance.gd` (novo); `check_elite_four.gd` (kit em todos os integrantes; o nome do golpe
+  sob a barra também no Lance; bate até 240 quadros porque o Lance some até ~2,5 s); `check_elite_four_lorelei/_bruno/_agatha`
+  (agora exigem kit e nenhum `slots` em toda a Liga); `elite_dps.py` (`strikes` e `rush` contam um acerto por raio/travessia);
+  `capture_gym_moves.gd` (instante do golpe dos casts do Lance).
+
+### 20.2 Desvios e decisões
+
+- **Hiper-raio do Dragonair 2.** O §4.4 não dava Hiper-raio ao Dragonair 2, mas a regra Céu diz "cada Pokémon tem a sua forma"
+  e o §4.4 fala em cinco formas. Entrou o **Hiper-raio Duplo** (dois feixes em sequência, o segundo re-mira), distinto do reto
+  (Gyarados), da varredura (Dragonair), do aéreo (Aerodactyl) e do leque (Dragonite).
+- **Formas trocadas pela lição do dono (§17.8)**:
+  - Ataque de Asa: o §5.4 dizia `fan` de 2 linhas finas (len 380, width 28), o que não é uma asa. Virou **investida com as asas
+    abertas**: faixa larga de 96 px que anda com o corpo (o que se vê é a pista do tamanho das asas).
+  - Mordida: o §5.4 dizia "dash + cone" com corrida de tamanho fixo, que passava do jogador e mordia o vazio. A corrida agora
+    para na frente dele e a **mandíbula** fecha ali; a corrida em si não fere.
+  - Pancada de Cauda: half 1,0 → **1,2** (meia-lua do chicote de cauda).
+  - Velocidade Extrema: o §5.4 dizia `edge_lines` (linhas cruzando a posição do jogador no lançamento, a partir dos flancos).
+    Virou `rush`: cada travessia é uma **corda inteira da arena** mirada na hora dela (posição prevista), e o corpo some durante
+    tudo. Lê-se como "cruza a arena 4 vezes", que é o pedido do §7.
+- **Avisos do Ultraje**: o §5.4 dizia 0,5 / 0,4 / 0,35 (/ 0,35); abaixo de `tele_min` 0,45. Ficaram 0,5 / 0,45 / 0,45 (/ 0,45).
+- **Trovão**: o aviso de cada raio é 0,85 × `tele`; `tele` 0,65 dá 0,55 s (≥ 0,45, conferido no check).
+- **Dança do Dragão no Dragonite**: o §5.4 a lista no Dragonite e o §4.4 não. Entrou na fase 2, peso 0,8.
+- **Meteoro do Dragão**: fase 2 (como o §4.4/§5.4), não na fúria; a fúria é a Velocidade Extrema.
+- **Cambaleio do Ultraje**: só o Pokémon fica "confuso" (Exposto com `dazed`); nada novo no jogador (P3).
+- **Tipos**: Hiper-raio (todas as formas) e Velocidade Extrema Normal; Fúria do Dragão, Tornado, Pancada de Cauda, Dança,
+  Ultraje e Meteoro Dragão; Mordida Sombrio; Furacão, Mergulho e Ataque de Asa Voador; Onda de Trovão e Trovão Elétrico;
+  Cauda Aquática Água; Poder Ancestral e Deslize de Pedras Pedra.
+- **Skins provisórias**: `E4_SKINS[3]` continua vazio e `E4_DRAWN[3]` false: tudo sai na skin de ginásio do tipo do golpe
+  (Tornado `SK_TWISTER` e Trovão `SK_THUNDER` tingidos). Trabalho do E4v.
+- `run_checks.sh` dá "OK" quando a saída contém `_ok` (o padrão `_OK` é sem caixa): uma função chamada `_recharge_ok` no
+  backtrace de um erro mascarou a primeira falha do check novo. O helper virou `_recharge_test`. **O `_deceit_ok` do
+  `check_elite_four_agatha.gd` tem o mesmo risco** (só mascara falhas dentro dele); não mexi no script de checks.
+
+### 20.3 Números
+
+**Dano médio por segundo (Normal, `tools/elite_dps.py 3`)**, em "k por segundo" (× 10 × 1,6 × 1,4 = dano por segundo). A
+Fúria do Dragão entra como 18 ÷ (10 × 2,24) = 0,80 k por acerto, sem barras:
+
+| Pokémon | Antes | Depois (§5.4 puro, `rest` 2,1) | Depois (calibrado) | Calibragem |
+|---|---|---|---|---|
+| Gyarados | 0,502 | 0,313 (62%) | 0,522 (104%) | `rest` 1,4; k × 1,46 |
+| Dragonair | 0,658 | 0,433 (66%) | 0,686 (104%) | `rest` 1,4; k × 1,34 |
+| Dragonair 2 | 0,919 | 0,549 (60%) | 0,956 (104%) | `rest` 1,2; k × 1,45 |
+| Aerodactyl | 1,490 | 0,700 (47%) | 1,550 (104%) | `rest` 1,0; k × 1,62 |
+| Dragonite | 2,512 | 1,330 (53%) | 2,612 (104%) | `rest` 1,0; k × 1,70 |
+
+Os `k` finais mais altos: Hiper-raio Aéreo 3,23, Hiper-raio Triplo 3,07, Hiper-raio 2,92, Mergulho 2,91 (todos com aviso de
+1,0 a 1,15 s, e os Hiper-raios com Recarga). As Recargas (1,8 a 2,2 s) e os cambaleios do Ultraje entram no ciclo, por isso as
+pausas caíram tanto (`rest` 1,0 a 1,4). Lorelei, Bruno e Agatha não mudaram (101–108%).
+
+**Pior caso de perigos**: 14 na luta natural de 3 × 45 s do check (Aerodactyl, Deslize de Pedras); 21 no bench com todos os
+golpes juntos (Dragonite). Teto 48.
+
+### 20.4 Medição de desempenho
+
+`__GL_SYNC_TO_VBLANK=0 godot --resolution 1280x720 --fixed-fps 60 --disable-vsync -s tools/capture_gym_moves.gd -- --league=3
+--bench=1`, 2 rodadas, **intercaladas com o Bruno** (`--league=1`) como controle de ruído. O driver da NVIDIA continua sem
+subir (`nvidia-smi` falha); tudo saiu na **Intel integrada (Mesa RPL-P)**. Δ = visíveis − escondidos:
+
+| Pokémon | Δ r1 / r2 | `_draw` médio | perigos máx |
+|---|---|---|---|
+| Gyarados | +0,04 / +0,11 ms | 59–65 µs | 5 |
+| Dragonair | +0,15 / +0,20 ms | 61–71 µs | 5 |
+| Dragonair 2 | −0,43 / +0,07 ms | 57–60 µs | 7 |
+| Aerodactyl | +0,49 / +0,09 ms | 69–83 µs | 14 |
+| Dragonite | −1,22 / +1,08 ms | 72–93 µs | 21 |
+| (controle) Onix / Hitmonchan / Hitmonlee / Onix 2 / Machamp | +1,98 / +1,01; −0,62 / +0,33; +0,67 / +1,61; +0,90 / +0,50; +1,62 / +1,60 ms | 47–90 µs | 6–18 |
+
+O controle varia até 1 ms entre rodadas e fica acima do Lance; **a meta de +0,6 ms não pode ser verificada nesta GPU**. O Lance
+não mostra sinal acima do ruído (o Dragonite oscila de −1,2 a +1,1). O desenho ainda é o provisório (skins de ginásio): a
+medida que importa é a do E4v, na RTX 3050. CPU: o `_draw` não ganhou código por perigo; o laço do `LegendHazards` ganhou um
+teste de bit (círculo que persegue). Nós: nenhum novo. Sem alocação no laço: travessias na linha do tempo pré-alocada,
+perigos no pool fixo. `stress_horde.tscn` não foi rodado (horda não tocada).
+
+### 20.5 Bot e checks
+
+**Bot** (`sim_run --site=elite_four --secs=600 --dex=4 --allies=2 --every=30`, passo fixo):
+
+| Modo, seeds | Resultado |
+|---|---|
+| Normal 1 a 6 | morre antes do duelo da Lorelei (93, 101, 146, 111, 101, 119 s), igual ao E1/E2/E3 |
+| Fácil 1, 3 | morre no Lapras (283 s; 251 s), igual |
+| Fácil 2 | vence a Lorelei; morre aos 357 s na horda do Bruno, igual |
+| Fácil 4 a 6 | morre antes do duelo (159, 162, 155 s), igual |
+
+**O bot nunca chega à câmara do Lance** (4ª): o equilíbrio fica com a conta do §20.3 e a partida do dono (risco 8).
+
+**Checks**:
+
+- `tools/check_elite_four_lance.gd` (novo, passo fixo, produção): regra e kits do §5.4 (ids na ordem, dmg 10, every 2,1, sem
+  `slots`, ≥ 3 golpes na fase 1 e ≥ 1 depois, fúria só no ás, aviso ≥ 0,45 e 0,85 × aviso dos raios ≥ 0,45, canal sem Exposto,
+  sem repetição fora da lista, **um Hiper-raio próprio por Pokémon com Recarga de 1,8 a 2,2 s**, Fúria do Dragão = fixo da
+  regra, Dragonair 2 sem golpe do Dragonair); **Recarga** nas cinco formas (o feixe acerta; depois Exposto da duração certa com
+  `recharging()`, dano recebido × 1,25 e corpo parado); Hiper-raio (760 × 64, mira até 0,4 s); **Fúria do Dragão** (1 orbe no
+  Gyarados, 2 no Dragonair, 18 × dificuldade com 100% real, igual na fase 3); Tornado (2 e 3 zonas que puxam); **Mordida**
+  (mandíbula a 36 px do jogador, um acerto só, Exposto 0,5, o corpo chega); **Furacão** (parado no aviso, depois segue a 40
+  px/s); Onda de Trovão (lentidão 1,6); Pancada de Cauda (meia-lua que empurra); Hiper-raio em Varredura; **Dança do Dragão**
+  (5% interrompe; sem interrupção acumula até 3 com pausa × 0,88³ e velocidade × 1,1³; a fúria mantém a velocidade); Cauda
+  Aquática (pousa no jogador, anel 24 → 140 do pouso, Exposto 0,6); Hiper-raio Duplo (2º feixe aos 0,7 s); **Ultraje** (3 e 4
+  investidas a 520/620/720(/800) px/s, a onda r 60 no fim do Dragonite, cambaleio `dazed()` de 1,6 s); Mergulho (some sem dano,
+  sombra segue, cai nela, Exposto 0,7); Poder Ancestral (6 pedras r 60, giro 0,8); Deslize de Pedras herdado; **Ataque de Asa**
+  (a 40 px do eixo fere, a 70 não); **Hiper-raio Aéreo** (reaparece na borda do lado dele, feixe de borda a borda que passa pelo
+  jogador); Hiper-raio Triplo (3 feixes, o do meio acerta); Trovão (5 raios, 5 acertos parado); Meteoro (10 e 14); **Velocidade
+  Extrema** (some, 4 travessias com as duas pontas na borda e passando pelo jogador, 4 acertos parado, sumido 149 quadros,
+  reaparece no fim da última, Exposto 2,2); nada fere no aviso; luta natural de 3 × 45 s por Pokémon (fases e fúria na hora,
+  todos os golpes saem, mesma seed = mesma sequência, pior caso 14 ≤ 48).
+- `tools/run_checks.sh elite_four legend gym_moves gym_k boss_true`: 29 verdes. Os cinco checks da Liga rodados também à mão
+  (saída lida, não só o "OK" do script).
+- Suíte inteira: ver §20.8.
+- `python3 tools/elite_dps.py 0`, `1` e `2`: Lorelei, Bruno e Agatha com os mesmos números de antes.
+
+### 20.6 Não verificado
+
+- Ninguém jogou. Os golpes do Lance saem com as skins provisórias de ginásio.
+- A meta de desempenho (§20.4): medida só na Intel integrada, com ruído maior que a meta.
+- O duelo real da 4ª câmara só foi exercitado pelo `check_elite_four` (nome do golpe sob a barra, barras, queda); sem captura
+  do duelo. As travessias da Velocidade Extrema e o Hiper-raio Aéreo dependem do raio real da arena (`arena.radius − 28`);
+  nos checks e na captura o disco é r 388 posto à mão.
+- Captura `docs/elite-four-moves/lance.png` olhada só para a geometria: feixe reto, varredura, os dois feixes do Duplo, o leque
+  triplo e o feixe do Aéreo saindo da borda; a mandíbula da Mordida na frente do jogador; a pista larga do Ataque de Asa; a
+  meia-lua da Pancada de Cauda; o vórtice; os meteoros; as cordas da Velocidade Extrema. Os Tornados nascem fora do recorte
+  (a 230 px do centro). `lance-sinais.png` e `lance-cartao.png` são do método antigo (Exposto, pista, canal, salto; o cartão
+  com o selo CÉU).
+
+### 20.7 Para o E4v (visual Lance)
+
+Preencher `shaders/elite_lance.gdshaderinc` (o shader `elite_hazard_lance.gdshader` já existe), a entrada 3 de
+`GymMon.E4_SKINS` e, pelo método do §17 (aprovado pelo dono), `E4_DRAWN[3]`, o atlas `elite_lance_motifs.png` (§17.8: cabeça
+de dragão, garra, asa, meteoro, cauda, nuvem de tempestade) e as poses (abrir as asas antes do raio, recuar com o coice). **Não
+mudar números, tempos nem marcas (`tag`)**: a mandíbula da Mordida é achada pela marca `_dash_end`.
+
+| id (skin) | O que é | O que o desenho precisa dizer |
+|---|---|---|
+| `hyper-beam` | linha 760 × 64 que mira até 0,4 s antes | boca aberta e o feixe reto: núcleo claro de 3 px, borda laranja, faíscas |
+| `hyper-beam-sweep` | linha 700 × 54 que varre ±0,9 rad/s | o mesmo feixe, com a seta do sentido no aviso |
+| `hyper-beam-twin-1`, `-2` | duas linhas 760 × 56, a 2ª 0,7 s depois | dois disparos: o 2º re-mira (pode carregar enquanto o 1º sai) |
+| `sky-beam` | linha de borda a borda (2 × raio) × 60 que sai da borda | o Aerodactyl na borda, o feixe cruzando a arena inteira |
+| `hyper-beam-triple` | 3 linhas 760 × 54 em leque | três bocas/feixes; o vão entre eles é a saída |
+| `dragon-rage` | bola que persegue (r 16), dano fixo | chama de dragão azul-laranja; marcar que é dano fixo |
+| `twister` | 2 ou 3 zonas r 44 que andam e puxam | redemoinhos (hoje `SK_TWISTER` tingido) |
+| `bite` | cone half 0,7 / 120 px no fim da corrida | a mandíbula do Gyarados fechando |
+| `hurricane` | círculo r 90 que puxa e persegue a 40 px/s | furacão / nuvem girando que anda |
+| `thunder-wave` | anel 24 → 320 com abertura, lentidão | onda elétrica em zigue-zague (`electric_common`) |
+| `tail-slam` | meia-lua half 1,2 / 200 px que empurra | a cauda varrendo |
+| `aqua-tail-leap` | círculo r 70 do pouso | a sombra do salto; cauda d'água batendo |
+| `aqua-tail-splash` | anel 24 → 140 do pouso | o respingo |
+| `outrage-1..4` | investidas (pista); a 4ª do Dragonite tem círculo r 60 na ponta | fúria: pista cada vez mais rápida; a onda de impacto no fim |
+| `sky-dive` | círculo r 72 que segue o jogador (corpo sumido) | a sombra crescendo, riscos de vento |
+| `ancient-power` | 6 bolas que orbitam e saem em espiral | pedras antigas brilhando |
+| `rock-slide` | chuva de círculos (`use_gym`) | pedras caindo com sombra |
+| `wing-attack` | investida com pista de 96 px | as asas abertas varrendo a faixa |
+| `thunder` | 5 círculos r 52 em sequência | raio caindo (hoje `SK_THUNDER` tingido) |
+| `draco-meteor` | 10 (14) círculos r 54 escalonados | meteoros com rastro pontilhado e sombra que cresce |
+| `extreme-speed` | 4 linhas de borda a borda × 56, uma a cada 0,55 s | o Dragonite como borrão cruzando a arena; ordem das travessias |
+
+Sinais do corpo e estado (ler do `GymMon`, sem nó novo):
+
+- **Recarga** (`recharging()`): Exposto depois de um Hiper-raio, 1,8 a 2,2 s; o do E1v **com fumaça de pixel** (§6).
+- **Cambaleio** (`dazed()`): Exposto do fim do Ultraje (1,6 s no Dragonair 2, 2,0 s no Dragonite); o Pokémon confuso
+  (estrelas tontas, balanço), diferente da Recarga.
+- **Dança do Dragão**: canal (o do E1v) e as divisas `buff_stacks` (1 a 3) como o Fortalecer; dá para trocar por aura de dragão.
+- **Sumiço**: `op` = 2 (OP_BLINK). No Hiper-raio Aéreo dura 0,25 s e ele reaparece em `blink_to` (a borda). Na Velocidade
+  Extrema dura o golpe todo (~2,5 s) e `blink_to` muda a cada travessia (o fim da última lançada); `rush_lines` conta quantas
+  já saíram.
+- **Mergulho**: `op` = 1 com o corpo invisível (a sombra é o círculo do golpe).
+- **Pista larga** do Ataque de Asa: `_draw_lane` já põe os trilhos a `_dash_w` (48 px).
+
+### 20.8 Suíte inteira
+
+- `tools/run_checks.sh` (suíte inteira): **315 checks, 0 falhas** (322 s); `check_gacha_iv_t9` falhou só em paralelo e passou no
+  refazer em série (o mesmo do §17.9). O texto da regra foi encurtado depois; `check_elite_four_lance` rodado de novo à mão: OK.
+
+
+## 21. Registro da fatia E4v, visual do Lance (2026-12-13)
+
+Método do §17 (o que o dono aprovou no Bruno e que a Agatha seguiu no §19): cada golpe com um desenho reconhecível vindo de
+um atlas de motivos, três tempos (aviso, golpe, eco) e o corpo participando. A lógica, os números, os kits, os tempos e as
+marcas (`tag`) do E4 (§20) não mudaram.
+
+### 21.1 O que entrou
+
+- **Atlas de motivos** `assets/vfx/elite_lance_motifs.png` (512 × 384, células de 64 × 64, 42 desenhos), gerado por
+  `tools/make_elite_lance_motifs.py` (reusa `Cell`, pedras, estrelas, cratera, fumaça e chama do gerador do Bruno e o
+  respingo, a gota e o escudo rachado do da Agatha): as duas mandíbulas do Gyarados (a de cima azul, com a crista e o olho;
+  a de baixo creme), orbe de energia (2 tamanhos × 2 quadros), chama de dragão com cara (2 quadros), funil de tornado (3
+  quadros), nuvem de tempestade, raio grande (2 formas), faísca, ponta da cauda do Dragonair com as pérolas, coroa d'água
+  (2 quadros), gota, garras (3 talhos, 2 quadros), Aerodactyl visto de cima (silhueta da sombra em 2 tamanhos e o mergulho
+  colorido), pedras (3 tamanhos), pedra com runa, meteoro com cauda de fogo (2 quadros), estrelas de impacto, cratera,
+  fumaça (3 quadros), Dragonite voando, folha, pena, chama e escudo rachado. Índice de cor no vermelho; 16 rampas de 5 cores
+  em `LA_RAMP`.
+- **Folha de sinais do corpo** `assets/vfx/elite_lance_signs.png` (256 × 96, cor de verdade, mesmo script): fumaça (4
+  quadros; cinza na Recarga, tingida de azul no sumiço), espiral tonta (2), chama azul da Dança do Dragão (2), asa do
+  Aerodactyl (aberta e recolhida), garras (2) e a sombra elíptica em 4 tamanhos.
+- **`shaders/elite_lance.gdshaderinc`** (era stub; 20 skins `L_*`). `elite_hazard_lance.gdshader` não mudou. Nada novo em
+  `elite_common` (só uso: `e4_spr`, `e4_limb`, `e4_warn`, `e4_rim`, `BC`); o desenho de Bruno, Agatha e Lorelei não foi tocado.
+- **`scripts/legend_hazard_art.gd`**: `ELITE_ATLAS[3]`, `LANCE_PAD`/`LANCE_SKY` (folga do quad por skin) e o estágio 3 no
+  mesmo ramo das folgas de Bruno e Agatha.
+- **`scripts/gym_mon.gd`**: `E4_SKINS[3]` (21 ids → 20 skins), `E4_DRAWN[3]` (eco de 0,45 s, direção dos círculos, poses),
+  pose `PO_BEAM` (ergue e incha enquanto a boca carrega; recua e treme durante o feixe), `_pose_of` do Lance (Hiper-raio →
+  `PO_BEAM`, cone → `PO_TAIL`, o resto → `PO_LOOM`), `_draw_sky` (sombra de quem voa, asas, garras, nuvens de vento do
+  sumiço), Recarga, cambaleio, Dança do Dragão e as garras na ponta da pista do Ultraje. Sem nó novo e sem canvas item
+  novo (usa os itens de sinais que já existiam); sem alocação por quadro.
+- **Ferramentas** (`tools/capture_gym_moves.gd`): tiras do Lance em `ANIM_AT` (com `<id>@ace` para a versão do ás),
+  `WIDE_AT`, os sinais `recarga`, `cambaleio`, `asa` e `sumico` (também para `rush` e para o `blink` com feixe) e
+  `--move=<id>` no `--bench` da Liga (mede um golpe só).
+
+### 21.2 Hiper-raio: a assinatura e as cinco formas
+
+Todas: **orbe de energia que carrega na boca** (pequeno, depois grande; faíscas convergem; pisca com a mira travada), aviso
+em laranja (o resto do kit avisa em azul: laranja = custa Recarga), clarão de 1 quadro, **núcleo claro cheio**, faixa do
+meio em pontilhado, **borda laranja em dentes que correm**, divisas ">" correndo e **faíscas laterais em 4 quadros**. No
+eco o núcleo apaga em pontilhado e sobe fumaça ao longo do feixe; o corpo entra em Recarga (§21.4).
+
+| Forma | Pokémon | O que muda |
+|---|---|---|
+| Reto (`L_BEAM`) | Gyarados | o mais largo; faixa amarela; dentes da borda em dobro |
+| Varredura (`L_SWEEP`) | Dragonair | faixa azul; no aviso, setas duplas do lado para onde vai varrer |
+| Duplo (`L_TWIN`) | Dragonair 2 | dois fios trançados (branco e rosa) no lugar do núcleo; dois fios de mira no aviso; o 2º feixe carrega enquanto o 1º sai |
+| Aéreo (`L_SKY`) | Aerodactyl | sai da borda da arena e cruza tudo; faixa lilás; anéis de vento juntos e virados ao contrário; o corpo paira com a sombra no chão |
+| Triplo (`L_TRIPLE`) | Dragonite | três feixes da mesma boca; faixa ouro; faíscas verdes |
+
+### 21.3 Golpe a golpe
+
+| Golpe (skin) | Aviso | Golpe | Eco |
+|---|---|---|---|
+| Hiper-raio, 5 formas | §21.2 | §21.2 | fumaça ao longo do feixe |
+| Fúria do Dragão (`L_RAGE`) | **Chama de dragão** (azul por fora, laranja por dentro, focinho, chifres, olho) parada, rumo pontilhado, **escudo rachado** em cima (dano fixo) | A chama persegue com a cauda em línguas, duas brasas em órbita, o escudo junto e a sombra no chão | Nuvem |
+| Tornado (`L_TWISTER`) | **Funil** em fantasma sobre o círculo | Funil cheio em 3 quadros, entulho e folha girando, riscos em espiral no chão | Desmancha em pontilhado |
+| Mordida (`L_BITE`) | **Mandíbulas do Gyarados** abertas nas duas bordas do cone (a dobradiça na origem), tremendo | Fecham num clarão; estrela no meio | Reabrem e somem |
+| Furacão (`L_HURRICANE`) | Cristas tracejadas em espiral crescendo do centro | **Tempestade vista de cima**: três braços de nuvem girando em volta do olho, folhas, pena e pedra rodando; anda atrás do jogador | Braços somem em pontilhado |
+| Onda de Trovão (`L_TWAVE`) | Faíscas estalando em volta do corpo; duas linhas tracejadas marcam a abertura | Anel de **raio em ziguezague** (dois fios que mudam a cada 2 quadros) e faíscas saltando | — |
+| Pancada de Cauda (`L_TAIL`) | **Cauda do Dragonair** (azul, barriga branca, as duas pérolas) erguida numa borda; arco tracejado do sentido | Varre o cone em 4 passos com rastro em arco; o corpo gira | Poeira na borda |
+| Cauda Aquática, pouso (`L_AQUA`) | Sombra do salto cresce, gotas giram fechando; o corpo sobe no arco | A cauda d'água bate num clarão; **coroa de água**; gotas em arco | Ondas no chão |
+| Cauda Aquática, respingo (`L_SPLASH`) | Círculo fino tracejado até onde chega | **Onda em anel**: crista de espuma recortada, miolo azul pontilhado, gotas saltando à frente | Espuma some |
+| Ultraje, investidas (corpo) | Pista com as **garras** na ponta, que engrossam piscando | Corpo com rastro em brasa e as garras rasgando à frente (alternam o lado) | Cambaleio (§21.4) |
+| Ultraje, onda final (`L_CLAW`) | Três talhos finos sobre o círculo | Talhos cheios num clarão, estrela, anel de choque, pedras | Talhos escuros no chão |
+| Mergulho (`L_DIVE`) | **Sombra do Aerodactyl** de asas abertas (pequena, depois grande), riscos de vento; nos últimos 0,25 s ele desce de cima | Estrela, anel de choque, penas e pedras em arco (o corpo já pousou) | Cratera e poeira |
+| Poder Ancestral (`L_ANCIENT`) | **Pedras com runa acesa** flutuando, três faíscas em órbita | Saem em espiral com rastro de brilho e sombra | Poeira |
+| Deslize de Pedras (`L_ROCK`) | Pedregulho cai do alto sobre a sombra que cresce | Crava num clarão, racha em pedras que saltam | Cratera e poeira |
+| Ataque de Asa (corpo) | **Asas** recolhidas atrás do corpo, que paira (sombra no chão); abrem piscando; trilhos na largura da faixa | Asas abertas à frente do corpo, de trilho a trilho; riscos de vento nas pontas | — |
+| Trovão (`L_THUNDER`) | **Nuvem de tempestade** se junta em cima do círculo; fio pontilhado mostra por onde o raio desce | **Raio grande** cai da nuvem (clarão, duas formas), estrela e faíscas | Nuvem desmancha; marca no chão |
+| Meteoro do Dragão (`L_METEOR`) | **Meteoro** (rocha roxa em fogo, cauda em línguas) desce em diagonal com rastro pontilhado; sombra cresce | Explode: estrela, chamas em roda, pedras, anel de fogo | Cratera e fumaça |
+| Velocidade Extrema (`L_SPEED`) | Divisas ">" correndo no rumo; o **Dragonite** em fantasma na entrada | Cruza a faixa em 3 quadros com imagens residuais pontilhadas, linhas de velocidade e sombra | Poeira ao longo da linha |
+| Dança do Dragão (corpo) | Passo de dança (balanço), quatro chamas azuis sobem girando em volta | Cada acúmulo vira uma chama acesa sobre a cabeça (no lugar das divisas) | — |
+
+### 21.4 Sinais do corpo
+
+- **Recarga** (`recharging()`): dessaturado e estrelas do Exposto (§6), mais **fumaça subindo da cabeça** (três nuvens em
+  fila) e o corpo **curvado para o lado do disparo, ofegando**.
+- **Cambaleio** (`dazed()`): no lugar das estrelas, **duas espirais tontas** girando; o corpo balança de um lado para o outro.
+- **Sumiço** (Mergulho, Hiper-raio Aéreo, Velocidade Extrema): nuvem de vento azulada onde ele sumiu e onde reaparece. Na
+  Velocidade Extrema o corpo fica sumido o golpe todo; quem se vê é o Dragonite do shader, na linha.
+- **No ar**: Ataque de Asa e Hiper-raio Aéreo erguem o corpo 12 px e deixam a sombra elíptica no chão; a Cauda Aquática usa o
+  arco e a sombra que já existiam; o que cai ou voa no shader (chama, pedras, meteoro, Dragonite) tem sombra.
+
+### 21.5 Desvios e decisões
+
+- **Rampas fora da paleta de 5 cores do §6** (como Bruno e Agatha): azul e creme do Gyarados, Dragonair, água, Aerodactyl,
+  Dragonite, pedra, tempestade. Contorno, cor, fogo, núcleo e céu são os do §6.
+- **Clarão do feixe**: 1 quadro com o miolo branco cheio e o resto em xadrez, do tamanho do feixe. É a maior área clara da
+  Liga (760 × 64 px por 1/12 s); depois dele só o núcleo fino é cheio.
+- **Asas do Ataque de Asa à frente do corpo na corrida**: atrás do sprite a asa de cima sumia (o sprite é alto); abertas à
+  frente as duas aparecem em qualquer rumo. Vão de trilho a trilho (48 px de cada lado, a faixa que fere).
+- **Recarga com estrelas e fumaça** (o §6 diz "o mesmo, com fumaça"); o cambaleio troca as estrelas por espirais para os
+  dois não se confundirem.
+- **Orbe na origem do feixe** (14 px acima dos pés), não na cabeça do sprite: é de onde o feixe sai de verdade.
+- **Dança do Dragão**: os acúmulos do Lance são chamas, não as divisas "^" (que continuam no Fortalecer do Bruno).
+- **Problemas de lógica achados**: nenhum. Observações: a Mordida avisa pelo tempo da corrida inteira (as mandíbulas ficam
+  abertas no destino desde o começo); o `check_elite_four_lance` passou sem mudança com o eco ligado (pior caso da luta
+  natural 14 → 17 perigos, por causa do eco; teto 48).
+
+### 21.6 Números
+
+Dano por segundo: nada mudou (kits e `elite_dps.py` intocados).
+
+Desempenho (`__GL_SYNC_TO_VBLANK=0 godot --resolution 1280x720 --fixed-fps 60 --disable-vsync -s
+tools/capture_gym_moves.gd -- --league=3 --bench=1`, Δ = visíveis − escondidos, 2 rodadas intercaladas com o Bruno). **O
+driver da NVIDIA continua sem subir: tudo na Intel integrada (Mesa RPL-P), com Chrome e outro aplicativo usando a GPU.**
+
+| Pokémon | E4, skin provisória (§20.4) | E4v r1 / r2 | `_draw` médio | perigos máx |
+|---|---|---|---|---|
+| Gyarados | +0,04 / +0,11 | +1,71 / +2,73 ms | 126–128 µs | 5 |
+| Dragonair | +0,15 / +0,20 | +0,27 / −0,62 ms | 78–103 µs | 5 |
+| Dragonair 2 | −0,43 / +0,07 | +0,10 / −1,09 ms | 91–99 µs | 7 |
+| Aerodactyl | +0,49 / +0,09 | +0,28 / +0,95 ms | 108–125 µs | 14 |
+| Dragonite | −1,22 / +1,08 | +0,99 / +0,99 ms | 103–126 µs | 23 |
+| (controle) Onix / Hitmonchan / Hitmonlee / Onix 2 / Machamp | | +0,84 / +0,48 / +0,66 / +0,67 / +1,28 e (r2) … / … / +0,69 / **+4,16** / +1,57 ms | 88–156 µs | 6–18 |
+
+- O Gyarados destoou; medido golpe a golpe (`--move=`): Tornado −0,26, Furacão −0,39, Fúria do Dragão −0,32 e Hiper-raio
+  +2,62 ms. O Hiper-raio sozinho, mais seis vezes: +3,15, −1,48, −0,61, +1,54, −1,40, +0,17 ms (o quadro com os perigos
+  escondidos variou de 5,8 a 10,1 ms entre execuções). Não há sinal acima do ruído, mas também não há prova.
+- **A meta de +0,6 ms não foi verificada**: o controle passa dela e varia até 3,5 ms entre rodadas. **Falta medir na RTX 3050.**
+- Saídas cedo no shader: anel só na coroa do raio atual (Onda de Trovão, respingo); o que cai do alto (raio, pedra,
+  meteoro, tornado) só na coluna em cima do círculo; feixe fora de 16 px da borda; a corda da Velocidade Extrema fora das
+  pontas; todo motivo sai na caixa de 46 pixels antes do `texelFetch`.
+- Nós: nenhum novo. Canvas items: nenhum novo. Draw calls: a família elite continua um lote (uma textura no material);
+  sinais do corpo: 1 comando por sinal (pior caso: 4 chamas + 3 acúmulos na Dança). O bench não lança investida, salto,
+  mergulho nem sumiço: Mordida, Ultraje, Ataque de Asa, Mergulho, Cauda Aquática e Hiper-raio Aéreo ficam fora do pior caso
+  medido. `stress_horde.tscn` não foi rodado (horda não tocada).
+
+### 21.7 Verificação
+
+- Capturas olhadas uma a uma (`--resolution 1280x720`), em `docs/elite-four-moves/`: `lance.png` (folha: aviso e golpe),
+  `lance-animacao.png` (21 golpes × 6 quadros em sequência), `lance-tela.png` (tela inteira: Tornado, Furacão, Onda de
+  Trovão, Hiper-raio em Varredura, Aéreo e Triplo, Trovão, Meteoro, Velocidade Extrema), `lance-sinais.png` (Exposto,
+  Recarga, cambaleio, canal com chamas, salto, pista, asas, sumiço), `lance-duelo.png` e `lance-duelo-1x.png` (duelo real da
+  4ª câmara, com o `PmdSprite` e o chão azul do terraço) e `lance-cartao.png`.
+- Checks: ver §21.9.
+
+### 21.8 O que não pôde ser verificado
+
+- **Desempenho na RTX 3050** (§21.6).
+- **Animação em movimento**: só quadros parados. Ninguém jogou.
+- **Duelo real**: os quadros saíram de Tornado, Fúria do Dragão, Onda de Trovão, Pancada de Cauda, Cauda Aquática, Dança do
+  Dragão, Poder Ancestral, Deslize de Pedras, Ataque de Asa, Trovão e Hiper-raio Triplo. Os outros (Mordida, Furacão,
+  Mergulho, Hiper-raio Aéreo, Ultraje, Meteoro, Velocidade Extrema, as outras formas do Hiper-raio) só foram vistos na
+  ferramenta, com `Sprite2D` simples, raio do corpo 16 e chão de Pewter. As poses (`set_pose`/`set_tilt` do `PmdSprite`) da
+  Recarga, do cambaleio e do coice do feixe não foram vistas no duelo real.
+- O evento da câmara (Ira dos Céus) também desenha faixas amarelas com ziguezague; ao lado dele o Hiper-raio se separa pela
+  borda laranja e pelo orbe, mas isso depende do olho do dono.
+- Desenhos mais fracos: no Gyarados a fumaça da Recarga e as estrelas ficam altas (o quadro do sprite tem folga em cima da
+  cabeça); as asas do Ataque de Asa são vistas de cima sobre um sprite de frente; o Dragonite da Velocidade Extrema lê-se
+  como "bicho voando", não necessariamente Dragonite; a sombra do Mergulho no chão azul-escuro do terraço contrasta menos
+  que no chão claro das capturas; a nuvem do Trovão é escura sobre o chão escuro (o raio é que marca).
+- Som: nenhum som novo.
+
+### 21.9 Checks
+
+- Os cinco checks da Liga (`check_elite_four`, `_lorelei`, `_bruno`, `_agatha`, `_lance`) rodados à mão com a saída lida
+  (sem `SCRIPT ERROR`, última linha "OK").
+- `tools/run_checks.sh elite_four legend gym_moves gym_k boss_true`: 29 verdes (101 s).
+- Suíte inteira: `tools/run_checks.sh`, **315 checks, 0 falhas** (327 s); `check_gacha_iv_t9` falhou só em paralelo e passou no
+  refazer em série (o mesmo do §17.9 e do §20.8). Rodada depois da última mudança de código.

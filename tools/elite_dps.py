@@ -11,6 +11,8 @@ Modelo (o mesmo dos dois lados, por isso a razão é o que vale):
   (Comedor de Sonhos) conta × 0,5 (sai só com o jogador confuso); as iscas (`fakes`) não contam; salvas do `volley` e
   linhas do `edge_lines` contam uma a uma (acertos em sequência; `n_phase3` dá as salvas na fase 3); escuridão 0; a arena
   que encolhe conta um tique.
+- Lance (E4): raios do `strikes` e travessias do `rush` contam um a um; a Dança do Dragão (canal) vale 0 e o ganho de
+  ritmo dela não entra (como o Fortalecer).
 - antes: um golpe de k médio da lista dos tipos a cada `every` ÷ fator de barras (× 0,6 na fúria do ás);
 - depois: sorteio por peso (× 1,6 no recém-liberado), ciclo = duração do golpe (como GymMon._kit_cast) + `rest` ×
   dificuldade ÷ min(fator, bar_cd_cap) (× 0,6 na fúria; × 0,7 depois do Quebra-Concha) + `recover`;
@@ -54,7 +56,7 @@ def hits(mv, kit, phase=1, fixed_k=0.0):
     k = mv.get("k", 1.0)
     if c == "volley":
         return k * (mv["n_phase3"] if phase >= 3 and mv.get("n_phase3", 0) > 0 else mv.get("waves", 1))
-    if c == "edge_lines":
+    if c in ("edge_lines", "strikes", "rush"):
         return k * mv.get("n", 1)
     if c == "marks":
         return k * mv.get("n", 1)
@@ -120,6 +122,10 @@ def dur(mv, kit, phase):
         return t + mv.get("beat", 0.45) * (mv.get("n", 1) - 1) + 0.24
     if c == "edge_converge":
         return t + mv.get("stagger", 0.12) * (mv.get("n", 1) - 1) + 0.3
+    if c == "strikes":
+        return mv.get("beat", 0.5) * mv.get("n", 1) + t
+    if c == "rush":
+        return t + mv.get("beat", 0.55) * (mv.get("n", 1) - 1) + mv.get("act", 0.24)
     return t + mv.get("act", ACT)  # padrões de ginásio, salto e demais: aviso + `act`
 
 

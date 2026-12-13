@@ -941,9 +941,9 @@ vec4 br_leg(Hz h, vec2 o, vec2 dir, float tip, int mode, float band) {
 vec4 br_hjk(Hz h, EPal P, BC b) {
 	vec2 kd = normalize(h.ax + vec2(0.0, 0.9));
 	if (b.warn) {
-		bool locked = h.tm >= h.tele - 0.35;
+		bool locked = h.tm >= h.tele - h.lock_t;
 		if (locked) {
-			float q = clamp((h.tele - h.tm) / 0.35, 0.0, 1.0);
+			float q = clamp((h.tele - h.tm) / max(h.lock_t, 0.01), 0.0, 1.0);
 			vec4 f = br_put(h, h.o - kd * (30.0 + floor(q * 5.0) * 16.0), kd, S_FOOT, 2.0, R_LEE, mod(b.fr, 2.0) < 1.0 ? 2 : 0);
 			if (f.a > 0.0) {
 				return f;

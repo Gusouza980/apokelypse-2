@@ -26,7 +26,7 @@
 			"hint": "Saia das faixas de gelo!",
 			"kind": "ice",
 			"every_s": 22,
-			"warn_s": 1.7,
+			"warn_s": 1.2,
 			"active_s": 2.5,
 			"damage": 14,
 			"width": 46
@@ -57,7 +57,7 @@
 			"hint": "Desvie dos três impactos!",
 			"kind": "rock",
 			"every_s": 19,
-			"warn_s": 1.4,
+			"warn_s": 1.0,
 			"active_s": 0.45,
 			"damage": 20,
 			"width": 65
@@ -88,7 +88,7 @@
 			"hint": "Atravesse o anel antes que se feche!",
 			"kind": "ghost",
 			"every_s": 21,
-			"warn_s": 2,
+			"warn_s": 1.4,
 			"active_s": 2.6,
 			"damage": 17,
 			"width": 32
@@ -119,7 +119,7 @@
 			"hint": "Fuja da cruz de raios!",
 			"kind": "dragon",
 			"every_s": 17,
-			"warn_s": 1.6,
+			"warn_s": 1.1,
 			"active_s": 1.4,
 			"damage": 19,
 			"width": 36

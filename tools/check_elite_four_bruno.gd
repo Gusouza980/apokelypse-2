@@ -11,7 +11,7 @@ extends SceneTree
 ## pulso avisado desde o início); Cauda de Ferro (empurra); Pedras Furtivas (recolocadas na fase nova, trocam as antigas);
 ## Arremesso Sísmico (vórtice no corpo); Fortalecer (+15% até 3, interrompível); Mil Punhos (marcas no tempo certo dentro
 ## do combo); Chute Elástico (tesoura ±0,35 rad); Chute Giratório em dois cones (meia-lua na frente e calcanhar de volta
-## atrás, §17), eco dos perigos (0,45 s de desenho sem dano, só no Bruno) e direção dos círculos; kits e ids (§5.2, sem repetição), aviso ≥ 0,45 s sem ferir, fases e
+## atrás, §17), eco dos perigos (0,45 s de desenho sem dano, só no Bruno) e direção dos círculos; kits e ids (§5.2, sem repetição), aviso ≥ 0,3 s sem ferir, fases e
 ## fúria, pior caso ≤ 48 perigos e mesma seed = mesma sequência.
 ## Uso: tools/run_checks.sh elite_four_bruno (passo fixo)
 ## O GymMon é carregado em tempo de execução (usa autoloads): `g` fica sem tipo; GymMon.OP_*: 0 parado, 1 salto/cavar,
@@ -87,6 +87,19 @@ func _ix(g: Node, id: String) -> int:
 		if g.moves[i].id == id:
 			return i
 	return -1
+
+
+## Quadros do aviso de `mv` (até o 1º passo que pode ferir), lidos dos dados: nesse intervalo nada pode acertar.
+func _warn_frames(g: Node, mv: Gyms.Move) -> int:
+	var lvl := Gyms.lvl_dmg.size()
+	var s: float = g._tele_of(mv, lvl)
+	if mv.cast == Gyms.C_COMBO:
+		s = INF
+		for k in mv.steps_use.size():
+			s = minf(s, mv.steps_at[k] + g._tele_of(g.moves[mv.steps_use[k]], lvl))
+	elif mv.cast == Gyms.C_STRIKES:
+		s *= 0.85 # HazardCasts.OP_STRIKE
+	return floori(s * 60.0) - 1
 
 
 func _tick(g: Node, n: int) -> void:
@@ -177,7 +190,7 @@ func _run() -> void:
 		var later := 0
 		var rage := 0
 		for mv in m.kit:
-			_check(maxf(Gyms.league_tele_min, mv.tele) >= 0.45 and (mv.cast == Gyms.C_COMBO or mv.tele >= 0.45), "%s/%s aviso curto" % [m.name, mv.id])
+			_check(maxf(Gyms.league_tele_min, mv.tele) >= 0.3 and (mv.cast == Gyms.C_COMBO or mv.tele >= 0.3), "%s/%s aviso curto" % [m.name, mv.id])
 			_check(mv.cast != Gyms.C_CHANNEL or mv.recover == 0.0, "%s/%s canal com Exposto" % [m.name, mv.id])
 			if mv.sub:
 				continue
@@ -259,7 +272,7 @@ func _run() -> void:
 	_reset_player(Vector2(0, 0))
 	var hp0 := body.hp
 	g._kit_start(_ix(g, "hi-jump-kick"))
-	_tick(g, 40) # a sombra travou (0,35 s antes do pouso)
+	_tick(g, 26) # a sombra travou (0,25 s antes do pouso)
 	_pl.position = Vector2(320, 200)
 	var rec_f := 0
 	var was_fallen := false
@@ -276,7 +289,7 @@ func _run() -> void:
 	hp0 = body.hp
 	g._kit_start(_ix(g, "hi-jump-kick"))
 	rec_f = 0
-	for f in 200:
+	for f in 150: # antes de o cérebro lançar o golpe seguinte (aviso + Exposto + descanso)
 		_tick(g, 1)
 		if g.op == 5:
 			rec_f += 1
@@ -285,7 +298,7 @@ func _run() -> void:
 	_idle(g)
 	_reset_player(Vector2(40, 0))
 	g._kit_start(_ix(g, "low-kick"))
-	_tick(g, 80) # o Chute Alto saiu aos 0,7 s e a sombra travou aos 1,25 s
+	_tick(g, 70) # o Chute Alto saiu aos 0,7 s e a sombra travou aos 1,1 s
 	_pl.position = Vector2(-320, 200)
 	rec_f = 0
 	for f in 260:
@@ -422,7 +435,7 @@ func _run() -> void:
 	var combat := root.get_node("Combat")
 	combat.call("register", body)
 	_idle(g)
-	_reset_player(Vector2(0, 200))
+	_reset_player(Vector2(0, 120))
 	g._kit_start(_ix(g, "dig"))
 	_tick(g, 20)
 	_check(body.visible and body.taken_k == 1.0 and int(combat.call("first_in_circle", body.position, 8.0)) != -1, "Cavar: visível na entrada (0,5 s)")
@@ -431,7 +444,7 @@ func _run() -> void:
 	_tick(g, 40) # 80 quadros: 1,33 s de perseguição, a 170 px/s
 	var chased: float = g.hazards.pos[0].distance_to(Vector2(0, -150))
 	_check(chased > 200.0 and chased < 232.0 and g.dig_n >= 3, "Cavar: a rachadura persegue a 170 px/s (%.0f px, %d pontos)" % [chased, g.dig_n])
-	_tick(g, 72)
+	_tick(g, 30) # sai aos 1,75 s (105 quadros)
 	_check(body.visible and body.taken_k == 1.0 and body.position.distance_to(g.hazards.pos[0]) < 1.0 and int(combat.call("first_in_circle", body.position, 8.0)) != -1, "Cavar: volta na saída")
 	_tick(g, 20)
 	_check(_pl.hits == 1 and g.op == 5, "Cavar: a saída acerta e ele fica Exposto")
@@ -512,13 +525,13 @@ func _run() -> void:
 	_to_phase(g, 2)
 	_reset_player(Vector2(0, -60))
 	g._kit_start(_ix(g, "counter"))
-	_check(g.op == 3 and is_equal_approx(body.taken_k, 0.5) and g.hazards.count == 1 and is_equal_approx(g.hazards.rad[0], 140.0) and is_equal_approx(g.hazards.tele[0], 1.1), "Contra-Ataque: guarda × 0,5 e o pulso r 140 avisado desde o início")
+	_check(g.op == 3 and is_equal_approx(body.taken_k, 0.5) and g.hazards.count == 1 and is_equal_approx(g.hazards.rad[0], 140.0) and is_equal_approx(g.hazards.tele[0], 0.75), "Contra-Ataque: guarda × 0,5 e o pulso r 140 avisado desde o início")
 	var hit_f := -1
 	for f in range(1, 90):
 		_tick(g, 1)
 		if hit_f < 0 and _pl.hits > 0:
 			hit_f = f
-	_check(absi(hit_f - 66) <= 1 and g.op == 0 and body.taken_k == 1.0, "Contra-Ataque: golpe aos 1,1 s, no fim da guarda (%d)" % hit_f)
+	_check(absi(hit_f - 45) <= 1 and g.op == 0 and body.taken_k == 1.0, "Contra-Ataque: golpe aos 0,75 s, no fim da guarda (%d)" % hit_f)
 	_free(g)
 
 	# 7b) Fatia §17 (cada golpe com um desenho): Chute Giratório em dois cones (meia-lua na frente, calcanhar de volta
@@ -537,18 +550,18 @@ func _run() -> void:
 		for h in g.hazards.count:
 			if g.hazards.kind[h] == LegendHazards.CONE and g.hazards.dir[h].x < -0.9:
 				back_seen = true
-	_check(absi(front_f - 42) <= 1 and _pl.hits == 1 and back_seen, "Chute Giratório: a frente acerta aos 0,7 s e o calcanhar mira para trás (quadro %d, %d acertos)" % [front_f, _pl.hits])
+	_check(absi(front_f - 30) <= 1 and _pl.hits == 1 and back_seen, "Chute Giratório: a frente acerta aos 0,5 s e o calcanhar mira para trás (quadro %d, %d acertos)" % [front_f, _pl.hits])
 	_idle(g)
-	_reset_player(Vector2(-100, -150)) # o primeiro chute mira aqui (à esquerda) e trava aos 0,45 s
+	_reset_player(Vector2(-100, -150)) # o primeiro chute mira aqui (à esquerda) e trava aos 0,35 s
 	g._kit_start(_ix(g, "rolling-kick"))
-	_tick(g, 36)
+	_tick(g, 24)
 	_pl.position = Vector2(100, -150) # com a mira travada, passa para as costas: só o calcanhar de volta pega
 	var back_f := -1
-	for f in range(37, 90):
+	for f in range(25, 90):
 		_tick(g, 1)
 		if back_f < 0 and _pl.hits > 0:
 			back_f = f
-	_check(absi(back_f - 72) <= 1 and _pl.hits == 1, "Chute Giratório: o calcanhar de volta acerta atrás aos 1,2 s (quadro %d, %d acertos)" % [back_f, _pl.hits])
+	_check(absi(back_f - 51) <= 1 and _pl.hits == 1, "Chute Giratório: o calcanhar de volta acerta atrás aos 0,85 s (quadro %d, %d acertos)" % [back_f, _pl.hits])
 	_idle(g)
 	_reset_player(Vector2(300, -150)) # fora do alcance
 	g._kit_start(_ix(g, "rolling-kick"))
@@ -563,7 +576,7 @@ func _run() -> void:
 	g._kit_start(_ix(g, "dynamic-punch"))
 	_check(g.hazards.count == 1 and g.hazards.dir[0].distance_to(Vector2.RIGHT) < 0.01 and is_equal_approx(g.hazards.reach[0], 200.0), "círculo aponta do corpo para o alvo e sabe a distância")
 	_pl.position = Vector2(-300, 300) # sai do golpe
-	_tick(g, 73) # aviso 0,95 + golpe 0,25 = 72 quadros
+	_tick(g, 55) # aviso 0,65 + golpe 0,25 = 54 quadros
 	_check(g.hazards.count == 1 and _live(g) == 0 and _pl.hits == 0, "depois do golpe o perigo fica só como eco (%d, vivos %d)" % [g.hazards.count, _live(g)])
 	_pl.position = Vector2(200, -150) # entra no eco: não fere
 	_tick(g, 20)
@@ -580,7 +593,7 @@ func _run() -> void:
 	lor.hazards.clear()
 	lb.queue_free()
 
-	# 8) Aviso ≥ 0,45 s e nada fere no aviso (cada golpe de topo, na fase 3, o ás em fúria).
+	# 8) Aviso ≥ 0,3 s e nada fere no aviso (cada golpe de topo, na fase 3, o ás em fúria).
 	for j in _bruno.team.size():
 		g = _brain(j)
 		_to_phase(g, 3)
@@ -592,7 +605,7 @@ func _run() -> void:
 			g.angry = mv.rage
 			_reset_player(Vector2(30, 20))
 			_check(g._kit_start(i), "%s não saiu" % mv.id)
-			for f in 26:
+			for f in _warn_frames(g, mv):
 				_tick(g, 1)
 				_check(_pl.hits == 0, "%s feriu no aviso (quadro %d)" % [mv.id, f])
 		g.angry = false

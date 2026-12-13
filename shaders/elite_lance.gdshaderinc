@@ -782,7 +782,7 @@ vec4 la_claw(Hz h, EPal P, BC b) {
 vec4 la_dive(Hz h, EPal P, BC b) {
 	vec2 dd = normalize(vec2(h.ax.x * 0.55, 1.0)); // mergulha de cima, inclinado para o lado do alvo
 	if (b.warn) {
-		bool locked = h.tele - h.tm < 0.4;
+		bool locked = h.tele - h.tm < h.lock_t;
 		float left = h.tele - b.tq;
 		if (left < 0.26) {
 			float q = 1.0 - left / 0.26;

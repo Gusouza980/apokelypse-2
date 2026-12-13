@@ -163,6 +163,7 @@ func _start_intro() -> void:
 		for m in GymMon.sign_materials():
 			extra.append(m)
 		_warm = LegendHazardArt.new()
+		_warm.set_elite_stage(gym.league_stage) # o shader elite deste integrante
 		_warm.prewarm(_intro, fams, extra)
 
 

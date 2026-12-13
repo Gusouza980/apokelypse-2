@@ -34,6 +34,13 @@ const BLINK_S := 0.25 ## s sumido no `blink`
 const DROWSY_DELAY := 1.5 ## s até a lentidão do Bocejo
 const MIRROR_K := 0.5 ## dano das imagens do espelho
 const LAND_R := 14.0 ## folga do pouso contra a ArenaGrid
+## Bruno (fatia E2): tempos de um combo com pontos de ritmo, rastro do Cavar (pontos guardados a cada DIG_EVERY s) e a
+## duração do soco que fecha uma investida (`r` > 0 na investida do kit: Sequência Mach).
+const BEAT_MAX := 8
+const DIG_TRAIL := 16
+const DIG_EVERY := 0.1
+const DASH_END_ACT := 0.15
+const MINE_TAG := 1 << 20 ## marca das minas de um golpe `reopen` (+ índice no kit): o lançamento seguinte troca as antigas
 enum { OP_IDLE, OP_AIR, OP_BLINK, OP_GUARD, OP_CHANNEL, OP_RECOVER }
 ## Passos próprios na linha do tempo (HazardCasts.OP_OWN, i0): segunda parede do Surfar e inversão do giro.
 const OWN_WALL := 1
@@ -45,9 +52,19 @@ const E4_SKINS: Array[Dictionary] = [
 	{"aurora-beam": 0, "@ice_patch": 1, "hail": 2, "icy-wave": 3, "spike-cannon": 4, "icicle-spear": 5, "ice-spikes": 6,
 		"future-sight": 7, "yawn": 8, "hydro-pump": 9, "sweet-kiss": 10, "ice-punch-jab": 11, "ice-punch-last": 11,
 		"frost-spin": 12, "surf": 13, "body-slam": 14, "sheer-cold": 15, "confuse-ray": 16},
-	{}, {}, {},
+	{"rock-tomb-cage": 0, "rock-tomb-rain": 1, "dig": 2, "fault-line-dig": 2, "iron-tail": 3, "earthquake-a": 4,
+		"earthquake-b": 4, "mach-jab": 5, "mach-last": 5, "elemental-punch": 6, "@punch-ice": 7, "@punch-thunder": 8,
+		"@fire_pool": 9, "counter-blow": 10, "dynamic-punch": 11, "hi-jump-kick": 12, "rolling-kick": 13,
+		"stretch-kick-l": 14, "stretch-kick-r": 14, "stretch-kick-c": 14, "low-kick-sweep": 15, "stealth-rock": 16,
+		"bind": 17, "rock-slide": 18, "fault-line-cracks": 19, "cross-chop": 20, "four-arms-jab": 21, "four-arms-grab": 22,
+		"seismic-toss-pull": 23, "seismic-toss-slam": 24, "thousand-fists-spin": 25, "thousand-fists-marks": 26},
+	{}, {},
 ]
 const LEAVE_ICE_KEY := "@ice_patch"
+const LEAVE_FIRE_KEY := "@fire_pool" ## poça de fogo do Soco de Fogo (Bruno)
+## Socos Elementais: o fogo usa a skin do golpe; gelo e trovão, estas (o elemento seguinte se lê pelo desenho).
+const PUNCH_ICE_KEY := "@punch-ice"
+const PUNCH_THUNDER_KEY := "@punch-thunder"
 const MIRROR_TINT := Color(0.57, 0.96, 1.0, 0.85) ## imagens do Espelho Gélido (pontilhadas, elite_body_sign modo 2)
 ## Sinais no corpo (E1v, desenhados pelo RenderingServer, sem nó novo). Quadros por segundo da animação dos sinais.
 const SIGN_FPS := 12.0
@@ -55,6 +72,8 @@ const SIGN_SHADER := preload("res://shaders/elite_body_sign.gdshader")
 const LEAP_H := 46.0 ## altura do arco do salto (px)
 const STAR_COL := Color(1.0, 0.95, 0.62) ## estrelas do Exposto
 const STAR_INK := Color(0.16, 0.12, 0.05)
+## Divisa "^" de 5×3 pixels de arte por acúmulo do Fortalecer (x, y).
+const BUFF_PX: Array[Vector2i] = [Vector2i(-2, 1), Vector2i(-1, 0), Vector2i(0, -1), Vector2i(1, 0), Vector2i(2, 1)]
 ## Trinca da concha do Cloyster (Quebra-Concha), em fração do retângulo do sprite: dois traços.
 const CRACK_A: Array[Vector2] = [Vector2(0.5, 0.22), Vector2(0.44, 0.34), Vector2(0.54, 0.45), Vector2(0.46, 0.58), Vector2(0.55, 0.7)]
 const CRACK_B: Array[Vector2] = [Vector2(0.54, 0.45), Vector2(0.66, 0.5), Vector2(0.72, 0.6)]
@@ -91,6 +110,22 @@ var channels_done := 0
 var channels_broken := 0
 var buff_stacks := 0
 var substeps := 0 ## passos de combo disparados (checks)
+## Ritmo (regra de Bruno, fatia E2). PONTO DE LEITURA do visual (E2v): enquanto `beat_n` > 0, o combo em curso tem
+## `beat_n` tempos; o tempo k bate `beat_at[k]` s depois do início do combo (`beat_t` é o relógio do combo); `beat_lit`
+## tempos já bateram (pontos acesos) e `beat_big` é o finalizador (o último, desenhado maior). O centro dos pontos é o
+## corpo. Os tempos ficam até o fim do Exposto que segue o finalizador.
+var beat_n := 0
+var beat_at := PackedFloat32Array()
+var beat_lit := 0
+var beat_t := 0.0
+var beat_big := -1
+## Queda do Chute Alto (Hitmonlee): `fallen` enquanto ele está caído (Exposto da queda); `falls` conta (checks).
+var fallen := false
+var falls := 0
+## Rachadura do Cavar (E2v): pontos por onde a frente passou debaixo da terra, do mais antigo ao mais novo
+## (`dig_trail[0 .. dig_n − 1]`); a frente atual é a posição do círculo de saída. Vale enquanto `op` = OP_AIR e o corpo some.
+var dig_trail := PackedVector2Array()
+var dig_n := 0
 
 var _dmg_k := 1.0
 var _cd_k := 1.0
@@ -156,6 +191,18 @@ var _buff_dmg := 1.0
 var _buff_cd := 1.0
 var _prev_p := Vector2.ZERO
 var _stage := -1 ## integrante da Liga (Gyms.league), -1 fora dela
+# Bruno (E2)
+var _op_hide := 0.0 ## cavar/mergulho: o corpo some quando `_op_t` chega aqui (depois da entrada `sink`)
+var _dig_t := 0.0
+var _fall_mv: Gyms.Move ## salto com queda que pousou neste golpe (a decisão sai no fim dele)
+var _fall_tag := 0
+var _combo_sign := 1.0 ## lado sorteado por golpe para os desvios `offset` (aberturas e tesoura)
+var _cage_at := Vector2.ZERO
+var _cage_r := 0.0
+var _opened := PackedInt32Array() ## golpe `reopen`: última fase em que já saiu como abertura
+var _dash_end := 0 ## marca do soco no fim da investida (0 = sem soco)
+var _dash_reach := 0.0
+var _beat_sfx := -1
 # Sinais no corpo (RenderingServer): sob o sprite, dessaturado por cima, enfeites por cima, sobre o jogador e o espelho.
 var _rid_under := RID()
 var _rid_desat := RID()
@@ -166,6 +213,7 @@ var _rid_ground := RID()
 var _signs_on := false
 var _tinted := false
 var _posed := false
+var _fell := false ## sprite deitado (Queda) já posto
 var _sprite_y := 0.0
 
 
@@ -189,6 +237,11 @@ func setup(m: Gyms.Member, dmg_k: float, cd_k: float, color: Color, type_ix: int
 	else:
 		_roll_moves()
 	fired.resize(moves.size())
+	_opened.resize(moves.size())
+	_opened.fill(1) # a fase 1 não força nada
+	beat_at.resize(BEAT_MAX)
+	dig_trail.resize(DIG_TRAIL)
+	_beat_sfx = Sfx.shot_id("melee", "fighting")
 	_rest = m.every * cd_k * 0.8 # primeiro golpe logo depois de entrar
 	if m.bars > 1:
 		_update_bars()
@@ -213,6 +266,7 @@ func setup(m: Gyms.Member, dmg_k: float, cd_k: float, color: Color, type_ix: int
 			if Gyms.league[s].team.has(m):
 				_stage = s
 		hazards.league = true
+		hazards.elite_stage = maxi(0, _stage)
 		hazards.warm_families = kit_families(m, _stage)
 	_ctx.hazards = hazards
 	_ctx.rng = Rng.elite
@@ -387,6 +441,21 @@ func _cast(mv: Gyms.Move, lvl: int) -> bool:
 		_dash_hit = false
 		_dash_drops = 0
 		_dash_sk = _skin_of(mv) if mv.kit and mv.leave != Gyms.LEAVE_NONE else 0
+		_dash_end = 0
+		if mv.kit and mv.r > 0.0:
+			# Soco no fim da corrida (Sequência Mach): o dano sai do círculo avisado na ponta da pista, que acompanha a mira
+			# enquanto ela acompanha; o contato da corrida não fere.
+			_dash_reach = _dash_speed * _dash_time * (Gyms.rage_spd_k if angry else 1.0)
+			hazards.type_a = _type_index(mv.type)
+			var z := hazards.add_circle(_clamp_arena(body.global_position + _dash_dir * _dash_reach), mv.r, 0.0, _dash_windup + _dash_time, DASH_END_ACT, _dash_dmg, _color)
+			if z >= 0:
+				_tag_seq += 1
+				_dash_end = _tag_seq
+				hazards.tag[z] = _dash_end
+				hazards.skin[z] = _skin_of(mv)
+				if mv.fixed > 0.0:
+					hazards.true_k[z] = 1.0
+			_dash_dmg = 0.0
 		body.set("hold_t", _dash_windup + _dash_time + 0.1)
 		_lane.queue_redraw()
 		dashes += 1
@@ -435,9 +504,11 @@ func _spawn(mv: Gyms.Move, lvl: int, from: Vector2, k: float, color: Color) -> v
 				var off := (float(j) - float(n - 1) * 0.5) * mv.spread
 				_mark(h.add_line(from, Vector2.from_angle(ang + off), mv.len, _g(mv.width, mv.w * gs, kt), float(j) * mv.stagger if kt else 0.0, tele, _g(mv.act, ACT, kt), dmg, color), h.type_a)
 		"beam":
-			var i := h.add_line(from, d, _g(mv.len, 560.0, kt), _g(mv.width, 34.0 * sz, kt), 0.0, tele, _g(mv.act, 0.35, kt), dmg, color, LegendHazards.F_AIM)
+			var off := mv.offset * _combo_sign if kt else 0.0 # kit: a mira fica `offset` rad ao lado do jogador (tesoura)
+			var i := h.add_line(from, d.rotated(off), _g(mv.len, 560.0, kt), _g(mv.width, 34.0 * sz, kt), 0.0, tele, _g(mv.act, 0.35, kt), dmg, color, LegendHazards.F_AIM)
 			if i >= 0:
 				h.ring0[i] = _g(mv.lock, 0.3, kt) # a mira trava 0,3 s antes
+				h.gap_a[i] = off
 			_mark(i, h.type_a)
 		"cone":
 			var i := h.add_cone(from, d, _g(mv.half, 0.4 * sz, kt), _g(mv.len, 300.0 * sz, kt), 0.0, tele, _g(mv.act, 0.3, kt), dmg, color, LegendHazards.F_AIM)
@@ -451,11 +522,18 @@ func _spawn(mv: Gyms.Move, lvl: int, from: Vector2, k: float, color: Color) -> v
 					at = from + Vector2(0.0, MUZZLE) + d * mv.ahead # à frente de quem golpeia (Soco de Gelo)
 				_mark(h.add_circle(at, mv.r * gs, float(j) * _g(mv.stagger, 0.14, kt), tele, _g(mv.act, ACT, kt), dmg, color), h.type_a)
 		"rain":
+			var rc := p
+			var spread := 170.0
+			if kt and mv.in_cage and _cage_r > 0.0:
+				rc = _cage_at # dentro da última cela (Tumba de Rochas)
+				spread = maxf(0.0, _cage_r - _g(mv.r, 44.0 * sz, kt))
 			for j in n:
-				var at := p + Vector2.from_angle(Rng.elite.randf() * TAU) * sqrt(Rng.elite.randf()) * 170.0
+				var at := rc + Vector2.from_angle(Rng.elite.randf() * TAU) * sqrt(Rng.elite.randf()) * spread
 				_mark(h.add_circle(at, _g(mv.r, 44.0 * sz, kt), float(j) * _g(mv.stagger, 0.09, kt), tele, _g(mv.act, ACT, kt), dmg, color), h.type_a)
 		"nova":
-			_mark(h.add_ring(from, _g(mv.r0, 24.0, kt), _g(mv.r1, 300.0, kt), _g(mv.thick, 28.0 * sz, kt), Rng.elite.randf() * TAU, _g(mv.gap, 0.5, kt), 0.0, tele, _g(mv.act, 0.55, kt), dmg, color), h.type_a)
+			# Kit com `offset`: a abertura fica a `offset` rad do eixo do jogador, no lado do golpe (Terremoto, Rasteira).
+			var gc := ang + mv.offset * _combo_sign if kt and mv.offset != 0.0 else Rng.elite.randf() * TAU
+			_mark(h.add_ring(from, _g(mv.r0, 24.0, kt), _g(mv.r1, 300.0, kt), _g(mv.thick, 28.0 * sz, kt), gc, _g(mv.gap, 0.5, kt), 0.0, tele, _g(mv.act, 0.55, kt), dmg, color), h.type_a)
 		"pulse":
 			_mark(h.add_circle(from + Vector2(0.0, MUZZLE), mv.r * gs, 0.0, tele, _g(mv.act, 0.3, kt), dmg, color), h.type_a)
 		"mines":
@@ -463,7 +541,8 @@ func _spawn(mv: Gyms.Move, lvl: int, from: Vector2, k: float, color: Color) -> v
 				var at := p + Vector2.from_angle(Rng.elite.randf() * TAU) * sqrt(Rng.elite.randf()) * 130.0
 				_mark(h.add_circle(at, mv.r * gs, float(j) * 0.08, tele, mv.life, dmg * 0.5, color, LegendHazards.F_ZONE), h.type_a)
 		"vortex":
-			var i := h.add_circle(p, _g(mv.r, 70.0 * sz, kt), 0.0, tele, _g(mv.act, 1.8, kt), dmg * 0.4, color, LegendHazards.F_ZONE | LegendHazards.F_PULL)
+			var vc := from + Vector2(0.0, MUZZLE) if kt and mv.on_body else p
+			var i := h.add_circle(vc, _g(mv.r, 70.0 * sz, kt), 0.0, tele, _g(mv.act, 1.8, kt), dmg * 0.4, color, LegendHazards.F_ZONE | LegendHazards.F_PULL)
 			if i >= 0:
 				h.thick[i] = _g(mv.pull, 110.0, kt)
 			_mark(i, h.type_a)
@@ -538,6 +617,8 @@ func _dash_tick(delta: float) -> void:
 			var aim := _player.global_position - body.global_position
 			if aim.length_squared() > 1.0:
 				_dash_dir = aim.normalized()
+				if _dash_end != 0:
+					_move_tagged(_dash_end, _clamp_arena(body.global_position + _dash_dir * _dash_reach))
 		_lane.queue_redraw()
 		if _dash_left <= 0.0:
 			_dash_phase = 2
@@ -600,6 +681,17 @@ func _draw_lane() -> void:
 			_lane_px(at, light)
 	for j in range(-4, 5):
 		_lane_px(_dash_dir * (len - absf(float(j)) * 2.0) + _dash_dir.orthogonal() * float(j) * 2.0, light if u > 0.72 and fr % 2 == 0 else mid)
+	if kit and member.rule != null and member.rule.beat_pips:
+		# Ritmo (Bruno): linhas de velocidade de 1 pixel de arte entre os trilhos, traços de 4 que correm 2 por quadro.
+		var lanes := int(hw / 2.0) - 2
+		for l in range(-lanes, lanes + 1, 3):
+			if l == 0:
+				continue
+			var ph := posmod(l * 7, 11)
+			var o := _dash_dir.orthogonal() * float(l) * 2.0
+			for i in steps:
+				if posmod(i - fr * 2 + ph, 11) < 4:
+					_lane_px(_dash_dir * (float(i) * 2.0) + o, light if posmod(i - fr * 2 + ph, 11) == 3 else mid)
 
 
 ## Um pixel de arte da pista no ponto `local` do corpo, preso à grade do mundo.
@@ -681,9 +773,10 @@ func _sign_px(rid: RID, local: Vector2, c: Color) -> void:
 ## enquanto algo aparece.
 func _draw_signs() -> void:
 	var flying := op == OP_AIR and _op_fly
+	var digging := op == OP_AIR and _op_mv != null and _op_mv.cast == Gyms.C_BURROW
 	var want := frost > 0 or op == OP_GUARD or op == OP_RECOVER or op == OP_CHANNEL or flying or _mirror_t > 0.0 \
-			or _taken_base > 1.0
-	if not want and not _signs_on and not _tinted and not _posed:
+			or _taken_base > 1.0 or beat_n > 0 or fallen or digging or buff_stacks > 0
+	if not want and not _signs_on and not _tinted and not _posed and not _fell:
 		return
 	_ensure_sign_items()
 	RenderingServer.canvas_item_clear(_rid_under)
@@ -710,17 +803,36 @@ func _draw_signs() -> void:
 		var lock := _g(_op_mv.lock, 0.35, true)
 		var k := clampf(1.0 - _op_t / maxf(lock, 0.01), 0.0, 1.0)
 		hgt = floorf(sin(PI * k) * LEAP_H / 2.0) * 2.0
-	if has_spr and (flying or _posed):
+	# Cavar (entrada `sink`, corpo ainda visível): afunda em degraus, achatado e mais largo.
+	var sink := 0.0
+	if digging and body.visible and _op_mv.sink > 0.0:
+		sink = floorf(clampf(1.0 - (_op_t - _op_hide) / _op_mv.sink, 0.0, 1.0) * 6.0) / 6.0
+	var posing := flying or sink > 0.0
+	if has_spr and (posing or _posed):
+		var off := Vector2(0.0, -hgt) if flying else Vector2(0.0, floorf(sink * 4.0) * 2.0)
+		var sq := Vector2(1.0 + 0.2 * sink, 1.0 - 0.45 * sink) if sink > 0.0 else Vector2.ONE
 		if _sprite.has_method("set_pose"):
-			_sprite.call("set_pose", Vector2(0.0, -hgt), Vector2.ONE)
+			_sprite.call("set_pose", off, sq)
 		else:
-			_sprite.position.y = _sprite_y - hgt
-		_posed = flying
+			_sprite.position.y = _sprite_y + off.y
+		_posed = posing
+	# Queda do Chute Alto: deitado de lado (giro de 90° nos pés) até levantar.
+	if has_spr and fallen != _fell:
+		_fell = fallen
+		var tilt := PI * 0.5 if fallen else 0.0
+		if _sprite.has_method("set_tilt"):
+			_sprite.call("set_tilt", tilt, Vector2.ZERO)
+		else:
+			_sprite.rotation = tilt
 	if not want:
 		return
 	var ink := _sign_ink()
 	var light := _sign_light()
 	var rad := float(body.get("radius")) if body.get("radius") != null else 20.0
+	if beat_n > 0:
+		_draw_beats(rad, fr, ink, light)
+	if digging:
+		_draw_dig(rad, sink, fr, ink, light)
 	if flying:
 		var rx := rad * (1.0 - 0.35 * hgt / LEAP_H)
 		var ry := rx * 0.36
@@ -754,9 +866,16 @@ func _draw_signs() -> void:
 	if op == OP_RECOVER:
 		RenderingServer.canvas_item_add_texture_rect_region(_rid_desat, rect, tex, src, Color(1.0, 1.0, 1.0, 0.6))
 		var orb := maxf(14.0, absf(rect.size.x * t.get_scale().x) * 0.3)
-		for k in 3:
-			var an := TAU * (float(fr % 12) / 12.0 + float(k) / 3.0)
-			var c := Vector2(cx + cos(an) * orb, top + 2.0 + sin(an) * orb * 0.3)
+		var stars := 3
+		var head := Vector2(cx, top + 2.0)
+		if fallen:
+			# Caído: a cabeça fica de lado (topo do sprite girado), 4 estrelas numa órbita mais larga e mais rápida.
+			head = t * Vector2(rect.get_center().x, rect.position.y) + Vector2(0.0, -4.0)
+			orb *= 1.4
+			stars = 4
+		for k in stars:
+			var an := TAU * (float(fr % 12) / 12.0 * (1.5 if fallen else 1.0) + float(k) / float(stars))
+			var c := head + Vector2(cos(an) * orb, sin(an) * orb * 0.3)
 			var col := STAR_COL if sin(an) > -0.3 else STAR_COL.darkened(0.35)
 			_sign_px(_rid_over, c + Vector2(2.0, 2.0), STAR_INK)
 			_sign_px(_rid_over, c, Color.WHITE)
@@ -778,6 +897,14 @@ func _draw_signs() -> void:
 			_sign_px(_rid_over, p, light if k % 3 == 0 else _color)
 			if k % 4 == 0:
 				_sign_px(_rid_over, p + Vector2(2.0, 0.0), light)
+	# Fortalecer (e Dança do Dragão): uma divisa "^" por acúmulo sobre a cabeça, enquanto durar.
+	if buff_stacks > 0:
+		for k in buff_stacks:
+			var c := Vector2(cx + (float(k) - float(buff_stacks - 1) * 0.5) * 10.0, top - 8.0)
+			for q in BUFF_PX:
+				_sign_px(_rid_over, c + Vector2(q.x * 2.0, q.y * 2.0 + 2.0), ink)
+			for q in BUFF_PX:
+				_sign_px(_rid_over, c + Vector2(q.x, q.y) * 2.0, light if q.y < 0 else _color)
 	# Concha rachada (Quebra-Concha): trinca escura com borda clara sobre o sprite até ele cair.
 	if _taken_base > 1.0:
 		_crack(CRACK_A, t, rect, ink, light)
@@ -789,6 +916,86 @@ func _draw_signs() -> void:
 			RenderingServer.canvas_item_add_set_transform(_rid_mirror, xf)
 			RenderingServer.canvas_item_add_texture_rect_region(_rid_mirror, rect, tex, src, MIRROR_TINT)
 	_draw_frost(fr)
+
+
+## Pontos de batida do Ritmo (Bruno): `beat_n` bolinhas de 2×2 pixels de arte no arco da frente de uma elipse nos pés,
+## acesas em sequência (`beat_lit`); a do finalizador (`beat_big`) é 3×3. A que acabou de acender pisca no claro; a próxima
+## pisca na cor do golpe nos 0,2 s antes de bater. Ficam até o fim do Exposto.
+func _draw_beats(rad: float, fr: int, ink: Color, light: Color) -> void:
+	var rx := maxf(rad * 1.5, 26.0)
+	var ry := rx * 0.4
+	for k in 24: # elipse pontilhada de apoio
+		if k % 2 == 0:
+			var an := TAU * float(k) / 24.0
+			_sign_px(_rid_ground, Vector2(cos(an) * rx, sin(an) * ry), Color(ink, 0.45))
+	for k in beat_n:
+		var an := PI * 0.5 + (float(beat_n - 1) * 0.5 - float(k)) * 0.5
+		var c := Vector2(cos(an) * rx, sin(an) * ry)
+		var big := k == beat_big
+		var n := 3 if big else 2
+		var lit := k < beat_lit
+		var since := beat_t - beat_at[k]
+		var col := _color.darkened(0.55) # ainda vai bater
+		if lit:
+			col = Color.WHITE if since < 0.17 else (light if big else _color.lerp(light, 0.4))
+		elif -since < 0.2 and fr % 2 == 0:
+			col = _color
+		for iy in n:
+			for ix in n:
+				var p := c + Vector2(float(ix) - float(n - 1) * 0.5, float(iy) - float(n - 1) * 0.5) * 2.0
+				if lit:
+					_sign_px(_rid_over, p + Vector2(2.0, 2.0), ink)
+				_sign_px(_rid_over, p, col)
+		if not lit and big:
+			_sign_px(_rid_over, c, ink) # o finalizador apagado: anel com miolo escuro
+
+
+## Cavar: na entrada, poeira afundando em volta dos pés; debaixo da terra (corpo invisível, desenho no item sobre os
+## perigos), a rachadura em zigue-zague do rastro `dig_trail` até a frente, que cresce com ela, com poeira pulando na frente.
+func _draw_dig(rad: float, sink: float, fr: int, ink: Color, light: Color) -> void:
+	if body.visible:
+		if sink <= 0.0:
+			return
+		var rx := maxf(rad * 1.3, 22.0) * (1.0 - 0.35 * sink)
+		for k in 14:
+			var an := TAU * float(k) / 14.0 + float(fr % 4) * 0.12
+			var p := Vector2(cos(an) * rx, sin(an) * rx * 0.38 + float((fr + k) % 3) * 2.0)
+			_sign_px(_rid_over, p + Vector2(0.0, 2.0), ink)
+			_sign_px(_rid_over, p, light if k % 3 == 0 else _puff)
+		return
+	var front := _op_at
+	var prev := dig_trail[0] if dig_n > 0 else front
+	for i in dig_n + 1:
+		var b := front if i == dig_n else dig_trail[i]
+		var seg := b - prev
+		var steps := int(seg.length() / 2.0)
+		if steps > 0:
+			var nrm := seg.normalized().orthogonal()
+			var old := i < dig_n - 9 # o começo do rastro já fecha: pontilhado
+			for s in steps:
+				var p := prev + seg * (float(s) / float(steps))
+				var ix := int(floorf(p.x / 6.0))
+				var iy := int(floorf(p.y / 6.0))
+				var j := float(posmod((ix * 73856093) ^ (iy * 19349663), 5) - 2) # −2..2 pixels de arte
+				if old and s % 2 == 1:
+					continue
+				var at := hazards.to_local(p + nrm * j * 2.0)
+				_top_px(at, ink)
+				if not old:
+					_top_px(at + nrm * 2.0, light)
+		prev = b
+	var f := hazards.to_local(front)
+	for k in 5: # poeira pulando na frente
+		var an := TAU * float(k) / 5.0 + float(fr) * 0.7
+		var hop := float((fr + k * 2) % 4)
+		var p := f + Vector2(cos(an) * 8.0, sin(an) * 4.0 - hop * 2.0)
+		_top_px(p + Vector2(0.0, 2.0), ink)
+		_top_px(p, _puff)
+
+
+## Um pixel de arte no item sobre os perigos (coordenadas do LegendHazards), preso à grade do mundo.
+func _top_px(local: Vector2, c: Color) -> void:
+	RenderingServer.canvas_item_add_rect(_rid_top, Rect2((local / 2.0).floor() * 2.0, Vector2(2.0, 2.0)), c)
 
 
 ## Traço da trinca `pts` (fração do retângulo do sprite) em pixels de arte: escuro, com 1 pixel claro ao lado.
@@ -863,6 +1070,12 @@ func _kit_tick(delta: float) -> void:
 	if _ctx.tl.left > 0:
 		_ev_t += delta
 		_run_timeline()
+	if beat_n > 0:
+		# Ritmo: acende o ponto de cada tempo quando ele bate (o som de batida marca; o finalizador soa mais forte).
+		beat_t += delta
+		while beat_lit < beat_n and beat_t >= beat_at[beat_lit] - 0.0001:
+			beat_lit += 1
+			Sfx.at(Sfx.LAND if beat_lit == beat_n else _beat_sfx, body.global_position)
 	if op != OP_IDLE:
 		_op_tick(delta)
 	if _busy_t > 0.0:
@@ -924,11 +1137,33 @@ func _kit_end() -> void:
 		return
 	var mv := moves[_cur]
 	_rest = _rest_of(mv)
-	if mv.recover > 0.0 and op != OP_CHANNEL and op != OP_GUARD: # o Exposto nunca atropela canal nem guarda
-		_begin_op(OP_RECOVER, mv, mv.recover)
+	var rec := mv.recover
+	if _fall_mv != null:
+		# Chute Alto (sozinho ou no fim da Rasteira): pouso que acertou = o Exposto curto dele; errou = Queda.
+		var missed := hazards.hit_tag != _fall_tag
+		rec = maxf(rec, _fall_mv.fall if missed else _fall_mv.recover)
+		if missed:
+			_fall(_fall_mv)
+		_fall_mv = null
+	if rec > 0.0 and op != OP_CHANNEL and op != OP_GUARD: # o Exposto nunca atropela canal nem guarda
+		_begin_op(OP_RECOVER, mv, rec)
 		body.set("taken_k", Gyms.exposed_k * _taken_base)
-		body.set("hold_t", maxf(float(body.get("hold_t")), mv.recover))
+		body.set("hold_t", maxf(float(body.get("hold_t")), rec))
+	else:
+		beat_n = 0
+		fallen = false
 	_cur = -1
+
+
+## Queda do Chute Alto: caído (Exposto mais longo, `fallen` para o visual) e perde `fall_pct` da vida máxima (nunca morre
+## disso).
+func _fall(mv: Gyms.Move) -> void:
+	falls += 1
+	fallen = true
+	var hp := float(body.get("hp"))
+	body.set("hp", maxf(1.0, hp - float(body.get("max_hp")) * mv.fall_pct))
+	Parts.burst(get_tree(), Parts.DUST, body.global_position, 6, 110.0, -PI * 0.5, TAU, _puff, 14.0, 0.6)
+	Cam.kick_in(get_tree(), 1.0)
 
 
 ## Pausa depois do golpe: `rest` (ou `moves.every`) × dificuldade ÷ min(fator de barras, bar_cd_cap), fúria e Dança.
@@ -958,6 +1193,9 @@ func _pick_kit() -> int:
 	var busy := _league_busy()
 	for i in moves.size():
 		var mo := moves[i]
+		if mo.reopen and not mo.sub and mo.phase <= phase and _opened[i] < phase and not (busy and mo.big):
+			_opened[i] = phase
+			return i # sai de novo a cada fase nova (Pedras Furtivas recolocadas)
 		if mo.opener and fired[i] == 0 and mo.phase <= phase and not mo.sub and not (busy and mo.big):
 			return i # o golpe de abertura da fase sai uma vez, assim que ela chega (Quebra-Concha)
 	var ok := 0
@@ -1017,6 +1255,16 @@ func _kit_start(i: int) -> bool:
 	var mv := moves[i]
 	_ev_t = 0.0
 	_ctx.tl.clear()
+	_fall_mv = null
+	fallen = false
+	beat_n = 0
+	beat_lit = 0
+	beat_t = 0.0
+	beat_big = -1
+	if _wants_side(mv):
+		_combo_sign = 1.0 if Rng.elite.randf() < 0.5 else -1.0
+	if mv.cast == Gyms.C_COMBO and member.rule != null and member.rule.beat_pips and mv.steps_use.size() >= 2:
+		_set_beats(mv)
 	# Espelho: os 2 golpes de topo seguintes (e os passos deles) se repetem nas imagens.
 	_mirror_on = _mirror_left > 0 and _mirror_t > 0.0 and mv.cast != Gyms.C_MIRROR
 	if _mirror_on:
@@ -1036,6 +1284,33 @@ func _kit_start(i: int) -> bool:
 	_rest = 1.0e9 # a pausa começa quando o golpe acaba (_kit_end)
 	_run_timeline() # passos no instante 0 saem já neste quadro
 	return true
+
+
+## O golpe (ou um passo dele) usa desvio `offset` num padrão de ginásio (abertura do anel, tesoura de linhas)? Então o
+## lado sai sorteado uma vez por golpe.
+func _wants_side(mv: Gyms.Move) -> bool:
+	if mv.offset != 0.0 and mv.cast < Gyms.GYM_PATTERNS:
+		return true
+	for s in mv.steps_use.size():
+		var sub := moves[mv.steps_use[s]]
+		if sub.offset != 0.0 and sub.cast < Gyms.GYM_PATTERNS:
+			return true
+	return false
+
+
+## Ritmo: um tempo por passo do combo, no instante em que o passo começa a ferir (fim do aviso; na investida com soco,
+## a chegada). O último é o finalizador.
+func _set_beats(mv: Gyms.Move) -> void:
+	var lvl := Gyms.lvl_dmg.size()
+	var n := mini(mv.steps_use.size(), BEAT_MAX)
+	for s in n:
+		var sub := moves[mv.steps_use[s]]
+		var t := mv.steps_at[s] + _tele_of(sub, lvl)
+		if sub.cast == Gyms.C_DASH and sub.r > 0.0:
+			t += _g(sub.act, DASH_TIME, true)
+		beat_at[s] = t
+	beat_n = n
+	beat_big = n - 1
 
 
 ## Dano de um golpe do kit: dmg × k × nível 5 × (dificuldade × ameaça × barras) × buff.
@@ -1058,6 +1333,7 @@ func _kit_cast(i: int) -> float:
 	var first := hazards.count
 	var dur := tele + act
 	_ctx.tk = tele
+	_ctx.t0 = _ev_t
 	_ctx.tl.src_now = i
 	_ctx.player = _player
 	last_level = lvl
@@ -1134,10 +1410,13 @@ func _kit_cast(i: int) -> float:
 			dur = tele + reach / speed + (beat if waves > 1 else 0.0)
 		Gyms.C_CAGE:
 			var gap_mid := (p - body.global_position).angle() # o vão fica do lado oposto ao corpo
-			HazardCasts.cage(_ctx, p, _g(mv.r, 120.0, true), _g(mv.thick, 34.0, true), gap_mid, _g(mv.gap, 0.5, true), tele, _g(mv.act, 2.6, true), dmg, sk)
+			_cage_at = p
+			_cage_r = _g(mv.r, 120.0, true)
+			HazardCasts.cage(_ctx, p, _cage_r, _g(mv.thick, 34.0, true), gap_mid, _g(mv.gap, 0.5, true), tele, _g(mv.act, 2.6, true), dmg, sk)
 			dur = tele + _g(mv.act, 2.6, true)
 		Gyms.C_COIL:
-			HazardCasts.coil(_ctx, p, _g(mv.r0, 260.0, true), _g(mv.r1, 90.0, true), _g(mv.thick, 40.0, true), Rng.elite.randf() * TAU, _g(mv.gap, 0.45, true), mv.gap_spin, tele, _g(mv.act, 2.4, true), dmg, sk)
+			# Em volta do corpo: o anel fecha sobre ele e a saída é seguir a abertura que gira (ou sair do alcance).
+			HazardCasts.coil(_ctx, body.global_position, _g(mv.r0, 260.0, true), _g(mv.r1, 90.0, true), _g(mv.thick, 40.0, true), Rng.elite.randf() * TAU, _g(mv.gap, 0.45, true), mv.gap_spin, tele, _g(mv.act, 2.4, true), dmg, sk)
 			dur = tele + _g(mv.act, 2.4, true)
 		Gyms.C_CROSS:
 			HazardCasts.cross(_ctx, p, aim.angle(), _g(mv.len, 320.0, true), _g(mv.width, 40.0, true), tele, act, dmg, sk)
@@ -1178,9 +1457,14 @@ func _kit_cast(i: int) -> float:
 		_:
 			if mv.cast >= 0 and mv.cast < Gyms.GYM_PATTERNS:
 				shots -= 1 # _cast conta
+				if mv.reopen:
+					_expire_tag(MINE_TAG + i) # as minas novas trocam as antigas
 				if not _cast(mv, lvl):
 					return -1.0
 				dur = tele + act
+				if mv.reopen:
+					for h in range(first, hazards.count):
+						hazards.tag[h] = MINE_TAG + i
 				if _mirror_on and _mirror_t > 0.0 and mv.cast != Gyms.C_DASH:
 					mimic(_mirror_a, mv, MIRROR_K, _color)
 					mimic(_mirror_b, mv, MIRROR_K, _color)
@@ -1212,7 +1496,7 @@ func _skin_or(mv: Gyms.Move, legend: int) -> int:
 	return e4 if e4 >= 0 else legend
 
 
-## Skin da Liga para a chave `id` (golpe ou LEAVE_ICE_KEY) no integrante deste Pokémon; -1 sem desenho próprio.
+## Skin da Liga para a chave `id` (golpe, LEAVE_ICE_KEY, LEAVE_FIRE_KEY ou elemento do soco) no integrante deste Pokémon; -1 sem desenho próprio.
 func _e4_skin(id: String) -> int:
 	if _stage < 0 or _stage >= E4_SKINS.size():
 		return -1
@@ -1267,6 +1551,9 @@ func _schedule_steps(mv: Gyms.Move, t0: float) -> float:
 
 ## Socos Elementais: ciclo fixo fogo → gelo → trovão. Fogo deixa poça, gelo deixa lento, trovão solta mais 2 círculos.
 func _cast_elemental(mv: Gyms.Move, p: Vector2, tele: float, act: float, dmg: float, sk: int) -> void:
+	var own := _e4_skin(PUNCH_ICE_KEY if _elem == 1 else PUNCH_THUNDER_KEY) if _elem > 0 else -1
+	if own >= 0:
+		sk = own # o desenho do elemento (só a skin muda)
 	var i := HazardCasts.elemental(_ctx, p, _g(mv.r, 62.0, true), tele, act, dmg, sk)
 	match _elem:
 		0:
@@ -1283,6 +1570,20 @@ func _cast_elemental(mv: Gyms.Move, p: Vector2, tele: float, act: float, dmg: fl
 	_elem = (_elem + 1) % 3
 
 
+## Perigos com a marca `tg` passam para `at` (o soco no fim da investida segue a pista).
+func _move_tagged(tg: int, at: Vector2) -> void:
+	for h in hazards.count:
+		if hazards.tag[h] == tg:
+			hazards.pos[h] = at
+
+
+## Perigos com a marca `tg` acabam no próximo passo do LegendHazards.
+func _expire_tag(tg: int) -> void:
+	for h in hazards.count:
+		if hazards.tag[h] == tg:
+			hazards.t[h] = hazards.tele[h] + hazards.act[h]
+
+
 func _skin_at(i: int, sk: int) -> void:
 	if i >= 0:
 		hazards.skin[i] = sk
@@ -1293,8 +1594,12 @@ func _leave_at(at: Vector2, kind: int, r: float, delay: float, life: float, dmg:
 	var z := hazards.add_circle(at, r, delay, 0.05, life, 0.0 if kind == Gyms.LEAVE_ICE else dmg, _color, LegendHazards.F_ZONE)
 	if z < 0:
 		return
-	var ice := _e4_skin(LEAVE_ICE_KEY) if kind == Gyms.LEAVE_ICE else -1
-	hazards.skin[z] = ice if ice >= 0 else sk
+	var own := -1 # placa de gelo da Lorelei, poça de fogo do Bruno
+	if kind == Gyms.LEAVE_ICE:
+		own = _e4_skin(LEAVE_ICE_KEY)
+	elif kind == Gyms.LEAVE_FIRE:
+		own = _e4_skin(LEAVE_FIRE_KEY)
+	hazards.skin[z] = own if own >= 0 else sk
 	if kind == Gyms.LEAVE_ICE:
 		hazards.onhit[z] = LegendHazards.ON_SLOW
 		hazards.onhit_s[z] = 0.6
@@ -1333,8 +1638,11 @@ func _begin_air(mv: Gyms.Move, p: Vector2, tele: float, dmg: float, sk: int) -> 
 	_op_dmg = dmg
 	_op_sk = sk
 	_op_hidden = mv.cast != Gyms.C_LEAP
+	_op_hide = tele - mv.sink
 	_op_dust = 0.0
 	_op_fly = false
+	dig_n = 0
+	_dig_t = 0.0
 	var i := hazards.add_circle(_op_at, _g(mv.r, 72.0, true), 0.0, tele, _g(mv.act, ACT, true), dmg, _color)
 	if i >= 0:
 		hazards.skin[i] = sk
@@ -1343,8 +1651,15 @@ func _begin_air(mv: Gyms.Move, p: Vector2, tele: float, dmg: float, sk: int) -> 
 	body.set("hold_t", tele + 0.3)
 	if body.has_method("play_attack"):
 		body.call("play_attack", "Charge", 1.15)
-	if _op_hidden:
-		body.visible = false
+	if _op_hidden and mv.sink <= 0.0:
+		_hide(true)
+
+
+## Corpo debaixo da terra ou no céu: invisível (o Combat ignora nó invisível, então os tiros não o miram) e sem receber
+## dano (o que já estava a caminho, queimadura e veneno incluídos). Na volta, o dano recebido de antes.
+func _hide(on: bool) -> void:
+	body.visible = not on
+	body.set("taken_k", 0.0 if on else _taken_base)
 
 
 ## Some BLINK_S s e reaparece: atrás do jogador pela direção do movimento (`blink_behind`) ou a `len` px dele, do lado do
@@ -1390,6 +1705,13 @@ func _op_tick(delta: float) -> void:
 					_op_from = body.global_position
 					_op_land = _clamp_arena(_op_at)
 				body.global_position = _op_from.lerp(_op_land, clampf(1.0 - _op_t / maxf(lock, 0.01), 0.0, 1.0))
+			if _op_hidden and body.visible and _op_t > 0.0 and _op_t <= _op_hide:
+				_hide(true) # fim da entrada (`sink`): agora some
+			if _op_hidden and not body.visible and mv.cast == Gyms.C_BURROW and _op_t > 0.0:
+				_dig_t -= delta
+				if _dig_t <= 0.0:
+					_dig_t = DIG_EVERY
+					_trail_push(_op_at)
 			if _op_t > lock:
 				var p := _player.global_position
 				if mv.cast == Gyms.C_BURROW:
@@ -1406,7 +1728,11 @@ func _op_tick(delta: float) -> void:
 			if _op_t <= 0.0:
 				body.global_position = _op_land if _op_fly else _clamp_arena(_op_at)
 				_op_fly = false
-				body.visible = true
+				if _op_hidden:
+					_hide(false)
+				if mv.fall > 0.0:
+					_fall_mv = mv # acertou ou não: decide no fim do golpe, depois do impacto
+					_fall_tag = _op_tag
 				Parts.burst(get_tree(), Parts.DUST, body.global_position, 4, 90.0, -PI * 0.5, TAU, _puff, 14.0, 0.5)
 				Cam.kick_in(get_tree(), 1.2)
 				op = OP_IDLE
@@ -1435,6 +1761,18 @@ func _op_tick(delta: float) -> void:
 			if _op_t <= 0.0:
 				body.set("taken_k", _taken_base)
 				op = OP_IDLE
+				beat_n = 0
+				fallen = false
+
+
+## Ponto novo da rachadura do Cavar (cheio: descarta o mais antigo).
+func _trail_push(at: Vector2) -> void:
+	if dig_n >= DIG_TRAIL:
+		for k in DIG_TRAIL - 1:
+			dig_trail[k] = dig_trail[k + 1]
+		dig_n = DIG_TRAIL - 1
+	dig_trail[dig_n] = at
+	dig_n += 1
 
 
 ## Canal que ninguém interrompeu: cura, mais dano ou mais ritmo (até `channel_max` vezes).

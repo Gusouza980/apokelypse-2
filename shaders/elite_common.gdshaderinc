@@ -1,11 +1,9 @@
-shader_type canvas_item;
-render_mode unshaded, blend_mix;
-
-// Golpes dos kits da Liga (plano docs/plans/2026-12-12-elite-quatro-ataques.md §6): 7ª família dos perigos
-// (scripts/legend_hazard_art.gd, ELITE_FAMILY). A skin chega como n = skin − SK_E4_0; o integrante é n / E4_PER_STAGE
-// e cada um tem o seu .gdshaderinc (elite_lorelei, elite_bruno, elite_agatha, elite_lance), com a paleta e os motivos
-// dele. Aqui ficam só as peças comuns aos quatro: paleta (EPal), tempo em quadros (10 a 12 por segundo), contorno de
-// aviso com falhas e fio tracejado, e a camada de motivos. Formato dos dados e formas em legend_common.gdshaderinc.
+// Peças comuns das famílias dos golpes da Liga (plano docs/plans/2026-12-12-elite-quatro-ataques.md §6): incluído por
+// shaders/elite_hazard_<integrante>.gdshader (uma por integrante, escolhida pelo LegendHazardArt.set_elite_stage: cada
+// duelo só usa a do integrante dele, e um shader só com os motivos dele custa menos que um com os quatro; fatia E2v). A
+// skin chega como n = skin − SK_E4_0 − E4_PER_STAGE × estágio. Aqui: paleta (EPal), tempo em quadros (12 por segundo),
+// contorno de aviso com falhas e fio tracejado, contorno tracejado do golpe, camada de motivos e as peças de tipo
+// reaproveitadas. Formato dos dados e formas em legend_common.gdshaderinc.
 // Estilo (pedido do dono): pixel art em grade PX = 2, contorno escuro de 1 pixel de arte, pontilhado Bayer 4×4 no lugar
 // de gradiente e NADA de área cheia (o chão e os sprites sempre aparecem). GL Compatibility: só texelFetch.
 
@@ -23,7 +21,7 @@ const int K_CIRCLE = 1;
 const int K_CONE = 2;
 const int K_RING = 3;
 const int K_BOLT = 4;
-const int E4_PER_STAGE = 20; // = LegendHazards.E4_PER_STAGE
+const int E4_PER_STAGE = 32; // = LegendHazards.E4_PER_STAGE
 const float E4_FPS = 12.0; // animação em quadros: nada de deslize contínuo
 
 // Paleta curta de um integrante: contorno, fundo, médio, cor, brilho e dois acentos.
@@ -103,30 +101,7 @@ vec2 e4_rot_off(vec2 cw, vec2 c, vec2 fx) {
 	return floor(vec2(dot(d, fx), dot(d, vec2(-fx.y, fx.x))) + 0.5);
 }
 
-#include "res://shaders/elite_lorelei.gdshaderinc"
-#include "res://shaders/elite_bruno.gdshaderinc"
-#include "res://shaders/elite_agatha.gdshaderinc"
-#include "res://shaders/elite_lance.gdshaderinc"
-
-void fragment() {
-	Hz h = hz_load(v_world, v_slot);
-	if (h.rad < 0.0) {
-		discard; // aquecimento do shader (LegendHazardArt._warm_up / prewarm)
-	}
-	int stage = h.skin / E4_PER_STAGE;
-	int n = h.skin - stage * E4_PER_STAGE;
-	vec4 col;
-	if (stage == 0) {
-		col = e4_lorelei(h, n);
-	} else if (stage == 1) {
-		col = e4_bruno(h, n);
-	} else if (stage == 2) {
-		col = e4_agatha(h, n);
-	} else {
-		col = e4_lance(h, n);
-	}
-	if (col.a <= 0.001) {
-		discard;
-	}
-	COLOR = col;
-}
+// Peças dos golpes de tipo reaproveitadas pelos integrantes (Bruno: rachaduras radiais e brasa de earth_common, que pede
+// forms_common). Prefixos próprios (fm_, ea_): não colidem com legend_common.
+#include "res://shaders/forms_common.gdshaderinc"
+#include "res://shaders/earth_common.gdshaderinc"

@@ -169,7 +169,7 @@ func _run() -> void:
 		_check(top == PackedStringArray(KITS[m.dex]), "%s: kit %s" % [m.name, str(top)])
 		_check(p1 >= 3 and later >= 1, "%s: %d golpes na fase 1 e %d depois" % [m.name, p1, later])
 		_check(rage == (1 if m.ace else 0), "%s: golpe de fúria só no ás" % m.name)
-	for li in range(1, Gyms.league.size()):
+	for li in range(2, Gyms.league.size()): # Bruno tem kit desde o E2
 		for m in Gyms.league[li].team:
 			_check(m.kit.is_empty() and m.slots > 0, "%s/%s ainda no sorteio antigo" % [Gyms.league[li].leader, m.name])
 

@@ -81,12 +81,75 @@
 				{"tier": 2, "dex": [75, 67, 57, 111]},
 				{"tier": 3, "dex": [76, 106, 107, 62]}
 			],
+			"rule": {"id": "rhythm", "name": "Ritmo", "text": "Combos de até 4 tempos. No fim, fica exposto.",
+				"beat_pips": true},
 			"team": [
-				{"dex": 95,  "hp": 9000,  "spd": 72, "touch": 17, "scale": 1.5, "radius_k": 1.4, "moves": {"slots": 4, "every": 2.3, "dmg": 8}},
-				{"dex": 107, "hp": 10500, "spd": 90, "touch": 18, "scale": 1.6, "radius_k": 1.5, "moves": {"slots": 4, "every": 2.3, "dmg": 8}},
-				{"dex": 106, "hp": 12000, "spd": 94, "touch": 19, "scale": 1.6, "radius_k": 1.5, "moves": {"slots": 4, "every": 2.3, "dmg": 8}},
-				{"dex": 95,  "hp": 15000, "spd": 80, "touch": 20, "scale": 1.7, "radius_k": 1.6, "moves": {"slots": 4, "every": 2.3, "dmg": 8}},
-				{"dex": 68,  "hp": 21000, "spd": 88, "touch": 22, "scale": 1.9, "radius_k": 1.8, "moves": {"slots": 5, "every": 2.3, "dmg": 8}}
+				{"dex": 95,  "hp": 9000,  "spd": 72, "touch": 17, "scale": 1.5, "radius_k": 1.4, "moves": {"every": 2.3, "dmg": 8},
+				 "kit": [
+					{"id": "rock-tomb", "name": "Tumba de Rochas", "type": "rock", "cast": "combo", "phase": 1, "rest": 1.8, "recover": 0.6,
+					 "steps": [{"at": 0.0, "use": "rock-tomb-cage"}, {"at": 0.6, "use": "rock-tomb-rain"}]},
+					{"id": "rock-tomb-cage", "name": "Tumba de Rochas", "type": "rock", "cast": "cage", "sub": true, "tele": 0.8, "k": 0.62, "r": 120, "thick": 34, "gap": 0.5, "act": 2.6},
+					{"id": "rock-tomb-rain", "name": "Tumba de Rochas", "type": "rock", "cast": "rain", "sub": true, "tele": 0.6, "k": 1, "n": 4, "r": 40, "in_cage": true},
+					{"id": "dig", "name": "Cavar", "type": "ground", "cast": "burrow", "phase": 1, "rest": 1.8, "tele": 2.5, "sink": 0.5, "lock": 0.6, "k": 2, "r": 84, "speed": 170, "recover": 0.8},
+					{"id": "iron-tail", "name": "Cauda de Ferro", "type": "steel", "cast": "cone", "phase": 1, "rest": 1.8, "tele": 0.7, "lock": 0.25, "k": 1.62, "half": 1.2, "len": 190, "push": 140},
+					{"id": "earthquake", "name": "Terremoto", "type": "ground", "cast": "combo", "phase": 3, "rest": 1.8, "recover": 0.8, "big": true,
+					 "steps": [{"at": 0.0, "use": "earthquake-a"}, {"at": 0.55, "use": "earthquake-b"}, {"at": 1.1, "use": "earthquake-a"}]},
+					{"id": "earthquake-a", "name": "Terremoto", "type": "ground", "cast": "nova", "sub": true, "tele": 0.8, "k": 1.12, "r0": 24, "r1": 360, "thick": 30, "gap": 0.5, "offset": 0.45},
+					{"id": "earthquake-b", "name": "Terremoto", "type": "ground", "cast": "nova", "sub": true, "tele": 0.8, "k": 1.12, "r0": 24, "r1": 360, "thick": 30, "gap": 0.5, "offset": -0.45}
+				 ]},
+				{"dex": 107, "hp": 10500, "spd": 90, "touch": 18, "scale": 1.6, "radius_k": 1.5, "moves": {"every": 2.3, "dmg": 8},
+				 "kit": [
+					{"id": "mach-combo", "name": "Sequência Mach", "type": "fighting", "cast": "combo", "phase": 1, "rest": 1.6, "recover": 1.1,
+					 "steps": [{"at": 0.0, "use": "mach-jab"}, {"at": 0.7, "use": "mach-jab"}, {"at": 1.4, "use": "mach-last"}]},
+					{"id": "mach-jab", "name": "Sequência Mach", "type": "fighting", "cast": "dash", "sub": true, "tele": 0.45, "k": 0.75, "speed": 520, "act": 0.22, "r": 48},
+					{"id": "mach-last", "name": "Sequência Mach", "type": "fighting", "cast": "dash", "sub": true, "tele": 0.45, "k": 1.28, "speed": 520, "act": 0.22, "r": 70},
+					{"id": "elemental-punch", "name": "Socos Elementais", "type": "fighting", "cast": "elemental", "phase": 1, "rest": 1.6, "tele": 0.7, "k": 1.07, "r": 62, "leave_r": 40, "leave_life": 2.5, "leave_k": 0.3, "onhit_s": 1.2},
+					{"id": "counter", "name": "Contra-Ataque", "type": "fighting", "cast": "guard", "phase": 1, "rest": 1.6, "tele": 1.1, "guard_k": 0.5, "big": false,
+					 "steps": [{"at": 0.0, "use": "counter-blow"}]},
+					{"id": "counter-blow", "name": "Contra-Ataque", "type": "fighting", "cast": "pulse", "sub": true, "tele": 1.1, "k": 1.6, "r": 140},
+					{"id": "dynamic-punch", "name": "Soco Dinâmico", "type": "fighting", "cast": "burst", "phase": 3, "rest": 1.6, "tele": 0.95, "k": 1.71, "n": 1, "r": 96, "onhit": "confuse", "onhit_s": 1.5, "recover": 0.9}
+				 ]},
+				{"dex": 106, "hp": 12000, "spd": 94, "touch": 19, "scale": 1.6, "radius_k": 1.5, "moves": {"every": 2.3, "dmg": 8},
+				 "kit": [
+					{"id": "hi-jump-kick", "name": "Chute Alto", "type": "fighting", "cast": "leap", "phase": 1, "rest": 1.6, "tele": 0.9, "lock": 0.35, "k": 2.38, "r": 66, "recover": 0.6, "fall": 1.8, "fall_pct": 0.03},
+					{"id": "rolling-kick", "name": "Chute Giratório", "type": "fighting", "use_gym": "fighting/rolling-kick", "phase": 1, "rest": 1.6, "tele": 0.7, "k": 0.75, "n": 2, "len": 260, "width": 26, "act": 1.5},
+					{"id": "stretch-kick", "name": "Chute Elástico", "type": "fighting", "cast": "combo", "phase": 1, "rest": 1.6, "recover": 0.9,
+					 "steps": [{"at": 0.0, "use": "stretch-kick-l"}, {"at": 0.45, "use": "stretch-kick-r"}, {"at": 0.9, "use": "stretch-kick-c"}]},
+					{"id": "stretch-kick-l", "name": "Chute Elástico", "type": "fighting", "cast": "beam", "sub": true, "tele": 0.5, "k": 1.12, "len": 360, "width": 34, "lock": 0.2, "offset": -0.35},
+					{"id": "stretch-kick-r", "name": "Chute Elástico", "type": "fighting", "cast": "beam", "sub": true, "tele": 0.45, "k": 1.12, "len": 360, "width": 34, "lock": 0.2, "offset": 0.35},
+					{"id": "stretch-kick-c", "name": "Chute Elástico", "type": "fighting", "cast": "beam", "sub": true, "tele": 0.6, "k": 1.12, "len": 360, "width": 34, "lock": 0.2},
+					{"id": "low-kick", "name": "Rasteira", "type": "fighting", "cast": "combo", "phase": 3, "rest": 1.6, "recover": 0.6,
+					 "steps": [{"at": 0.0, "use": "low-kick-sweep"}, {"at": 0.7, "use": "hi-jump-kick"}]},
+					{"id": "low-kick-sweep", "name": "Rasteira", "type": "fighting", "cast": "nova", "sub": true, "tele": 0.6, "k": 1.25, "r0": 24, "r1": 240, "thick": 26, "gap": 0.5, "offset": 1.5708}
+				 ]},
+				{"dex": 95,  "hp": 15000, "spd": 80, "touch": 20, "scale": 1.7, "radius_k": 1.6, "moves": {"every": 2.3, "dmg": 8},
+				 "kit": [
+					{"id": "stealth-rock", "name": "Pedras Furtivas", "type": "rock", "cast": "mines", "phase": 1, "rest": 1.3, "tele": 0.6, "k": 1.4, "n": 5, "r": 28, "life": 9.0, "reopen": true},
+					{"id": "bind", "name": "Constrição", "type": "normal", "cast": "coil", "phase": 1, "rest": 1.3, "tele": 0.9, "k": 1.68, "r0": 260, "r1": 90, "thick": 40, "gap": 0.45, "gap_spin": 0.9, "act": 2.4},
+					{"id": "rock-slide", "name": "Deslize de Pedras", "type": "rock", "use_gym": "rock/rock-slide", "phase": 1, "rest": 1.3, "tele": 0.75, "k": 2.52},
+					{"id": "fault-line", "name": "Fenda Sísmica", "type": "ground", "cast": "combo", "phase": 3, "rest": 1.3, "recover": 0.8, "big": true,
+					 "steps": [{"at": 0.0, "use": "fault-line-cracks"}, {"at": 1.6, "use": "fault-line-dig"}]},
+					{"id": "fault-line-cracks", "name": "Fenda Sísmica", "type": "ground", "cast": "fissures", "sub": true, "tele": 0.8, "k": 2.8, "n": 4, "len": 380, "width": 44, "beat": 0.3},
+					{"id": "fault-line-dig", "name": "Fenda Sísmica", "type": "ground", "cast": "burrow", "sub": true, "tele": 2.5, "sink": 0.5, "lock": 0.6, "k": 4.48, "r": 84, "speed": 170}
+				 ]},
+				{"dex": 68,  "hp": 21000, "spd": 88, "touch": 22, "scale": 1.9, "radius_k": 1.8, "moves": {"every": 2.3, "dmg": 8},
+				 "kit": [
+					{"id": "cross-chop", "name": "Golpe Cruzado", "type": "fighting", "cast": "cross", "phase": 1, "rest": 1.2, "tele": 0.7, "k": 2.8, "len": 320, "width": 40},
+					{"id": "four-arms", "name": "Quatro Braços", "type": "fighting", "cast": "combo", "phase": 1, "rest": 1.2, "recover": 1.3,
+					 "steps": [{"at": 0.0, "use": "four-arms-jab"}, {"at": 0.38, "use": "four-arms-jab"}, {"at": 0.76, "use": "four-arms-jab"}, {"at": 1.14, "use": "four-arms-grab"}]},
+					{"id": "four-arms-jab", "name": "Quatro Braços", "type": "fighting", "cast": "burst", "sub": true, "tele": 0.5, "k": 1.2, "n": 1, "r": 52},
+					{"id": "four-arms-grab", "name": "Submissão", "type": "fighting", "cast": "burst", "sub": true, "tele": 0.5, "k": 2.6, "n": 1, "r": 70, "onhit": "grab", "onhit_s": 120},
+					{"id": "seismic-toss", "name": "Arremesso Sísmico", "type": "fighting", "cast": "combo", "phase": 1, "rest": 1.2, "recover": 0.7,
+					 "steps": [{"at": 0.0, "use": "seismic-toss-pull"}, {"at": 1.2, "use": "seismic-toss-slam"}]},
+					{"id": "seismic-toss-pull", "name": "Arremesso Sísmico", "type": "fighting", "cast": "vortex", "sub": true, "tele": 0.8, "k": 0.4, "r": 170, "pull": 90, "act": 1.2, "on_body": true},
+					{"id": "seismic-toss-slam", "name": "Arremesso Sísmico", "type": "fighting", "cast": "pulse", "sub": true, "tele": 0.8, "k": 3.4, "r": 120},
+					{"id": "bulk-up", "name": "Fortalecer", "type": "fighting", "cast": "channel", "phase": 2, "rest": 1.2, "tele": 1.6, "big": false,
+					 "channel": {"secs": 1.6, "break_pct": 0.05, "done": "buff_dmg", "value": 0.15, "max": 3}},
+					{"id": "thousand-fists", "name": "Mil Punhos", "type": "fighting", "cast": "combo", "rage": true, "rest": 1.2, "recover": 2.0,
+					 "steps": [{"at": 0.0, "use": "thousand-fists-spin"}, {"at": 0.9, "use": "thousand-fists-marks"}]},
+					{"id": "thousand-fists-spin", "name": "Mil Punhos", "type": "fighting", "cast": "spin", "sub": true, "tele": 0.9, "k": 1.4, "n": 4, "len": 280, "width": 30, "act": 2.4, "spin": 1.2},
+					{"id": "thousand-fists-marks", "name": "Mil Punhos", "type": "fighting", "cast": "marks", "sub": true, "tele": 0.9, "k": 2.8, "n": 3, "r": 70, "beat": 0.6}
+				 ]}
 			]
 		},
 		{

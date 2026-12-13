@@ -99,6 +99,13 @@ class Move:
 	var flip_at := 0.0 ## `spin`: s depois do golpe em que o giro inverte (0 = nunca)
 	var flip_phase := 1 ## fase a partir da qual o giro inverte
 	var gap_min := 120.0 ## `wave_wall`: distância mínima (px) do vão até o jogador projetado na parede
+	# --- Bruno (fatia E2) ---
+	var fall := 0.0 ## salto: s de Exposto quando o pouso não acerta (Queda do Chute Alto); 0 = sem queda
+	var fall_pct := 0.0 ## e a fração da vida máxima que ele perde na queda
+	var sink := 0.0 ## cavar/mergulho: s visível antes de sumir (a entrada)
+	var in_cage := false ## chuva: cai dentro da última cela (Tumba de Rochas), não em volta do jogador
+	var on_body := false ## vórtice: nasce no corpo, não no jogador (Arremesso Sísmico)
+	var reopen := false ## sai também uma vez a cada fase nova e troca as minas antigas (Pedras Furtivas)
 
 	func copy_from(o: Move) -> void:
 		id = o.id
@@ -549,6 +556,12 @@ static func kit_from(rows: Array, types: Array[String], who := "") -> Array[Move
 		m.flip_at = float(row.get("flip_at", 0.0))
 		m.flip_phase = int(row.get("flip_phase", 1))
 		m.gap_min = float(row.get("gap_min", m.gap_min))
+		m.fall = float(row.get("fall", 0.0))
+		m.fall_pct = float(row.get("fall_pct", 0.0))
+		m.sink = float(row.get("sink", 0.0))
+		m.in_cage = bool(row.get("in_cage", false))
+		m.on_body = bool(row.get("on_body", false))
+		m.reopen = bool(row.get("reopen", false))
 		if m.cast == C_CHANNEL and m.recover > 0.0:
 			push_error("kit %s: canal %s com recover (o Exposto atropelaria o canal)" % [who, m.id])
 			m.recover = 0.0

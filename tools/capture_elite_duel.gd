@@ -5,7 +5,7 @@ extends SceneTree
 ## um quadro alguns segundos depois de ele entrar (arena real, HUD com o nome do golpe sob a barra do chefe). O jogador é
 ## imortal e fica parado. Precisa de janela.
 ## Uso: godot --fixed-fps 60 --path . -s res://tools/capture_elite_duel.gd [-- --out=docs/elite-four-moves/x.png]
-## (--stage=0: só a primeira câmara por enquanto; as outras pedem avançar a run.)
+## --stage=<n>: a câmara n; as anteriores são vencidas na hora (horda pulada, Pokémon derrubados).
 ## Também salva <integrante>-duelo-1x.png: dois quadros em tamanho real (sem reduzir), para conferir os golpes em pixel
 ## art e o chip do nome do golpe sob a barra.
 
@@ -76,6 +76,11 @@ func _grab() -> Image:
 
 
 func _go() -> void:
+	# A tela cheia salva nas Configurações do jogador muda o tamanho dos quadros: janela fixa.
+	if DisplayServer.window_get_mode() != DisplayServer.WINDOW_MODE_WINDOWED:
+		DisplayServer.window_set_mode(DisplayServer.WINDOW_MODE_WINDOWED)
+	DisplayServer.window_set_size(Vector2i(1280, 720))
+	await _frames(10)
 	var save := root.get_node("SaveGame")
 	save.call("use_memory_defaults")
 	var data: Dictionary = save.call("data")
@@ -92,9 +97,11 @@ func _go() -> void:
 	_player = _scene.get_node("Charmander")
 	_player.set("dev_god", true)
 	var g := Gyms.league[_stage]
-	if _stage != int(_run.get("league_stage")):
-		push_error("só a câmara em que a run começa (Lorelei); as outras pedem avançar a run")
-		return _end()
+	# Câmaras anteriores (E2v): pula a horda, derruba cada Pokémon do duelo e espera a câmara seguinte começar.
+	while int(_run.get("league_stage")) < _stage:
+		if not await _clear_chamber():
+			push_error("não passou da câmara %d" % int(_run.get("league_stage")))
+			return _end()
 	_run.set("league_elapsed", g.horde_s - 0.2)
 	var battle: Node = null
 	for k in 120:
@@ -152,6 +159,35 @@ func _go() -> void:
 		both.save_png(p1)
 		print("E4DUEL salvo %s" % p1)
 	_end()
+
+
+## Vence a câmara atual: horda pulada, duelo aberto e os Pokémon derrubados um a um. Devolve se a próxima começou.
+func _clear_chamber() -> bool:
+	var was := int(_run.get("league_stage"))
+	_run.set("league_elapsed", Gyms.league[was].horde_s - 0.2)
+	var battle: Node = null
+	for k in 240:
+		await _frames(1)
+		battle = _run.get_node_or_null("Gym")
+		if battle != null:
+			break
+	if battle == null:
+		return false
+	await _secs(1.0)
+	battle.call("intro").call("skip")
+	for k in 3000:
+		await _frames(1)
+		if int(_run.get("league_stage")) > was:
+			await _secs(1.0)
+			return true
+		if not is_instance_valid(battle):
+			continue
+		battle.call("debug_next")
+		var body: Node2D = battle.get("body")
+		if body != null and is_instance_valid(body) and float(body.get("hp")) > 0.0 and k % 20 == 0:
+			body.set("hp", 1.0)
+			body.call("hurt", 12.0, "captura")
+	return false
 
 
 func _end() -> void:

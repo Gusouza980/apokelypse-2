@@ -125,9 +125,9 @@ func _chamber(stage: int) -> void:
 		brain.set("_rest", 0.0)
 		await process_frame
 		_check(brain.get("last_level") == Gyms.lvl_dmg.size(), "ataque no nível máximo (o último de gym_moves.json `levels`)")
-		# Lorelei tem kit fixo (plano 2026-12-12-elite-quatro-ataques, E1): o nome do golpe aparece sob a barra do chefe.
-		_check(bool(brain.get("kit")) == (stage == 0), "kit fixo só na Lorelei (por enquanto)")
-		if stage == 0:
+		# Lorelei (E1) e Bruno (E2) têm kit fixo (plano 2026-12-12-elite-quatro-ataques): o nome do golpe aparece sob a barra do chefe.
+		_check(bool(brain.get("kit")) == (stage <= 1), "kit fixo só na Lorelei e no Bruno (por enquanto)")
+		if stage <= 1:
 			var hud := _scene.find_child("Bosses", true, false)
 			var label := ""
 			for k in 40: # a HUD relê a lista de chefes a cada POLL s

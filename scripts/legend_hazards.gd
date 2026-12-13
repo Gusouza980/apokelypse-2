@@ -30,10 +30,10 @@ enum { SK_BASIC, SK_BLIZZARD, SK_SHARD, SK_TWISTER, SK_SPIKE, SK_POLAR, SK_FREEZ
 	SK_GYM0 }
 const GYM_TYPES := 18 ## skins SK_GYM0 .. SK_GYM0 + GYM_TYPES - 1
 ## Faixas das skins da Liga (plano 2026-12-12-elite-quatro-ataques §6): SK_E4_0 + E4_PER_STAGE × estágio + n, família
-## shaders/elite_hazard (um .gdshaderinc por integrante; Lorelei desde o E1v). 20 por integrante (o E0 reservou 16; a
-## Lorelei precisou de 17 e o Lance tem perto de 20 golpes).
+## shaders/elite_hazard (um .gdshaderinc por integrante; Lorelei desde o E1v, Bruno desde o E2v). 32 por integrante (o E0
+## reservou 16; a Lorelei precisou de 17 e o Bruno de 27: golpes, passos de combo, 3 elementos e a poça de fogo).
 const SK_E4_0 := SK_GYM0 + GYM_TYPES
-const E4_PER_STAGE := 20
+const E4_PER_STAGE := 32
 
 const CAP := 160
 const PLAYER_R := 12.0
@@ -66,7 +66,7 @@ var tele := PackedFloat32Array()
 var act := PackedFloat32Array()
 var dmg := PackedFloat32Array()
 var spin := PackedFloat32Array() ## rad/s (cone e linha giram)
-var gap_a := PackedFloat32Array() ## abertura do anel: ângulo central
+var gap_a := PackedFloat32Array() ## abertura do anel: ângulo central; na linha e no cone com F_AIM, o desvio (rad) da mira
 var gap_h := PackedFloat32Array() ## e meio-ângulo
 var ring0 := PackedFloat32Array() ## raio inicial do anel; na linha e no cone, s antes do golpe em que a mira trava
 var cut := PackedFloat32Array() ## comprimento útil da linha depois dos bloqueadores
@@ -95,10 +95,15 @@ var spawned := 0
 ## Sinais de acerto para o dono (sem sinal Godot no laço): acertos de Frio e lentidão atrasada pendente.
 var frost_hits := 0
 var drowsy_s := 0.0
+## Marca (`tag`) do último perigo marcado que feriu o jogador (0 = nenhum). O GymMon lê para saber se o pouso acertou
+## (Queda do Chute Alto, fatia E2).
+var hit_tag := 0
 ## Para onde o `ON_GRAB` puxa (o corpo do dono). null: sem puxão.
 var grab_to: Node2D
 ## Perigos da Liga (GymMon com arena): as skins reaproveitadas de lendário saem tingidas pela cor do integrante (`tint`).
 var league := false
+## Integrante da Liga (0 Lorelei … 3 Lance): o shader da família elite (LegendHazardArt.set_elite_stage).
+var elite_stage := 0
 ## Famílias de shader que o dono vai usar além da própria (LegendHazardArt._warm_up aquece junto na entrada).
 var warm_families := PackedInt32Array()
 
@@ -323,7 +328,7 @@ func _step(i: int, delta: float, p: Vector2) -> void:
 	var fl: int = flags[i]
 	var warn := t[i] < tele[i]
 	if warn and (fl & F_AIM) != 0 and (k == CONE or k == LINE) and t[i] < tele[i] - ring0[i]:
-		var want := (p - pos[i]).angle()
+		var want := (p - pos[i]).angle() + gap_a[i] # desvio da mira (0 fora da Liga: só o anel usa gap_a)
 		var cur := dir[i].angle()
 		dir[i] = Vector2.from_angle(cur + clampf(angle_difference(cur, want), -AIM_TURN * delta, AIM_TURN * delta))
 	elif spin[i] != 0.0 and (k == CONE or k == LINE) and not (warn and (fl & F_AIM) != 0):
@@ -383,6 +388,8 @@ func _step(i: int, delta: float, p: Vector2) -> void:
 	elif hit[i] != 0:
 		return
 	hit[i] = 1
+	if tag[i] != 0:
+		hit_tag = tag[i]
 	if dmg[i] > 0.0 and _player.has_method("hurt"):
 		hits_taken += 1
 		_player.call("hurt", dmg[i], src, cat, type_a, -1, true_k[i]) # golpes de líder e lendário: parte é dano real
@@ -525,5 +532,6 @@ func _enter_tree() -> void:
 func _draw() -> void:
 	if art == null:
 		art = LegendHazardArt.new()
+		art.set_elite_stage(elite_stage)
 		material = art.material
 	art.draw(self)

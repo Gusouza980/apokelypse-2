@@ -101,6 +101,7 @@ class CastCtx:
 	var tk := 1.0 ## aviso base do ataque em curso (os passos com tempo usam)
 	var safe := 0 ## setor seguro do último `sectors_close`
 	var mark_offset := 0.0 ## distância dos flancos da marca de tempestade
+	var t0 := 0.0 ## relógio do dono no lançamento: os passos dos casts somam isto (marcas dentro de um combo, fatia E2)
 	var tl := Timeline.new()
 
 
@@ -171,7 +172,7 @@ static func sectors_close(c: CastCtx, wait: float, dmg: float, close: bool, sk_s
 static func strikes(c: CastCtx, count: int, every: float, r: float, wait: float, dmg: float, sk: int) -> void:
 	hold(c, every * float(count) + wait)
 	for n in count:
-		c.tl.add(every * float(n), OP_STRIKE, sk, 0, dmg, r)
+		c.tl.add(c.t0 + every * float(n), OP_STRIKE, sk, 0, dmg, r)
 
 
 ## Salvas intercaladas de bolas mirando `base` (rad). Bola Sombria do Mewtwo.
@@ -190,7 +191,7 @@ static func volley(c: CastCtx, o: Vector2, base: float, volleys: int, count: int
 static func marks(c: CastCtx, count: int, beat: float, r: float, anticip: float, wait: float, dmg: float, storm: bool, sk: int) -> void:
 	hold(c, (count - 1) * beat + wait)
 	for n in count:
-		c.tl.add(beat * n, OP_MARK_STORM if storm else OP_MARK, n, sk, dmg, r, anticip)
+		c.tl.add(c.t0 + beat * n, OP_MARK_STORM if storm else OP_MARK, n, sk, dmg, r, anticip)
 
 
 ## `count` linhas: a primeira sai do corpo, as outras dos flancos do jogador, uma a cada `beat` s. Clones do Mewtwo.

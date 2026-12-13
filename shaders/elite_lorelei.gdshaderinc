@@ -1,5 +1,5 @@
 // Skins da Liga de Lorelei (plano 2026-12-12-elite-quatro-ataques §6, fatia E1v). Incluído por
-// shaders/elite_hazard.gdshader depois das peças comuns (EPal, e4_edge, e4_rim, e4_cell, e4_rot_off). A ordem L_* é a de
+// shaders/elite_hazard_lorelei.gdshader (com elite_common.gdshaderinc) depois das peças comuns (EPal, e4_edge, e4_rim, e4_cell, e4_rot_off). A ordem L_* é a de
 // GymMon.E4_SKINS[0] (n = skin − SK_E4_0).
 // Paleta: contorno #0b1830, fundo #1f4f8a, médio #3fa7d6, cor #91f6ff, brilho #e8fdff; aurora #7af0c0 (também a
 // abertura segura) e #b49cff. Motivos (todos na grade de arte, 12 quadros por segundo): floco hexagonal 5×5, pingente

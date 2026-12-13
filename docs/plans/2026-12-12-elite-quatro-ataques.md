@@ -644,7 +644,7 @@ Kit completo de §5.1, regra Geada, `ice_patch`, `wave_wall`, `beam_sweep`, `mir
 Skins `SK_E4` de Lorelei em `elite_lorelei.gdshaderinc`, flocos de Frio, sinais de canal, Exposto e guarda, pista
 pixelada e capturas.
 
-### E2 / E2v. Bruno
+### E2 / E2v. Bruno — E2 (lógica e dados) concluída em 2026-12-12 (registro em §15); E2v concluída em 2026-12-12 (registro em §16)
 
 Mesma estrutura de E1 e E1v. Check do ritmo: os pontos de batida acendem nos tempos certos e cada finalizador deixa
 Exposto. Check da Queda do Chute Alto ao errar. Check do `coil` com a abertura girando e do agarrão.
@@ -1131,3 +1131,324 @@ a mostrar (até 6 itens pequenos). Sem alocação no laço por perigo.
 - Os sinais do corpo já valem para o Bruno (Exposto, guarda do Contra-Ataque, canal do Fortalecer). Faltam os pontos
   de ritmo e a Recarga com fumaça (Lance).
 
+
+## 15. Registro da fatia E2, Bruno: lógica e dados (2026-12-12)
+
+### 15.1 O que entrou
+
+- `data/elite_four.json`: `rule` do Bruno (`id` rhythm, `name` "Ritmo", "Combos de até 4 tempos. No fim, fica exposto.",
+  `beat_pips`) e o `kit` dos cinco Pokémon do §4.2/§5.2. `moves` ficou só com `every` 2,3 e `dmg` 8 (sem `slots`). Agatha e
+  Lance não mudaram (sorteio antigo).
+  - Onix: Tumba de Rochas (combo cela + 4 pedras dentro dela aos 0,6 s), Cavar, Cauda de Ferro (cone que empurra 140),
+    Terremoto (fase 3: 3 anéis aos 0 / 0,55 / 1,1 s com a abertura a +0,45 / −0,45 / +0,45 rad do eixo do jogador).
+  - Hitmonchan: Sequência Mach (3 investidas curtas de 0,22 s a 520 px/s, cada uma fecha com um soco r 48 / 48 / 70 na ponta
+    da pista), Socos Elementais (ciclo fogo → gelo → trovão), Contra-Ataque (guarda × 0,5 de 1,1 s com o pulso r 140 avisado
+    desde o início), Soco Dinâmico (fase 3, r 96, confusão 1,5 s).
+  - Hitmonlee: Chute Alto (salto r 66; errou = Queda), Chute Giratório (`use_gym` com n 2, len 260), Chute Elástico (tesoura:
+    3 linhas a −0,35 / +0,35 / 0 rad do jogador, a mira segue com o desvio até travar 0,2 s antes), Rasteira (fase 3: anel com
+    a abertura a 90° do jogador e o Chute Alto aos 0,7 s).
+  - Onix 2: Pedras Furtivas (5 minas de 9 s; saem de novo a cada fase nova e trocam as antigas), Constrição (anel 260 → 90 em
+    volta do corpo, abertura girando 0,9 rad/s), Deslize de Pedras (`use_gym`), Fenda Sísmica (fase 3: 4 fendas do corpo, uma
+    a cada 0,3 s, e o Cavar aos 1,6 s).
+  - Machamp: Golpe Cruzado, Quatro Braços (3 socos r 52 a cada 0,38 s e a Submissão r 70 com agarrão de 120 px), Arremesso
+    Sísmico (vórtice r 170 no corpo, puxão 90, e pulso r 120 quando o puxão acaba), Fortalecer (fase 2: canal de 1,6 s,
+    +15% de dano até 3, interrompível com 5%), Mil Punhos (fúria: giro de 4 linhas e 3 marcas r 70 a cada 0,6 s).
+- `scripts/gyms.gd`: campos novos de `Move`: `fall`, `fall_pct` (Queda), `sink` (entrada visível do Cavar), `in_cage` (chuva
+  dentro da cela), `on_body` (vórtice no corpo) e `reopen` (golpe que reabre cada fase).
+- `scripts/legend_hazards.gd`: `hit_tag` (marca do último perigo marcado que feriu, para o dono saber se o pouso acertou) e
+  desvio da mira `F_AIM` em `gap_a` na linha/cone (0 em tudo que já existia; só o anel usava `gap_a`).
+- `scripts/hazard_casts.gd`: `CastCtx.t0`. `marks` e `strikes` gravam os passos a partir do relógio do dono; antes, marcas
+  lançadas no meio de um combo saíam todas de uma vez (os passos já estavam "atrasados"). Os lendários não mexem em `t0` (0).
+- `scripts/gym_mon.gd`:
+  - **Ritmo** (`beat_pips`): ao começar um combo de 2 a 4 passos, `_set_beats` grava um tempo por passo, no instante em que
+    ele começa a ferir (fim do aviso; na investida com soco, a chegada). `beat_t` conta; cada tempo que bate acende um ponto
+    (`beat_lit`) e toca o som de golpe corpo a corpo lutador (`Sfx.shot_id("melee", "fighting")`; o finalizador toca
+    `Sfx.LAND`). Os tempos ficam até o fim do Exposto. Ponto de leitura para o E2v: `beat_n`, `beat_at`, `beat_lit`,
+    `beat_t`, `beat_big` (comentado no topo do GymMon).
+  - Todo combo do Bruno tem `recover`: o finalizador sempre deixa Exposto.
+  - **Queda do Chute Alto**: no pouso, o golpe guarda a marca do círculo; no fim do golpe (depois do impacto), se
+    `hazards.hit_tag` não é a marca, ele cai: Exposto de `fall` (1,8 s), perde `fall_pct` (3%) da vida máxima (nunca abaixo
+    de 1) e `fallen` fica ligado até levantar. Acertou: o `recover` do salto (0,6 s). Vale também no fim da Rasteira.
+  - **Cavar**: visível por `sink` (0,5 s), depois some (`_hide`: invisível, `taken_k` 0) — o Combat ignora nó invisível, então
+    os tiros não o miram, e nem dano já a caminho (queimadura, veneno) entra. A frente persegue a 170 px/s até travar 0,6 s
+    antes da saída; o rastro fica em `dig_trail[0 .. dig_n − 1]` (um ponto a cada 0,1 s, até 16). Na saída volta visível com
+    o dano recebido de antes. O mergulho (`dive`) usa o mesmo `_hide`.
+  - **Investida com soco** (`r` > 0 numa investida do kit): o círculo avisado nasce na ponta da pista, acompanha a mira
+    enquanto ela acompanha e fere na chegada; a corrida em si não fere.
+  - Desvio `offset` nos padrões de ginásio do kit: `nova` (a abertura fica a `offset` rad do eixo do jogador) e `beam` (a
+    mira fica `offset` rad ao lado do jogador). O lado sai sorteado uma vez por golpe (`_combo_sign`), só para golpes que
+    usam desvio (a Lorelei não sorteia nada a mais).
+  - Cela guarda centro e raio (`_cage_at`, `_cage_r`) para a chuva `in_cage`; `coil` passou a fechar em volta do corpo.
+  - `reopen`: sai uma vez a cada fase nova (como o `opener`, mas também sai no sorteio) e o lançamento novo expira as minas
+    antigas (marca `MINE_TAG + índice`).
+- Ferramentas: `tools/check_elite_four_bruno.gd` (novo); `check_elite_four.gd` (kit na Lorelei e no Bruno; o chip do nome do
+  golpe conferido nas duas câmaras); `check_elite_four_lorelei.gd` (só Agatha e Lance sem kit); `elite_dps.py` (`vortex` ×
+  0,4 por tique, duração de `fissures`, `cage` e `coil`); `capture_gym_moves.gd` (instante do golpe de `cage` e `coil`).
+
+### 15.2 Desvios e decisões
+
+- **Contra-Ataque na fase 1** (o §4.2 dizia 2): com ele na fase 2 o Hitmonchan teria só 2 golpes na fase 1, e o §8 pede ≥ 3.
+  O golpe novo dele continua sendo o Soco Dinâmico (fase 3).
+- **`recover` nos combos sem Rec. no §5.2** (a regra pede Exposto depois de todo finalizador): Tumba de Rochas 0,6, Rasteira
+  0,6 (ou a Queda de 1,8 se o Chute Alto errar), Fenda Sísmica 0,8 e Arremesso Sísmico 0,7. O Contra-Ataque é guarda com um
+  passo só: não tem pontos de ritmo nem Exposto.
+- **Pontos de ritmo = passos do combo**. Mil Punhos tem 2 tempos (o giro e a primeira das 3 marcas); a Fenda Sísmica, 2 (as
+  fendas e a saída do Cavar). Contar cada marca ou fenda passaria de 4 tempos.
+- **Terremoto**: abertura de meio-ângulo 0,5 rad (o padrão do `nova`) e centro a ±0,45 rad do eixo do jogador, alternando.
+  As duas aberturas se sobrepõem perto do eixo: dá para passar parado no centro ou andando pouco de lado a cada onda. Trocar
+  de lado inteiro em 0,55 s pediria ~330 px/s.
+- **Tumba de Rochas**: a cela fere 0,5 × k por tique (`F_ZONE`); o "1,0 (cela)" do §5.2 não virou um golpe à parte.
+- **Constrição em volta do corpo** (no E0 o `coil` nascia no jogador e nunca fechava sobre um jogador parado). A abertura
+  começa num ângulo sorteado; sair do alcance (> 260 px) também escapa.
+- **Sequência Mach**: o dano é só do soco na ponta (k 0,75 / 0,75 / 1,28 depois da calibragem); a corrida não fere. Passos em
+  0 / 0,7 / 1,4 s (aviso 0,45 + corrida 0,22 = 0,67 s, sem esperar a anterior).
+- **Chute Elástico**: o desvio da mira é de ±0,35 rad com `F_AIM` acompanhando (desvio guardado em `gap_a` da linha); o lado
+  da tesoura sai espelhado por sorteio.
+- **Cavar sem ser alvo**: além de invisível, `taken_k` 0 enquanto some (nada fere o corpo escondido).
+- **Tipos**: Cauda de Ferro Aço, Constrição Normal, Cavar/Terremoto/Fenda Terra, Tumba/Pedras/Deslize Pedra, o resto Lutador.
+- **Skins provisórias**: tudo cai em `_skin_of` (skin de ginásio do tipo do golpe) ou na do lendário (marcas do Mil Punhos,
+  `SK_PSYCHIC` tingido). `E4_SKINS[1]` continua vazio; `elite_bruno.gdshaderinc` não foi tocado.
+- **Capturas** precisam de `--resolution 1280x720`: com a janela no tamanho padrão desta máquina o recorte de 440 × 330 saía
+  com a câmera em outra escala e o jogador fora da célula.
+
+### 15.3 Números
+
+**Dano médio por segundo (Normal, `tools/elite_dps.py 1`)**, em "k por segundo" (× 8 × 1,6 × 1,4 = dano por segundo):
+
+| Pokémon | Antes | Depois (§5.2 puro, `rest` = `every` 2,3) | Depois (calibrado) | Calibragem |
+|---|---|---|---|---|
+| Onix | 0,451 | 0,340 (75%) | 0,467 (104%) | `rest` 1,8; k × 1,25 |
+| Hitmonchan | 0,740 | 0,615 (83%) | 0,772 (104%) | `rest` 1,6; k × 1,07 |
+| Hitmonlee | 1,033 | 0,743 (72%) | 1,069 (103%) | `rest` 1,6; k × 1,25 |
+| Onix 2 | 1,249 | 0,375 (30%) | 1,297 (104%) | `rest` 1,3; k × 2,8 |
+| Machamp | 2,385 | 1,041 (44%) | 2,490 (104%) | `rest` 1,2; k × 2,0 |
+
+O Onix 2 (× 2,8: Fenda k 2,8, Cavar da Fenda 4,48, Deslize 2,52) e o Machamp (× 2,0: Arremesso 3,4, Mil Punhos 2,8 por
+marca) concentram o dano em golpes longos e legíveis, como o Lapras no E1. São os números que mais pedem a partida do dono.
+A Lorelei não mudou (101 / 105 / 105 / 106 / 104%).
+
+**Bot** (`sim_run --site=elite_four --secs=600 --dex=4 --allies=2 --every=30`, passo fixo; "antes" = HEAD sem o kit do
+Bruno, rodado antes de qualquer mudança):
+
+| Modo, seeds | Antes | Depois |
+|---|---|---|
+| Normal 1 a 6 | morre antes do duelo da Lorelei (93, 101, 146, 111, 101, 119 s) | igual |
+| Fácil 1, 3 | morre no Lapras (283 s; 251 s) | igual |
+| Fácil 2 | vence a Lorelei; morre aos 352 s na horda do Bruno | morre aos 357 s na horda do Bruno |
+| Fácil 4 a 6 | morre antes do duelo (159, 162, 155 s) | igual |
+| Fácil 7, 8, 9, 10, 12 (só antes) | morre na Lorelei (257, 242 s) ou antes do duelo (167, 154, 158 s) | — |
+| Fácil 11 | vence a Lorelei; morre aos 344 s na horda do Bruno | igual |
+
+**O bot nunca chega ao duelo do Bruno** (a horda da câmara dura 180 s e ele morre nela), então o critério "a morte do bot não
+fica mais fácil" não mede o kit do Bruno: antes e depois são a mesma luta até a morte. A diferença de 5 s na seed 2 é da
+horda (o kit só existe no duelo); o próprio E1 registrou 357 s nessa seed. Medir o Bruno pede um bot que comece na câmara 2
+ou que sobreviva à horda (fora desta fatia); fica com a partida do dono (risco 8).
+
+**Pior caso de perigos**: 13 na luta natural de 3 × 45 s do check (Onix 2, Deslize de Pedras com as minas). Teto 48. Com
+todos os golpes de ataque juntos (bench), 18 (Onix 2).
+
+**Desempenho** (`__GL_SYNC_TO_VBLANK=0 godot --resolution 1280x720 --fixed-fps 60 --disable-vsync -s
+tools/capture_gym_moves.gd -- --league=1 --bench=1`, todos os golpes de ataque juntos menos investidas/saltos/cavar/canal,
+perigos visíveis × escondidos, 2 rodadas, RTX 3050 Laptop):
+
+| Pokémon | Δ médio (rodadas 1 / 2) | `_draw` médio / máx | perigos máx |
+|---|---|---|---|
+| Onix | +0,16 / +0,21 ms | 29 / 112–138 µs | 8 |
+| Hitmonchan | +0,12 / +0,03 ms | 26–27 / 126–137 µs | 6 |
+| Hitmonlee | +0,16 / +0,18 ms | 32–33 / 131–137 µs | 6 |
+| Onix 2 | −0,01 / +0,07 ms | 33–35 / 131–243 µs | 18 |
+| Machamp | +0,14 / +0,14 ms | 36–38 / 101–160 µs | 10 |
+
+Dentro de +0,6 ms. `tools/bench_gym_k3.gd` (Pewter, para os 2 ramos novos do `LegendHazards`), intercalando HEAD (`git
+stash`) e o E2: antes 2,64 / 2,69 ms, depois 2,66 / 2,63 ms; `nodes` 1043 e `draws` 92 iguais (a máquina estava ~0,25 ms
+mais lenta que no E1 nos dois lados). Horda não tocada: `stress_horde.tscn` não foi rodado. Sem alocação nova no laço:
+tempos de batida e rastro do Cavar em arrays pré-alocados (`BEAT_MAX` 8, `DIG_TRAIL` 16); o id do som é lido uma vez no
+`setup`.
+
+### 15.4 Verificação
+
+- `tools/check_elite_four_bruno.gd` (novo, passo fixo, produção): regra e kits do §5.2 (ids na ordem, dmg 8, every 2,3, sem
+  `slots`, ≥ 3 golpes na fase 1 e ≥ 1 depois, fúria só no ás, aviso ≥ 0,45, canal sem Exposto, combos de 2 a 4 passos com
+  Exposto, sem repetição, Agatha e Lance ainda sem kit); **ritmo** nos 9 combos (tempos = passo + aviso [+ corrida], cada
+  ponto acende no quadro certo ±1 e junto com um perigo começando a ferir, o finalizador deixa Exposto × 1,25 com todos os
+  pontos acesos e os pontos somem no fim do Exposto); **Queda** (errou: Exposto de 108 quadros, −3% da vida, `fallen`;
+  acertou: 36 quadros, sem perda; Rasteira que erra também cai); Chute Elástico (±0,35 rad dos dois lados e o centro);
+  **Constrição** (anel 260 → 90 no corpo, abertura gira 0,45 rad em 0,5 s); Pedras Furtivas (5 minas de 9 s, abrem as fases 2
+  e 3, as novas trocam as antigas, não ficam presas); Fenda Sísmica (4 fendas do corpo e o Cavar aos 1,6 s); **agarrão**
+  (Quatro Braços acerta 4 vezes e a Submissão puxa 120 px para o Machamp); Arremesso Sísmico (vórtice r 170 no corpo que
+  puxa); Fortalecer (+15% até 3; 5% de dano interrompe); Mil Punhos (marcas aos 0,9 / 1,5 / 2,1 s); **Cavar** com o corpo
+  registrado no Combat real (visível e alvo na entrada; depois invisível, `taken_k` 0 e `first_in_circle` vazio; a frente
+  anda 200–232 px em 1,33 s; volta visível na saída, acerta e fica Exposto); Tumba de Rochas (cela no jogador, vão do lado
+  oposto ao Onix, 4 pedras dentro); Cauda de Ferro (empurra); Terremoto (3 anéis, abertura a 0,45 rad, lados alternados);
+  Sequência Mach (3 investidas, socos 48/48/70, corrida sem dano); Socos Elementais (poça de fogo r 40 de 2,5 s, gelo lento
+  1,2 s, trovão com 2 círculos); Contra-Ataque (guarda × 0,5, pulso r 140 avisado desde o início, golpe no quadro 66); nada
+  fere no aviso; luta natural de 3 × 45 s por Pokémon (fases e fúria na hora certa, todos os golpes saem, mesma seed = mesma
+  sequência, pior caso ≤ 48).
+- `tools/run_checks.sh elite_four legend gym_moves gym_k boss_true`: 27 verdes. Suíte inteira (`tools/run_checks.sh`): **313
+  checks, 0 falhas** (322 s; o `check_elite_four_lorelei` falhou só em paralelo e passou ao ser refeito em série).
+- Capturas (olhadas, `--resolution 1280x720`): `docs/elite-four-moves/bruno.png` (aviso em cima e golpe embaixo, uma linha por
+  Pokémon: cela com vão, sombra do Cavar e a saída, cone largo, anéis do Terremoto; soco na ponta da Mach, círculo
+  elemental, anel do Contra-Ataque, Soco Dinâmico; sombra do Chute Alto, linhas do Giratório e da tesoura, anel da
+  Rasteira; minas, anel da Constrição, chuva, fendas; X do Cruzado, socos dos Quatro Braços, vórtice e pulso, Fortalecer,
+  giro e marcas do Mil Punhos), `bruno-cartao.png` (selo RITMO e o texto dentro da faixa; o primeiro texto, mais longo,
+  vazava e foi encurtado) e `bruno-sinais.png` (Exposto, guarda, salto e canal, já do E1v).
+- **Não verificado**: ninguém jogou. As skins são as provisórias de ginásio (tipo do golpe), então as telegrafias do Bruno
+  ainda não têm identidade visual. O bot não chega ao duelo do Bruno. O duelo real do Bruno (arena da câmara 2, evento
+  Punho Sísmico com `busy()`, pouso na `ArenaGrid` real, chip do nome) só foi exercitado pelo `check_elite_four` (nome do
+  golpe na HUD) e não foi capturado: `capture_elite_duel.gd` só chega à primeira câmara. O som de batida não foi ouvido (o
+  Sfx é desligado no headless).
+
+### 15.5 Para o E2v (visual Bruno)
+
+- Skins `SK_E4_0 + 20 + n` em `shaders/elite_bruno.gdshaderinc` e a entrada 1 de `GymMon.E4_SKINS` (ids de golpe e de passo:
+  `rock-tomb-cage`, `rock-tomb-rain`, `dig`/`fault-line-dig` (círculo de saída), `iron-tail`, `earthquake-a`/`-b`,
+  `mach-jab`/`mach-last` (soco na ponta), `elemental-punch` (+ poça de fogo: seguir o padrão `@ice_patch` com uma chave
+  `@fire_pool` em `_leave_at`/`_cast_elemental`), `counter-blow`, `dynamic-punch`, `hi-jump-kick`, `rolling-kick`,
+  `stretch-kick-l/r/c`, `low-kick-sweep`, `stealth-rock`, `bind`, `rock-slide`, `fault-line-cracks`, `cross-chop`,
+  `four-arms-jab`, `four-arms-grab`, `seismic-toss-pull`, `seismic-toss-slam`, `thousand-fists-spin`; as marcas do Mil
+  Punhos usam `_skin_or(..., SK_PSYCHIC)`).
+- **Pontos de ritmo** (§3.5 e §6): ler `beat_n`, `beat_at`, `beat_lit`, `beat_t`, `beat_big` do GymMon; 2 a 4 bolinhas de
+  2 × 2 na borda de um círculo nos pés do corpo, acesas em sequência, a do finalizador maior. Desenhar em `_draw_signs`
+  (incluir `beat_n > 0` no `want`).
+- **Queda** (`fallen`): Hitmonlee caído (pose deitada/estrelas mais longas); hoje só o Exposto comum.
+- **Rachadura do Cavar**: zigue-zague que cresce pixel a pixel por `dig_trail[0 .. dig_n − 1]` até a frente (o círculo de
+  saída), enquanto `op` = 1 e o corpo está invisível; na entrada (`sink`, corpo visível e `op` = 1) poeira afundando.
+- Pista da investida da Mach com linhas de velocidade de 1 pixel; o soco na ponta já é um círculo avisado.
+- Não mudar números de jogo nem as marcas (`tag`) dos perigos: o soco da Mach, a sombra do salto e as minas recolocadas usam.
+
+### 15.6 Riscos para o E2v e o E3
+
+- `_hide` zera `taken_k`; se o E3 usar `blink` com dano no corpo escondido, decidir se o `blink` também chama `_hide`
+  (hoje só fica invisível).
+- `hit_tag` guarda só o último perigo marcado que feriu; dois golpes marcados acertando no mesmo quadro (ex.: soco da Mach e
+  a sombra de um salto) não se distinguem. Hoje nenhum kit faz isso.
+- `offset` em `nova`/`beam` vale para qualquer kit: o Hiper-raio e a Onda de Trovão do Lance não devem pôr `offset` sem
+  querer desvio.
+- `CastCtx.t0` muda as marcas e os raios dentro de combos: a Previsão, o Trovão e o Lixo Tóxico como golpe de topo não mudam
+  (relógio 0), mas qualquer `marks`/`strikes` dentro de combo do E3/E4 agora espera o tempo certo.
+- A calibragem do Onix 2 (× 2,8) e do Machamp (× 2,0) é a mais agressiva até agora; o E5 deve revisar com a partida do dono.
+
+
+## 16. Registro da fatia E2v, visual do Bruno (2026-12-12)
+
+### 16.1 O que entrou
+
+- **`shaders/elite_bruno.gdshaderinc`**: 27 skins (`B_*`, ordem de `GymMon.E4_SKINS[1]`), paleta do §6 (contorno `#1a120a`, terra
+  `#6b4a2a`, poeira `#d8c09a`, cor `#ffae61`, impacto `#fff2b0`; acento só nos Socos Elementais e na poça: fogo `#e84a1c`, gelo
+  `#9ee8ff`, trovão `#ffe84a`). Motivos na grade de arte, 12 quadros por segundo: estrela de impacto 7×7 de 8 pontas em 3 quadros
+  (abre, pisca, some; ampliada 2× a 4× nos socos grandes), rachadura em zigue-zague (`br_zz`/`br_crack`, nós a cada 3 pixels
+  alternando de lado) que cresce pixel a pixel, pedra 4×4 com 1 pixel de brilho, laje 6×8 (Tumba), lasca 3×5 (Pedras
+  Furtivas), punho 6×5 (luva com faixa no pulso), chama 3×5, cristal e raiozinho dos elementos, linhas de velocidade de 1
+  pixel (`br_speed`) e poeira em grãos (`grain`). Aviso comum `br_warn`: contorno de pedregulho com falhas, fio tracejado,
+  miolo ralo e a frente do tempo **tracejada** (a da Lorelei é contínua). A saída segura dos anéis (cela, Terremoto, Rasteira) é
+  marcada por **divisas claras (>) saindo pela abertura** (a Lorelei usa o verde da aurora).
+  - Onix: cela de duas fileiras de pedras que assentam uma a uma no aviso e desabam em pontilhado; laje da Tumba caindo sobre a
+    sombra retangular, cravada no 1º quadro e estilhaçada em 4 pedras; Cavar com rachaduras radiais crescendo na saída e 8
+    pedras saltando; Cauda de Ferro com arcos ")" correndo para fora e a frente da varrida com arcos de velocidade; Terremoto
+    com rachaduras que correm à frente do tempo e faixa de entulho (rachadura ao longo do anel, pedras pulando, poeira atrás).
+  - Hitmonchan: Mach com 3 anéis de mira fechando e a estrela (maior no finalizador) com 8 riscos para fora; Socos Elementais
+    com o elemento **seguinte** em 8 motivos girando na borda (chama, cristal, raio) e poça de fogo com fendas em brasa
+    (`ea_col` 41–43 de earth_common), chamas e brasas; Contra-Ataque com 4 punhos nas diagonais apontando para fora e onda de
+    choque com 8 estrelas; Soco Dinâmico com punho grande descendo, estrelinhas da confusão e estrela 4×.
+  - Hitmonlee: Chute Alto com divisas "V" descendo, cantoneiras e X; golpe com cratera (`ea_cracks`); Giratório com divisas de
+    través para o lado do giro; Elástico com mola em zigue-zague que estica até a frente do tempo e vira linhas retas;
+    Rasteira com traços de poeira girando rente ao chão e faixa de linhas de velocidade em arco (sem pedras).
+  - Onix 2: Pedras Furtivas com 3 lascas que caem e depois boiam com brilho que corre; Constrição como **corrente de pedras
+    8×8 (o corpo do Onix)** que gira com a abertura, divisas nas bordas da abertura no sentido do giro e riscos de aperto;
+    Deslize de Pedras com pedras rolando do alto com riscos e a sombra pontilhada; Fenda Sísmica com a rachadura crescendo
+    até a frente e a fenda aberta (miolo escuro, bordas em brasa) com pedras pulando.
+  - Machamp: Golpe Cruzado com divisas de lâmina e X no cruzamento, lâmina clara que cruza a faixa; Quatro Braços com
+    cantoneiras que fecham e duas estrelas alternadas; Submissão com 4 divisas para dentro e riscos convergindo; Arremesso
+    Sísmico com espiral de 3 braços (puxão) e duas ondas, 8 estrelas e cratera (queda); Mil Punhos com punhos ao longo dos braços
+    que trocam de lugar a cada quadro e marcas com punho descendo e 4 punhos para fora.
+- **Uma família de shader por integrante** (desvio, §16.2): `shaders/elite_common.gdshaderinc` (o que era o corpo de
+  `elite_hazard.gdshader`, mais forms_common e earth_common) e `shaders/elite_hazard_<integrante>.gdshader` (lorelei, bruno,
+  agatha, lance). `LegendHazardArt.ELITE_SHADERS` e `set_elite_stage` trocam o shader do material da família elite;
+  `LegendHazards.elite_stage` (posto pelo `GymMon.setup`) chega ao `art` quando ele nasce e `GymBattle` chama
+  `set_elite_stage` no `_warm` antes do `prewarm`.
+- **`GymMon`**: `E4_SKINS[1]` (ids de golpe e de passo, `@fire_pool`, `@punch-ice`, `@punch-thunder`), `LEAVE_FIRE_KEY` em
+  `_leave_at` (como `@ice_patch`), skin por elemento em `_cast_elemental` (só a skin muda). Sinais (`_draw_signs`, sem nó novo):
+  **pontos de batida** (`_draw_beats`: elipse pontilhada nos pés e `beat_n` bolinhas 2×2 no arco da frente, a do finalizador
+  3×3; acesas por `beat_lit` com sombra, a que acabou de acender em branco por 0,17 s, a próxima pisca na cor do golpe 0,2 s
+  antes de bater; ficam até o fim do Exposto), **Queda** (`fallen`: sprite deitado com `set_tilt` 90° nos pés, 4 estrelas numa
+  órbita 1,4× mais larga em volta da cabeça), **Cavar** (`_draw_dig`: na entrada `sink` o sprite afunda em degraus achatado
+  com um anel de poeira; debaixo da terra, a rachadura em zigue-zague de `dig_trail` até a frente, no item sobre os perigos
+  porque o corpo está invisível, com o começo pontilhado e poeira pulando na frente), **Fortalecer** (uma divisa "^" por
+  acúmulo de `buff_stacks` sobre a cabeça). Pista da investida do Bruno (`_draw_lane`, regra com `beat_pips`): linhas de
+  velocidade de 1 pixel entre os trilhos, traços de 4 que correm 2 por quadro.
+- Ferramentas: `capture_gym_moves.gd` força a janela de 1280 × 720 (a tela cheia salva nas Configurações mudava o recorte e o
+  custo medido), `--only=sinais` (só a folha de sinais), `--only=<Pokémon>` no `--bench`, sinais novos (ritmo, queda, entrada
+  e cavar, pista do combo de investidas) e recorte dos sinais em volta do corpo ampliado 2×; `capture_elite_duel.gd
+  --stage=<n>` vence as câmaras anteriores (horda pulada, Pokémon derrubados) e também força a janela.
+
+### 16.2 Desvios e decisões
+
+- **`E4_PER_STAGE` 20 → 32**: o Bruno precisou de 27 skins (golpes, passos de combo, 3 elementos e a poça).
+- **Shader por integrante** no lugar de um só com os quatro `.gdshaderinc`: com o Bruno incluído, o shader único custava até
+  +1,5 ms no Onix e também piorou a Lorelei (Lapras +0,66 ms, Slowbro +0,49 ms; no E1v eram +0,24/+0,26): o código de todos os
+  integrantes pesava em cada pixel. Cada duelo só tem um integrante, então o material da família troca de shader e o número de
+  famílias, itens e lotes não muda.
+- **Corte antecipado nos anéis**: o Terremoto (3 anéis de 770 px de lado, quase a tela) era o golpe mais caro (+0,6 ms sozinho).
+  `br_quake_idle` decide com o raio, antes do ângulo e da forma, e as rachaduras do aviso são só os 64 px atrás da frente do
+  tempo (antes iam do centro até a frente). Anéis em geral saem cedo fora do raio maior; a cela só desenha perto do anel;
+  itens radiais (pedras, estrelas, punhos) pegam o do setor do pixel (`br_sector`) em vez de laço.
+- **Punho próprio 6×5** em vez do `ft_fist` de fight_common: na escala dos avisos (5 a 7 px) o `ft_fist` virava uma pílula
+  ilegível. O fight_common não entrou; o earth_common sim (cratera e brasa).
+- **Socos Elementais**: três skins (a do golpe é o fogo; gelo e trovão por chave própria) para o desenho mostrar o elemento.
+- **Marcas do Mil Punhos** ganharam skin própria (eram `SK_PSYCHIC` tingido); `kit_families` do Bruno ficou só ginásio + elite.
+- **Fortalecer**: além do canal do E1v, as divisas dos acúmulos (o pedido "canal com buff").
+
+### 16.3 Números
+
+Desempenho (`__GL_SYNC_TO_VBLANK=0 godot --resolution 1280x720 --fixed-fps 60 --disable-vsync -s tools/capture_gym_moves.gd --
+--league=<n> --bench=1`, RTX 3050 Laptop, janela 1280 × 720 conferida na saída; Δ = visíveis − escondidos):
+
+| Pokémon | Δ antes (r1 / r2) | Δ depois (r1 / r2) | `_draw` médio antes → depois | perigos máx |
+|---|---|---|---|---|
+| Onix | +0,14 / +0,14 ms | +0,08 / +0,09 ms | 24–27 → 24–26 µs | 8 |
+| Hitmonchan | +0,17 / −0,11 ms | +0,02 / +0,01 ms | 20–30 → 20–21 µs | 6 |
+| Hitmonlee | +0,13 / +0,12 ms | +0,03 / +0,04 ms | 27–28 → 26 µs | 6 |
+| Onix 2 | −0,02 / +0,18 ms | +0,04 / +0,04 ms | 32–39 → 29–30 µs | 18 |
+| Machamp | +0,15 / +0,13 ms | +0,10 / +0,11 ms | 32–39 → 31–33 µs | 10 |
+
+Lorelei depois da troca para shader por integrante (2 rodadas): Dewgong +0,05/+0,01, Cloyster +0,04/+0,03, Slowbro +0,11/+0,11,
+Jynx +0,05/+0,05, Lapras +0,08/+0,08 ms (E1v: até +0,26). Pior caso do Bruno +0,11 ms, dentro de +0,6 ms. Caminho medido: com um
+shader só para os quatro, Onix +1,52/+1,52 ms; por integrante, +0,97; com o corte do Terremoto e da cela, +0,08. Nós: nenhum
+novo (sinais são itens do RenderingServer já criados no E1v). Draw calls: os mesmos (a família elite continua um lote). Sem
+alocação no laço: os sinais usam os arrays pré-alocados do E2 e constantes; o CPU do `_draw` não mudou.
+
+### 16.4 Verificação
+
+- Capturas olhadas (`--resolution 1280x720`): `docs/elite-four-moves/bruno.png` (aviso em cima e golpe embaixo, uma linha por
+  Pokémon), `bruno-sinais.png` (Exposto, ritmo, entrada e rachadura do Cavar, pista da Mach com linhas de velocidade, guarda,
+  salto, Queda, canal com acúmulos), `bruno-duelo.png` e `bruno-duelo-1x.png` (duelo real na 2ª câmara com HUD: Cauda de
+  Ferro, cela da Tumba, Mach, Contra-Ataque, Giratório, Elástico, Constrição, Pedras Furtivas, Deslize, Cruzado, Quatro
+  Braços) e `bruno-cartao.png`.
+- Checks: §16.6.
+- **Não verificado**: a animação só foi vista em quadros parados (estrela em 3 quadros, pedras assentando, mola, corrente
+  girando, punhos trocando de lugar, divisas correndo). Ninguém jogou. O chão da câmara do Bruno é de tijolo laranja: o fio
+  laranja do aviso perde contraste nele (o contorno escuro e os motivos claros seguram a leitura); o dono deve conferir. A
+  primeira frente das rachaduras do Terremoto ficou mais curta (corte de custo) e o aviso dele fica mais ralo que o resto. Na
+  folha de golpes, o quadro do Fortalecer não mostra o canal (o instante do recorte); a folha de sinais mostra. Na execução
+  completa da captura, os sinais saem com o jogador deslocado para o lugar do corpo; a folha foi gerada com `--only=sinais`.
+  O ganho do aquecimento não foi medido (depende do cache de shader do driver); o `prewarm` já cobre a família elite com o
+  shader do Bruno e os 3 materiais dos sinais (o kit do Bruno não usa mais família de lendário).
+
+### 16.5 Para o E3 (Agatha) em relação à `elite_hazard`
+
+- Preencher só `shaders/elite_agatha.gdshaderinc` (`e4_agatha(Hz h, int n)`, com n já descontado do estágio) e
+  `GymMon.E4_SKINS[2]`; o shader `elite_hazard_agatha.gdshader` já existe e inclui `elite_common`. Faixa de 32 skins.
+- Medir com `--bench=1` desde o começo e ler o custo por golpe com `--only=<Pokémon>`: o custo vem dos quads grandes (anéis e
+  escuridão de tela). Sair cedo com o raio antes de ângulo e forma; nada de laço por item radial (`br_sector` é o modelo).
+- A escuridão do Pesadelo (`dark`) é um quad de tela: o mesmo cuidado, e um material só.
+- `br_rays`, `br_crack`, `br_speed`, `br_chev`, `br_sector` ficaram no `elite_bruno`; se o E3 precisar, subir para
+  `elite_common` (não duplicar).
+
+### 16.6 Checks
+
+- `tools/run_checks.sh elite_four legend gym_moves gym_k boss_true`: 27 verdes (antes e depois da troca para shader por
+  integrante).
+- Suíte inteira (`tools/run_checks.sh`): 313 checks, 312 verdes e 1 falha que não é desta fatia: `check_gacha_iv_t9`
+  ("↓ não chegou ao Continuar", navegação de interface do gacha) falhou em paralelo **e** no refazer em série da mesma
+  rodada, e passou sozinho duas vezes seguidas logo depois (`tools/run_checks.sh gacha_iv_t9`). O `check_elite_four_lorelei`
+  falhou só em paralelo e passou em série (igual ao E2).

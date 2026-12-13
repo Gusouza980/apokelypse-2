@@ -5,7 +5,7 @@
 Modelo (o mesmo dos dois lados, por isso a razão é o que vale):
 - cada lançamento acerta UMA vez com o seu k (leque, chuva e bolas simultâneas contam uma vez). Só contam várias vezes os
   acertos em sequência: passos de combo (e a guarda que termina num golpe), marcas (`n`), ondas do `radial_waves` e a
-  segunda parede do Surfar na fase 3; minas × 0,5 e `spin` × 0,6 (um tique, como no código); canal e espelho 0 (o espelho
+  segunda parede do Surfar na fase 3; minas × 0,5, `spin` × 0,6 e `vortex` × 0,4 (um tique, como no código); canal e espelho 0 (o espelho
   vale 2 × a média dos outros: duas imagens com k 0,5 nos 2 golpes seguintes).
 - antes: um golpe de k médio da lista dos tipos a cada `every` ÷ fator de barras (× 0,6 na fúria do ás);
 - depois: sorteio por peso (× 1,6 no recém-liberado), ciclo = duração do golpe (como GymMon._kit_cast) + `rest` ×
@@ -50,6 +50,8 @@ def hits(mv, kit):
         return k * 0.5
     if c == "spin":
         return k * 0.6
+    if c == "vortex":
+        return k * 0.4
     return k
 
 
@@ -80,6 +82,10 @@ def dur(mv, kit, phase):
         return t + mv.get("act", 1.5)
     if c == "mirror":
         return t
+    if c == "fissures":
+        return t + mv.get("beat", 0.3) * (mv.get("n", 1) - 1) + mv.get("act", 0.6)
+    if c in ("cage", "coil"):
+        return t + mv.get("act", 2.6 if c == "cage" else 2.4)
     if c == "wave_wall":
         two = phase >= 3 and mv.get("n_phase3", 0) >= 2
         return t + 0.6 + (mv.get("beat", 0.9) if two else 0.0)

@@ -22,7 +22,15 @@ const SHADERS: Array[Shader] = [
 	preload("res://shaders/legend_psy.gdshader"), # 3: Mew
 	preload("res://shaders/legend_mewtwo.gdshader"), # 4: Mewtwo
 	preload("res://shaders/gym_hazard.gdshader"), # 5: golpes dos líderes de ginásio (um estilo por tipo)
-	preload("res://shaders/elite_hazard.gdshader"), # 6: kits da Liga (um .gdshaderinc por integrante)
+	preload("res://shaders/elite_hazard_lorelei.gdshader"), # 6: kits da Liga (o shader do integrante: set_elite_stage)
+]
+## Shader da família ELITE_FAMILY por integrante (0 Lorelei … 3 Lance): cada duelo só usa o do integrante dele, e um
+## shader só com os motivos dele custa menos na GPU que um com os quatro (fatia E2v, plano 2026-12-12 §16).
+const ELITE_SHADERS: Array[Shader] = [
+	preload("res://shaders/elite_hazard_lorelei.gdshader"),
+	preload("res://shaders/elite_hazard_bruno.gdshader"),
+	preload("res://shaders/elite_hazard_agatha.gdshader"),
+	preload("res://shaders/elite_hazard_lance.gdshader"),
 ]
 const GYM_FAMILY := 5
 const ELITE_FAMILY := 6
@@ -96,6 +104,13 @@ func _notification(what: int) -> void:
 			RenderingServer.free_rid(it)
 		for it in _extra_items:
 			RenderingServer.free_rid(it)
+
+
+## Integrante da Liga destes perigos: a família elite passa a usar o shader dele.
+func set_elite_stage(stage: int) -> void:
+	if stage >= 0 and stage < ELITE_SHADERS.size() and _mats[ELITE_FAMILY].shader != ELITE_SHADERS[stage]:
+		_mats[ELITE_FAMILY].shader = ELITE_SHADERS[stage]
+		_mats[ELITE_FAMILY].set_shader_parameter("data", _tex)
 
 
 static func family_of(sk: int) -> int:

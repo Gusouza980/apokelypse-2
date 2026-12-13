@@ -44,6 +44,8 @@ var _hz: LegendHazards
 var _hold := Vector2.ZERO
 var _league := -1
 var _pin_body := true ## a captura dos kits solta o corpo (investida e salto andam)
+var _league_out := LEAGUE_OUT ## --out troca (testes)
+var _anim := false ## --anim=1: só a tira de quadros em sequência (<integrante>-animacao.png)
 
 
 func _initialize() -> void:
@@ -52,6 +54,9 @@ func _initialize() -> void:
 			_only = a.substr(7)
 		elif a.begins_with("--out="):
 			_out = a.substr(6)
+			_league_out = _out
+		elif a.begins_with("--anim="):
+			_anim = a.substr(7) != "0"
 		elif a.begins_with("--site="):
 			_site = a.substr(7)
 		elif a.begins_with("--bench="):
@@ -313,9 +318,12 @@ func _run_league() -> void:
 	if _bench:
 		await _league_bench(g)
 		return
-	DirAccess.make_dir_recursive_absolute(ProjectSettings.globalize_path(LEAGUE_OUT))
+	DirAccess.make_dir_recursive_absolute(ProjectSettings.globalize_path(_league_out))
 	if _only == "sinais": # só a folha dos sinais do corpo
 		await _league_signs(g, who)
+		return
+	if _anim:
+		await _league_anim(g, who)
 		return
 	var cols := 0
 	for m in g.team:
@@ -326,7 +334,7 @@ func _run_league() -> void:
 	var sheet := Image.create_empty(CELL.x * maxi(1, cols), CELL.y * 2 * g.team.size(), false, Image.FORMAT_RGBA8)
 	for j in g.team.size():
 		var m: Gyms.Member = g.team[j]
-		if m.kit.is_empty():
+		if m.kit.is_empty() or (_only != "" and m.name != _only): # --only=<Pokémon>: só a linha dele
 			continue
 		await _league_body(m, Gyms.shot_color(g.badge_type))
 		var col := 0
@@ -361,9 +369,11 @@ func _run_league() -> void:
 			print("E4CAP %s %s col=%d %s (%s) perigos=%d" % [g.leader, m.name, col, mv.id, name, _hz.count])
 			col += 1
 			await _secs(maxf(0.0, dur - t2) + 0.3)
-	var path := "%s/%s.png" % [LEAGUE_OUT, who]
+	var path := "%s/%s.png" % [_league_out, who]
 	sheet.save_png(path)
 	print("E4CAP salvo %s" % path)
+	if _only != "":
+		return
 	await _league_signs(g, who)
 	# Cartão de apresentação (a linha da regra).
 	_hz.clear()
@@ -375,9 +385,69 @@ func _run_league() -> void:
 	card.play(g)
 	await _secs(1.4)
 	var img := await _grab()
-	img.save_png("%s/%s-cartao.png" % [LEAGUE_OUT, who])
-	print("E4CAP salvo %s/%s-cartao.png" % [LEAGUE_OUT, who])
+	img.save_png("%s/%s-cartao.png" % [_league_out, who])
+	print("E4CAP salvo %s/%s-cartao.png" % [_league_out, who])
 	layer.queue_free()
+
+
+## Tira de quadros em sequência (--anim=1; plano 2026-12-12 §17): para os golpes de movimento, 6 instantes (s desde o
+## lançamento) lado a lado, uma linha por golpe, para conferir que a animação conta a história (preparo, golpe, eco).
+const ANIM_AT := {
+	"iron-tail": [0.3, 0.62, 0.74, 0.86, 0.97, 1.2],
+	"earthquake": [0.4, 0.82, 1.0, 1.4, 1.95, 2.4],
+	"low-kick": [0.3, 0.62, 0.75, 0.9, 1.1, 1.65],
+	"seismic-toss": [0.5, 1.0, 1.6, 2.02, 2.12, 2.4],
+	"rock-tomb": [0.5, 0.95, 1.15, 1.24, 1.34, 1.6],
+	"mach-combo": [0.3, 0.52, 0.62, 0.72, 0.9, 1.25],
+	"dynamic-punch": [0.3, 0.8, 0.97, 1.08, 1.2, 1.5],
+	"hi-jump-kick": [0.4, 0.7, 0.85, 0.93, 1.05, 1.35],
+	"rolling-kick": [0.35, 0.66, 0.74, 0.85, 1.0, 1.26],
+	"stretch-kick": [0.25, 0.48, 0.56, 0.7, 0.98, 1.55],
+	"cross-chop": [0.3, 0.66, 0.74, 0.82, 0.92, 1.15],
+	"four-arms": [0.3, 0.52, 0.6, 0.95, 1.36, 1.7],
+}
+
+
+func _league_anim(g: Gyms.Gym, who: String) -> void:
+	var rows: Array[Image] = []
+	var seen := {}
+	for m in g.team:
+		if m.kit.is_empty() or (_only != "" and m.name != _only):
+			continue
+		var todo: PackedInt32Array = []
+		for i in m.kit.size():
+			if ANIM_AT.has(m.kit[i].id) and not m.kit[i].sub and not seen.has(m.kit[i].id):
+				seen[m.kit[i].id] = true
+				todo.append(i)
+		if todo.is_empty():
+			continue
+		await _league_body(m, Gyms.shot_color(g.badge_type))
+		for i in todo:
+			var times: Array = ANIM_AT[m.kit[i].id]
+			var row := Image.create_empty(CELL.x * times.size(), CELL.y, false, Image.FORMAT_RGBA8)
+			_league_reset()
+			await _frames(6)
+			_brain.set("angry", m.kit[i].rage)
+			if not bool(_brain.call("_kit_start", i)):
+				push_error("%s não saiu" % m.kit[i].id)
+				continue
+			var done := 0
+			for k in times.size():
+				var want := int(round(float(times[k]) * 60.0))
+				await _frames(maxi(1, want - done))
+				done = maxi(want, done + 1)
+				_blit(row, await _grab(), k, 0)
+			rows.append(row)
+			print("E4ANIM %s %s" % [m.name, m.kit[i].id])
+			await _secs(2.5)
+	if rows.is_empty():
+		return
+	var sheet := Image.create_empty(rows[0].get_width(), CELL.y * rows.size(), false, Image.FORMAT_RGBA8)
+	for k in rows.size():
+		sheet.blit_rect(rows[k], Rect2i(Vector2i.ZERO, rows[k].get_size()), Vector2i(0, k * CELL.y))
+	var path := "%s/%s-animacao.png" % [_league_out, who]
+	sheet.save_png(path)
+	print("E4CAP salvo %s" % path)
 
 
 ## Sinais do corpo (E1v): para cada Pokémon, os estados que o kit dele tem, postos direto no GymMon, com o Frio no
@@ -512,7 +582,7 @@ func _league_signs(g: Gyms.Gym, who: String) -> void:
 	var sheet := Image.create_empty(CELL.x * cols, CELL.y * rows, false, Image.FORMAT_RGBA8)
 	for k in cells.size():
 		sheet.blit_rect(cells[k], Rect2i(Vector2i.ZERO, CELL), Vector2i((k % cols) * CELL.x, (k / cols) * CELL.y))
-	var path := "%s/%s-sinais.png" % [LEAGUE_OUT, who]
+	var path := "%s/%s-sinais.png" % [_league_out, who]
 	sheet.save_png(path)
 	print("E4CAP salvo %s (%s)" % [path, ", ".join(names)])
 	_brain.set("frost", 0)

@@ -3,7 +3,8 @@ extends Node2D
 
 ## Perigos dos ataques dos lendários (plano docs/plans/2026-12-10-ataques-dos-lendarios.md, fatia L0). Cada ataque do
 ## LegendBrain solta alguns perigos (linha, círculo, cone, anel com abertura, bola). Todos seguem o mesmo ciclo:
-##   t < 0: ainda invisível (atraso para ondas) · 0 ≤ t < tele: AVISO, não fere · tele ≤ t < tele+act: fere · depois some.
+##   t < 0: ainda invisível (atraso para ondas) · 0 ≤ t < tele: AVISO, não fere · tele ≤ t < tele+act: fere · depois some
+##   (ou, com `echo`, fica mais um pouco só como desenho).
 ## Não é "massa" (CLAUDE.md 1.1: no máximo algumas dezenas por vez): arrays paralelos tipados, pool fixo de CAP, um
 ## _physics_process e um _draw. O desenho final é do passo visual (shaders/legend_hazard); aqui fica o básico legível.
 ## Bloqueadores (postes, pilares, cristais, hastes) vêm da arena; um perigo com F_BLOCK pára neles e os desgasta.
@@ -106,6 +107,11 @@ var league := false
 var elite_stage := 0
 ## Famílias de shader que o dono vai usar além da própria (LegendHazardArt._warm_up aquece junto na entrada).
 var warm_families := PackedInt32Array()
+
+## Eco (s): depois de `act`, o perigo com skin da Liga fica mais `echo` s só como desenho (poeira, cratera, o punho que
+## recolhe; plano 2026-12-12 §17): não fere, não anda, não gira. 0 (padrão): some no fim do golpe, como sempre. Zonas e
+## bolas também ecoam (a mina estilhaça); o dono (GymMon) decide por integrante.
+var echo := 0.0
 
 var _player: Node2D
 var world_r := 0.0
@@ -312,10 +318,17 @@ func _physics_process(delta: float) -> void:
 	var p := _player.global_position if _player != null else Vector2(FAR, FAR)
 	var i := count - 1
 	while i >= 0:
-		_step(i, delta, p)
-		if t[i] >= tele[i] + act[i]:
-			_finish(i)
-			_remove(i)
+		var end := tele[i] + act[i]
+		if echo > 0.0 and t[i] >= end and skin[i] >= SK_E4_0:
+			t[i] += delta # eco: só o desenho continua
+			if t[i] >= end + echo:
+				_remove(i)
+		else:
+			_step(i, delta, p)
+			if t[i] >= end:
+				_finish(i)
+				if echo <= 0.0 or skin[i] < SK_E4_0:
+					_remove(i)
 		i -= 1
 	queue_redraw()
 

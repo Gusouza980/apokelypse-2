@@ -32,6 +32,15 @@ const ELITE_SHADERS: Array[Shader] = [
 	preload("res://shaders/elite_hazard_agatha.gdshader"),
 	preload("res://shaders/elite_hazard_lance.gdshader"),
 ]
+## Atlas de motivos do integrante (uniform `motifs` do shader dele; null = o shader não usa). Bruno: fatia §17 do plano
+## 2026-12-12 (tools/make_elite_bruno_motifs.py).
+const ELITE_ATLAS: Array[Texture2D] = [null, preload("res://assets/vfx/elite_bruno_motifs.png"), null, null]
+## Bruno (§17): quanto o quad de cada skin (ordem B_* de shaders/elite_bruno.gdshaderinc) cresce além da forma, para os
+## desenhos que saem dela (punho armado na borda, pedras que saltam, nuvens de poeira), e quanto sobe (o que cai do alto).
+const BRUNO_PAD: PackedFloat32Array = [26.0, 50.0, 60.0, 30.0, 0.0, 104.0, 104.0, 104.0, 104.0, 0.0, 30.0, 50.0, 50.0, 30.0,
+	30.0, 24.0, 20.0, 22.0, 96.0, 24.0, 40.0, 104.0, 104.0, 20.0, 30.0, 20.0, 40.0, 0.0, 0.0, 0.0, 0.0, 0.0]
+const BRUNO_SKY: PackedFloat32Array = [0.0, 200.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 110.0, 0.0, 0.0, 230.0, 60.0, 0.0,
+	0.0, 0.0, 70.0, 0.0, 200.0, 0.0, 0.0, 0.0, 0.0, 0.0, 70.0, 0.0, 200.0, 0.0, 0.0, 0.0, 0.0, 0.0]
 const GYM_FAMILY := 5
 const ELITE_FAMILY := 6
 ## Ordem dos estilos em shaders/gym_hazard.gdshader (TY_*); o índice de Journal.types é convertido por nome.
@@ -111,6 +120,8 @@ func set_elite_stage(stage: int) -> void:
 	if stage >= 0 and stage < ELITE_SHADERS.size() and _mats[ELITE_FAMILY].shader != ELITE_SHADERS[stage]:
 		_mats[ELITE_FAMILY].shader = ELITE_SHADERS[stage]
 		_mats[ELITE_FAMILY].set_shader_parameter("data", _tex)
+		if ELITE_ATLAS[stage] != null:
+			_mats[ELITE_FAMILY].set_shader_parameter("motifs", ELITE_ATLAS[stage])
 
 
 static func family_of(sk: int) -> int:
@@ -267,10 +278,23 @@ func draw(hz: LegendHazards) -> void:
 				x0 = -rb - (SHADOW_TRAIL if sk == LegendHazards.SK_SHADOW_BALL else SHARD_TRAIL) - PAD
 				x1 = (rb * 1.6 if tm >= hz.tele[i] else (156.0 if sk == LegendHazards.SK_SHADOW_BALL else SHARD_RAY)) + PAD
 				hy = rb * 1.6 + PAD
+		var face := ax # o eixo que o shader vê (o quad do círculo fica reto; o desenho aponta para `dir`)
+		if sk >= LegendHazards.SK_E4_0:
+			if k == LegendHazards.CIRCLE:
+				face = hz.dir[i] # de quem golpeia para o alvo (GymMon._face)
+				len = hz.reach[i] # e a distância entre os dois
+			var e := sk - LegendHazards.SK_E4_0
+			if e >= LegendHazards.E4_PER_STAGE and e < LegendHazards.E4_PER_STAGE * 2:
+				var pad := BRUNO_PAD[e - LegendHazards.E4_PER_STAGE]
+				x0 -= pad
+				x1 += pad
+				hy += pad
+				if k == LegendHazards.CIRCLE:
+					y0 = -hy - BRUNO_SKY[e - LegendHazards.E4_PER_STAGE]
 		if y0 == 0.0:
 			y0 = -hy
 		var c: Color = hz.tint[i]
-		_img.set_pixel(0, n, Color(at.x, at.y, ax.x, ax.y))
+		_img.set_pixel(0, n, Color(at.x, at.y, face.x, face.y))
 		var sk_out := float(sk)
 		var sgn := signf(hz.spin[i])
 		if sk >= LegendHazards.SK_E4_0:

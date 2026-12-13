@@ -10,7 +10,8 @@ extends SceneTree
 ## socos r 48/48/70 na ponta, corrida sem dano); Socos Elementais (fogo, gelo, trovão); Contra-Ataque (guarda × 0,5 e
 ## pulso avisado desde o início); Cauda de Ferro (empurra); Pedras Furtivas (recolocadas na fase nova, trocam as antigas);
 ## Arremesso Sísmico (vórtice no corpo); Fortalecer (+15% até 3, interrompível); Mil Punhos (marcas no tempo certo dentro
-## do combo); Chute Elástico (tesoura ±0,35 rad); kits e ids (§5.2, sem repetição), aviso ≥ 0,45 s sem ferir, fases e
+## do combo); Chute Elástico (tesoura ±0,35 rad); Chute Giratório em dois cones (meia-lua na frente e calcanhar de volta
+## atrás, §17), eco dos perigos (0,45 s de desenho sem dano, só no Bruno) e direção dos círculos; kits e ids (§5.2, sem repetição), aviso ≥ 0,45 s sem ferir, fases e
 ## fúria, pior caso ≤ 48 perigos e mesma seed = mesma sequência.
 ## Uso: tools/run_checks.sh elite_four_bruno (passo fixo)
 ## O GymMon é carregado em tempo de execução (usa autoloads): `g` fica sem tipo; GymMon.OP_*: 0 parado, 1 salto/cavar,
@@ -129,6 +130,15 @@ func _to_phase(g: Node, ph: int) -> void:
 	var b := g.body as FakeBody
 	b.hp = b.max_hp * (1.0 - float(ph - 1) / 3.0) - 1.0
 	g._update_bars()
+
+
+## Perigos que ainda avisam ou ferem (sem os que só ecoam: o desenho que fica depois do golpe, §17).
+func _live(g: Node) -> int:
+	var n := 0
+	for h in g.hazards.count:
+		if g.hazards.t[h] < g.hazards.tele[h] + g.hazards.act[h]:
+			n += 1
+	return n
 
 
 ## Algum perigo com dano acabou de começar a ferir (até 3 quadros)?
@@ -329,7 +339,7 @@ func _run() -> void:
 	_check(g._pick_kit() == sr, "Pedras Furtivas abrem a fase 2")
 	g._kit_start(sr)
 	_tick(g, 2)
-	_check(g.hazards.count == 5, "Pedras Furtivas novas trocam as antigas (%d)" % g.hazards.count)
+	_check(_live(g) == 5, "Pedras Furtivas novas trocam as antigas (%d)" % _live(g)) # as antigas só ecoam (§17)
 	_to_phase(g, 3)
 	_check(g._pick_kit() == sr, "Pedras Furtivas abrem a fase 3")
 	var again := 0
@@ -510,6 +520,65 @@ func _run() -> void:
 			hit_f = f
 	_check(absi(hit_f - 66) <= 1 and g.op == 0 and body.taken_k == 1.0, "Contra-Ataque: golpe aos 1,1 s, no fim da guarda (%d)" % hit_f)
 	_free(g)
+
+	# 7b) Fatia §17 (cada golpe com um desenho): Chute Giratório em dois cones (meia-lua na frente, calcanhar de volta
+	# atrás), eco dos perigos (fica como desenho, não fere) e a direção dos círculos (de quem golpeia para o alvo).
+	g = _brain(2)
+	body = g.body as FakeBody
+	_reset_player(Vector2(100, -150)) # na frente (à direita do corpo)
+	g._kit_start(_ix(g, "rolling-kick"))
+	_check(g.hazards.count == 1 and g.hazards.kind[0] == LegendHazards.CONE and is_equal_approx(g.hazards.rad[0], 1.35) and is_equal_approx(g.hazards.reach[0], 170.0) and g.hazards.dir[0].x > 0.9, "Chute Giratório: meia-lua de 1,35 rad e 170 px na frente")
+	var front_f := -1
+	var back_seen := false
+	for f in range(1, 80):
+		_tick(g, 1)
+		if front_f < 0 and _pl.hits > 0:
+			front_f = f
+		for h in g.hazards.count:
+			if g.hazards.kind[h] == LegendHazards.CONE and g.hazards.dir[h].x < -0.9:
+				back_seen = true
+	_check(absi(front_f - 42) <= 1 and _pl.hits == 1 and back_seen, "Chute Giratório: a frente acerta aos 0,7 s e o calcanhar mira para trás (quadro %d, %d acertos)" % [front_f, _pl.hits])
+	_idle(g)
+	_reset_player(Vector2(-100, -150)) # o primeiro chute mira aqui (à esquerda) e trava aos 0,45 s
+	g._kit_start(_ix(g, "rolling-kick"))
+	_tick(g, 36)
+	_pl.position = Vector2(100, -150) # com a mira travada, passa para as costas: só o calcanhar de volta pega
+	var back_f := -1
+	for f in range(37, 90):
+		_tick(g, 1)
+		if back_f < 0 and _pl.hits > 0:
+			back_f = f
+	_check(absi(back_f - 72) <= 1 and _pl.hits == 1, "Chute Giratório: o calcanhar de volta acerta atrás aos 1,2 s (quadro %d, %d acertos)" % [back_f, _pl.hits])
+	_idle(g)
+	_reset_player(Vector2(300, -150)) # fora do alcance
+	g._kit_start(_ix(g, "rolling-kick"))
+	_tick(g, 90)
+	_check(_pl.hits == 0 and g.exposed(), "Chute Giratório: fora de 170 px não fere e termina Exposto")
+	_free(g)
+	g = _brain(1)
+	body = g.body as FakeBody
+	_check(is_equal_approx(g.hazards.echo, 0.45), "Bruno: perigos com eco de 0,45 s")
+	_to_phase(g, 3)
+	_reset_player(Vector2(200, -150))
+	g._kit_start(_ix(g, "dynamic-punch"))
+	_check(g.hazards.count == 1 and g.hazards.dir[0].distance_to(Vector2.RIGHT) < 0.01 and is_equal_approx(g.hazards.reach[0], 200.0), "círculo aponta do corpo para o alvo e sabe a distância")
+	_pl.position = Vector2(-300, 300) # sai do golpe
+	_tick(g, 73) # aviso 0,95 + golpe 0,25 = 72 quadros
+	_check(g.hazards.count == 1 and _live(g) == 0 and _pl.hits == 0, "depois do golpe o perigo fica só como eco (%d, vivos %d)" % [g.hazards.count, _live(g)])
+	_pl.position = Vector2(200, -150) # entra no eco: não fere
+	_tick(g, 20)
+	_check(_pl.hits == 0 and g.hazards.count == 1, "o eco não fere")
+	_tick(g, 10)
+	_check(g.hazards.count == 0, "o eco some depois de 0,45 s (%d)" % g.hazards.count)
+	_free(g)
+	var lor: Node = (load("res://scripts/gym_mon.gd") as GDScript).new()
+	var lb := FakeBody.new()
+	_holder.add_child(lb)
+	lb.add_child(lor)
+	lor.setup(Gyms.league[0].team[0], 1.4, 1.0, Color.WHITE, -1)
+	_check(lor.hazards.echo == 0.0 and not lor._drawn, "Lorelei: sem eco (os perigos somem no fim do golpe, como antes)")
+	lor.hazards.clear()
+	lb.queue_free()
 
 	# 8) Aviso ≥ 0,45 s e nada fere no aviso (cada golpe de topo, na fase 3, o ás em fúria).
 	for j in _bruno.team.size():

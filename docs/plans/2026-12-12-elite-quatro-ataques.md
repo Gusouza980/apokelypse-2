@@ -475,7 +475,7 @@ O dano efetivo de cada linha é `dmg do integrante × k × 2,24` na Normal, ante
 | `counter` Contra-Ataque | Hitmonchan | `guard` → `pulse` | 1,1 (a guarda é o aviso) | 1,5 | guard_k 0,5, pulso r 140 com anel no chão desde o início | — | Guarda erguida: saia do anel |
 | `dynamic-punch` Soco Dinâmico | Hitmonchan | `burst` | 0,95 | 1,6 | r 96, n 1; `confuse` 1,5 | 0,9 | Golpe enorme e lento |
 | `hi-jump-kick` Chute Alto | Hitmonlee | `leap` | 0,9 (trava 0,35) | 1,9 | r 66; **se não acertar, Queda: Exposto 1,8 s e 3% da vida dele** | 0,6 (acerto) | Esquivar é recompensado |
-| `rolling-kick` Chute Giratório (alterado) | Hitmonlee | `use_gym: fighting/rolling-kick` | 0,7 | 0,6/tique | n 2, **len 260** (antes 210), width 26, act 1,5 | — | Alcance de perna |
+| `rolling-kick` Chute Giratório (refeito no §17) | Hitmonlee | `combo`: 2 × `cone` | 0,7 (trava 0,25) | 0,45 cada | meia-lua half 1,35, len 170 na frente; aos 0,5 s o calcanhar de volta, o mesmo cone para trás (`offset` π) | 0,5 | Sair da frente e depois das costas (ou do alcance) |
 | `stretch-kick` Chute Elástico | Hitmonlee | `combo`: 3 linhas | 0,5 / 0,45 / 0,6 | 0,9 | len 360, width 34, F_AIM trava 0,2, desvio ±0,35 rad alternado | 0,9 | Tesoura: esquerda, direita, centro |
 | `low-kick` Rasteira | Hitmonlee | `combo`: `nova` + Chute Alto | 0,6 | 1,0 | 24→240, thick 26, gap 0,5 a ±90° do jogador; Chute Alto aos 0,7 s | — | Contornar e logo depois desviar |
 | `stealth-rock` Pedras Furtivas | Onix 2 | `mines` | 0,6 | 0,5/tique | n 5, r 28, life 9,0; recolocadas a cada fase | — | Arena minada que muda por fase |
@@ -1452,3 +1452,187 @@ alocação no laço: os sinais usam os arrays pré-alocados do E2 e constantes; 
   ("↓ não chegou ao Continuar", navegação de interface do gacha) falhou em paralelo **e** no refazer em série da mesma
   rodada, e passou sozinho duas vezes seguidas logo depois (`tools/run_checks.sh gacha_iv_t9`). O `check_elite_four_lorelei`
   falhou só em paralelo e passou em série (igual ao E2).
+
+
+## 17. Registro da fatia E2w, identidade dos golpes do Bruno (2026-12-12)
+
+### 17.1 Pedido do dono e o problema
+
+"Ainda sinto que os ataques estão sem identidade. No Bruno, o Hitmonlee usa um ataque que é uma linha girando em torno
+dele; não consigo enxergar como isso pode ser um golpe lutador. Além disso, sinto falta de partículas e desenhos que dão
+identidade ao ataque. Exemplo: um ataque do Hitmonchan em que ele corre pra frente na direção do jogador; a ideia parecia
+ser simular um soco forte, mas não há nada na animação indicando que é um soco."
+
+O E2v (§16) desenhou motivos de 4 a 7 pixels (estrela 7×7, punho 6×5, pedra 4×4) sobre geometria genérica: círculos,
+linhas, cones e anéis com pontilhado. Na tela só mudava a cor. Faltava o **desenho do golpe**: olhar e reconhecer um
+soco, um chute, uma cauda, uma pedra caindo, sem ler o nome.
+
+### 17.2 O que entrou
+
+- **Atlas de motivos** `assets/vfx/elite_bruno_motifs.png` (512 × 320, células de 64 × 64, 35 desenhos), gerado por
+  `tools/make_elite_bruno_motifs.py` (formas + luz de cima à esquerda + contorno de 1 pixel): luva de boxe, punho nu,
+  perna enfaixada com o pé de três garras, pegada, estrela de impacto de quadrinho em 2 quadros, nuvem de poeira em 3
+  quadros, pedras (3 tamanhos), gomo e ponta da cauda do Onix, mão aberta, mão em cutelo, lasca, estrelinha, chama (2
+  quadros), cristal, raio, cratera. Os grandes são **desenhados no tamanho certo** (× 2 e × 2,4), não ampliados: a
+  primeira tentativa ampliava o de 32 × 32 e os pixels dobrados destoavam do resto da tela. O atlas guarda o **índice
+  de cor** no vermelho; o shader troca pela rampa do golpe (11 rampas: luva vermelha, pedra, aço, pele do Hitmonlee, pele
+  do Machamp, fogo, gelo, trovão, poeira, impacto, terra), então o mesmo desenho serve à luva de fogo, de gelo e de trovão.
+- **`shaders/elite_bruno.gdshaderinc` reescrito** (as 27 skins; o `uniform sampler2D motifs` fica em
+  `elite_hazard_bruno.gdshader`). `br_put` põe um motivo num ponto do mundo, girado para a direção do golpe, na grade de
+  arte (só `texelFetch`). Peças compostas: `br_punch` (soco que entra no círculo), `br_fall` (o que cai do alto com a
+  sombra crescendo), `br_leg`/`br_limb` (perna e braço), `br_swoosh` (rastro em meia-lua), `br_pow` (estrela de impacto),
+  `br_puffs` (nuvens de poeira), `br_debris` (pedras que saltam em arco), `br_crater`. As peças procedurais do E2v que
+  continuam: contorno de aviso com falhas e frente do tempo (`br_warn`: a área que fere é a mesma de antes, pixel a
+  pixel), rachaduras, linhas de velocidade, divisas de saída, corte antecipado do Terremoto.
+- **Três tempos por golpe**: aviso (o contorno exato e o desenho do que vem: punho armado na borda recuando, perna
+  recolhida, cauda erguida, pedra no ar), golpe (o desenho bate, com clarão de 1 quadro, estrela e linhas de
+  velocidade) e **eco** (novo): `LegendHazards.echo` (0 por padrão; o `GymMon` põe 0,45 s nos integrantes de
+  `E4_DRAWN`) deixa o perigo com skin da Liga vivo depois de `act` só como desenho (poeira, cratera, entulho, o punho
+  que recolhe). No eco ele não passa por `_step`: não fere, não anda, não gira.
+- **Direção nos círculos**: `GymMon._face` grava em `dir`/`reach` do círculo (campos que o círculo não usa na conta) de
+  onde vem o golpe e a que distância está o corpo; o `LegendHazardArt` manda isso como eixo do desenho (o quad do
+  círculo continua reto). Assim o punho entra pelo lado do Hitmonchan e a luva da Sequência Mach vem **na mão dele**
+  durante a corrida.
+- **Quads maiores só onde o desenho sai da forma**: `LegendHazardArt.BRUNO_PAD` e `BRUNO_SKY` (px por skin; o que cai do
+  alto sobe o quad). Sem nó novo, sem família nova, sem alocação: duas tabelas constantes e uma textura a mais no material.
+- **Corpo** (`GymMon`, sem nó novo): fila de poses pré-alocada (`_pose_*`, 6 lugares) lida em `_draw_signs`. Por golpe:
+  soco (recua 6 px inclinado, brilho de 4 pontas crescendo no punho, avança 14 px e estica), chute (inclina para trás e
+  agacha, avança inclinado para a frente), cauda (ergue e gira o corpo), pisão (sobe e achata no chão), cutelo (estica
+  para cima e desce), giro (o corpo estreita e alarga), canal (flexiona), guarda (encolhe), voadora do Chute Alto
+  (inclina 0,55 rad para o lado do pouso). Na investida, **4 cópias residuais** do sprite (o quadro atual, pontilhado,
+  material do Espelho) ficam para trás por 0,24 s. Tudo em degraus de 2 px, com `set_pose`/`set_tilt` do `PmdSprite`.
+- **Forma mudada: Chute Giratório** (§17.4).
+- Ferramentas: `capture_gym_moves.gd --anim=1` (tira de 6 quadros por golpe em `<integrante>-animacao.png`),
+  `--only=<Pokémon>` também na folha, `--out=` nas folhas da Liga.
+
+### 17.3 Golpe a golpe
+
+| Golpe | Antes (E2v) | Depois |
+|---|---|---|
+| Tumba de Rochas, cela | Duas fileiras de pedras 4 × 4 no anel | Muralha de pedras grandes que caem uma a uma no aviso, tremem ao fechar e desabam em nuvens de poeira |
+| Tumba de Rochas, pedras | Laje 6 × 8 sobre uma sombra pequena | Pedregulho de 33 px que desce do alto sobre a sombra que cresce, crava com clarão, racha em pedras que saltam; fica cratera e entulho |
+| Cavar (saída) | Rachaduras radiais e 8 pedras 4 × 4 | Terra tremendo (pedras pulando, poeira no centro), erupção com estrela grande, 8 pedras em arco, coluna de poeira e cratera |
+| Cauda de Ferro | Cone com arcos tracejados e um risco claro varrendo | **A cauda**: 4 gomos de aço e a ponta, erguida na borda com o brilho correndo; varre o cone em 4 quadros com rastro em meia-lua, faísca na ponta e risco no chão; o Onix gira o corpo |
+| Terremoto | Anel com rachadura e pedras 4 × 4 | Onix sobe e bate no chão; onda de entulho com pedras grandes pulando e nuvens de poeira atrás |
+| Sequência Mach | Três anéis de mira e estrela 7 × 7 na ponta da pista | **Luva de boxe** na mão do Hitmonchan: recua com brilho, vem com ele na corrida (cópias residuais do corpo), atravessa o círculo com linhas de velocidade e abre a estrela; a do finalizador é em dobro, com pedras |
+| Socos Elementais | 8 motivos de 3 × 5 girando e estrela | Luva grande na cor do elemento armada na borda, 5 chamas/cristais/raios girando; soco com a estrela na cor do elemento; os raios extras do trovão caem do alto em zigue-zague |
+| Poça de fogo | Fendas em brasa e chamas 3 × 5 | Igual, com chamas maiores do atlas |
+| Contra-Ataque | 4 punhos 6 × 5 nas diagonais | Duas luvas rodando em volta do corpo cada vez mais rápido; no revide, 4 luvas disparam até a borda com estrela em cada uma e onda de choque |
+| Soco Dinâmico | Punho 6 × 5 ampliado descendo | Luva gigante (2,4×) caindo do alto sobre a sombra, estrelinhas da confusão; crava, estrela enorme, pedras e cratera |
+| Chute Alto | Divisas "V", cantoneiras e X | Pegada do pé no alvo; com a mira travada, a perna grande desce piscando; o Hitmonlee voa inclinado; pé cravado, estrela, cratera e pedras |
+| Chute Giratório | **Duas linhas girando 1,5 s** com divisas | **Dois chutes em meia-lua** (frente e calcanhar de volta): a perna enfaixada com o pé varre o cone em 3 quadros com rastro em arco; o corpo inclina |
+| Chute Elástico | Mola de 1 pixel na faixa | Perna encolhida em mola com o pé na ponta; dispara reta com ataduras esticadas, linhas de velocidade e estrela na sola; recolhe |
+| Rasteira | Traços de poeira e linhas em arco | A perna varre o chão em volta do corpo (uma volta, com rastro) e levanta a onda de nuvens de poeira que corre para fora |
+| Pedras Furtivas | 3 lascas 3 × 5 | Lasca grande que cai, flutua com brilho e duas pedrinhas em órbita; estilhaça no fim |
+| Constrição | Corrente de pedras 8 × 8 | O corpo do Onix: gomos redondos em corrente com a ponta da cauda numa borda da abertura, tremendo ao apertar |
+| Deslize de Pedras | 2 pedras 4 × 4 rolando | Pedregulhos que vêm rolando de lado e do alto com riscos, cravam e racham |
+| Fenda Sísmica | Rachadura e pedras 4 × 4 | Rachadura mais grossa com pedras pulando na frente; a fenda abre com pedras maiores e fecha em poeira |
+| Golpe Cruzado | Divisas e X | Duas **mãos em cutelo** erguidas; descem cortando a faixa e deixam o talho claro, estrela no cruzamento |
+| Quatro Braços | Cantoneiras e duas estrelas | **Punho grande** do Machamp entrando no círculo, cada soco por um lado (um braço diferente) |
+| Submissão | 4 divisas para dentro | **Mão aberta** que vem, fecha no alvo e puxa (riscos para o Machamp) |
+| Arremesso Sísmico, puxão | Espiral de 3 braços | A espiral e 4 mãos abertas em volta, viradas para dentro, puxando |
+| Arremesso Sísmico, queda | Sombra, pedrinhas e ondas | Os dois punhos erguidos dos lados do corpo descem no chão: duas estrelas, ondas, pedras e crateras |
+| Mil Punhos, giro | Punhos 6 × 5 ao longo das linhas | Cada linha é um **braço** com o punho na ponta e riscos atrás; o corpo gira |
+| Mil Punhos, marcas | Punho 6 × 5 descendo | Punho grande caindo do alto, estrela, pedras e cratera |
+| Fortalecer | Canal e divisas dos acúmulos | O mesmo, com o corpo flexionando |
+
+### 17.4 Desvios e decisões
+
+- **Chute Giratório virou combo de dois cones** (`rolling-kick-front` e `rolling-kick-back`: half 1,35, len 170, aviso
+  0,7 com trava 0,25, golpe 0,25; o de trás sai 0,5 s depois com `offset` π; `recover` 0,5). O padrão `spin` (linha
+  girando) contradizia o golpe. A varrida segue o mesmo sentido nos dois, como uma volta inteira do corpo. O que se vê é
+  o que fere: o cone inteiro fere no instante do golpe, e a perna cruza esse cone nos 3 quadros do golpe. `cone` do kit
+  passou a aceitar `offset` (o desvio da mira fica em `gap_a`, como na linha). Como todo combo do Bruno, tem pontos de
+  ritmo (2) e Exposto.
+  - **Orçamento**: `spin` valia 0,45 k por lançamento num ciclo de 3,8 s no modelo; dois cones de k 0,45 num ciclo de
+    3,55 s deixam o Hitmonlee em **108%** (era 103%), dentro de 100–110%. Com k 0,40 daria 106%. Na prática o jogador
+    leva no máximo um dos dois chutes (o modelo soma os dois). O dono deve conferir se 0,45 não ficou fraco demais.
+- **Eco nos perigos** (0,45 s): `hazards.count` e `busy()` contam o eco. O `check_elite_four_bruno` passou a contar os
+  vivos (`_live`) onde importa. O teto de 48 perigos continua folgado (pior caso 13 no check, 18 no bench).
+- **Rampas fora da paleta de 5 cores do §6**: luva vermelha (a do Hitmonchan), aço, peles e os três elementos. Sem
+  isso o punho e a perna não se separavam do chão laranja da câmara. O contorno, a poeira, a cor e o impacto são os do §6.
+- **O desenho cobre o alvo por 2 a 3 quadros** no instante do impacto (luva, pedra, pé). No aviso, o punho fica fora do
+  círculo e o que cai do alto só chega ao chão no golpe; o resto continua sem área cheia (contorno, pontilhado, motivos).
+- **Motivos girados sem filtro**: a luva e a perna giram para qualquer ângulo por `texelFetch` na grade de arte. Em
+  ângulos quebrados o contorno fica com degraus. Aceito; a alternativa (8 direções desenhadas) triplicaria o atlas.
+- **Ataque do corpo por transformação** (não há folha `Attack` no contrato de sprites: só Idle, Walk, Shoot, Charge).
+
+### 17.5 Números
+
+Dano médio por segundo (Normal, `tools/elite_dps.py 1`): Onix 104%, Hitmonchan 104%, **Hitmonlee 108%** (era 103%),
+Onix 2 104%, Machamp 104%.
+
+Desempenho (`__GL_SYNC_TO_VBLANK=0 godot --resolution 1280x720 --fixed-fps 60 --disable-vsync -s
+tools/capture_gym_moves.gd -- --league=1 --bench=1`, RTX 3050 Laptop, 2 rodadas, Δ = visíveis − escondidos):
+
+| Pokémon | Δ antes (r1 / r2) | Δ depois (r1 / r2) | `_draw` médio antes → depois | perigos máx antes → depois |
+|---|---|---|---|---|
+| Onix | +0,10 / +0,08 ms | +0,10 / +0,09 ms | 24–25 → 26 µs | 8 → 9 |
+| Hitmonchan | +0,02 / +0,02 ms | +0,07 / +0,07 ms | 19–20 → 22–23 µs | 6 → 6 |
+| Hitmonlee | +0,06 / +0,05 ms | +0,10 / +0,09 ms | 25 → 27–28 µs | 6 → 7 |
+| Onix 2 | +0,04 / +0,04 ms | +0,10 / +0,09 ms | 29 → 33–34 µs | 18 → 18 |
+| Machamp | +0,11 / +0,09 ms | +0,18 / +0,19 ms | 31 → 36–38 µs | 10 → 12 |
+
+Pior aumento **+0,10 ms** (Machamp), dentro da meta de +0,6 ms. O quadro com os perigos escondidos (que já inclui as
+poses e as cópias residuais do corpo) ficou em 1,82–2,11 ms contra 1,79–2,05 ms antes: dentro do ruído das rodadas. Nós:
+nenhum novo. Draw calls: os mesmos (a família elite continua um lote; uma textura a mais no material). Sem alocação no
+laço: filas de pose e de cópias pré-alocadas, tabelas constantes. O bench não lança investida, salto, cavar nem canal
+(como no §16), então a luva da Mach e a perna do Chute Alto não entram na medida do pior caso; cada uma é um círculo só.
+A Lorelei não muda: `echo` 0, quads iguais (conferido no check). `stress_horde.tscn` não foi rodado (horda não tocada).
+
+### 17.6 Verificação
+
+- `tools/check_elite_four_bruno.gd`: tudo do §15.4, mais o Chute Giratório novo (cone de 1,35 rad e 170 px na frente,
+  acerto no quadro 42; com a mira travada, quem passa para as costas só leva o calcanhar no quadro 72; fora de 170 px não
+  fere e termina Exposto; ritmo de 2 tempos nos quadros 42 e 72), o eco (depois do golpe o perigo fica 0,45 s, não fere
+  quem entra nele e some) e a direção dos círculos (`dir` do corpo para o alvo, `reach` = distância). Lorelei sem eco.
+- `tools/run_checks.sh elite_four legend gym_moves gym_k boss_true`: 27 verdes. Suíte inteira: ver §17.9.
+- Capturas olhadas uma a uma (`--resolution 1280x720`): `docs/elite-four-moves/bruno.png` (folha de golpes),
+  `bruno-animacao.png` (**nova**: 12 golpes × 6 quadros em sequência: Tumba, Cauda de Ferro, Terremoto, Mach, Soco
+  Dinâmico, Chute Alto, Giratório, Elástico, Rasteira, Cruzado, Quatro Braços, Arremesso), `bruno-sinais.png`,
+  `bruno-duelo.png` e `bruno-duelo-1x.png` (duelo real na 2ª câmara, com o `PmdSprite` de verdade) e `bruno-cartao.png`.
+
+### 17.7 O que não pôde ser verificado
+
+- **Animação em movimento**: só quadros parados (a tira de 6 quadros por golpe). O ritmo de 12 quadros por segundo, o
+  clarão de 1 quadro e as cópias residuais não foram vistos rodando. Ninguém jogou.
+- A pose do corpo foi vista na ferramenta de captura com um `Sprite2D` simples (posição, escala e rotação diretas) e, no
+  duelo real, em poucos quadros com o `PmdSprite` (`set_pose`/`set_tilt`). O Onix inclinado 0,5 rad na Cauda de Ferro é
+  o caso que mais pede o olho do dono (sprite alto, gira nos pés).
+- A mão aberta da Submissão é o desenho mais fraco do atlas (lê-se como garra). A perna do Hitmonlee em ângulos quebrados
+  fica com degraus no contorno.
+- O brilho do preparo (estrela de 4 pontas no punho) é pequeno (até 5 pixels de arte) e some na folha reduzida.
+- O bot não chega ao duelo do Bruno (§15.3), então o novo Chute Giratório não tem medida de equilíbrio além do modelo.
+- Som: nenhum som novo; o impacto usa a batida do ritmo que já existia.
+
+### 17.8 Lições para Agatha e Lance: cada golpe precisa de um desenho reconhecível
+
+1. **Comece pela pergunta "o que é isto?"** para cada golpe, antes de pensar em forma: Soco Sombrio é um punho de
+   sombra saindo do chão atrás do jogador; Hiper-raio é a boca aberta e o feixe; Rasante é o morcego com as asas
+   abertas cruzando a tela. Se a resposta for "um círculo roxo", o golpe ainda não tem desenho.
+2. **Desenho grande no tamanho certo**. Motivos de 5 a 7 pixels viram ruído. O que deu leitura foram desenhos de 20 a
+   60 pixels de arte, feitos nesse tamanho (não ampliados), com contorno de 1 pixel e luz de um lado só.
+3. **Atlas com índice de cor + rampa no shader** em vez de `if` por pixel no shader: o desenho sai de um gerador
+   (`tools/make_elite_bruno_motifs.py` é o modelo: formas, luz, contorno), custa um `texelFetch` e troca de cor de graça.
+   Faça `elite_agatha_motifs.png` (chama-fantasma, olhos, mão de sombra, presa, bolha de veneno, morcego, língua) e
+   `elite_lance_motifs.png` (cabeça de dragão, garra, asa, meteoro, cauda, nuvem de tempestade); ligue em
+   `LegendHazardArt.ELITE_ATLAS` e ponha o `uniform sampler2D motifs` no shader do integrante. `br_spr`/`br_ink`/`br_put`
+   podem subir para `elite_common` na hora (não duplicar).
+4. **Três tempos**: aviso com o desenho do que vem (fora da área ou fantasma, para não tapar o jogador), golpe com o
+   desenho batendo, e eco (`E4_DRAWN` no `GymMon` liga o eco, a direção dos círculos e as poses do corpo de uma vez).
+5. **O corpo participa**: recuar no aviso, avançar no golpe, inclinar, achatar, cópias residuais. É barato (fila
+   pré-alocada, `set_pose`/`set_tilt`) e é o que liga o desenho no chão ao Pokémon. Para Agatha: sumir em pontilhado e
+   reaparecer; para Lance: abrir as asas (esticar) antes do raio e recuar com o coice.
+6. **Forma que contradiz o golpe se troca** (com o orçamento de `elite_dps.py` e o check junto). Candidatos: no Lance, a
+   Mordida e a Pancada de Cauda devem ser a boca e a cauda, não um cone liso; na Agatha, a Lambida é a língua.
+7. **Capture em sequência** (`--anim=1`; acrescente os ids em `ANIM_AT`) e olhe cada tira perguntando "isso parece o
+   golpe?". A folha de dois quadros esconde se a animação conta a história.
+8. **Custo**: os motivos saem cedo (caixa de 46 pixels antes do `texelFetch`); quads maiores só nas skins que precisam
+   (tabela de folga por skin). Medir com `--bench=1` como no §16.
+
+### 17.9 Checks
+- `tools/run_checks.sh elite_four legend gym_moves gym_k boss_true`: 27 verdes (depois da última mudança de código).
+- Suíte inteira (`tools/run_checks.sh`): 313 checks, 312 verdes e 1 falha que não é desta fatia: `check_gacha_iv_t9`
+  ("↓ não chegou ao Continuar", navegação de interface do gacha) falhou em paralelo e no refazer em série da rodada, como
+  no §16.6; sozinho (`tools/run_checks.sh gacha_iv_t9`, duas vezes) falhou uma vez em paralelo, passou no refazer e passou
+  inteiro na segunda. O `check_elite_four_lorelei` falhou só em paralelo e passou em série (igual ao E2 e ao E2v).

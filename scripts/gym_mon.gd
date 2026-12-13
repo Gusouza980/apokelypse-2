@@ -54,12 +54,26 @@ const E4_SKINS: Array[Dictionary] = [
 		"frost-spin": 12, "surf": 13, "body-slam": 14, "sheer-cold": 15, "confuse-ray": 16},
 	{"rock-tomb-cage": 0, "rock-tomb-rain": 1, "dig": 2, "fault-line-dig": 2, "iron-tail": 3, "earthquake-a": 4,
 		"earthquake-b": 4, "mach-jab": 5, "mach-last": 5, "elemental-punch": 6, "@punch-ice": 7, "@punch-thunder": 8,
-		"@fire_pool": 9, "counter-blow": 10, "dynamic-punch": 11, "hi-jump-kick": 12, "rolling-kick": 13,
+		"@fire_pool": 9, "counter-blow": 10, "dynamic-punch": 11, "hi-jump-kick": 12, "rolling-kick-front": 13, "rolling-kick-back": 13,
 		"stretch-kick-l": 14, "stretch-kick-r": 14, "stretch-kick-c": 14, "low-kick-sweep": 15, "stealth-rock": 16,
 		"bind": 17, "rock-slide": 18, "fault-line-cracks": 19, "cross-chop": 20, "four-arms-jab": 21, "four-arms-grab": 22,
 		"seismic-toss-pull": 23, "seismic-toss-slam": 24, "thousand-fists-spin": 25, "thousand-fists-marks": 26},
 	{}, {},
 ]
+## Integrantes com os golpes desenhados (fatia §17 do plano 2026-12-12: cada golpe tem um desenho reconhecível): os
+## perigos ganham o eco de E4_ECHO s (poeira, cratera; LegendHazards.echo), os círculos levam de onde vem o golpe
+## (`_face`) e o corpo faz a pose do golpe (`_pose_*`).
+const E4_DRAWN: Array[bool] = [false, true, false, false]
+const E4_ECHO := 0.45
+## Pose do corpo por golpe (§17), feita por transformação do sprite (avanço, achatamento, inclinação) e cópias
+## residuais: soco (recua o punho e avança), chute (inclina para trás e estica), cauda (ergue e gira), pisão (sobe e
+## bate no chão), cutelo (braços ao alto e desce) e giro (o corpo estreita e alarga).
+enum { PO_NONE, PO_PUNCH, PO_KICK, PO_TAIL, PO_STOMP, PO_CHOP, PO_SPIN }
+const POSE_CAP := 6 ## golpes com pose na fila (um combo tem até 4 passos)
+const POSE_HIT := 0.16 ## s do golpe (o avanço)
+const POSE_BACK := 0.2 ## s para voltar ao normal
+const GHOSTS := 4 ## cópias residuais do corpo (investida e avanço do golpe)
+const GHOST_S := 0.24 ## s que cada uma dura
 const LEAVE_ICE_KEY := "@ice_patch"
 const LEAVE_FIRE_KEY := "@fire_pool" ## poça de fogo do Soco de Fogo (Bruno)
 ## Socos Elementais: o fogo usa a skin do golpe; gelo e trovão, estas (o elemento seguinte se lê pelo desenho).
@@ -203,6 +217,22 @@ var _opened := PackedInt32Array() ## golpe `reopen`: última fase em que já sai
 var _dash_end := 0 ## marca do soco no fim da investida (0 = sem soco)
 var _dash_reach := 0.0
 var _beat_sfx := -1
+var _drawn := false ## integrante com os golpes desenhados (E4_DRAWN)
+# Poses na fila (pré-alocadas): tipo, instante do golpe no relógio `_pose_clock`, aviso e direção.
+var _pose_kind := PackedInt32Array()
+var _pose_at := PackedFloat32Array()
+var _pose_tele := PackedFloat32Array()
+var _pose_hit := PackedFloat32Array() ## s que o golpe dura (o avanço; no giro, o giro todo)
+var _pose_dir := PackedVector2Array()
+var _pose_clock := 0.0
+var _pose_on := false ## há pose na fila (ou acabou de sair: o sprite ainda precisa voltar)
+var _tilt_now := 0.0
+var _ghost_at := PackedVector2Array()
+var _ghost_t := PackedFloat32Array()
+var _ghost_next := 0
+var _ghost_wait := 0.0
+var _sprite_scale := Vector2.ONE
+var _sprite_pos := Vector2.ZERO
 # Sinais no corpo (RenderingServer): sob o sprite, dessaturado por cima, enfeites por cima, sobre o jogador e o espelho.
 var _rid_under := RID()
 var _rid_desat := RID()
@@ -241,6 +271,14 @@ func setup(m: Gyms.Member, dmg_k: float, cd_k: float, color: Color, type_ix: int
 	_opened.fill(1) # a fase 1 não força nada
 	beat_at.resize(BEAT_MAX)
 	dig_trail.resize(DIG_TRAIL)
+	_pose_kind.resize(POSE_CAP)
+	_pose_at.resize(POSE_CAP)
+	_pose_tele.resize(POSE_CAP)
+	_pose_hit.resize(POSE_CAP)
+	_pose_dir.resize(POSE_CAP)
+	_ghost_at.resize(GHOSTS)
+	_ghost_t.resize(GHOSTS)
+	_ghost_t.fill(-1.0)
 	_beat_sfx = Sfx.shot_id("melee", "fighting")
 	_rest = m.every * cd_k * 0.8 # primeiro golpe logo depois de entrar
 	if m.bars > 1:
@@ -268,6 +306,8 @@ func setup(m: Gyms.Member, dmg_k: float, cd_k: float, color: Color, type_ix: int
 		hazards.league = true
 		hazards.elite_stage = maxi(0, _stage)
 		hazards.warm_families = kit_families(m, _stage)
+		_drawn = _stage >= 0 and _stage < E4_DRAWN.size() and E4_DRAWN[_stage]
+		hazards.echo = E4_ECHO if _drawn else 0.0
 	_ctx.hazards = hazards
 	_ctx.rng = Rng.elite
 	_ctx.body = body
@@ -452,6 +492,7 @@ func _cast(mv: Gyms.Move, lvl: int) -> bool:
 				_tag_seq += 1
 				_dash_end = _tag_seq
 				hazards.tag[z] = _dash_end
+				_face(z)
 				hazards.skin[z] = _skin_of(mv)
 				if mv.fixed > 0.0:
 					hazards.true_k[z] = 1.0
@@ -511,9 +552,11 @@ func _spawn(mv: Gyms.Move, lvl: int, from: Vector2, k: float, color: Color) -> v
 				h.gap_a[i] = off
 			_mark(i, h.type_a)
 		"cone":
-			var i := h.add_cone(from, d, _g(mv.half, 0.4 * sz, kt), _g(mv.len, 300.0 * sz, kt), 0.0, tele, _g(mv.act, 0.3, kt), dmg, color, LegendHazards.F_AIM)
+			var off := mv.offset if kt else 0.0 # kit: o cone mira `offset` rad ao lado do jogador (π = para trás: o calcanhar de volta do Chute Giratório)
+			var i := h.add_cone(from, d.rotated(off), _g(mv.half, 0.4 * sz, kt), _g(mv.len, 300.0 * sz, kt), 0.0, tele, _g(mv.act, 0.3, kt), dmg, color, LegendHazards.F_AIM)
 			if i >= 0:
 				h.ring0[i] = _g(mv.lock, 0.25, kt)
+				h.gap_a[i] = off
 			_mark(i, h.type_a)
 		"burst":
 			for j in n:
@@ -630,6 +673,10 @@ func _dash_tick(delta: float) -> void:
 	if step == Vector2.ZERO:
 		_dash_left = 0.0
 	body.global_position += step
+	if _dash_end != 0 and _drawn:
+		for h in hazards.count: # o soco na ponta sabe a que distância o corpo vem (a luva vem na mão)
+			if hazards.tag[h] == _dash_end:
+				_face(h)
 	if _dash_mv.kit and _dash_mv.leave != Gyms.LEAVE_NONE and _dash_drops < _dash_mv.leave_n:
 		# Rastro (Deslize Glacial): uma poça a cada fatia da corrida, no meio dela.
 		var every := _dash_time / float(_dash_mv.leave_n)
@@ -752,6 +799,8 @@ func _ensure_sign_items() -> void:
 	_rid_mirror = _sign_item(_lane.get_canvas_item(), 0, mats[2])
 	if _sprite != null:
 		_sprite_y = _sprite.position.y
+		_sprite_scale = _sprite.scale
+		_sprite_pos = _sprite.position
 
 
 ## Quadro de rect do sprite: região (PmdSprite) ou quadro da folha (Sprite2D com hframes).
@@ -775,8 +824,8 @@ func _draw_signs() -> void:
 	var flying := op == OP_AIR and _op_fly
 	var digging := op == OP_AIR and _op_mv != null and _op_mv.cast == Gyms.C_BURROW
 	var want := frost > 0 or op == OP_GUARD or op == OP_RECOVER or op == OP_CHANNEL or flying or _mirror_t > 0.0 \
-			or _taken_base > 1.0 or beat_n > 0 or fallen or digging or buff_stacks > 0
-	if not want and not _signs_on and not _tinted and not _posed and not _fell:
+			or _taken_base > 1.0 or beat_n > 0 or fallen or digging or buff_stacks > 0 or (_drawn and (_pose_on or _dash_phase != 0))
+	if not want and not _signs_on and not _tinted and not _posed and not _fell and _tilt_now == 0.0:
 		return
 	_ensure_sign_items()
 	RenderingServer.canvas_item_clear(_rid_under)
@@ -807,23 +856,41 @@ func _draw_signs() -> void:
 	var sink := 0.0
 	if digging and body.visible and _op_mv.sink > 0.0:
 		sink = floorf(clampf(1.0 - (_op_t - _op_hide) / _op_mv.sink, 0.0, 1.0) * 6.0) / 6.0
-	var posing := flying or sink > 0.0
+	var p_off := Vector2.ZERO
+	var p_sq := Vector2.ONE
+	var p_tilt := 0.0
+	if flying:
+		p_off = Vector2(0.0, -hgt)
+		if _drawn: # voadora: o corpo deita para o lado do pouso
+			p_tilt = 0.55 * signf(_op_land.x - _op_from.x)
+	elif sink > 0.0:
+		p_off = Vector2(0.0, floorf(sink * 4.0) * 2.0)
+		p_sq = Vector2(1.0 + 0.2 * sink, 1.0 - 0.45 * sink)
+	elif _drawn:
+		_pose_now(fr)
+		p_off = _po_off
+		p_sq = _po_sq
+		p_tilt = _po_tilt
+	if fallen:
+		# Queda do Chute Alto: deitado de lado (giro de 90° nos pés) até levantar.
+		p_tilt = PI * 0.5
+		p_off = Vector2.ZERO
+		p_sq = Vector2.ONE
+	var posing := p_off != Vector2.ZERO or p_sq != Vector2.ONE
 	if has_spr and (posing or _posed):
-		var off := Vector2(0.0, -hgt) if flying else Vector2(0.0, floorf(sink * 4.0) * 2.0)
-		var sq := Vector2(1.0 + 0.2 * sink, 1.0 - 0.45 * sink) if sink > 0.0 else Vector2.ONE
 		if _sprite.has_method("set_pose"):
-			_sprite.call("set_pose", off, sq)
+			_sprite.call("set_pose", p_off, p_sq)
 		else:
-			_sprite.position.y = _sprite_y + off.y
+			_sprite.position = _sprite_pos + p_off
+			_sprite.scale = _sprite_scale * p_sq
 		_posed = posing
-	# Queda do Chute Alto: deitado de lado (giro de 90° nos pés) até levantar.
-	if has_spr and fallen != _fell:
+	if has_spr and p_tilt != _tilt_now:
+		_tilt_now = p_tilt
 		_fell = fallen
-		var tilt := PI * 0.5 if fallen else 0.0
 		if _sprite.has_method("set_tilt"):
-			_sprite.call("set_tilt", tilt, Vector2.ZERO)
+			_sprite.call("set_tilt", p_tilt, Vector2.ZERO)
 		else:
-			_sprite.rotation = tilt
+			_sprite.rotation = p_tilt
 	if not want:
 		return
 	var ink := _sign_ink()
@@ -915,7 +982,202 @@ func _draw_signs() -> void:
 			var xf := Transform2D(t.x, t.y, _lane.to_local(_mirror_a if k == 0 else _mirror_b) + t.origin)
 			RenderingServer.canvas_item_add_set_transform(_rid_mirror, xf)
 			RenderingServer.canvas_item_add_texture_rect_region(_rid_mirror, rect, tex, src, MIRROR_TINT)
+	# Cópias residuais (§17): o quadro atual do sprite onde o corpo esteve há pouco, pontilhado e tingido.
+	if _drawn:
+		for k in GHOSTS:
+			if _ghost_t[k] < 0.0:
+				continue
+			var age := _pose_clock - _ghost_t[k]
+			if age > GHOST_S:
+				_ghost_t[k] = -1.0
+				continue
+			var xf := Transform2D(t.x, t.y, _lane.to_local(_ghost_at[k]) + t.origin)
+			RenderingServer.canvas_item_add_set_transform(_rid_mirror, xf)
+			RenderingServer.canvas_item_add_texture_rect_region(_rid_mirror, rect, tex, src, Color(light, 1.0 - age / GHOST_S))
+		RenderingServer.canvas_item_add_set_transform(_rid_mirror, Transform2D.IDENTITY)
+		if _po_glow > 0.0:
+			_draw_glow(_po_glow_at, _po_glow, fr, ink, light)
 	_draw_frost(fr)
+
+
+## Pose de agora (§17): escolhe, na fila, o golpe que está batendo (o mais recente) ou, senão, o próximo a bater, e
+## calcula o avanço (`_po_off`), o achatamento (`_po_sq`), a inclinação (`_po_tilt`) e o brilho do preparo (`_po_glow`
+## 0..1 em `_po_glow_at`). A investida tem a sua: recua no aviso, estica na corrida. Tudo em degraus (12 quadros/s).
+var _po_off := Vector2.ZERO
+var _po_sq := Vector2.ONE
+var _po_tilt := 0.0
+var _po_glow := 0.0
+var _po_glow_at := Vector2.ZERO
+
+func _pose_now(fr: int) -> void:
+	_po_off = Vector2.ZERO
+	_po_sq = Vector2.ONE
+	_po_tilt = 0.0
+	_po_glow = 0.0
+	var rad := float(body.get("radius")) if body.get("radius") != null else 20.0
+	if _dash_phase == 1:
+		var w := floorf(clampf(1.0 - _dash_left / maxf(_dash_windup, 0.01), 0.0, 1.0) * 4.0) / 4.0
+		_po_off = (-_dash_dir * 8.0 * w).snapped(Vector2(2.0, 2.0))
+		_po_sq = Vector2(1.0 + 0.08 * w, 1.0 - 0.08 * w)
+		_po_tilt = -0.16 * w * signf(_dash_dir.x)
+		_po_glow = w
+		_po_glow_at = Vector2(0.0, -rad * 0.8) + _dash_dir * rad * 0.9
+		return
+	if _dash_phase == 2:
+		_po_sq = Vector2(1.1, 0.92)
+		_po_tilt = 0.3 * signf(_dash_dir.x)
+		return
+	if op == OP_CHANNEL:
+		_po_sq = Vector2(1.08, 0.96) if fr % 6 < 3 else Vector2(0.97, 1.05) # flexiona
+		return
+	if op == OP_GUARD:
+		_po_sq = Vector2(1.05, 0.94) # encolhido atrás da guarda
+		return
+	if not _pose_on:
+		return
+	# O golpe que está batendo (o mais recente); senão o próximo a bater; senão o que acabou de bater (voltando).
+	var hit_k := -1
+	var next_k := -1
+	var back_k := -1
+	for k in POSE_CAP:
+		if _pose_kind[k] == PO_NONE:
+			continue
+		var age := _pose_clock - _pose_at[k]
+		if age > _pose_hit[k] + POSE_BACK:
+			_pose_kind[k] = PO_NONE
+		elif age < 0.0:
+			if next_k < 0 or _pose_at[k] < _pose_at[next_k]:
+				next_k = k
+		elif age < _pose_hit[k]:
+			if hit_k < 0 or _pose_at[k] > _pose_at[hit_k]:
+				hit_k = k
+		elif back_k < 0 or _pose_at[k] > _pose_at[back_k]:
+			back_k = k
+	var pick := hit_k if hit_k >= 0 else (next_k if next_k >= 0 else back_k)
+	_pose_on = pick >= 0
+	if pick < 0:
+		return
+	var d := _pose_dir[pick]
+	var sx := signf(d.x) if absf(d.x) > 0.01 else 1.0
+	var s := _pose_clock - _pose_at[pick]
+	var w := floorf(clampf(1.0 + s / maxf(_pose_tele[pick], 0.01), 0.0, 1.0) * 4.0) / 4.0 # preparo 0..1
+	var back := 0.0 if s < _pose_hit[pick] else clampf((s - _pose_hit[pick]) / POSE_BACK, 0.0, 1.0)
+	var k_hit := 1.0 - floorf(back * 3.0) / 3.0
+	var kind := _pose_kind[pick]
+	if s < 0.0:
+		match kind:
+			PO_PUNCH:
+				_po_off = -d * 6.0 * w
+				_po_sq = Vector2(1.0 + 0.07 * w, 1.0 - 0.07 * w)
+				_po_tilt = -0.14 * w * sx
+				_po_glow_at = Vector2(0.0, -rad * 0.8) + d * rad * 0.9
+			PO_KICK:
+				_po_off = -d * 5.0 * w + Vector2(0.0, 2.0 * w)
+				_po_sq = Vector2(1.0 + 0.1 * w, 1.0 - 0.12 * w)
+				_po_tilt = -0.32 * w * sx
+				_po_glow_at = Vector2(0.0, -4.0) + d * rad
+			PO_TAIL:
+				_po_off = Vector2(0.0, -6.0 * w)
+				_po_sq = Vector2(1.0 - 0.06 * w, 1.0 + 0.1 * w)
+				_po_tilt = -0.22 * w * sx
+				_po_glow_at = Vector2(0.0, -rad * 1.6) - d * rad * 0.4
+			PO_STOMP:
+				_po_off = Vector2(0.0, -10.0 * w)
+				_po_sq = Vector2(1.0 - 0.08 * w, 1.0 + 0.1 * w)
+			PO_CHOP:
+				_po_off = Vector2(0.0, -4.0 * w)
+				_po_sq = Vector2(1.0 - 0.08 * w, 1.0 + 0.12 * w)
+				_po_glow_at = Vector2(0.0, -rad * 1.8)
+			PO_SPIN:
+				_po_sq = Vector2(1.0 + 0.1 * w, 1.0 - 0.1 * w)
+		_po_glow = w if kind != PO_STOMP and kind != PO_SPIN else 0.0
+	else:
+		match kind:
+			PO_PUNCH:
+				_po_off = d * 14.0 * k_hit
+				_po_sq = Vector2(1.0 + 0.1 * k_hit, 1.0 - 0.06 * k_hit)
+				_po_tilt = 0.22 * k_hit * sx
+			PO_KICK:
+				_po_off = (d * 10.0 + Vector2(0.0, -4.0)) * k_hit
+				_po_sq = Vector2(1.0 - 0.06 * k_hit, 1.0 + 0.08 * k_hit)
+				_po_tilt = 0.5 * k_hit * sx
+			PO_TAIL:
+				_po_off = d * 6.0 * k_hit
+				_po_tilt = 0.5 * k_hit * sx
+			PO_STOMP:
+				_po_off = Vector2(0.0, 2.0 * k_hit)
+				_po_sq = Vector2(1.0 + 0.2 * k_hit, 1.0 - 0.22 * k_hit)
+			PO_CHOP:
+				_po_off = d * 6.0 * k_hit
+				_po_sq = Vector2(1.0 + 0.14 * k_hit, 1.0 - 0.1 * k_hit)
+			PO_SPIN:
+				var turn := absf(cos(float(fr) * 0.9))
+				_po_sq = Vector2(0.45 + 0.6 * turn, 1.0) if back <= 0.0 else Vector2.ONE
+	_po_off = _po_off.snapped(Vector2(2.0, 2.0))
+
+
+## Brilho do preparo no ponto `at` do corpo: uma estrela de 4 pontas que cresce com `w` e pisca.
+func _draw_glow(at: Vector2, w: float, fr: int, ink: Color, light: Color) -> void:
+	var n := 2 + int(w * 3.0)
+	if fr % 2 == 0 and w < 1.0:
+		n -= 1
+	for k in range(1, n + 1):
+		var c := Color.WHITE if k == 1 else (light if k < n else _color)
+		for q in 4:
+			_sign_px(_rid_over, at + Vector2(2.0 * float(k), 0.0).rotated(PI * 0.5 * float(q)), c)
+	_sign_px(_rid_over, at + Vector2(2.0, 2.0), ink)
+	_sign_px(_rid_over, at + Vector2(-2.0, 2.0), ink)
+	_sign_px(_rid_over, at, Color.WHITE)
+
+
+## Pose do golpe `mv` (por padrão e tipo; PO_NONE = o corpo não se mexe).
+func _pose_of(mv: Gyms.Move) -> int:
+	match mv.cast:
+		Gyms.C_CONE:
+			return PO_TAIL if mv.type == "steel" else PO_KICK
+		Gyms.C_BEAM:
+			return PO_KICK
+		Gyms.C_NOVA:
+			return PO_KICK if mv.type == "fighting" else PO_STOMP
+		Gyms.C_BURST, Gyms.C_ELEMENTAL, Gyms.C_PULSE, Gyms.C_MARKS, Gyms.C_VORTEX:
+			return PO_PUNCH if mv.type == "fighting" else PO_STOMP
+		Gyms.C_RAIN, Gyms.C_MINES, Gyms.C_FISSURES, Gyms.C_CAGE, Gyms.C_COIL:
+			return PO_STOMP
+		Gyms.C_CROSS:
+			return PO_CHOP
+		Gyms.C_SPIN:
+			return PO_SPIN
+	return PO_NONE
+
+
+## Põe a pose do golpe `mv` na fila: bate daqui a `tele` s, virada para `d` (o giro dura o golpe todo).
+func _pose_push(mv: Gyms.Move, d: Vector2, tele: float) -> void:
+	var kind := _pose_of(mv)
+	if kind == PO_NONE:
+		return
+	var slot := 0
+	for k in POSE_CAP:
+		if _pose_kind[k] == PO_NONE:
+			slot = k
+			break
+		if _pose_at[k] < _pose_at[slot]:
+			slot = k # cheia: troca a mais antiga
+	_pose_kind[slot] = kind
+	_pose_at[slot] = _pose_clock + tele
+	_pose_tele[slot] = tele
+	_pose_hit[slot] = _g(mv.act, 1.5, true) if kind == PO_SPIN else POSE_HIT
+	_pose_dir[slot] = d
+	_pose_on = true
+
+
+## Cópia residual do corpo em `at` (mundo), a cada 0,04 s no máximo.
+func _ghost_push(at: Vector2) -> void:
+	if _ghost_wait > 0.0:
+		return
+	_ghost_wait = 0.04
+	_ghost_at[_ghost_next] = at
+	_ghost_t[_ghost_next] = _pose_clock
+	_ghost_next = (_ghost_next + 1) % GHOSTS
 
 
 ## Pontos de batida do Ritmo (Bruno): `beat_n` bolinhas de 2×2 pixels de arte no arco da frente de uma elipse nos pés,
@@ -1067,6 +1329,11 @@ func _kit_tick(delta: float) -> void:
 		if _drowsy_wait <= 0.0:
 			_player.set("slow_t", maxf(float(_player.get("slow_t")), _drowsy_len))
 			_drowsy_len = 0.0
+	if _drawn:
+		_pose_clock += delta
+		_ghost_wait -= delta
+		if _dash_phase == 2 and body.visible:
+			_ghost_push(body.global_position)
 	if _ctx.tl.left > 0:
 		_ev_t += delta
 		_run_timeline()
@@ -1478,6 +1745,8 @@ func _kit_cast(i: int) -> float:
 		body.call("play_attack", "Shoot", 1.3)
 		HazardCasts.hold(_ctx, tele + 0.35)
 	_post(first, mv)
+	if _drawn:
+		_pose_push(mv, d, tele)
 	return dur
 
 
@@ -1575,6 +1844,19 @@ func _move_tagged(tg: int, at: Vector2) -> void:
 	for h in hazards.count:
 		if hazards.tag[h] == tg:
 			hazards.pos[h] = at
+			_face(h)
+
+
+## Círculo `i` de um integrante desenhado: de onde vem o golpe (o desenho aponta do corpo para o alvo, em `dir`) e a que
+## distância está o corpo (`reach`, que o círculo não usa na conta).
+func _face(i: int) -> void:
+	if not _drawn or i < 0 or hazards.kind[i] != LegendHazards.CIRCLE:
+		return
+	var to := hazards.pos[i] - body.global_position
+	var dist := to.length()
+	if dist > 1.0:
+		hazards.dir[i] = to / dist
+	hazards.reach[i] = dist
 
 
 ## Perigos com a marca `tg` acabam no próximo passo do LegendHazards.
@@ -1609,6 +1891,7 @@ func _leave_at(at: Vector2, kind: int, r: float, delay: float, life: float, dmg:
 func _post(first: int, mv: Gyms.Move) -> void:
 	var last := hazards.count
 	for j in range(first, last):
+		_face(j)
 		if mv.onhit != LegendHazards.ON_NONE and hazards.onhit[j] == LegendHazards.ON_NONE:
 			hazards.onhit[j] = mv.onhit
 			hazards.onhit_s[j] = mv.onhit_s
@@ -1647,6 +1930,7 @@ func _begin_air(mv: Gyms.Move, p: Vector2, tele: float, dmg: float, sk: int) -> 
 	if i >= 0:
 		hazards.skin[i] = sk
 		hazards.tag[i] = _op_tag
+		_face(i)
 	_begin_op(OP_AIR, mv, tele)
 	body.set("hold_t", tele + 0.3)
 	if body.has_method("play_attack"):
@@ -1725,6 +2009,7 @@ func _op_tick(delta: float) -> void:
 				for h in hazards.count:
 					if hazards.tag[h] == _op_tag:
 						hazards.pos[h] = _op_at
+						_face(h)
 			if _op_t <= 0.0:
 				body.global_position = _op_land if _op_fly else _clamp_arena(_op_at)
 				_op_fly = false

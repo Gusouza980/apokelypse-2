@@ -112,7 +112,10 @@
 				{"dex": 106, "hp": 12000, "spd": 94, "touch": 19, "scale": 1.6, "radius_k": 1.5, "moves": {"every": 2.3, "dmg": 8},
 				 "kit": [
 					{"id": "hi-jump-kick", "name": "Chute Alto", "type": "fighting", "cast": "leap", "phase": 1, "rest": 1.6, "tele": 0.9, "lock": 0.35, "k": 2.38, "r": 66, "recover": 0.6, "fall": 1.8, "fall_pct": 0.03},
-					{"id": "rolling-kick", "name": "Chute Giratório", "type": "fighting", "use_gym": "fighting/rolling-kick", "phase": 1, "rest": 1.6, "tele": 0.7, "k": 0.75, "n": 2, "len": 260, "width": 26, "act": 1.5},
+					{"id": "rolling-kick", "name": "Chute Giratório", "type": "fighting", "cast": "combo", "phase": 1, "rest": 1.6, "recover": 0.5,
+					 "steps": [{"at": 0.0, "use": "rolling-kick-front"}, {"at": 0.5, "use": "rolling-kick-back"}]},
+					{"id": "rolling-kick-front", "name": "Chute Giratório", "type": "fighting", "cast": "cone", "sub": true, "tele": 0.7, "lock": 0.25, "k": 0.45, "half": 1.35, "len": 170, "act": 0.25},
+					{"id": "rolling-kick-back", "name": "Chute Giratório", "type": "fighting", "cast": "cone", "sub": true, "tele": 0.7, "lock": 0.25, "k": 0.45, "half": 1.35, "len": 170, "act": 0.25, "offset": 3.1416},
 					{"id": "stretch-kick", "name": "Chute Elástico", "type": "fighting", "cast": "combo", "phase": 1, "rest": 1.6, "recover": 0.9,
 					 "steps": [{"at": 0.0, "use": "stretch-kick-l"}, {"at": 0.45, "use": "stretch-kick-r"}, {"at": 0.9, "use": "stretch-kick-c"}]},
 					{"id": "stretch-kick-l", "name": "Chute Elástico", "type": "fighting", "cast": "beam", "sub": true, "tele": 0.5, "k": 1.12, "len": 360, "width": 34, "lock": 0.2, "offset": -0.35},

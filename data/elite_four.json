@@ -3,6 +3,11 @@
 	"site": "elite_four",
 	"bars": 3,
 	"bar_bonus": 0.08,
+	"_doc_kits": "Plano 2026-12-12-elite-quatro-ataques §3.3. Pokémon com `kit` não sorteiam golpes (sem `slots`). exposed_k: dano recebido no Exposto (recover), depois do teto de 1% por acerto. bar_cd_cap: teto do fator de barras na cadência dos kits (o dano segue acumulando). tele_min: aviso mínimo dos kits. repeat_ok: ids que podem repetir dentro de um integrante. `rule` de cada integrante: regra da equipe, com a linha do cartão em `text`.",
+	"exposed_k": 1.25,
+	"bar_cd_cap": 1.35,
+	"tele_min": 0.45,
+	"repeat_ok": ["dragon-rage", "outrage", "twister", "dragon-dance", "shadow-punch", "hypnosis"],
 	"leaders": [
 		{
 			"leader": "Lorelei", "title": "Galeria glacial", "type": "ice", "color": "#91f6ff",
@@ -13,12 +18,58 @@
 				{"tier": 1, "dex": [86, 79, 120, 61]},
 				{"tier": 2, "dex": [87, 91, 117, 124]}
 			],
+			"rule": {"id": "frost", "name": "Geada", "text": "Três acertos de gelo te deixam lento.",
+				"frost_max": 3, "frost_decay_s": 4.0, "frost_slow_s": 1.4},
 			"team": [
-				{"dex": 87,  "hp": 3000, "spd": 76, "touch": 14, "scale": 1.5, "radius_k": 1.4, "moves": {"slots": 4, "every": 2.4, "dmg": 7}},
-				{"dex": 91,  "hp": 3600, "spd": 68, "touch": 15, "scale": 1.5, "radius_k": 1.4, "moves": {"slots": 4, "every": 2.4, "dmg": 7}},
-				{"dex": 80,  "hp": 4500, "spd": 64, "touch": 16, "scale": 1.6, "radius_k": 1.5, "moves": {"slots": 4, "every": 2.4, "dmg": 7}},
-				{"dex": 124, "hp": 5100, "spd": 84, "touch": 16, "scale": 1.6, "radius_k": 1.5, "moves": {"slots": 4, "every": 2.4, "dmg": 7}},
-				{"dex": 131, "hp": 7500, "spd": 72, "touch": 18, "scale": 1.9, "radius_k": 1.8, "moves": {"slots": 5, "every": 2.4, "dmg": 7}}
+				{"dex": 87,  "hp": 3000, "spd": 76, "touch": 14, "scale": 1.5, "radius_k": 1.4, "moves": {"every": 2.4, "dmg": 7},
+				 "kit": [
+					{"id": "aurora-beam", "name": "Raio Aurora", "type": "ice", "cast": "beam_sweep", "rest": 2.2, "phase": 1, "tele": 0.8, "lock": 0.3, "k": 0.9, "width": 30, "len": 520, "spin": 1.0, "act": 0.9, "onhit": "frost"},
+					{"id": "icy-slide", "name": "Deslize Glacial", "type": "ice", "cast": "dash", "rest": 2.2, "phase": 1, "tele": 0.7, "k": 1.6, "speed": 420, "act": 0.5, "leave": "ice_patch", "leave_n": 5, "leave_r": 26, "leave_life": 3.0, "recover": 0.6},
+					{"id": "hail", "name": "Granizo", "type": "ice", "use_gym": "ice/hail", "rest": 2.2, "phase": 1, "tele": 0.75, "k": 0.8, "leave": "ice_patch", "leave_r": 30, "leave_life": 2.5},
+					{"id": "icy-wave", "name": "Onda Gélida", "type": "ice", "cast": "nova", "rest": 2.2, "phase": 2, "tele": 0.7, "k": 0.9, "r0": 24, "r1": 300, "thick": 36, "gap": 0.5, "onhit": "frost"},
+					{"id": "ice-horn", "name": "Chifre de Gelo", "type": "ice", "cast": "combo", "rest": 2.2, "phase": 3, "recover": 1.0,
+					 "steps": [{"at": 0.0, "use": "ice-horn-1"}, {"at": 1.2, "use": "ice-horn-2"}]},
+					{"id": "ice-horn-1", "name": "Chifre de Gelo", "type": "ice", "cast": "dash", "sub": true, "tele": 0.6, "k": 1.4, "speed": 420, "act": 0.5},
+					{"id": "ice-horn-2", "name": "Chifre de Gelo", "type": "ice", "cast": "dash", "sub": true, "tele": 0.5, "k": 1.4, "speed": 420, "act": 0.5}
+				 ]},
+				{"dex": 91,  "hp": 3600, "spd": 68, "touch": 15, "scale": 1.5, "radius_k": 1.4, "moves": {"every": 2.4, "dmg": 7},
+				 "kit": [
+					{"id": "spike-cannon", "name": "Canhão de Espinhos", "type": "ice", "cast": "radial_waves", "rest": 1.45, "phase": 1, "tele": 0.6, "k": 0.8, "n": 10, "waves": 2, "speed": 150, "r": 7, "spin": 0.31, "life": 3.2},
+					{"id": "icicle-spear", "name": "Lança de Gelo", "type": "ice", "use_gym": "ice/icicle-spear", "rest": 1.45, "phase": 1, "tele": 0.6, "k": 0.65, "spread": 0.15, "stagger": 0.08},
+					{"id": "withdraw", "name": "Recolher", "type": "water", "cast": "guard", "rest": 1.45, "phase": 1, "tele": 2.0, "guard_k": 0.4, "big": false,
+					 "steps": [{"at": 2.0, "use": "spike-cannon"}]},
+					{"id": "ice-spikes", "name": "Espinhos Fixos", "type": "ice", "cast": "mines", "rest": 1.45, "phase": 2, "tele": 0.6, "k": 0.72, "n": 4, "r": 30, "life": 6.0},
+					{"id": "shell-smash", "name": "Quebra-Concha", "type": "normal", "cast": "channel", "rest": 1.45, "phase": 3, "opener": true, "tele": 1.0, "big": false,
+					 "channel": {"secs": 1.0, "break_pct": 0.0, "done": "smash", "value": 0.7, "taken": 1.25}}
+				 ]},
+				{"dex": 80,  "hp": 4500, "spd": 64, "touch": 16, "scale": 1.6, "radius_k": 1.5, "moves": {"every": 2.4, "dmg": 7},
+				 "kit": [
+					{"id": "future-sight", "name": "Previsão", "type": "psychic", "cast": "marks", "phase": 1, "tele": 1.4, "k": 1.63, "n": 3, "r": 56, "beat": 0.5, "rest": 2.6},
+					{"id": "yawn", "name": "Bocejo", "type": "normal", "cast": "homing", "phase": 1, "tele": 0.5, "k": 0.41, "n": 1, "r": 16, "speed": 80, "life": 6.0, "onhit": "drowsy", "onhit_s": 1.8, "rest": 2.6},
+					{"id": "hydro-pump", "name": "Hidrobomba", "type": "water", "use_gym": "water/hydro-pump", "phase": 1, "tele": 0.8, "k": 1.77, "push": 160, "rest": 2.6},
+					{"id": "slack-off", "name": "Ócio", "type": "normal", "cast": "channel", "phase": 2, "tele": 2.5, "big": false, "rest": 2.6,
+					 "channel": {"secs": 2.5, "break_pct": 0.05, "done": "heal", "value": 0.08}},
+					{"id": "psychic", "name": "Onda Mental", "type": "psychic", "cast": "mind_wave", "phase": 3, "tele": 0.8, "k": 1.36, "r1": 420, "rest": 2.6}
+				 ]},
+				{"dex": 124, "hp": 5100, "spd": 84, "touch": 16, "scale": 1.6, "radius_k": 1.5, "moves": {"every": 2.4, "dmg": 7},
+				 "kit": [
+					{"id": "sweet-kiss", "name": "Beijo Doce", "type": "fairy", "cast": "homing", "rest": 1.45, "phase": 1, "tele": 0.55, "k": 0.81, "n": 3, "spread": 0.5, "speed": 150, "life": 2.5, "r": 12, "onhit": "confuse", "onhit_s": 1.6},
+					{"id": "ice-punch", "name": "Soco de Gelo", "type": "ice", "cast": "combo", "rest": 1.45, "phase": 1, "recover": 0.8,
+					 "steps": [{"at": 0.0, "use": "ice-punch-slide"}, {"at": 0.7, "use": "ice-punch-jab"}, {"at": 1.05, "use": "ice-punch-jab"}, {"at": 1.4, "use": "ice-punch-last"}]},
+					{"id": "ice-punch-slide", "name": "Soco de Gelo", "type": "ice", "cast": "dash", "sub": true, "tele": 0.45, "k": 0, "speed": 360, "act": 0.25},
+					{"id": "ice-punch-jab", "name": "Soco de Gelo", "type": "ice", "cast": "burst", "sub": true, "tele": 0.45, "k": 0.81, "n": 1, "r": 46, "ahead": 70},
+					{"id": "ice-punch-last", "name": "Soco de Gelo", "type": "ice", "cast": "burst", "sub": true, "tele": 0.45, "k": 1.35, "n": 1, "r": 60, "ahead": 84, "onhit": "frost"},
+					{"id": "frost-spin", "name": "Dança Gélida", "type": "ice", "cast": "spin", "rest": 1.45, "phase": 1, "tele": 0.7, "k": 0.81, "n": 3, "len": 240, "width": 24, "act": 2.0, "spin": 1.4, "flip_at": 1.0, "flip_phase": 3},
+					{"id": "mirror-ice", "name": "Espelho Gélido", "type": "ice", "cast": "mirror", "rest": 1.45, "phase": 2, "tele": 0.6, "len": 150, "life": 6.0}
+				 ]},
+				{"dex": 131, "hp": 7500, "spd": 72, "touch": 18, "scale": 1.9, "radius_k": 1.8, "moves": {"every": 2.4, "dmg": 7},
+				 "kit": [
+					{"id": "blizzard", "name": "Nevasca", "type": "ice", "cast": "rot_cone", "rest": 1.2, "phase": 1, "tele": 0.9, "lock": 0.3, "k": 2, "half": 0.44, "len": 430, "spin": 1.9, "act": 2.0, "onhit": "frost"},
+					{"id": "surf", "name": "Surfar", "type": "water", "cast": "wave_wall", "rest": 1.2, "phase": 1, "tele": 1.0, "k": 2.5, "width": 70, "speed": 240, "gap": 90, "gap_min": 120, "push": 120, "n": 1, "n_phase3": 2, "beat": 0.9},
+					{"id": "confuse-ray", "name": "Raio Confuso", "type": "ghost", "cast": "homing", "rest": 1.2, "phase": 2, "tele": 0.6, "k": 1, "n": 1, "r": 14, "speed": 110, "life": 4.5, "onhit": "confuse", "onhit_s": 2.0},
+					{"id": "body-slam", "name": "Pancada", "type": "normal", "cast": "leap", "rest": 1.2, "phase": 1, "tele": 0.9, "lock": 0.35, "k": 3.75, "r": 72, "recover": 1.0},
+					{"id": "sheer-cold", "name": "Zero Absoluto", "type": "ice", "cast": "sectors_close", "rage": true, "tele": 1.3, "k": 3.25, "rest": 0.75, "leave": "ice_patch", "leave_n": 2, "leave_r": 34, "leave_life": 4.0}
+				 ]}
 			]
 		},
 		{
@@ -30,12 +81,78 @@
 				{"tier": 2, "dex": [75, 67, 57, 111]},
 				{"tier": 3, "dex": [76, 106, 107, 62]}
 			],
+			"rule": {"id": "rhythm", "name": "Ritmo", "text": "Combos de até 4 tempos. No fim, fica exposto.",
+				"beat_pips": true},
 			"team": [
-				{"dex": 95,  "hp": 9000,  "spd": 72, "touch": 17, "scale": 1.5, "radius_k": 1.4, "moves": {"slots": 4, "every": 2.3, "dmg": 8}},
-				{"dex": 107, "hp": 10500, "spd": 90, "touch": 18, "scale": 1.6, "radius_k": 1.5, "moves": {"slots": 4, "every": 2.3, "dmg": 8}},
-				{"dex": 106, "hp": 12000, "spd": 94, "touch": 19, "scale": 1.6, "radius_k": 1.5, "moves": {"slots": 4, "every": 2.3, "dmg": 8}},
-				{"dex": 95,  "hp": 15000, "spd": 80, "touch": 20, "scale": 1.7, "radius_k": 1.6, "moves": {"slots": 4, "every": 2.3, "dmg": 8}},
-				{"dex": 68,  "hp": 21000, "spd": 88, "touch": 22, "scale": 1.9, "radius_k": 1.8, "moves": {"slots": 5, "every": 2.3, "dmg": 8}}
+				{"dex": 95,  "hp": 9000,  "spd": 72, "touch": 17, "scale": 1.5, "radius_k": 1.4, "moves": {"every": 2.3, "dmg": 8},
+				 "kit": [
+					{"id": "rock-tomb", "name": "Tumba de Rochas", "type": "rock", "cast": "combo", "phase": 1, "rest": 1.8, "recover": 0.6,
+					 "steps": [{"at": 0.0, "use": "rock-tomb-cage"}, {"at": 0.6, "use": "rock-tomb-rain"}]},
+					{"id": "rock-tomb-cage", "name": "Tumba de Rochas", "type": "rock", "cast": "cage", "sub": true, "tele": 0.8, "k": 0.62, "r": 120, "thick": 34, "gap": 0.5, "act": 2.6},
+					{"id": "rock-tomb-rain", "name": "Tumba de Rochas", "type": "rock", "cast": "rain", "sub": true, "tele": 0.6, "k": 1, "n": 4, "r": 40, "in_cage": true},
+					{"id": "dig", "name": "Cavar", "type": "ground", "cast": "burrow", "phase": 1, "rest": 1.8, "tele": 2.5, "sink": 0.5, "lock": 0.6, "k": 2, "r": 84, "speed": 170, "recover": 0.8},
+					{"id": "iron-tail", "name": "Cauda de Ferro", "type": "steel", "cast": "cone", "phase": 1, "rest": 1.8, "tele": 0.7, "lock": 0.25, "k": 1.62, "half": 1.2, "len": 190, "push": 140},
+					{"id": "earthquake", "name": "Terremoto", "type": "ground", "cast": "combo", "phase": 3, "rest": 1.8, "recover": 0.8, "big": true,
+					 "steps": [{"at": 0.0, "use": "earthquake-a"}, {"at": 0.55, "use": "earthquake-b"}, {"at": 1.1, "use": "earthquake-a"}]},
+					{"id": "earthquake-a", "name": "Terremoto", "type": "ground", "cast": "nova", "sub": true, "tele": 0.8, "k": 1.12, "r0": 24, "r1": 360, "thick": 30, "gap": 0.5, "offset": 0.45},
+					{"id": "earthquake-b", "name": "Terremoto", "type": "ground", "cast": "nova", "sub": true, "tele": 0.8, "k": 1.12, "r0": 24, "r1": 360, "thick": 30, "gap": 0.5, "offset": -0.45}
+				 ]},
+				{"dex": 107, "hp": 10500, "spd": 90, "touch": 18, "scale": 1.6, "radius_k": 1.5, "moves": {"every": 2.3, "dmg": 8},
+				 "kit": [
+					{"id": "mach-combo", "name": "Sequência Mach", "type": "fighting", "cast": "combo", "phase": 1, "rest": 1.6, "recover": 1.1,
+					 "steps": [{"at": 0.0, "use": "mach-jab"}, {"at": 0.7, "use": "mach-jab"}, {"at": 1.4, "use": "mach-last"}]},
+					{"id": "mach-jab", "name": "Sequência Mach", "type": "fighting", "cast": "dash", "sub": true, "tele": 0.45, "k": 0.75, "speed": 520, "act": 0.22, "r": 48},
+					{"id": "mach-last", "name": "Sequência Mach", "type": "fighting", "cast": "dash", "sub": true, "tele": 0.45, "k": 1.28, "speed": 520, "act": 0.22, "r": 70},
+					{"id": "elemental-punch", "name": "Socos Elementais", "type": "fighting", "cast": "elemental", "phase": 1, "rest": 1.6, "tele": 0.7, "k": 1.07, "r": 62, "leave_r": 40, "leave_life": 2.5, "leave_k": 0.3, "onhit_s": 1.2},
+					{"id": "counter", "name": "Contra-Ataque", "type": "fighting", "cast": "guard", "phase": 1, "rest": 1.6, "tele": 1.1, "guard_k": 0.5, "big": false,
+					 "steps": [{"at": 0.0, "use": "counter-blow"}]},
+					{"id": "counter-blow", "name": "Contra-Ataque", "type": "fighting", "cast": "pulse", "sub": true, "tele": 1.1, "k": 1.6, "r": 140},
+					{"id": "dynamic-punch", "name": "Soco Dinâmico", "type": "fighting", "cast": "burst", "phase": 3, "rest": 1.6, "tele": 0.95, "k": 1.71, "n": 1, "r": 96, "onhit": "confuse", "onhit_s": 1.5, "recover": 0.9}
+				 ]},
+				{"dex": 106, "hp": 12000, "spd": 94, "touch": 19, "scale": 1.6, "radius_k": 1.5, "moves": {"every": 2.3, "dmg": 8},
+				 "kit": [
+					{"id": "hi-jump-kick", "name": "Chute Alto", "type": "fighting", "cast": "leap", "phase": 1, "rest": 1.6, "tele": 0.9, "lock": 0.35, "k": 2.38, "r": 66, "recover": 0.6, "fall": 1.8, "fall_pct": 0.03},
+					{"id": "rolling-kick", "name": "Chute Giratório", "type": "fighting", "cast": "combo", "phase": 1, "rest": 1.6, "recover": 0.5,
+					 "steps": [{"at": 0.0, "use": "rolling-kick-front"}, {"at": 0.5, "use": "rolling-kick-back"}]},
+					{"id": "rolling-kick-front", "name": "Chute Giratório", "type": "fighting", "cast": "cone", "sub": true, "tele": 0.7, "lock": 0.25, "k": 0.45, "half": 1.35, "len": 170, "act": 0.25},
+					{"id": "rolling-kick-back", "name": "Chute Giratório", "type": "fighting", "cast": "cone", "sub": true, "tele": 0.7, "lock": 0.25, "k": 0.45, "half": 1.35, "len": 170, "act": 0.25, "offset": 3.1416},
+					{"id": "stretch-kick", "name": "Chute Elástico", "type": "fighting", "cast": "combo", "phase": 1, "rest": 1.6, "recover": 0.9,
+					 "steps": [{"at": 0.0, "use": "stretch-kick-l"}, {"at": 0.45, "use": "stretch-kick-r"}, {"at": 0.9, "use": "stretch-kick-c"}]},
+					{"id": "stretch-kick-l", "name": "Chute Elástico", "type": "fighting", "cast": "beam", "sub": true, "tele": 0.5, "k": 1.12, "len": 360, "width": 34, "lock": 0.2, "offset": -0.35},
+					{"id": "stretch-kick-r", "name": "Chute Elástico", "type": "fighting", "cast": "beam", "sub": true, "tele": 0.45, "k": 1.12, "len": 360, "width": 34, "lock": 0.2, "offset": 0.35},
+					{"id": "stretch-kick-c", "name": "Chute Elástico", "type": "fighting", "cast": "beam", "sub": true, "tele": 0.6, "k": 1.12, "len": 360, "width": 34, "lock": 0.2},
+					{"id": "low-kick", "name": "Rasteira", "type": "fighting", "cast": "combo", "phase": 3, "rest": 1.6, "recover": 0.6,
+					 "steps": [{"at": 0.0, "use": "low-kick-sweep"}, {"at": 0.7, "use": "hi-jump-kick"}]},
+					{"id": "low-kick-sweep", "name": "Rasteira", "type": "fighting", "cast": "nova", "sub": true, "tele": 0.6, "k": 1.25, "r0": 24, "r1": 240, "thick": 26, "gap": 0.5, "offset": 1.5708}
+				 ]},
+				{"dex": 95,  "hp": 15000, "spd": 80, "touch": 20, "scale": 1.7, "radius_k": 1.6, "moves": {"every": 2.3, "dmg": 8},
+				 "kit": [
+					{"id": "stealth-rock", "name": "Pedras Furtivas", "type": "rock", "cast": "mines", "phase": 1, "rest": 1.3, "tele": 0.6, "k": 1.4, "n": 5, "r": 28, "life": 9.0, "reopen": true},
+					{"id": "bind", "name": "Constrição", "type": "normal", "cast": "coil", "phase": 1, "rest": 1.3, "tele": 0.9, "k": 1.68, "r0": 260, "r1": 90, "thick": 40, "gap": 0.45, "gap_spin": 0.9, "act": 2.4},
+					{"id": "rock-slide", "name": "Deslize de Pedras", "type": "rock", "use_gym": "rock/rock-slide", "phase": 1, "rest": 1.3, "tele": 0.75, "k": 2.52},
+					{"id": "fault-line", "name": "Fenda Sísmica", "type": "ground", "cast": "combo", "phase": 3, "rest": 1.3, "recover": 0.8, "big": true,
+					 "steps": [{"at": 0.0, "use": "fault-line-cracks"}, {"at": 1.6, "use": "fault-line-dig"}]},
+					{"id": "fault-line-cracks", "name": "Fenda Sísmica", "type": "ground", "cast": "fissures", "sub": true, "tele": 0.8, "k": 2.8, "n": 4, "len": 380, "width": 44, "beat": 0.3},
+					{"id": "fault-line-dig", "name": "Fenda Sísmica", "type": "ground", "cast": "burrow", "sub": true, "tele": 2.5, "sink": 0.5, "lock": 0.6, "k": 4.48, "r": 84, "speed": 170}
+				 ]},
+				{"dex": 68,  "hp": 21000, "spd": 88, "touch": 22, "scale": 1.9, "radius_k": 1.8, "moves": {"every": 2.3, "dmg": 8},
+				 "kit": [
+					{"id": "cross-chop", "name": "Golpe Cruzado", "type": "fighting", "cast": "cross", "phase": 1, "rest": 1.2, "tele": 0.7, "k": 2.8, "len": 320, "width": 40},
+					{"id": "four-arms", "name": "Quatro Braços", "type": "fighting", "cast": "combo", "phase": 1, "rest": 1.2, "recover": 1.3,
+					 "steps": [{"at": 0.0, "use": "four-arms-jab"}, {"at": 0.38, "use": "four-arms-jab"}, {"at": 0.76, "use": "four-arms-jab"}, {"at": 1.14, "use": "four-arms-grab"}]},
+					{"id": "four-arms-jab", "name": "Quatro Braços", "type": "fighting", "cast": "burst", "sub": true, "tele": 0.5, "k": 1.2, "n": 1, "r": 52},
+					{"id": "four-arms-grab", "name": "Submissão", "type": "fighting", "cast": "burst", "sub": true, "tele": 0.5, "k": 2.6, "n": 1, "r": 70, "onhit": "grab", "onhit_s": 120},
+					{"id": "seismic-toss", "name": "Arremesso Sísmico", "type": "fighting", "cast": "combo", "phase": 1, "rest": 1.2, "recover": 0.7,
+					 "steps": [{"at": 0.0, "use": "seismic-toss-pull"}, {"at": 1.2, "use": "seismic-toss-slam"}]},
+					{"id": "seismic-toss-pull", "name": "Arremesso Sísmico", "type": "fighting", "cast": "vortex", "sub": true, "tele": 0.8, "k": 0.4, "r": 170, "pull": 90, "act": 1.2, "on_body": true},
+					{"id": "seismic-toss-slam", "name": "Arremesso Sísmico", "type": "fighting", "cast": "pulse", "sub": true, "tele": 0.8, "k": 3.4, "r": 120},
+					{"id": "bulk-up", "name": "Fortalecer", "type": "fighting", "cast": "channel", "phase": 2, "rest": 1.2, "tele": 1.6, "big": false,
+					 "channel": {"secs": 1.6, "break_pct": 0.05, "done": "buff_dmg", "value": 0.15, "max": 3}},
+					{"id": "thousand-fists", "name": "Mil Punhos", "type": "fighting", "cast": "combo", "rage": true, "rest": 1.2, "recover": 2.0,
+					 "steps": [{"at": 0.0, "use": "thousand-fists-spin"}, {"at": 0.9, "use": "thousand-fists-marks"}]},
+					{"id": "thousand-fists-spin", "name": "Mil Punhos", "type": "fighting", "cast": "spin", "sub": true, "tele": 0.9, "k": 1.4, "n": 4, "len": 280, "width": 30, "act": 2.4, "spin": 1.2},
+					{"id": "thousand-fists-marks", "name": "Mil Punhos", "type": "fighting", "cast": "marks", "sub": true, "tele": 0.9, "k": 2.8, "n": 3, "r": 70, "beat": 0.6}
+				 ]}
 			]
 		},
 		{
@@ -47,12 +164,61 @@
 				{"tier": 4, "dex": [93, 42, 24, 88]},
 				{"tier": 4, "dex": [94, 93, 110, 89]}
 			],
+			"rule": {"id": "deceit", "name": "Engano", "text": "Cópias não ferem: a real tem sombra no chão.",
+				"fake_alpha": 0.5},
 			"team": [
-				{"dex": 94, "hp": 18000, "spd": 92, "touch": 19, "scale": 1.5, "radius_k": 1.4, "moves": {"slots": 4, "every": 2.2, "dmg": 9}},
-				{"dex": 42, "hp": 21000, "spd": 98, "touch": 20, "scale": 1.6, "radius_k": 1.5, "moves": {"slots": 4, "every": 2.2, "dmg": 9}},
-				{"dex": 93, "hp": 25500, "spd": 92, "touch": 21, "scale": 1.6, "radius_k": 1.5, "moves": {"slots": 4, "every": 2.2, "dmg": 9}},
-				{"dex": 24, "hp": 30000, "spd": 88, "touch": 22, "scale": 1.7, "radius_k": 1.6, "moves": {"slots": 4, "every": 2.2, "dmg": 9}},
-				{"dex": 94, "hp": 40500, "spd": 96, "touch": 24, "scale": 1.9, "radius_k": 1.8, "moves": {"slots": 5, "every": 2.2, "dmg": 9}}
+				{"dex": 94, "hp": 18000, "spd": 92, "touch": 19, "scale": 1.5, "radius_k": 1.4, "moves": {"every": 2.2, "dmg": 9},
+				 "kit": [
+					{"id": "shadow-punch", "name": "Soco Sombrio", "type": "ghost", "cast": "blink_behind", "phase": 1, "rest": 1.8, "tele": 0.55, "k": 1.62, "r": 58, "dist": 110, "ahead": 50, "fakes": 1},
+					{"id": "confuse-ray", "name": "Raio Confuso", "type": "ghost", "cast": "homing", "phase": 1, "rest": 1.8, "tele": 0.55, "k": 0.54, "n": 1, "r": 14, "speed": 120, "life": 4.0, "onhit": "confuse", "onhit_s": 1.8},
+					{"id": "toxic", "name": "Tóxico", "type": "poison", "use_gym": "poison/toxic", "phase": 1, "rest": 1.8, "tele": 0.55, "k": 0.47, "n": 3, "r": 36, "life": 4.5},
+					{"id": "double-team", "name": "Duplicata", "type": "ghost", "cast": "decoys", "phase": 3, "rest": 1.8, "tele": 0.7, "k": 1.76, "n": 3, "dist": 170, "len": 420, "width": 40, "lock": 0.25, "act": 0.35}
+				 ]},
+				{"dex": 42, "hp": 21000, "spd": 98, "touch": 20, "scale": 1.6, "radius_k": 1.5, "moves": {"every": 2.2, "dmg": 9},
+				 "kit": [
+					{"id": "supersonic", "name": "Supersônico", "type": "normal", "cast": "cone", "phase": 1, "rest": 1.6, "tele": 0.6, "lock": 0.25, "k": 0.69, "half": 0.45, "len": 320, "onhit": "confuse", "onhit_s": 1.2},
+					{"id": "swoop", "name": "Rasante", "type": "flying", "cast": "combo", "phase": 1, "rest": 1.6, "recover": 0.7,
+					 "steps": [{"at": 0.0, "use": "swoop-pass"}, {"at": 1.5, "use": "swoop-pass"}]},
+					{"id": "swoop-pass", "name": "Rasante", "type": "flying", "cast": "dash", "sub": true, "tele": 0.6, "k": 1.78, "speed": 620, "act": 0.9, "leave": "poison_pool", "leave_n": 4, "leave_r": 24, "leave_life": 2.5, "leave_k": 0.3},
+					{"id": "poison-fang", "name": "Presa Venenosa", "type": "poison", "cast": "homing", "phase": 1, "rest": 1.6, "tele": 0.45, "k": 0.96, "n": 2, "speed": 260, "life": 1.4, "r": 10},
+					{"id": "zubat-swarm", "name": "Revoada", "type": "poison", "cast": "edge_converge", "phase": 3, "rest": 1.6, "tele": 0.6, "k": 0.82, "n": 6, "stagger": 0.12, "speed": 300, "r": 12, "fakes": 3}
+				 ]},
+				{"dex": 93, "hp": 25500, "spd": 92, "touch": 21, "scale": 1.6, "radius_k": 1.5, "moves": {"every": 2.2, "dmg": 9},
+				 "kit": [
+					{"id": "night-shade", "name": "Sombra Noturna", "type": "ghost", "cast": "combo", "phase": 1, "rest": 1.3,
+					 "steps": [{"at": 0.0, "use": "night-shade-hit"}, {"at": 0.5, "use": "night-shade-hit"}, {"at": 1.0, "use": "night-shade-hit"}]},
+					{"id": "night-shade-hit", "name": "Sombra Noturna", "type": "ghost", "cast": "burst", "sub": true, "tele": 0.7, "fixed": 12, "n": 1, "r": 50, "fakes": 1, "fake_d": 90},
+					{"id": "lick", "name": "Lambida", "type": "ghost", "cast": "blink", "phase": 1, "rest": 1.3, "tele": 0.45, "k": 2.45, "dist": 90, "half": 0.6, "len": 140, "lock": 0.2, "onhit": "slow", "onhit_s": 1.0},
+					{"id": "hypnosis", "name": "Hipnose", "type": "psychic", "cast": "coil", "phase": 1, "rest": 1.3, "tele": 0.8, "k": 1.09, "r0": 24, "r1": 340, "act": 2.2, "thick": 30, "gap": 0.4, "gap_spin": 1.2, "onhit": "confuse", "onhit_s": 2.0},
+					{"id": "mean-look", "name": "Olhar Malicioso", "type": "normal", "cast": "shrink", "phase": 3, "rest": 1.3, "tele": 1.0, "k": 2.18, "r": 200, "act": 1.0, "life": 5.0}
+				 ]},
+				{"dex": 24, "hp": 30000, "spd": 88, "touch": 22, "scale": 1.7, "radius_k": 1.6, "moves": {"every": 2.2, "dmg": 9},
+				 "kit": [
+					{"id": "glare", "name": "Olhar Paralisante", "type": "normal", "cast": "cone", "phase": 1, "rest": 1.3, "tele": 0.6, "lock": 0.25, "k": 0.45, "half": 0.5, "len": 300, "onhit": "slow", "onhit_s": 2.0},
+					{"id": "strike", "name": "Bote", "type": "poison", "cast": "combo", "phase": 1, "rest": 1.3, "recover": 0.7,
+					 "steps": [{"at": 0.0, "use": "strike-lunge"}, {"at": 0.8, "use": "strike-lunge"}]},
+					{"id": "strike-lunge", "name": "Bote", "type": "poison", "cast": "dash", "sub": true, "tele": 0.45, "k": 1.68, "speed": 700, "act": 0.3},
+					{"id": "wrap", "name": "Enrolar", "type": "normal", "cast": "coil", "phase": 1, "rest": 1.3, "tele": 0.9, "k": 0.67, "r0": 240, "r1": 80, "thick": 40, "gap": 0.45, "gap_spin": -1.1, "act": 2.4},
+					{"id": "gunk-shot", "name": "Lixo Tóxico", "type": "poison", "cast": "marks", "phase": 2, "rest": 1.3, "tele": 0.8, "k": 1.12, "n": 3, "r": 46, "beat": 0.5, "leave": "poison_pool", "leave_r": 34, "leave_life": 3.5, "leave_k": 0.3},
+					{"id": "shed-skin", "name": "Troca de Pele", "type": "normal", "cast": "combo", "phase": 3, "rest": 1.3,
+					 "steps": [{"at": 0.0, "use": "shed-skin-burst"}, {"at": 0.0, "use": "shed-skin-flee"}]},
+					{"id": "shed-skin-burst", "name": "Troca de Pele", "type": "normal", "cast": "pulse", "sub": true, "tele": 1.2, "k": 1.34, "r": 90, "shed": true},
+					{"id": "shed-skin-flee", "name": "Troca de Pele", "type": "normal", "cast": "dash", "sub": true, "tele": 0.6, "k": 0, "speed": 520, "act": 0.4, "flee": true}
+				 ]},
+				{"dex": 94, "hp": 40500, "spd": 96, "touch": 24, "scale": 1.9, "radius_k": 1.8, "moves": {"every": 2.2, "dmg": 9},
+				 "kit": [
+					{"id": "shadow-ball", "name": "Bola Sombria", "type": "ghost", "cast": "volley", "phase": 1, "rest": 1.2, "tele": 0.75, "k": 1.54, "n": 5, "spread": 0.244, "speed": 330, "r": 14, "waves": 2, "n_phase3": 3},
+					{"id": "sludge-bomb", "name": "Bomba de Lodo", "type": "poison", "cast": "burst", "phase": 1, "rest": 1.2, "tele": 0.75, "k": 1.71, "n": 3, "r": 58, "leave": "poison_pool", "leave_r": 36, "leave_life": 3.0, "leave_k": 0.3},
+					{"id": "dream-eater", "name": "Comedor de Sonhos", "type": "psychic", "cast": "combo", "phase": 1, "rest": 1.2, "recover": 0.6,
+					 "steps": [{"at": 0.0, "use": "hypnosis"}, {"at": 3.0, "use": "dream-eater-bite"}]},
+					{"id": "hypnosis", "name": "Hipnose", "type": "psychic", "cast": "coil", "sub": true, "tele": 0.8, "k": 0.68, "r0": 24, "r1": 340, "act": 2.2, "thick": 30, "gap": 0.4, "gap_spin": 1.2, "onhit": "confuse", "onhit_s": 2.0},
+					{"id": "dream-eater-bite", "name": "Comedor de Sonhos", "type": "psychic", "cast": "burst", "sub": true, "tele": 0.6, "k": 2.74, "n": 1, "r": 80, "if_confused": true, "heal_hit": 0.04},
+					{"id": "nightmare", "name": "Pesadelo", "type": "ghost", "cast": "combo", "phase": 2, "rest": 1.2,
+					 "steps": [{"at": 0.0, "use": "nightmare-dark"}, {"at": 1.0, "use": "shadow-punch"}, {"at": 2.4, "use": "shadow-punch"}]},
+					{"id": "nightmare-dark", "name": "Pesadelo", "type": "ghost", "cast": "dark", "sub": true, "tele": 0.8, "life": 5.0, "r": 190},
+					{"id": "shadow-punch", "name": "Soco Sombrio", "type": "ghost", "cast": "blink_behind", "sub": true, "tele": 0.55, "k": 2.05, "r": 58, "dist": 110, "ahead": 50, "fakes": 1},
+					{"id": "phantom-parade", "name": "Desfile Fantasma", "type": "ghost", "cast": "edge_lines", "rage": true, "rest": 1.2, "tele": 0.7, "k": 1.71, "n": 5, "r": 220, "len": 520, "width": 34, "beat": 0.45, "clones": true, "recover": 1.5}
+				 ]}
 			]
 		},
 		{
@@ -64,12 +230,64 @@
 				{"tier": 5, "dex": [148, 142, 130, 85]},
 				{"tier": 5, "dex": [149, 148, 6, 142]}
 			],
+			"rule": {"id": "sky", "name": "Céu", "text": "Hiper-raio cobra recarga. Fúria do Dragão: dano fixo.",
+				"fixed_dragon_rage": 18},
 			"team": [
-				{"dex": 130, "hp": 27000, "spd": 86,  "touch": 22, "scale": 1.5, "radius_k": 1.4, "moves": {"slots": 4, "every": 2.1, "dmg": 10}},
-				{"dex": 148, "hp": 33000, "spd": 92,  "touch": 23, "scale": 1.6, "radius_k": 1.5, "moves": {"slots": 4, "every": 2.1, "dmg": 10}},
-				{"dex": 148, "hp": 39000, "spd": 96,  "touch": 24, "scale": 1.6, "radius_k": 1.5, "moves": {"slots": 4, "every": 2.1, "dmg": 10}},
-				{"dex": 142, "hp": 48000, "spd": 104, "touch": 26, "scale": 1.7, "radius_k": 1.6, "moves": {"slots": 4, "every": 2.1, "dmg": 10}},
-				{"dex": 149, "hp": 66000, "spd": 94,  "touch": 28, "scale": 1.9, "radius_k": 1.8, "moves": {"slots": 5, "every": 2.1, "dmg": 10}}
+				{"dex": 130, "hp": 27000, "spd": 86, "touch": 22, "scale": 1.5, "radius_k": 1.4, "moves": {"every": 2.1, "dmg": 10},
+				 "kit": [
+					{"id": "hyper-beam", "name": "Hiper-raio", "type": "normal", "cast": "beam", "phase": 1, "rest": 1.4, "tele": 1.1, "lock": 0.4, "k": 2.92, "len": 760, "width": 64, "act": 0.5, "recover": 2.0, "recharge": true},
+					{"id": "dragon-rage", "name": "Fúria do Dragão", "type": "dragon", "cast": "homing", "phase": 1, "rest": 1.4, "tele": 0.6, "fixed": 18, "n": 1, "r": 16, "speed": 140, "life": 4.0},
+					{"id": "twister", "name": "Tornado", "type": "dragon", "cast": "drift_zones", "phase": 1, "rest": 1.4, "tele": 1.0, "k": 0.88, "n": 2, "r": 44, "speed": 46, "pull": 70, "life": 5.0},
+					{"id": "bite", "name": "Mordida", "type": "dark", "cast": "dash", "phase": 2, "rest": 1.4, "tele": 0.5, "k": 2.19, "speed": 560, "act": 0.45, "half": 0.7, "len": 120, "recover": 0.5},
+					{"id": "hurricane", "name": "Furacão", "type": "flying", "cast": "vortex", "phase": 3, "rest": 1.4, "tele": 0.8, "k": 1.46, "r": 90, "pull": 110, "act": 2.0, "chase": 40}
+				 ]},
+				{"dex": 148, "hp": 33000, "spd": 92, "touch": 23, "scale": 1.6, "radius_k": 1.5, "moves": {"every": 2.1, "dmg": 10},
+				 "kit": [
+					{"id": "thunder-wave", "name": "Onda de Trovão", "type": "electric", "cast": "nova", "phase": 1, "rest": 1.4, "tele": 0.65, "k": 0.81, "r0": 24, "r1": 320, "thick": 28, "gap": 0.5, "onhit": "slow", "onhit_s": 1.6},
+					{"id": "tail-slam", "name": "Pancada de Cauda", "type": "dragon", "cast": "cone", "phase": 1, "rest": 1.4, "tele": 0.6, "lock": 0.25, "k": 1.75, "half": 1.2, "len": 200, "push": 160, "act": 0.3},
+					{"id": "dragon-rage", "name": "Fúria do Dragão", "type": "dragon", "cast": "homing", "phase": 1, "rest": 1.4, "tele": 0.6, "fixed": 18, "n": 2, "spread": 0.6, "r": 16, "speed": 140, "life": 4.0},
+					{"id": "hyper-beam-sweep", "name": "Hiper-raio em Varredura", "type": "normal", "cast": "beam_sweep", "phase": 3, "rest": 1.4, "tele": 1.0, "lock": 0.3, "k": 2.15, "width": 54, "len": 700, "spin": 0.9, "act": 1.0, "recover": 1.8, "recharge": true}
+				 ]},
+				{"dex": 148, "hp": 39000, "spd": 96, "touch": 24, "scale": 1.6, "radius_k": 1.5, "moves": {"every": 2.1, "dmg": 10},
+				 "kit": [
+					{"id": "dragon-dance", "name": "Dança do Dragão", "type": "dragon", "cast": "channel", "phase": 1, "rest": 1.2, "big": false, "tele": 1.8, "channel": {"secs": 1.8, "break_pct": 0.05, "done": "buff_cd", "value": 0.88, "spd": 1.1, "max": 3}},
+					{"id": "aqua-tail", "name": "Cauda Aquática", "type": "water", "cast": "combo", "phase": 1, "rest": 1.2, "recover": 0.6,
+					 "steps": [{"at": 0.0, "use": "aqua-tail-leap"}, {"at": 0.85, "use": "aqua-tail-splash"}]},
+					{"id": "aqua-tail-leap", "name": "Cauda Aquática", "type": "water", "cast": "leap", "sub": true, "tele": 0.8, "lock": 0.35, "k": 2.03, "r": 70},
+					{"id": "aqua-tail-splash", "name": "Cauda Aquática", "type": "water", "cast": "nova", "sub": true, "tele": 0.45, "k": 1.02, "r0": 24, "r1": 140, "thick": 28, "gap": 0.6, "act": 0.35},
+					{"id": "twister", "name": "Tornado", "type": "dragon", "cast": "drift_zones", "phase": 1, "rest": 1.2, "tele": 1.0, "k": 0.87, "n": 3, "r": 44, "speed": 46, "pull": 70, "life": 5.0},
+					{"id": "hyper-beam-twin", "name": "Hiper-raio Duplo", "type": "normal", "cast": "combo", "phase": 2, "rest": 1.2, "recover": 2.0, "recharge": true,
+					 "steps": [{"at": 0.0, "use": "hyper-beam-twin-1"}, {"at": 0.7, "use": "hyper-beam-twin-2"}]},
+					{"id": "hyper-beam-twin-1", "name": "Hiper-raio Duplo", "type": "normal", "cast": "beam", "sub": true, "tele": 0.9, "lock": 0.35, "k": 1.45, "len": 760, "width": 56, "act": 0.4},
+					{"id": "hyper-beam-twin-2", "name": "Hiper-raio Duplo", "type": "normal", "cast": "beam", "sub": true, "tele": 0.7, "lock": 0.25, "k": 1.45, "len": 760, "width": 56, "act": 0.4},
+					{"id": "outrage", "name": "Ultraje", "type": "dragon", "cast": "combo", "phase": 3, "rest": 1.2, "recover": 1.6, "dazed": true,
+					 "steps": [{"at": 0.0, "use": "outrage-1"}, {"at": 1.0, "use": "outrage-2"}, {"at": 2.0, "use": "outrage-3"}]},
+					{"id": "outrage-1", "name": "Ultraje", "type": "dragon", "cast": "dash", "sub": true, "tele": 0.5, "k": 2.03, "speed": 520, "act": 0.45},
+					{"id": "outrage-2", "name": "Ultraje", "type": "dragon", "cast": "dash", "sub": true, "tele": 0.45, "k": 2.03, "speed": 620, "act": 0.45},
+					{"id": "outrage-3", "name": "Ultraje", "type": "dragon", "cast": "dash", "sub": true, "tele": 0.45, "k": 2.03, "speed": 720, "act": 0.45}
+				 ]},
+				{"dex": 142, "hp": 48000, "spd": 104, "touch": 26, "scale": 1.7, "radius_k": 1.6, "moves": {"every": 2.1, "dmg": 10},
+				 "kit": [
+					{"id": "sky-dive", "name": "Mergulho", "type": "flying", "cast": "dive", "phase": 1, "rest": 1.0, "tele": 1.0, "lock": 0.4, "k": 2.91, "r": 72, "recover": 0.7},
+					{"id": "ancient-power", "name": "Poder Ancestral", "type": "rock", "cast": "orbit_launch", "phase": 1, "rest": 1.0, "tele": 0.9, "k": 1.29, "n": 6, "orbit": 60, "speed": 220, "spin": 0.8, "r": 12, "life": 3.0},
+					{"id": "rock-slide", "name": "Deslize de Pedras", "type": "rock", "use_gym": "rock/rock-slide", "phase": 1, "rest": 1.0, "tele": 0.75, "k": 1.46},
+					{"id": "wing-attack", "name": "Ataque de Asa", "type": "flying", "cast": "dash", "phase": 1, "rest": 1.0, "tele": 0.55, "k": 1.46, "speed": 600, "act": 0.55, "width": 96},
+					{"id": "sky-beam", "name": "Hiper-raio Aéreo", "type": "normal", "cast": "blink", "phase": 3, "rest": 1.0, "tele": 1.0, "lock": 0.35, "k": 3.23, "dist": 900, "width": 60, "act": 0.5, "recover": 1.8, "recharge": true}
+				 ]},
+				{"dex": 149, "hp": 66000, "spd": 94, "touch": 28, "scale": 1.9, "radius_k": 1.8, "moves": {"every": 2.1, "dmg": 10},
+				 "kit": [
+					{"id": "outrage", "name": "Ultraje", "type": "dragon", "cast": "combo", "phase": 1, "rest": 1.0, "recover": 2.0, "dazed": true,
+					 "steps": [{"at": 0.0, "use": "outrage-1"}, {"at": 1.0, "use": "outrage-2"}, {"at": 2.0, "use": "outrage-3"}, {"at": 3.0, "use": "outrage-4"}]},
+					{"id": "outrage-1", "name": "Ultraje", "type": "dragon", "cast": "dash", "sub": true, "tele": 0.5, "k": 2.39, "speed": 520, "act": 0.45},
+					{"id": "outrage-2", "name": "Ultraje", "type": "dragon", "cast": "dash", "sub": true, "tele": 0.45, "k": 2.39, "speed": 620, "act": 0.45},
+					{"id": "outrage-3", "name": "Ultraje", "type": "dragon", "cast": "dash", "sub": true, "tele": 0.45, "k": 2.39, "speed": 720, "act": 0.45},
+					{"id": "outrage-4", "name": "Ultraje", "type": "dragon", "cast": "dash", "sub": true, "tele": 0.45, "k": 2.39, "speed": 800, "act": 0.4, "r": 60},
+					{"id": "hyper-beam-triple", "name": "Hiper-raio Triplo", "type": "normal", "cast": "fan", "phase": 1, "rest": 1.0, "tele": 1.15, "k": 3.07, "n": 3, "spread": 0.35, "width": 54, "len": 760, "act": 0.5, "recover": 2.2, "recharge": true},
+					{"id": "thunder", "name": "Trovão", "type": "electric", "cast": "strikes", "phase": 1, "rest": 1.0, "tele": 0.65, "k": 1.53, "n": 5, "r": 52, "beat": 0.5},
+					{"id": "draco-meteor", "name": "Meteoro do Dragão", "type": "dragon", "cast": "rain", "phase": 2, "rest": 1.0, "tele": 0.9, "k": 1.7, "n": 10, "n_phase3": 14, "r": 54, "stagger": 0.12},
+					{"id": "dragon-dance", "name": "Dança do Dragão", "type": "dragon", "cast": "channel", "phase": 2, "weight": 0.8, "rest": 1.0, "big": false, "tele": 1.8, "channel": {"secs": 1.8, "break_pct": 0.05, "done": "buff_cd", "value": 0.88, "spd": 1.1, "max": 3}},
+					{"id": "extreme-speed", "name": "Velocidade Extrema", "type": "normal", "cast": "rush", "rage": true, "rest": 1.0, "tele": 0.6, "k": 2.04, "n": 4, "beat": 0.55, "width": 56, "act": 0.24, "lead": 0.35, "recover": 2.2}
+				 ]}
 			]
 		}
 	]

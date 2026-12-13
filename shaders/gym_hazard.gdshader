@@ -120,16 +120,7 @@ Pal pal_of(int ty) {
 
 // Distância com sinal da área que fere, no referencial do perigo.
 float shape_sd(Hz h, vec2 p) {
-	if (h.kind == K_LINE) {
-		return sd_capsule(p, h.len, h.rad);
-	}
-	if (h.kind == K_CONE) {
-		return sd_cone(p, h.rad, h.reach);
-	}
-	if (h.kind == K_RING) {
-		return sd_ring(p, h.len, h.thick, h.extra);
-	}
-	return length(p) - h.rad;
+	return hz_sd(h, p);
 }
 
 // Motivo de pixel do tipo `ty` no deslocamento inteiro `o` (pixels de arte, eixos do mundo, y para baixo) do centro.

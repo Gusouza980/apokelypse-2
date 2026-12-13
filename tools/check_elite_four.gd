@@ -124,7 +124,20 @@ func _chamber(stage: int) -> void:
 		body.global_position = _player.global_position + Vector2(130, 0)
 		brain.set("_rest", 0.0)
 		await process_frame
-		_check(brain.get("last_level") == 5, "ataque no nível máximo")
+		_check(brain.get("last_level") == Gyms.lvl_dmg.size(), "ataque no nível máximo (o último de gym_moves.json `levels`)")
+		# Os quatro integrantes têm kit fixo (plano 2026-12-12-elite-quatro-ataques, E1 a E4): o nome do golpe aparece sob a
+		# barra do chefe.
+		_check(bool(brain.get("kit")), "kit fixo em todos os integrantes")
+		var hud := _scene.find_child("Bosses", true, false)
+		var label := ""
+		for k in 40: # a HUD relê a lista de chefes a cada POLL s
+			await process_frame
+			for v: Object in (hud.get("_views") as Array if hud != null else []):
+				if bool(v.get("move_on")):
+					label = str(v.get("move"))
+			if label != "":
+				break
+		_check(label != "" and label == str(brain.get("move_label")).to_upper(), "nome do golpe sob a barra (%s)" % label)
 		for bar in 3:
 			body.set("hp", float(body.get("max_hp")) * (1.0 - float(bar) / 3.0) - 1.0)
 			await process_frame
@@ -133,5 +146,12 @@ func _chamber(stage: int) -> void:
 			_check(is_equal_approx(float(brain.get("_cd_k")), float(cfg.call("boss_cd_mul")) / k), "cadência por barra")
 		body.set("hp", 1.0)
 		body.call("hurt", 12.0, "check")
+		# Sumido (Soco Sombrio, Lambida e Duplicata da Agatha, Cavar do Onix; Mergulho, Hiper-raio Aéreo e Velocidade Extrema
+		# do Lance, até ~2,5 s) não recebe dano: bate de novo quando volta.
+		for i in 240:
+			if float(body.get("hp")) <= 0.0:
+				break
+			await process_frame
+			body.call("hurt", 12.0, "check")
 		for i in 4:
 			await process_frame

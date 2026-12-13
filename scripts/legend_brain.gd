@@ -36,9 +36,9 @@ var _busy := false
 var _center := Vector2.ZERO
 var _arena_r := 352.0
 var _tint := Color(0.7, 0.85, 1.0)
-var _safe := 0 ## setor seguro do último ataque de setores
 var _points := PackedVector2Array() ## pontos de cenário da arena (hastes, ...), em mundo
-var _events: Array[Dictionary] = [] ## passos do ataque em curso: {t, op, ...}
+## Casts comuns (scripts/hazard_casts.gd) e a linha do tempo tipada dos passos do ataque em curso.
+var _ctx := HazardCasts.CastCtx.new()
 var _ev_t := 0.0
 var _dash_left := 0.0
 var _dash_v := Vector2.ZERO
@@ -74,6 +74,8 @@ func setup(wait: float, amount: float, dex_id := 0, tint := Color(0.7, 0.85, 1.0
 	if hazards != null:
 		hazards.cat = side
 	_body = get_parent() as Node2D
+	_ctx.rng = _rng
+	_ctx.body = _body
 	_rng.seed = int(dex_id) * 7919 + 17
 	attacks.clear()
 	phases.clear()
@@ -159,7 +161,7 @@ func _physics_process(delta: float) -> void:
 	if _busy:
 		_ev_t += delta
 		_run_events()
-		if hazards.busy() == 0 and _events.is_empty():
+		if hazards.busy() == 0 and _ctx.tl.empty():
 			_busy = false
 			hazards.drop_temp_blockers()
 			_rest = _pick_rest()
@@ -227,7 +229,10 @@ func start(a: Dictionary) -> void:
 	_busy = true
 	_tk = wait
 	_ev_t = 0.0
-	_events.clear()
+	_ctx.tl.clear()
+	_sync_ctx()
+	if dex == 150:
+		_ctx.mark_offset = float(_pattern.get("offset", 0.0))
 	# O chefe fica parado, de frente, até o aviso acabar.
 	_body.set("hold_t", wait + 0.25)
 	var o := _body.global_position
@@ -305,6 +310,20 @@ func start(a: Dictionary) -> void:
 			_busy = false
 
 
+## O contexto dos casts comuns segue o estado do cérebro (o check mexe em `_motion`, `_center` e `hazards` direto).
+func _sync_ctx() -> void:
+	_ctx.hazards = hazards
+	_ctx.rng = _rng
+	_ctx.center = _center
+	_ctx.arena_r = _arena_r
+	_ctx.tint = _tint
+	_ctx.body = _body
+	_ctx.player = _player
+	_ctx.motion = _motion
+	_ctx.lead = _lead
+	_ctx.tk = _tk
+
+
 func _skin(i: int, sk: int) -> void:
 	if i >= 0:
 		hazards.skin[i] = sk
@@ -313,47 +332,21 @@ func _skin(i: int, sk: int) -> void:
 # --- Articuno ---
 
 func _cast_blizzard(o: Vector2, p: Vector2, wait: float, dmg: float) -> void:
-	var d := p - o
-	var swing := 1.9 * (1.0 if _rng.randf() < 0.5 else -1.0)
-	var i := hazards.add_cone(o, d, 0.44, 430.0, 0.0, wait, 2.0, dmg, _tint, LegendHazards.F_AIM)
-	if i >= 0:
-		hazards.skin[i] = LegendHazards.SK_BLIZZARD
-		hazards.spin[i] = swing
-		hazards.ring0[i] = 0.3
+	HazardCasts.rot_cone(_ctx, o, p - o, 0.44, 430.0, 1.9, 0.3, wait, 2.0, dmg, LegendHazards.SK_BLIZZARD)
 
 
 func _cast_shards(o: Vector2, wait: float, dmg: float) -> void:
-	var off := _rng.randf() * TAU
-	for w in 3:
-		for n in 12:
-			var ang := off + float(w) * 0.26 + TAU * float(n) / 12.0
-			_skin(hazards.add_bolt(o, Vector2.from_angle(ang) * 150.0, 7.0, 0.55 * float(w), wait, 3.2, dmg, _tint, LegendHazards.F_BLOCK), LegendHazards.SK_SHARD)
+	HazardCasts.radial_waves(_ctx, o, 3, 12, 0.26, 150.0, 7.0, 0.55, wait, 3.2, dmg, LegendHazards.SK_SHARD)
 
 
 func _cast_twisters(wait: float, dmg: float) -> void:
-	var base := _rng.randf() * TAU
-	for n in 3:
-		var ang := base + TAU * float(n) / 3.0
-		var at := _center + Vector2.from_angle(ang) * 230.0
-		var i := hazards.add_circle(at, 44.0, 0.0, wait, 5.0, dmg, _tint, LegendHazards.F_ZONE | LegendHazards.F_PULL)
-		if i >= 0:
-			hazards.skin[i] = LegendHazards.SK_TWISTER
-			hazards.vel[i] = (_center - at).normalized().rotated(0.7) * 46.0
-			hazards.thick[i] = 70.0
+	HazardCasts.drift_zones(_ctx, 3, 230.0, 44.0, 46.0, 0.7, 70.0, wait, 5.0, dmg, LegendHazards.SK_TWISTER)
 
 
 ## Quatro setores de 90° em volta do centro da arena; um é seguro. Com `close`, o anel de gelo fecha em seguida
 ## (abertura no setor seguro).
 func _cast_spikes(wait: float, dmg: float, close: bool) -> void:
-	_safe = _rng.randi() % 4
-	for s in 4:
-		if s == _safe:
-			continue
-		var mid := -PI + (PI / 2.0) * (float(s) + 0.5)
-		_skin(hazards.add_cone(_center, Vector2.from_angle(mid), PI / 4.0 + 0.02, _arena_r + 30.0, 0.0, wait, 0.4, dmg, _tint), LegendHazards.SK_SPIKE)
-	if close:
-		var gap_mid := -PI + (PI / 2.0) * (float(_safe) + 0.5)
-		_skin(hazards.add_ring(_center, _arena_r + 20.0, 36.0, 26.0, gap_mid, 0.38, wait + 0.5, wait, 1.7, dmg * 0.9, _tint), LegendHazards.SK_FREEZE)
+	HazardCasts.sectors_close(_ctx, wait, dmg, close, LegendHazards.SK_SPIKE, LegendHazards.SK_FREEZE)
 
 
 func _cast_polar(o: Vector2, wait: float, dmg: float) -> void:
@@ -366,56 +359,36 @@ func _cast_polar(o: Vector2, wait: float, dmg: float) -> void:
 
 # --- Passos com tempo ---
 
-func _at(secs: float, op: String, data := {}) -> void:
-	var e := {"t": secs, "op": op}
-	e.merge(data)
-	_events.append(e)
-
-
 func _hold(secs: float) -> void:
-	_body.set("hold_t", maxf(float(_body.get("hold_t")), secs))
+	HazardCasts.hold(_ctx, secs)
 
 
+## Passos com tempo do ataque em curso (HazardCasts.Timeline), do último gravado ao primeiro, como antes.
 func _run_events() -> void:
-	var i := _events.size() - 1
+	_sync_ctx()
+	var tl := _ctx.tl
+	var i := tl.n - 1
 	while i >= 0:
-		var e := _events[i]
-		if _ev_t >= float(e["t"]):
-			_events.remove_at(i)
-			_do_event(e)
+		if tl.op[i] != HazardCasts.OP_NONE and _ev_t >= tl.at[i]:
+			var op := tl.op[i]
+			var dmg := tl.a[i]
+			var arg := tl.i0[i]
+			var speed := tl.b[i]
+			var dur := tl.c[i]
+			tl.done(i)
+			if not HazardCasts.do_event(_ctx, i, op):
+				match op:
+					HazardCasts.OP_DASH:
+						var d := Vector2.RIGHT
+						for h in hazards.count:
+							if hazards.skin[h] == arg:
+								d = hazards.dir[h]
+						_dash_v = d * speed
+						_dash_left = dur
+						_hold(_dash_left + 0.2)
+					HazardCasts.OP_TWINS:
+						_spawn_twins(dmg, _tk * 0.7)
 		i -= 1
-
-
-func _do_event(e: Dictionary) -> void:
-	var dmg: float = float(e.get("dmg", 0.0))
-	match str(e["op"]):
-		"dash":
-			var d := Vector2.RIGHT
-			for h in hazards.count:
-				if hazards.skin[h] == int(e["skin"]):
-					d = hazards.dir[h]
-			_dash_v = d * float(e.get("speed", 1500.0))
-			_dash_left = float(e.get("dur", 0.35))
-			_hold(_dash_left + 0.2)
-		"strike":
-			var at := _player.global_position
-			_skin(hazards.add_circle(at, 52.0, 0.0, _tk * 0.85, 0.3, dmg, _tint), LegendHazards.SK_THUNDER)
-		"twins":
-			_spawn_twins(dmg, _tk * 0.7)
-		"psychic", "storm":
-			# A previsão trava assim que a marca aparece. Mudar de direção é uma defesa.
-			var storm: bool = e["op"] == "storm"
-			var n := int(e["n"])
-			var at := _player.global_position
-			if n % 2 == 1:
-				at += _motion * _lead * float(_pattern["anticipation"])
-			var radius := float(_pattern["radius"])
-			_skin(hazards.add_circle(at, radius, 0.0, _tk, 0.22, dmg, _tint), LegendHazards.SK_STORM if storm else LegendHazards.SK_PSYCHIC)
-			if storm and n % 3 == 0:
-				var side := _motion.normalized().orthogonal() if _motion.length_squared() > 1.0 else Vector2.RIGHT
-				for sign_x: int in [-1, 1]:
-					var flank := at + side * float(_pattern["offset"]) * sign_x
-					_skin(hazards.add_circle(flank, radius, 0.0, _tk, 0.22, dmg, _tint), LegendHazards.SK_STORM)
 
 
 func _angle_to(a: Vector2, b: Vector2) -> float:
@@ -436,13 +409,11 @@ func _cast_drill(o: Vector2, p: Vector2, wait: float, dmg: float) -> void:
 	if i >= 0:
 		hazards.skin[i] = LegendHazards.SK_DRILL
 		hazards.ring0[i] = 0.25
-	_at(wait, "dash", {"skin": LegendHazards.SK_DRILL, "speed": 1700.0, "dur": 0.35})
+	_ctx.tl.add(wait, HazardCasts.OP_DASH, LegendHazards.SK_DRILL, 0, 0.0, 1700.0, 0.35)
 
 
 func _cast_thunder(wait: float, dmg: float) -> void:
-	_hold(0.5 * 5.0 + wait)
-	for n in 5:
-		_at(0.5 * float(n), "strike", {"dmg": dmg})
+	HazardCasts.strikes(_ctx, 5, 0.5, 52.0, wait, dmg, LegendHazards.SK_THUNDER)
 
 
 func _cast_orbs(o: Vector2, p: Vector2, wait: float, dmg: float) -> void:
@@ -502,9 +473,7 @@ func _cast_fire_twister(wait: float, dmg: float) -> void:
 
 ## Fissura e Pista (cenário): cinco fendas saem do centro uma a uma e a pista do estádio acende; o chão entre as fendas, dentro do campo, é seguro.
 func _cast_fissure(wait: float, dmg: float) -> void:
-	var off := _rng.randf() * TAU
-	for n in 5:
-		_skin(hazards.add_line(_center, Vector2.from_angle(off + TAU * float(n) / 5.0), 380.0, 46.0, 0.3 * float(n), wait, 0.6, dmg, _tint), LegendHazards.SK_FISSURE)
+	HazardCasts.fissures(_ctx, _center, 5, 380.0, 46.0, 0.3, wait, 0.6, dmg, LegendHazards.SK_FISSURE)
 	_skin(hazards.add_ring(_center, 330.0, 330.0, 70.0, 0.0, 0.0, 0.7, wait, 0.9, dmg * 0.8, _tint), LegendHazards.SK_TRACK)
 	_hold(wait + 2.0)
 
@@ -554,7 +523,7 @@ func _spawn_twins(dmg: float, wait: float) -> void:
 
 func _cast_twins(p: Vector2, wait: float, dmg: float) -> void:
 	_spawn_twins(dmg, wait)
-	_at(0.7, "twins", {"dmg": dmg})
+	_ctx.tl.add(0.7, HazardCasts.OP_TWINS, 0, 0, dmg)
 	_hold(wait + 1.2)
 
 
@@ -583,7 +552,7 @@ func _cast_decoys(p: Vector2, wait: float, dmg: float) -> void:
 			if l >= 0:
 				hazards.skin[l] = LegendHazards.SK_PSY_DASH
 				hazards.ring0[l] = 0.25
-	_at(wait, "dash", {"skin": LegendHazards.SK_PSY_DASH, "speed": 1500.0, "dur": 0.35})
+	_ctx.tl.add(wait, HazardCasts.OP_DASH, LegendHazards.SK_PSY_DASH, 0, 0.0, 1500.0, 0.35)
 
 
 func _cast_psy_rings(wait: float, dmg: float) -> void:
@@ -612,22 +581,14 @@ func _cast_shadow_ball(o: Vector2, p: Vector2, wait: float, dmg: float) -> void:
 	var speed := _phase_num("speed", 370.0)
 	var volleys := int(_phase_num("volleys", 2))
 	var step := deg_to_rad(float(_pattern["spread_deg"]))
-	var count := int(_pattern["count"])
-	for j in volleys:
-		var n := count - j % 2
-		for i in n:
-			var ray := Vector2.from_angle(base + step * (i - (n - 1) * 0.5))
-			var z := hazards.add_bolt(o + ray * 34.0, ray * speed, float(_pattern["radius"]), j * _beat, wait, float(_pattern["range"]) / speed, dmg, _tint)
-			_skin(z, LegendHazards.SK_SHADOW_BALL)
-	_hold(wait + (volleys - 1) * _beat)
+	HazardCasts.volley(_ctx, o, base, volleys, int(_pattern["count"]), step, speed, float(_pattern["radius"]),
+			float(_pattern["range"]), _beat, wait, dmg, LegendHazards.SK_SHADOW_BALL)
 
 
 func _cast_marks(wait: float, dmg: float, storm: bool) -> void:
-	var count := int(_pattern["count"])
 	var beat := _beat * (0.8 if storm else 1.0)
-	_hold((count - 1) * beat + wait)
-	for n in count:
-		_at(beat * n, "storm" if storm else "psychic", {"dmg": dmg, "n": n})
+	HazardCasts.marks(_ctx, int(_pattern["count"]), beat, float(_pattern["radius"]), float(_pattern["anticipation"]), wait, dmg,
+			storm, LegendHazards.SK_STORM if storm else LegendHazards.SK_PSYCHIC)
 
 
 ## O vão central fica exposto. Quem entra na sombra de uma coluna evita o disparo.
@@ -644,16 +605,9 @@ func _cast_barrier(o: Vector2, p: Vector2, wait: float, dmg: float) -> void:
 
 func _cast_wave(o: Vector2, wait: float, dmg: float, double: bool) -> void:
 	# A saída sempre fica perto do eixo do alvo. No pulso ela troca de lado.
-	var axis := _angle_to(o, _player.global_position)
-	var offset := float(_pattern["offset"]) * (-1 if _rng.randi() % 2 else 1)
-	var reach := float(_pattern["range"])
-	var life := reach / _phase_num("speed", 445)
-	for n in (2 if double else 1):
-		var delay := float(_pattern["interval"]) * n if double else 0.0
-		var gap := axis + offset * (1 - 2 * n)
-		var i := hazards.add_ring(o, 20, reach, float(_pattern["width"]), gap, float(_pattern["gap"]), delay, wait, life, dmg, _tint)
-		_skin(i, LegendHazards.SK_PULSE if double else LegendHazards.SK_MIND_WAVE)
-	_hold(wait + life)
+	HazardCasts.mind_wave(_ctx, o, float(_pattern["range"]), float(_pattern["width"]), float(_pattern["gap"]),
+		float(_pattern["offset"]), _phase_num("speed", 445), float(_pattern["interval"]) if double else 0.0, 2 if double else 1,
+		wait, dmg, LegendHazards.SK_PULSE if double else LegendHazards.SK_MIND_WAVE)
 
 
 func _cast_confuse(o: Vector2, p: Vector2, wait: float, dmg: float) -> void:
@@ -682,13 +636,8 @@ func _cast_siege(p: Vector2, wait: float, dmg: float) -> void:
 
 
 func _cast_clones(p: Vector2, wait: float, dmg: float) -> void:
-	var axis := _angle_to(_body.global_position, p)
-	var sign_y := 1 if _rng.randi() % 2 else -1
-	for n in 3:
-		var d := Vector2.from_angle(axis + sign_y * n * PI / 3.0)
-		var at := _body.global_position if n == 0 else p - d * float(_pattern["offset"])
-		_skin(hazards.add_line(at, d, float(_pattern["range"]), float(_pattern["width"]), n * _beat, wait, 0.24, dmg, _tint), LegendHazards.SK_CLONE)
-	_hold(wait + 2 * _beat)
+	HazardCasts.edge_lines(_ctx, p, 3, float(_pattern["offset"]), float(_pattern["range"]), float(_pattern["width"]), _beat, wait, dmg,
+			LegendHazards.SK_CLONE)
 
 
 ## Alternância em três tempos. O terceiro repete os setores da primeira batida.

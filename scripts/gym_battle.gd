@@ -38,6 +38,7 @@ var _cd_k := 1.0
 var _books: Dictionary = {}
 var _shot_col := Color.WHITE
 var _type_ix := -1
+var _warm: LegendHazardArt ## aquecimento das famílias de shader da Liga durante o cartão (solto no fim dele)
 var _return_at := Vector2.ZERO
 
 
@@ -150,9 +151,24 @@ func _start_intro() -> void:
 	_hide_hud(true)
 	get_tree().paused = true
 	_intro.play(gym)
+	if gym.league_stage >= 0:
+		# Risco 2 do plano: compilar as famílias do integrante (elite, ginásio e as de lendário dos kits) e os sinais do
+		# corpo agora, com o jogo parado, e não no meio do primeiro aviso.
+		var fams := PackedInt32Array()
+		for m in gym.team:
+			for f in GymMon.kit_families(m, gym.league_stage):
+				if not fams.has(f):
+					fams.append(f)
+		var extra: Array[Material] = []
+		for m in GymMon.sign_materials():
+			extra.append(m)
+		_warm = LegendHazardArt.new()
+		_warm.set_elite_stage(gym.league_stage) # o shader elite deste integrante
+		_warm.prewarm(_intro, fams, extra)
 
 
 func _on_intro_done() -> void:
+	_warm = null
 	_hide_hud(false)
 	get_tree().paused = false
 	if _run != null and str(_run.get("state")) == "gym":
@@ -229,7 +245,7 @@ func _spawn(i: int) -> void:
 	var g := GymMon.new()
 	g.name = "Gym"
 	b.add_child(g)
-	g.setup(m, _dmg_k, _cd_k, _shot_col, _type_ix)
+	g.setup(m, _dmg_k, _cd_k, _shot_col, _type_ix, arena if gym.league_stage >= 0 else null)
 	g.enraged.connect(_on_rage)
 	b.tree_exiting.connect(_on_body_exit.bind(b))
 	body = b

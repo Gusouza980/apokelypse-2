@@ -20,7 +20,7 @@ void vertex() {
 }
 
 // Um perigo, lido da linha `slot` da textura de dados:
-//   T0 = origem (mundo), eixo +x do perigo   T1 = skin, forma, sentido do giro, t (s desde que apareceu)
+//   T0 = origem (mundo), eixo +x do perigo   T1 = skin, forma, sentido do giro (+4: lendário na Liga, tingido), t (s desde que apareceu)
 //   T2 = rad, reach, thick, len (linha: comprimento útil; anel: raio atual)
 //   T3 = tinta rgb, extra (anel: meio-ângulo da abertura; linha: 1 se parou num bloqueador; Ruptura: nº de bloqueadores)
 //   T4 = trava da mira (s antes do golpe), semente, tele, act
@@ -35,6 +35,7 @@ struct Hz {
 	int skin;
 	int kind;
 	float spin;
+	bool league; // skin de lendário usada por um integrante da Liga (hz_league)
 	float tm;
 	float rad;
 	float reach;
@@ -65,7 +66,8 @@ Hz hz_load(vec2 world, float slot) {
 	h.lp = vec2(dot(h.rel, h.ax), dot(h.rel, h.ay));
 	h.skin = int(d1.x + 0.5);
 	h.kind = int(d1.y + 0.5);
-	h.spin = d1.z;
+	h.league = d1.z > 2.5;
+	h.spin = h.league ? d1.z - 4.0 : d1.z;
 	h.tm = d1.w;
 	h.rad = d2.x;
 	h.reach = d2.y;
@@ -124,6 +126,19 @@ void over(inout vec4 acc, vec3 c, float a) {
 	acc.a = oa;
 }
 
+// Skin de lendário num golpe da Liga (LegendHazardArt: hz.league): a cor vai para a rampa da tinta do integrante, por
+// luminância em 4 degraus (contorno, fundo, cor, brilho), meio a meio com a original. Sem a marca, nada muda.
+vec4 hz_league(Hz h, vec4 c) {
+	if (!h.league || c.a <= 0.0) {
+		return c;
+	}
+	float l = dot(c.rgb, vec3(0.299, 0.587, 0.114));
+	vec3 t = h.tint;
+	vec3 r = l < 0.22 ? t * vec3(0.1, 0.14, 0.26) + vec3(0.02, 0.03, 0.08)
+			: (l < 0.5 ? t * vec3(0.3, 0.5, 0.75) : (l < 0.8 ? t : mix(t, vec3(1.0), 0.8)));
+	return vec4(mix(c.rgb, r, 0.55), c.a);
+}
+
 // --- Formas (distância com sinal em px, negativa dentro) ---
 
 float sd_cone(vec2 p, float half_a, float reach) {
@@ -147,6 +162,21 @@ float sd_ring(vec2 p, float r, float thick, float gap_h) {
 float sd_diamond(vec2 p, float hx, float hy) {
 	vec2 q = abs(p);
 	return (q.x / hx + q.y / hy - 1.0) * min(hx, hy) * 0.9;
+}
+
+// Distância com sinal da área que fere do perigo `h` (a conta de LegendHazards._overlaps sem o raio do jogador), no
+// referencial dele: linha (cápsula), círculo e bola, cone e anel com abertura.
+float hz_sd(Hz h, vec2 p) {
+	if (h.kind == 0) {
+		return sd_capsule(p, h.len, h.rad);
+	}
+	if (h.kind == 2) {
+		return sd_cone(p, h.rad, h.reach);
+	}
+	if (h.kind == 3) {
+		return sd_ring(p, h.len, h.thick, h.extra);
+	}
+	return length(p) - h.rad;
 }
 
 // Contorno de 1 pixel de arte de uma forma sólida (golpe).

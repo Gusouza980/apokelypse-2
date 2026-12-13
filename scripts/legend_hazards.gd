@@ -3,7 +3,8 @@ extends Node2D
 
 ## Perigos dos ataques dos lendários (plano docs/plans/2026-12-10-ataques-dos-lendarios.md, fatia L0). Cada ataque do
 ## LegendBrain solta alguns perigos (linha, círculo, cone, anel com abertura, bola). Todos seguem o mesmo ciclo:
-##   t < 0: ainda invisível (atraso para ondas) · 0 ≤ t < tele: AVISO, não fere · tele ≤ t < tele+act: fere · depois some.
+##   t < 0: ainda invisível (atraso para ondas) · 0 ≤ t < tele: AVISO, não fere · tele ≤ t < tele+act: fere · depois some
+##   (ou, com `echo`, fica mais um pouco só como desenho).
 ## Não é "massa" (CLAUDE.md 1.1: no máximo algumas dezenas por vez): arrays paralelos tipados, pool fixo de CAP, um
 ## _physics_process e um _draw. O desenho final é do passo visual (shaders/legend_hazard); aqui fica o básico legível.
 ## Bloqueadores (postes, pilares, cristais, hastes) vêm da arena; um perigo com F_BLOCK pára neles e os desgasta.
@@ -15,8 +16,16 @@ const F_BLOCK := 1 ## a linha ou a bola pára nos bloqueadores
 const F_ZONE := 2 ## fere de novo a cada ZONE_TICK enquanto o jogador está dentro
 const F_PULL := 4 ## puxa o jogador para o centro enquanto ativo
 const F_AIM := 8 ## durante o aviso, a direção segue o jogador (cone/linha)
-const F_HOME := 16 ## a bola faz curva atrás do jogador (HOME_TURN rad/s)
+const F_HOME := 16 ## a bola faz curva atrás do jogador (HOME_TURN rad/s); o círculo segue o jogador a |vel| px/s
 const F_TRAIL := 32 ## a bola deixa poças de fogo pelo caminho (TRAIL_EVERY s)
+## Engano (regra da Agatha, plano 2026-12-12-elite-quatro-ataques §3.5, fatia E3). F_SHADOW: o perigo verdadeiro de um
+## golpe com cópias (o desenho põe a sombra elíptica no chão). F_FAKE: cópia-isca, que anda, mira e some como a
+## verdadeira, mas NUNCA fere (sem dano, efeito, puxão, rastro nem desgaste de bloqueador); o desenho a faz tremular em
+## pontilhado, sem sombra. O que se vê é o que fere: só o que não tem F_FAKE fere.
+const F_SHADOW := 64
+const F_FAKE := 128
+## Empurrão: F_PULL com `thick` negativo empurra para fora do centro com a mesma força. Numa LINE que anda (`vel`), o
+## F_PULL arrasta o jogador no sentido de `vel` a `thick` px/s (parede de onda do Surfar).
 
 ## Visual de cada ataque (o passo visual desenha cada um do seu jeito). 0 = básico. SK_GYM0 + índice do tipo em
 ## Journal.types (18 tipos): golpes dos Pokémon dos líderes (GymMon._mark), família de shader shaders/gym_hazard.
@@ -27,6 +36,11 @@ enum { SK_BASIC, SK_BLIZZARD, SK_SHARD, SK_TWISTER, SK_SPIKE, SK_POLAR, SK_FREEZ
 	SK_SHADOW_BALL, SK_PSYCHIC, SK_BARRIER, SK_MIND_WAVE, SK_CONFUSE, SK_SIEGE, SK_CLONE, SK_PULSE, SK_SHATTER, SK_STORM,
 	SK_GYM0 }
 const GYM_TYPES := 18 ## skins SK_GYM0 .. SK_GYM0 + GYM_TYPES - 1
+## Faixas das skins da Liga (plano 2026-12-12-elite-quatro-ataques §6): SK_E4_0 + E4_PER_STAGE × estágio + n, família
+## shaders/elite_hazard (um .gdshaderinc por integrante; Lorelei desde o E1v, Bruno desde o E2v). 32 por integrante (o E0
+## reservou 16; a Lorelei precisou de 17 e o Bruno de 27: golpes, passos de combo, 3 elementos e a poça de fogo).
+const SK_E4_0 := SK_GYM0 + GYM_TYPES
+const E4_PER_STAGE := 32
 
 const CAP := 160
 const PLAYER_R := 12.0
@@ -39,6 +53,11 @@ const TRAIL_EVERY := 0.25
 const TRAIL_LIFE := 2.5
 const TRAIL_R := 20.0
 const FAR := 4000.0
+## Efeito de acerto (`onhit`, plano 2026-12-12-elite-quatro-ataques §3.4); `onhit_s` dá a duração ou a distância.
+## SLOW: lentidão (`slow_t`) · CONFUSE: controle invertido · FROST: soma 1 em `frost_hits` (o GymMon dono lê) ·
+## DROWSY: lentidão de `onhit_s` s depois de DROWSY_DELAY s (`drowsy_s`, o dono aplica) · GRAB: puxão instantâneo de
+## `onhit_s` px na direção de `grab_to`.
+enum { ON_NONE, ON_SLOW, ON_CONFUSE, ON_FROST, ON_DROWSY, ON_GRAB }
 
 var count := 0
 var kind := PackedInt32Array()
@@ -54,7 +73,7 @@ var tele := PackedFloat32Array()
 var act := PackedFloat32Array()
 var dmg := PackedFloat32Array()
 var spin := PackedFloat32Array() ## rad/s (cone e linha giram)
-var gap_a := PackedFloat32Array() ## abertura do anel: ângulo central
+var gap_a := PackedFloat32Array() ## abertura do anel: ângulo central; na linha e no cone com F_AIM, o desvio (rad) da mira
 var gap_h := PackedFloat32Array() ## e meio-ângulo
 var ring0 := PackedFloat32Array() ## raio inicial do anel; na linha e no cone, s antes do golpe em que a mira trava
 var cut := PackedFloat32Array() ## comprimento útil da linha depois dos bloqueadores
@@ -63,6 +82,11 @@ var hit := PackedByteArray()
 var tick := PackedFloat32Array()
 var tint := PackedColorArray()
 var skin := PackedInt32Array()
+var onhit := PackedInt32Array()
+var onhit_s := PackedFloat32Array()
+## Parte real do dano de cada perigo (dano fixo = 1,0). 64 bits: o padrão `_true_frac` chega ao `hurt` sem arredondar.
+var true_k := PackedFloat64Array()
+var tag := PackedInt32Array() ## marca do dono para achar o perigo depois de um swap-remove (0 = nenhuma)
 var cat := Stats.SPECIAL
 var type_a := -1
 var src := "Lendário" ## nome de quem causa o dano (o Pokémon do líder, no ginásio)
@@ -75,6 +99,25 @@ var blocker_temp := PackedByteArray() ## 1 = criado pelo chefe durante a luta (o
 var hits_taken := 0
 var absorbed := 0
 var spawned := 0
+## Sinais de acerto para o dono (sem sinal Godot no laço): acertos de Frio e lentidão atrasada pendente.
+var frost_hits := 0
+var drowsy_s := 0.0
+## Marca (`tag`) do último perigo marcado que feriu o jogador (0 = nenhum). O GymMon lê para saber se o pouso acertou
+## (Queda do Chute Alto, fatia E2).
+var hit_tag := 0
+## Para onde o `ON_GRAB` puxa (o corpo do dono). null: sem puxão.
+var grab_to: Node2D
+## Perigos da Liga (GymMon com arena): as skins reaproveitadas de lendário saem tingidas pela cor do integrante (`tint`).
+var league := false
+## Integrante da Liga (0 Lorelei … 3 Lance): o shader da família elite (LegendHazardArt.set_elite_stage).
+var elite_stage := 0
+## Famílias de shader que o dono vai usar além da própria (LegendHazardArt._warm_up aquece junto na entrada).
+var warm_families := PackedInt32Array()
+
+## Eco (s): depois de `act`, o perigo com skin da Liga fica mais `echo` s só como desenho (poeira, cratera, o punho que
+## recolhe; plano 2026-12-12 §17): não fere, não anda, não gira. 0 (padrão): some no fim do golpe, como sempre. Zonas e
+## bolas também ecoam (a mina estilhaça); o dono (GymMon) decide por integrante.
+var echo := 0.0
 
 var _player: Node2D
 var world_r := 0.0
@@ -113,6 +156,10 @@ func _ready() -> void:
 	tick.resize(CAP)
 	tint.resize(CAP)
 	skin.resize(CAP)
+	onhit.resize(CAP)
+	onhit_s.resize(CAP)
+	true_k.resize(CAP)
+	tag.resize(CAP)
 
 
 ## A arena: centro e raio do piso (o perigo que sai dela é cortado) e os bloqueadores.
@@ -175,6 +222,10 @@ func _new(k: int, at: Vector2, delay: float, wait: float, length: float, damage:
 	tick[i] = 0.0
 	tint[i] = color
 	skin[i] = SK_BASIC
+	onhit[i] = ON_NONE
+	onhit_s[i] = 0.0
+	true_k[i] = _true_frac
+	tag[i] = 0
 	return i
 
 
@@ -231,6 +282,36 @@ func add_bolt(at: Vector2, v: Vector2, radius: float, delay: float, wait: float,
 	return i
 
 
+## Torna o perigo `i` uma cópia-isca (F_FAKE): sem dano nem efeito, tinta com alfa × `alpha` (Rule.fake_alpha).
+func make_fake(i: int, alpha: float) -> void:
+	if i < 0:
+		return
+	flags[i] = (flags[i] | F_FAKE) & ~(F_SHADOW | F_PULL | F_TRAIL | F_BLOCK)
+	dmg[i] = 0.0
+	onhit[i] = ON_NONE
+	tag[i] = 0
+	tint[i] = Color(tint[i], tint[i].a * alpha)
+
+
+## Cópia-isca do perigo `i` (mesma forma, mesmo tempo e mesma skin), para o dono mudar a posição ou a direção.
+func copy_fake(i: int, alpha: float) -> int:
+	var z := _new(kind[i], pos[i], -t[i], tele[i], act[i], 0.0, tint[i], flags[i])
+	if z < 0:
+		return -1
+	vel[z] = vel[i]
+	dir[z] = dir[i]
+	rad[z] = rad[i]
+	reach[z] = reach[i]
+	thick[z] = thick[i]
+	spin[z] = spin[i]
+	gap_a[z] = gap_a[i]
+	gap_h[z] = gap_h[i]
+	ring0[z] = ring0[i]
+	skin[z] = skin[i]
+	make_fake(z, alpha)
+	return z
+
+
 func active(i: int) -> bool:
 	return t[i] >= tele[i] and t[i] < tele[i] + act[i]
 
@@ -273,10 +354,17 @@ func _physics_process(delta: float) -> void:
 	var p := _player.global_position if _player != null else Vector2(FAR, FAR)
 	var i := count - 1
 	while i >= 0:
-		_step(i, delta, p)
-		if t[i] >= tele[i] + act[i]:
-			_finish(i)
-			_remove(i)
+		var end := tele[i] + act[i]
+		if echo > 0.0 and t[i] >= end and skin[i] >= SK_E4_0:
+			t[i] += delta # eco: só o desenho continua
+			if t[i] >= end + echo:
+				_remove(i)
+		else:
+			_step(i, delta, p)
+			if t[i] >= end:
+				_finish(i)
+				if echo <= 0.0 or skin[i] < SK_E4_0:
+					_remove(i)
 		i -= 1
 	queue_redraw()
 
@@ -289,12 +377,19 @@ func _step(i: int, delta: float, p: Vector2) -> void:
 	var fl: int = flags[i]
 	var warn := t[i] < tele[i]
 	if warn and (fl & F_AIM) != 0 and (k == CONE or k == LINE) and t[i] < tele[i] - ring0[i]:
-		var want := (p - pos[i]).angle()
+		var want := (p - pos[i]).angle() + gap_a[i] # desvio da mira (0 fora da Liga: só o anel usa gap_a)
 		var cur := dir[i].angle()
 		dir[i] = Vector2.from_angle(cur + clampf(angle_difference(cur, want), -AIM_TURN * delta, AIM_TURN * delta))
 	elif spin[i] != 0.0 and (k == CONE or k == LINE) and not (warn and (fl & F_AIM) != 0):
 		dir[i] = dir[i].rotated(spin[i] * delta)
+	elif k == RING and spin[i] != 0.0 and not warn:
+		gap_a[i] = wrapf(gap_a[i] + spin[i] * delta, -PI, PI) # a abertura do anel gira (`coil`)
 	if not warn:
+		if k == CIRCLE and (fl & F_HOME) != 0:
+			# Zona que persegue (Furacão do Gyarados): segue o jogador a |vel| px/s depois do aviso.
+			var chase := p - pos[i]
+			if chase.length_squared() > 4.0:
+				vel[i] = chase.normalized() * vel[i].length()
 		pos[i] += vel[i] * delta
 	if k == LINE:
 		if (fl & F_BLOCK) != 0:
@@ -326,15 +421,19 @@ func _step(i: int, delta: float, p: Vector2) -> void:
 		if world_r > 0.0 and here.distance_squared_to(center) > world_r * world_r:
 			t[i] = tele[i] + act[i]
 			return
-	if warn or _player == null:
-		return
+	if warn or _player == null or (fl & F_FAKE) != 0:
+		return # a isca nunca fere
 	var inside := _overlaps(i, p)
 	if not inside:
 		return
 	if (fl & F_PULL) != 0:
-		var to := pos[i] - p
-		if to.length_squared() > 1.0:
-			_player.global_position += to.normalized() * thick[i] * delta
+		if k == LINE:
+			if vel[i] != Vector2.ZERO:
+				_player.global_position += vel[i].normalized() * thick[i] * delta # a onda arrasta no sentido em que anda
+		else:
+			var to := pos[i] - p
+			if to.length_squared() > 1.0:
+				_player.global_position += to.normalized() * thick[i] * delta
 	if (fl & F_ZONE) != 0:
 		tick[i] -= delta
 		if tick[i] > 0.0:
@@ -343,11 +442,36 @@ func _step(i: int, delta: float, p: Vector2) -> void:
 	elif hit[i] != 0:
 		return
 	hit[i] = 1
+	if tag[i] != 0:
+		hit_tag = tag[i]
 	if dmg[i] > 0.0 and _player.has_method("hurt"):
 		hits_taken += 1
-		_player.call("hurt", dmg[i], src, cat, type_a, -1, _true_frac) # golpes de líder e lendário: parte é dano real
+		_player.call("hurt", dmg[i], src, cat, type_a, -1, true_k[i]) # golpes de líder e lendário: parte é dano real
+	if onhit[i] != ON_NONE:
+		_on_hit(i, p)
 	if k == BOLT:
 		t[i] = tele[i] + act[i]
+
+
+## Efeito do acerto do perigo `i` no jogador (em `p`). Só estados que já existem no jogador (P3 do plano).
+func _on_hit(i: int, p: Vector2) -> void:
+	var s := onhit_s[i]
+	match onhit[i]:
+		ON_SLOW:
+			_player.set("slow_t", maxf(float(_player.get("slow_t")), s))
+		ON_CONFUSE:
+			if _player.has_method("confuse"):
+				_player.call("confuse", s)
+		ON_FROST:
+			frost_hits += 1
+		ON_DROWSY:
+			drowsy_s = maxf(drowsy_s, s)
+		ON_GRAB:
+			if grab_to != null and is_instance_valid(grab_to):
+				var to := grab_to.global_position - p
+				var dist := to.length()
+				if dist > 1.0:
+					_player.global_position = p + to / dist * minf(s, dist)
 
 
 func _inside_block(at: Vector2, r: float) -> int:
@@ -440,6 +564,10 @@ func _remove(i: int) -> void:
 		tick[i] = tick[last]
 		tint[i] = tint[last]
 		skin[i] = skin[last]
+		onhit[i] = onhit[last]
+		onhit_s[i] = onhit_s[last]
+		true_k[i] = true_k[last]
+		tag[i] = tag[last]
 	count = last
 
 
@@ -458,5 +586,6 @@ func _enter_tree() -> void:
 func _draw() -> void:
 	if art == null:
 		art = LegendHazardArt.new()
+		art.set_elite_stage(elite_stage)
 		material = art.material
 	art.draw(self)

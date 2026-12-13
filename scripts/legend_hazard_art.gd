@@ -22,8 +22,42 @@ const SHADERS: Array[Shader] = [
 	preload("res://shaders/legend_psy.gdshader"), # 3: Mew
 	preload("res://shaders/legend_mewtwo.gdshader"), # 4: Mewtwo
 	preload("res://shaders/gym_hazard.gdshader"), # 5: golpes dos líderes de ginásio (um estilo por tipo)
+	preload("res://shaders/elite_hazard_lorelei.gdshader"), # 6: kits da Liga (o shader do integrante: set_elite_stage)
 ]
+## Shader da família ELITE_FAMILY por integrante (0 Lorelei … 3 Lance): cada duelo só usa o do integrante dele, e um
+## shader só com os motivos dele custa menos na GPU que um com os quatro (fatia E2v, plano 2026-12-12 §16).
+const ELITE_SHADERS: Array[Shader] = [
+	preload("res://shaders/elite_hazard_lorelei.gdshader"),
+	preload("res://shaders/elite_hazard_bruno.gdshader"),
+	preload("res://shaders/elite_hazard_agatha.gdshader"),
+	preload("res://shaders/elite_hazard_lance.gdshader"),
+]
+## Atlas de motivos do integrante (uniform `motifs` do shader dele; null = o shader não usa). Bruno: fatia §17 do plano
+## 2026-12-12 (tools/make_elite_bruno_motifs.py).
+const ELITE_ATLAS: Array[Texture2D] = [null, preload("res://assets/vfx/elite_bruno_motifs.png"),
+	preload("res://assets/vfx/elite_agatha_motifs.png"), preload("res://assets/vfx/elite_lance_motifs.png")]
+## Bruno (§17): quanto o quad de cada skin (ordem B_* de shaders/elite_bruno.gdshaderinc) cresce além da forma, para os
+## desenhos que saem dela (punho armado na borda, pedras que saltam, nuvens de poeira), e quanto sobe (o que cai do alto).
+const BRUNO_PAD: PackedFloat32Array = [26.0, 50.0, 60.0, 30.0, 0.0, 104.0, 104.0, 104.0, 104.0, 0.0, 30.0, 50.0, 50.0, 30.0,
+	30.0, 24.0, 20.0, 22.0, 96.0, 24.0, 40.0, 104.0, 104.0, 20.0, 30.0, 20.0, 40.0, 0.0, 0.0, 0.0, 0.0, 0.0]
+const BRUNO_SKY: PackedFloat32Array = [0.0, 200.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 110.0, 0.0, 0.0, 230.0, 60.0, 0.0,
+	0.0, 0.0, 70.0, 0.0, 200.0, 0.0, 0.0, 0.0, 0.0, 0.0, 70.0, 0.0, 200.0, 0.0, 0.0, 0.0, 0.0, 0.0]
+## Agatha (§19): o mesmo, na ordem A_* de shaders/elite_agatha.gdshaderinc (punho armado na borda, morcego maior que a
+## bola, lodo que cai do alto, mandíbula que fecha de cima e de baixo).
+const AGATHA_PAD: PackedFloat32Array = [104.0, 22.0, 12.0, 40.0, 0.0, 8.0, 22.0, 34.0, 30.0, 30.0, 0.0, 0.0, 10.0, 34.0,
+	44.0, 44.0, 20.0, 44.0, 64.0, 40.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0]
+const AGATHA_SKY: PackedFloat32Array = [0.0, 0.0, 130.0, 0.0, 0.0, 0.0, 0.0, 0.0, 40.0, 0.0, 0.0, 0.0, 0.0, 0.0,
+	200.0, 0.0, 0.0, 200.0, 60.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0]
+const AGATHA_STAGE := 2
+## Lance (§21): o mesmo, na ordem L_* de shaders/elite_lance.gdshaderinc (orbe e faíscas do Hiper-raio, setas da
+## varredura, mandíbulas, funil do tornado, nuvem e raio, meteoro que desce em diagonal, o Aerodactyl que mergulha).
+const LANCE_PAD: PackedFloat32Array = [16.0, 26.0, 16.0, 16.0, 16.0, 24.0, 8.0, 40.0, 12.0, 34.0, 30.0, 36.0, 30.0, 36.0,
+	30.0, 14.0, 44.0, 14.0, 60.0, 34.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0]
+const LANCE_SKY: PackedFloat32Array = [0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 50.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0,
+	150.0, 0.0, 200.0, 126.0, 140.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0]
+const LANCE_STAGE := 3
 const GYM_FAMILY := 5
+const ELITE_FAMILY := 6
 ## Ordem dos estilos em shaders/gym_hazard.gdshader (TY_*); o índice de Journal.types é convertido por nome.
 const GYM_STYLES: Array[String] = ["normal", "fire", "water", "grass", "electric", "ice", "fighting", "poison", "ground",
 	"flying", "psychic", "bug", "rock", "ghost", "dragon", "dark", "steel", "fairy"]
@@ -50,6 +84,7 @@ var drawn := 0
 
 var _mats: Array[ShaderMaterial] = []
 var _items: Array[RID] = []
+var _extra_items: Array[RID] = [] ## retângulos do prewarm com materiais de fora
 var _used := PackedByteArray()
 var _img: Image
 var _tex: ImageTexture
@@ -91,9 +126,22 @@ func _notification(what: int) -> void:
 	if what == NOTIFICATION_PREDELETE:
 		for it in _items:
 			RenderingServer.free_rid(it)
+		for it in _extra_items:
+			RenderingServer.free_rid(it)
+
+
+## Integrante da Liga destes perigos: a família elite passa a usar o shader dele.
+func set_elite_stage(stage: int) -> void:
+	if stage >= 0 and stage < ELITE_SHADERS.size() and _mats[ELITE_FAMILY].shader != ELITE_SHADERS[stage]:
+		_mats[ELITE_FAMILY].shader = ELITE_SHADERS[stage]
+		_mats[ELITE_FAMILY].set_shader_parameter("data", _tex)
+		if ELITE_ATLAS[stage] != null:
+			_mats[ELITE_FAMILY].set_shader_parameter("motifs", ELITE_ATLAS[stage])
 
 
 static func family_of(sk: int) -> int:
+	if sk >= LegendHazards.SK_E4_0:
+		return ELITE_FAMILY
 	if sk >= LegendHazards.SK_GYM0:
 		return GYM_FAMILY
 	if sk >= LegendHazards.SK_SHADOW_BALL:
@@ -180,6 +228,8 @@ func draw(hz: LegendHazards) -> void:
 				ax = hz.dir[i]
 				len = hz.cut[i] if hz.cut[i] < LegendHazards.FAR else hz.reach[i]
 				flag = 1.0 if hz.cut_by[i] >= 0 and len < hz.reach[i] else 0.0
+				if sk >= LegendHazards.SK_E4_0 and hz.tag[i] != 0 and hz.kind[i] == LegendHazards.LINE and hz.spin[i] != 0.0:
+					flag = 2.0 # giro que vai inverter (Dança Gélida na fase 3): a seta pisca
 				var w: float = hz.rad[i] * 0.5
 				x0 = -w - PAD
 				x1 = len + w + PAD + SPLASH * flag
@@ -243,12 +293,43 @@ func draw(hz: LegendHazards) -> void:
 				x0 = -rb - (SHADOW_TRAIL if sk == LegendHazards.SK_SHADOW_BALL else SHARD_TRAIL) - PAD
 				x1 = (rb * 1.6 if tm >= hz.tele[i] else (156.0 if sk == LegendHazards.SK_SHADOW_BALL else SHARD_RAY)) + PAD
 				hy = rb * 1.6 + PAD
+		var face := ax # o eixo que o shader vê (o quad do círculo fica reto; o desenho aponta para `dir`)
+		if sk >= LegendHazards.SK_E4_0:
+			if k == LegendHazards.CIRCLE:
+				face = hz.dir[i] # de quem golpeia para o alvo (GymMon._face)
+				len = hz.reach[i] # e a distância entre os dois
+			var e := sk - LegendHazards.SK_E4_0
+			var stage := e / LegendHazards.E4_PER_STAGE
+			if stage == 1 or stage == AGATHA_STAGE or stage == LANCE_STAGE:
+				var en := e % LegendHazards.E4_PER_STAGE
+				var pad := BRUNO_PAD[en] if stage == 1 else (AGATHA_PAD[en] if stage == AGATHA_STAGE else LANCE_PAD[en])
+				x0 -= pad
+				x1 += pad
+				hy += pad
+				if k == LegendHazards.CIRCLE:
+					y0 = -hy - (BRUNO_SKY[en] if stage == 1 else (AGATHA_SKY[en] if stage == AGATHA_STAGE else LANCE_SKY[en]))
 		if y0 == 0.0:
 			y0 = -hy
 		var c: Color = hz.tint[i]
-		_img.set_pixel(0, n, Color(at.x, at.y, ax.x, ax.y))
-		var sk_out := float(sk) if sk < LegendHazards.SK_GYM0 else float(_gym_style[sk - LegendHazards.SK_GYM0])
-		_img.set_pixel(1, n, Color(sk_out, float(k), signf(hz.spin[i]), tm))
+		_img.set_pixel(0, n, Color(at.x, at.y, face.x, face.y))
+		var sk_out := float(sk)
+		var sgn := signf(hz.spin[i])
+		if sk >= LegendHazards.SK_E4_0:
+			sk_out = float(sk - LegendHazards.SK_E4_0)
+			if (sk - LegendHazards.SK_E4_0) / LegendHazards.E4_PER_STAGE == AGATHA_STAGE:
+				# Engano (§19): o shader da Agatha recebe os flags na skin; a isca leva a densidade do pontilhado (o alfa
+				# da tinta, Rule.fake_alpha) no campo extra (as iscas são círculos, linhas e bolas, que não o usam).
+				var fl: int = hz.flags[i]
+				if (fl & LegendHazards.F_FAKE) != 0:
+					sk_out += 256.0
+					flag = c.a
+				elif (fl & LegendHazards.F_SHADOW) != 0:
+					sk_out += 512.0
+		elif sk >= LegendHazards.SK_GYM0:
+			sk_out = float(_gym_style[sk - LegendHazards.SK_GYM0])
+		elif hz.league:
+			sgn += 4.0 # skin de lendário num golpe da Liga: sai tingida (legend_common: hz_league)
+		_img.set_pixel(1, n, Color(sk_out, float(k), sgn, tm))
 		_img.set_pixel(2, n, Color(hz.rad[i], hz.reach[i], hz.thick[i], len))
 		_img.set_pixel(3, n, Color(c.r, c.g, c.b, flag))
 		# Semente estável enquanto o perigo vive (o índice muda no swap-remove): o rumo da bola e do tornado, a posição do
@@ -379,14 +460,48 @@ func _warm_up(hz: LegendHazards, n: int) -> void:
 	if n < SLOTS:
 		var cam := hz.get_viewport().get_camera_2d()
 		var mid := cam.get_screen_center_position() if cam != null else hz.global_position
-		_img.set_pixel(0, n, Color(mid.x, mid.y, 1.0, 0.0))
-		_img.set_pixel(1, n, Color(0.0, float(LegendHazards.CIRCLE), 0.0, 0.0))
-		_img.set_pixel(2, n, Color(-50.0, 0.0, 0.0, 0.0))
-		_img.set_pixel(4, n, Color(0.0, 0.0, 1.0, 1.0))
+		_warm_slot(n, mid)
 		_put(hz, _warm_family, n, mid, Vector2.RIGHT, -1.0, 1.0, -1.0, 1.0)
+		for f in hz.warm_families: # GymMon da Liga: elite e as de lendário do kit, aquecidas junto
+			if f != _warm_family and f >= 0 and f < _items.size():
+				_put(hz, f, n, mid, Vector2.RIGHT, -1.0, 1.0, -1.0, 1.0)
 		_tex.update(_img)
 	if _warm < 2:
 		_redraw_next_frame(hz)
+
+
+## Slot vazio de aquecimento em `n`: raio negativo (o shader de toda família descarta tudo).
+func _warm_slot(n: int, at: Vector2) -> void:
+	_img.set_pixel(0, n, Color(at.x, at.y, 1.0, 0.0))
+	_img.set_pixel(1, n, Color(0.0, float(LegendHazards.CIRCLE), 0.0, 0.0))
+	_img.set_pixel(2, n, Color(-50.0, 0.0, 0.0, 0.0))
+	_img.set_pixel(4, n, Color(0.0, 0.0, 1.0, 1.0))
+
+
+## Aquecimento fora da luta (cartão de apresentação da Liga, com a árvore parada): um quad de 2 px no centro de `host`
+## (um CanvasItem visível, coordenadas de tela) por família de `families`, com o slot vazio. Também desenha um retângulo
+## transparente com cada material de `extra` (sinais do corpo). Fica até `prewarm_end` (o dono guarda a referência).
+func prewarm(host: CanvasItem, families: PackedInt32Array, extra: Array[Material] = []) -> void:
+	var mid := host.get_viewport_rect().size * 0.5
+	_warm_slot(0, mid)
+	_tex.update(_img)
+	_warm = 2 # já aquecido: o draw normal não repete
+	for f in families:
+		if f < 0 or f >= _items.size():
+			continue
+		RenderingServer.canvas_item_set_parent(_items[f], host.get_canvas_item())
+		_quad[0] = mid + Vector2(-1.0, -1.0)
+		_quad[1] = mid + Vector2(1.0, -1.0)
+		_quad[2] = mid + Vector2(1.0, 1.0)
+		_quad[3] = mid + Vector2(-1.0, 1.0)
+		_uv.fill(Vector2.ZERO)
+		RenderingServer.canvas_item_add_primitive(_items[f], _quad, _col, _uv, RID())
+	for m in extra:
+		var it := RenderingServer.canvas_item_create()
+		RenderingServer.canvas_item_set_parent(it, host.get_canvas_item())
+		RenderingServer.canvas_item_set_material(it, m.get_rid())
+		RenderingServer.canvas_item_add_rect(it, Rect2(mid, Vector2(2.0, 2.0)), Color(1.0, 1.0, 1.0, 0.0))
+		_extra_items.append(it) # liberado com os outros no fim
 
 
 ## Dex do chefe dono destes perigos: o LegendBrain filho de um lendário da fenda (grupo "legend") ou do Mewtwo (grupo

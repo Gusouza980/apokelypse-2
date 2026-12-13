@@ -16,6 +16,7 @@ const SCREEN_FADE := 0.15
 
 var _camp: CampScene
 var _menu: CampMenu
+var _web_dialog: FileDialog
 var _screens: Control
 var _dex: Control
 var _gacha: Control
@@ -64,6 +65,7 @@ func _ready() -> void:
 	_menu.mastery_requested.connect(open_mastery)
 	_menu.shop_requested.connect(open_shop)
 	_menu.quit_requested.connect(_quit)
+	_menu.web_import_requested.connect(open_web_import)
 	_menu.claim_requested.connect(claim_mission)
 	_menu.reroll_requested.connect(reroll_mission)
 	_camp.prop_clicked.connect(_on_prop)
@@ -305,6 +307,36 @@ func _on_site_start(site_id: String, mode: String) -> void:
 
 func _quit() -> void:
 	get_tree().quit()
+
+
+## Importar a partida do web (plano 2026-12-13-importar-partida-web): seletor de arquivo, fusão, aviso e reinício da tela.
+func open_web_import() -> void:
+	if _web_dialog == null:
+		_web_dialog = FileDialog.new()
+		_web_dialog.file_mode = FileDialog.FILE_MODE_OPEN_FILE
+		_web_dialog.access = FileDialog.ACCESS_FILESYSTEM
+		_web_dialog.filters = PackedStringArray(["*.json ; Partida do web"])
+		_web_dialog.title = "Importar partida do web"
+		_web_dialog.file_selected.connect(_on_web_import_file)
+		add_child(_web_dialog)
+	_web_dialog.popup_centered_ratio(0.7)
+
+
+func _on_web_import_file(path: String) -> void:
+	var dlg := AcceptDialog.new()
+	var save := get_node_or_null("/root/SaveGame")
+	if save == null:
+		dlg.dialog_text = "Não foi possível acessar o save."
+	else:
+		var r := WebImport.apply(save, FileAccess.get_file_as_string(path))
+		if r["ok"]:
+			dlg.dialog_text = "Partida importada: %d Pokémon novos e %d brilhantes. A tela será reiniciada." % [r["owned_added"], r["shiny_added"]]
+			dlg.confirmed.connect(func() -> void: get_tree().reload_current_scene())
+			dlg.canceled.connect(func() -> void: get_tree().reload_current_scene())
+		else:
+			dlg.dialog_text = str(r["error"])
+	add_child(dlg)
+	dlg.popup_centered()
 
 
 func _on_tab(tab: String) -> void:

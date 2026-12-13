@@ -1,0 +1,28 @@
+{
+  "app": "apokelypse-web",
+  "format": 1,
+  "exported": "2026-12-13T12:00:00.000Z",
+  "save": {
+    "v": 4,
+    "name": "exemplo",
+    "created": 1700000000000,
+    "updated": 1702000000000,
+    "coins": 500,
+    "owned": {
+      "4": { "at": 100, "from": "starter", "iv": { "hp": 31, "atk": 31, "spd": 31 } },
+      "25": { "at": 50, "from": "gacha", "iv": { "hp": 5, "atk": 5, "spd": 5 } }
+    },
+    "shiny": { "4": { "at": 120, "from": "wild" } },
+    "partner": 4,
+    "skins": { "4": { "halloween": { "at": 300 } } },
+    "skinPick": { "4": "halloween" },
+    "pbond": { "6": 1200 },
+    "mstones": { "6": { "c": 3, "u": 2 } },
+    "pmastery": { "4": { "kills": 40, "done": true, "doneSec": 90 } },
+    "ptm": ["flamethrower", "ember"],
+    "pnat": ["Brave", 1700000000000],
+    "tickets": { "t1": 2, "t10": 0 },
+    "stats": { "runs": 7, "bestTime": 300 },
+    "legend_legacy": false
+  }
+}

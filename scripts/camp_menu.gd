@@ -22,6 +22,8 @@ signal mastery_requested
 ## Abrir a Loja Kecleon (`tab` "shop") ou a Mochila ("bag") (plano loja-kecleon).
 signal shop_requested(tab: String)
 signal quit_requested
+## Ajustes → Importar partida do web (plano 2026-12-13-importar-partida-web): o título abre o seletor de arquivo.
+signal web_import_requested
 ## Diário (plano diario-missoes, T3): pegar o prêmio de uma missão e trocar uma diária.
 signal claim_requested(is_weekly: bool, index: int)
 signal reroll_requested(index: int)
@@ -868,6 +870,13 @@ func _build_settings() -> void:
 	col.add_child(_visual_style_row())
 	col.add_child(_attack_opacity_row())
 	col.add_child(_volume_pair())
+	var web := Button.new()
+	web.name = "ImportarWeb"
+	web.text = "Importar partida do web"
+	web.custom_minimum_size = Vector2(0, 52)
+	_ghost(web, 15)
+	web.pressed.connect(func() -> void: web_import_requested.emit())
+	col.add_child(web)
 	var leave := Button.new()
 	leave.name = "Sair"
 	leave.text = "Sair do jogo"

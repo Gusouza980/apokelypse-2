@@ -79,8 +79,9 @@ func grant(id: int, iv := PackedInt32Array()) -> bool:
 	return true
 
 
+## Só a forma inicial da linha pode ser parceiro (web menu.js/db.js); a evoluída fica como registro na Pokédex.
 func choose_partner(id: int) -> bool:
-	if not owns(id):
+	if not owns(id) or ShinyCollection.root_of(id) != id:
 		return false
 	dex = id
 	changed.emit("partner", 1)

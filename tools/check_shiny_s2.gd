@@ -70,7 +70,7 @@ func _run() -> void:
 	var old := {"v": 4, "coins": 77, "owned": {"4": {"at": 1, "from": "starter"}, "25": {"at": 2, "from": "gacha"}}, "partner": 25, "seen": {}, "starter": 4,
 		"tickets": {"t1": 1, "t10": 0}, "pupg": {}, "tupg": {}, "pdiff": {}, "stats": {"runs": 3}}
 	var mig: Dictionary = save.get_script().call("migrate", old)
-	_check((mig["shiny"] as Dictionary).is_empty() and (mig["shinyOff"] as Dictionary).is_empty() and int(mig["coins"]) == 77 and (mig["owned"] as Dictionary).size() == 2, "save antigo abre sem perda")
+	_check((mig["shiny"] as Dictionary).is_empty() and (mig["shinyOff"] as Dictionary).is_empty() and int(mig["coins"]) == 77 and (mig["owned"] as Dictionary).size() == 3 and int(mig["partner"]) == 172, "save antigo abre sem perda (e ganha o Pichu, inicial do Pikachu)")
 	# `partnerShiny` antigo sai na migração (virou `shinyOff`, com o brilhante ligado por padrão).
 	var bad := old.duplicate(true)
 	bad["partnerShiny"] = false

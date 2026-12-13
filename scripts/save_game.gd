@@ -115,8 +115,12 @@ static func migrate(save: Dictionary) -> Dictionary:
 				save[sub][key] = base[sub][key]
 	if not (save["owned"] is Dictionary) or (save["owned"] as Dictionary).is_empty():
 		save["owned"] = base["owned"]
+	# db.js migrate: quem tem uma forma evoluída tem a inicial, e o parceiro é sempre a inicial (a run começa por ela).
+	for key: Variant in (save["owned"] as Dictionary).keys():
+		_grant_root(save, int(str(key)))
 	if save["partner"] == null or not (save["owned"] as Dictionary).has(str(int(save["partner"]))):
 		save["partner"] = int(str((save["owned"] as Dictionary).keys()[0]))
+	save["partner"] = ShinyCollection.root_of(int(save["partner"]))
 	if not (save["shiny"] is Dictionary):
 		save["shiny"] = {}
 	for key: String in ["bag", "tms", "ptm", "pnat", "tmbuy"]:
@@ -248,6 +252,11 @@ func grant_shiny(dex: int, from: String) -> bool:
 		cfg.grant(dex)
 	elif not (_data["owned"] as Dictionary).has(str(dex)):
 		(_data["owned"] as Dictionary)[str(dex)] = {"at": _now_ms(), "from": from}
+	var base_dex := ShinyCollection.root_of(dex)
+	if cfg:
+		cfg.grant(base_dex)
+	else:
+		_grant_root(_data, dex)
 	var fresh := ShinyCollection.grant_line(_data, dex, from, _now_ms())
 	if fresh:
 		# Brilhante novo: a linha volta a jogar com ele, mesmo que antes o jogador tivesse escolhido a versão normal.
@@ -294,6 +303,18 @@ func set_plays_shiny(dex: int, on: bool) -> void:
 		off[str(ShinyCollection.root_of(dex))] = true
 
 
+## Dá a forma inicial da linha de `dex` a quem só tem a evoluída, com a mesma data e IV.
+static func _grant_root(save: Dictionary, dex: int) -> void:
+	var owned: Dictionary = save["owned"]
+	var base_dex := ShinyCollection.root_of(dex)
+	if base_dex == dex or owned.has(str(base_dex)) or not owned.has(str(dex)):
+		return
+	var entry: Variant = owned[str(dex)]
+	var copy: Dictionary = (entry as Dictionary).duplicate(true) if entry is Dictionary else {}
+	copy["from"] = copy.get("from", "evo")
+	owned[str(base_dex)] = copy
+
+
 ## Tem a skin `id` na forma `dex`?
 func owns_skin(dex: int, id: String) -> bool:
 	return Skins.owns(_data, dex, id)
@@ -310,8 +331,8 @@ func partner_skin() -> String:
 	return plays_skin(_partner_dex())
 
 
-## Escolhe a aparência de `dex` (plano skins-e-shinies-do-web, F3): versão brilhante ou normal (vale para a linha toda,
-## `shinyOff`) e a skin desta forma ("" = sem skin; `skinPick`). Recusa o que o jogador não tem (brilhante, skin, ou a
+## Escolhe a aparência de `dex` (plano skins-e-shinies-do-web, F3): versão brilhante ou normal (`shinyOff`) e a skin
+## ("" = sem skin; `skinPick`), as duas para a linha toda. Recusa o que o jogador não tem (brilhante, skin, ou a
 ## variante do brilhante na versão normal) sem mudar nada. Não grava: quem chama grava (save_file).
 func set_appearance(dex: int, shiny: bool, skin: String) -> bool:
 	if shiny and not owns_shiny(dex):
@@ -320,7 +341,9 @@ func set_appearance(dex: int, shiny: bool, skin: String) -> bool:
 		return false
 	if owns_shiny(dex):
 		set_plays_shiny(dex, shiny)
-	Skins.select(_data, dex, skin)
+	# A run começa na forma inicial e evolui: a escolha vale para a linha toda (as formas sem essa skin ficam sem nenhuma).
+	for d: int in ShinyCollection.family(dex):
+		Skins.select(_data, d, skin if Skins.owns(_data, d, skin) else "")
 	return true
 
 

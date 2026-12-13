@@ -116,7 +116,8 @@ func _show_gen(gen: int) -> void:
 		var mon: Dictionary = entry
 		if int(mon.get("gen", 0)) != gen:
 			continue
-		if not _has_sheets(int(mon.get("dex", 0))):
+		var d := int(mon.get("dex", 0))
+		if not _has_sheets(d) or ShinyCollection.root_of(d) != d:  # só a forma inicial começa a run
 			continue
 		rows.append(mon)
 	rows.sort_custom(func(a: Dictionary, b: Dictionary) -> bool:

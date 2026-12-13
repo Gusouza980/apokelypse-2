@@ -1723,7 +1723,11 @@ func _fill_detail() -> void:
 	# A aparência (brilhante e skin) se escolhe na aba Visual e vale na hora; escolher o parceiro não mexe nela.
 	var current := cfg != null and int(cfg.dex) == _sel
 	_pick.text = "É o seu parceiro" if current else "Escolher como parceiro"
-	_pick.disabled = current or not own
+	var base_dex := ShinyCollection.root_of(_sel)
+	if own and base_dex != _sel:
+		# Forma evoluída: só registro. A run começa na forma inicial.
+		_pick.text = "Comece com %s" % str(Stats.mon_of(base_dex).get("name", base_dex))
+	_pick.disabled = current or not own or base_dex != _sel
 	_pick.add_theme_font_size_override("font_size", 14)
 	if not own:
 		_pick.text = "Só visto: ainda não o tem" if know else "Ainda não o tem"
@@ -2460,7 +2464,7 @@ func _paint_hero_trait(own: bool) -> void:
 		return
 	# Na aba Visual, embaixo do nome, a regra da escolha (no lugar da trait).
 	if _tab == LOOK_TAB:
-		_hero_trait.text = "BRILHANTE: A LINHA TODA · SKIN: SÓ ESTA FORMA"
+		_hero_trait.text = "A ESCOLHA VALE PARA A LINHA TODA"
 		_hero_trait.add_theme_color_override("font_color", LCD_DIM)
 		return
 	var sel := Traits.equipped(_save_data(), _sel)

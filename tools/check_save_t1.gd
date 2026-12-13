@@ -50,7 +50,7 @@ func _process(_delta: float) -> bool:
 		"tickets": {"t1": 2, "t10": 0}, "stats": {"runs": 7, "bestTime": 512}}
 	_write(FILE, JSON.stringify(web))
 	save.call("load_file")
-	if int(cfg.dex) != 25 or int(save.call("coins")) != 1234 or int(save.call("stat", "pulls")) != 0 or int(save.call("stat", "runs")) != 7:
+	if int(cfg.dex) != 172 or int(save.call("coins")) != 1234 or int(save.call("stat", "pulls")) != 0 or int(save.call("stat", "runs")) != 7:
 		return _fail("migracao do save do web")
 	save.call("save_file")
 	var text := FileAccess.get_file_as_string(FILE)
@@ -62,7 +62,7 @@ func _process(_delta: float) -> bool:
 	DirAccess.copy_absolute(ProjectSettings.globalize_path(FILE), ProjectSettings.globalize_path("user://save_check.bak.json"))
 	_write(FILE, "{nao e json")
 	save.call("load_file")
-	if str(save.get("last_load")) != "backup" or int(cfg.dex) != 25:
+	if str(save.get("last_load")) != "backup" or int(cfg.dex) != 172:
 		return _fail("nao usou o backup: %s" % save.get("last_load"))
 	if FileAccess.get_file_as_string("user://save_check.bad.json") != "{nao e json":
 		return _fail("nao guardou o .bad")

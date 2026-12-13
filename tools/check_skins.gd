@@ -36,6 +36,7 @@ func _run() -> void:
 	_data()
 	_paths()
 	_rules()
+	_base_form()
 	_save_file()
 	_web()
 	_sprite()
@@ -140,6 +141,30 @@ func _rules() -> void:
 	_check(not (m["skins"]["5"] as Dictionary).has("naoexiste") and not (m["skins"] as Dictionary).has("99999") and not (m["skins"] as Dictionary).has("133"), "migrate limpa skin e forma inválidas")
 	_check(m["skinPick"] == {"6": "halloween"}, "migrate limpa a escolha que não vale (%s)" % [m["skinPick"]])
 	_check(not (m["skinPick"] as Dictionary).has("7"), "escolha sem a skin sai")
+
+
+## Só a forma inicial é parceiro, e a aparência vale para a linha toda (regra do dono, igual à do web).
+func _base_form() -> void:
+	var save: Node = root.get_node("SaveGame")
+	var cfg: Node = root.get_node("RunConfig")
+	save.call("use_memory_defaults")
+	var d: Dictionary = save.call("data")
+	# Pikachu escolhido como parceiro num save antigo: passa ao Pichu, que o jogador ganha junto.
+	var old := {"owned": {"25": {"at": 7}, "6": {"at": 3}}, "partner": 25}
+	var m: Dictionary = save.call("migrate", old)
+	_check(int(m["partner"]) == 172 and int(m["owned"]["172"]["at"]) == 7 and (m["owned"] as Dictionary).has("4"), "migrate leva o parceiro à forma inicial (%s)" % [m])
+	save.call("grant_shiny", 6, "test")
+	_check((cfg.get("owned") as Array).has(4), "ganhar o brilhante de uma forma evoluída dá a inicial")
+	cfg.call("grant", 6)
+	cfg.call("grant", 4)
+	_check(not bool(cfg.call("choose_partner", 6)) and bool(cfg.call("choose_partner", 4)), "só a forma inicial vira parceiro")
+	# A skin escolhida numa forma vale para a linha toda (a run começa no Pichu e evolui com ela).
+	Skins.grant_line(d, 25, "pao-de-mel", 1)
+	save.call("set_appearance", 26, false, "pao-de-mel")
+	_check(Skins.selected(d, 172) == "pao-de-mel" and Skins.selected(d, 25) == "pao-de-mel" and Skins.selected(d, 26) == "pao-de-mel", "Pão de Mel vale para a linha (%s)" % [d["skinPick"]])
+	save.call("set_appearance", 172, false, "")
+	_check(Skins.selected(d, 25) == "" and Skins.selected(d, 26) == "", "voltar ao normal limpa a linha")
+	save.call("use_memory_defaults")
 
 
 func _save_file() -> void:

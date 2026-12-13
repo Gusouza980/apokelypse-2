@@ -164,3 +164,9 @@ Peças novas e mexidas:
   foi tocada.
 - Pendente: cor da skin nos golpes de área (`AreaSystem`) e nos efeitos próprios de tipo (`FireFx`, `GhostFx`…), que têm
   paletas próprias; Kyurem e Delibird Gigamax continuam fora (seção 2).
+
+## Ajuste do dono (2026-12-13): só a forma inicial começa a run
+
+- Só a forma inicial da linha pode ser parceiro (`RunConfig.choose_partner`, `pokemon_picker`, botão da Pokédex), como no web (`menu.js`, `db.js`). A forma evoluída é registro.
+- `migrate` troca um parceiro evoluído pela forma inicial e dá a inicial a quem só tem a evoluída. A linha do Pikachu começa no Pichu.
+- A skin escolhida na ficha de qualquer forma vale para a linha toda (desvio do web, que guarda por forma); uma forma que não a tenha fica sem (hoje toda skin cobre a linha inteira).

@@ -62,8 +62,8 @@ func _run() -> void:
 	_check(not player.has_node("ShinySparkles"), "e os brilhos somem")
 	# Parceiro sem o brilhante da forma não usa (mesmo com o botão ligado antes).
 	save.call("set_partner_shiny", true)
-	cfg.call("grant", 25)
-	cfg.call("choose_partner", 25)
+	cfg.call("grant", 7)
+	cfg.call("choose_partner", 7)
 	_check(not bool(save.call("partner_shiny")), "parceiro sem o brilhante não usa")
 	if _fail != "":
 		push_error(_fail)

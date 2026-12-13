@@ -34,13 +34,21 @@ const ELITE_SHADERS: Array[Shader] = [
 ]
 ## Atlas de motivos do integrante (uniform `motifs` do shader dele; null = o shader não usa). Bruno: fatia §17 do plano
 ## 2026-12-12 (tools/make_elite_bruno_motifs.py).
-const ELITE_ATLAS: Array[Texture2D] = [null, preload("res://assets/vfx/elite_bruno_motifs.png"), null, null]
+const ELITE_ATLAS: Array[Texture2D] = [null, preload("res://assets/vfx/elite_bruno_motifs.png"),
+	preload("res://assets/vfx/elite_agatha_motifs.png"), null]
 ## Bruno (§17): quanto o quad de cada skin (ordem B_* de shaders/elite_bruno.gdshaderinc) cresce além da forma, para os
 ## desenhos que saem dela (punho armado na borda, pedras que saltam, nuvens de poeira), e quanto sobe (o que cai do alto).
 const BRUNO_PAD: PackedFloat32Array = [26.0, 50.0, 60.0, 30.0, 0.0, 104.0, 104.0, 104.0, 104.0, 0.0, 30.0, 50.0, 50.0, 30.0,
 	30.0, 24.0, 20.0, 22.0, 96.0, 24.0, 40.0, 104.0, 104.0, 20.0, 30.0, 20.0, 40.0, 0.0, 0.0, 0.0, 0.0, 0.0]
 const BRUNO_SKY: PackedFloat32Array = [0.0, 200.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 110.0, 0.0, 0.0, 230.0, 60.0, 0.0,
 	0.0, 0.0, 70.0, 0.0, 200.0, 0.0, 0.0, 0.0, 0.0, 0.0, 70.0, 0.0, 200.0, 0.0, 0.0, 0.0, 0.0, 0.0]
+## Agatha (§19): o mesmo, na ordem A_* de shaders/elite_agatha.gdshaderinc (punho armado na borda, morcego maior que a
+## bola, lodo que cai do alto, mandíbula que fecha de cima e de baixo).
+const AGATHA_PAD: PackedFloat32Array = [104.0, 22.0, 12.0, 40.0, 0.0, 8.0, 22.0, 34.0, 30.0, 30.0, 0.0, 0.0, 10.0, 34.0,
+	44.0, 44.0, 20.0, 44.0, 64.0, 40.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0]
+const AGATHA_SKY: PackedFloat32Array = [0.0, 0.0, 130.0, 0.0, 0.0, 0.0, 0.0, 0.0, 40.0, 0.0, 0.0, 0.0, 0.0, 0.0,
+	200.0, 0.0, 0.0, 200.0, 60.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0]
+const AGATHA_STAGE := 2
 const GYM_FAMILY := 5
 const ELITE_FAMILY := 6
 ## Ordem dos estilos em shaders/gym_hazard.gdshader (TY_*); o índice de Journal.types é convertido por nome.
@@ -284,13 +292,15 @@ func draw(hz: LegendHazards) -> void:
 				face = hz.dir[i] # de quem golpeia para o alvo (GymMon._face)
 				len = hz.reach[i] # e a distância entre os dois
 			var e := sk - LegendHazards.SK_E4_0
-			if e >= LegendHazards.E4_PER_STAGE and e < LegendHazards.E4_PER_STAGE * 2:
-				var pad := BRUNO_PAD[e - LegendHazards.E4_PER_STAGE]
+			var stage := e / LegendHazards.E4_PER_STAGE
+			if stage == 1 or stage == AGATHA_STAGE:
+				var en := e % LegendHazards.E4_PER_STAGE
+				var pad := BRUNO_PAD[en] if stage == 1 else AGATHA_PAD[en]
 				x0 -= pad
 				x1 += pad
 				hy += pad
 				if k == LegendHazards.CIRCLE:
-					y0 = -hy - BRUNO_SKY[e - LegendHazards.E4_PER_STAGE]
+					y0 = -hy - (BRUNO_SKY[en] if stage == 1 else AGATHA_SKY[en])
 		if y0 == 0.0:
 			y0 = -hy
 		var c: Color = hz.tint[i]
@@ -299,6 +309,15 @@ func draw(hz: LegendHazards) -> void:
 		var sgn := signf(hz.spin[i])
 		if sk >= LegendHazards.SK_E4_0:
 			sk_out = float(sk - LegendHazards.SK_E4_0)
+			if (sk - LegendHazards.SK_E4_0) / LegendHazards.E4_PER_STAGE == AGATHA_STAGE:
+				# Engano (§19): o shader da Agatha recebe os flags na skin; a isca leva a densidade do pontilhado (o alfa
+				# da tinta, Rule.fake_alpha) no campo extra (as iscas são círculos, linhas e bolas, que não o usam).
+				var fl: int = hz.flags[i]
+				if (fl & LegendHazards.F_FAKE) != 0:
+					sk_out += 256.0
+					flag = c.a
+				elif (fl & LegendHazards.F_SHADOW) != 0:
+					sk_out += 512.0
 		elif sk >= LegendHazards.SK_GYM0:
 			sk_out = float(_gym_style[sk - LegendHazards.SK_GYM0])
 		elif hz.league:

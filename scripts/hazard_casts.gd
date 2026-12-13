@@ -195,13 +195,14 @@ static func marks(c: CastCtx, count: int, beat: float, r: float, anticip: float,
 
 
 ## `count` linhas: a primeira sai do corpo, as outras dos flancos do jogador, uma a cada `beat` s. Clones do Mewtwo.
+## `from_body` false (Desfile Fantasma da Agatha): a primeira também sai de um clone a `offset` do jogador.
 static func edge_lines(c: CastCtx, p: Vector2, count: int, offset: float, reach: float, width: float, beat: float, wait: float,
-		dmg: float, sk: int) -> void:
+		dmg: float, sk: int, from_body := true) -> void:
 	var axis := (p - c.body.global_position).angle()
 	var sign_y := 1 if c.rng.randi() % 2 else -1
 	for n in count:
 		var d := Vector2.from_angle(axis + sign_y * n * PI / float(count))
-		var at := c.body.global_position if n == 0 else p - d * offset
+		var at := c.body.global_position if n == 0 and from_body else p - d * offset
 		_skin(c, c.hazards.add_line(at, d, reach, width, n * beat, wait, 0.24, dmg, c.tint), sk)
 	hold(c, wait + (count - 1) * beat)
 
@@ -335,6 +336,20 @@ static func cross(c: CastCtx, p: Vector2, ang: float, reach: float, width: float
 	for s in 2:
 		var d := Vector2.from_angle(ang + (PI * 0.25 if s == 0 else -PI * 0.25))
 		_skin(c, c.hazards.add_line(p - d * reach * 0.5, d, reach, width, 0.0, wait, act, dmg, c.tint), sk)
+
+
+## Arena que encolhe (Olhar Malicioso da Agatha): uma faixa de anel em volta do centro, da borda (`c.arena_r` + 30) até
+## o raio `r_in`, fecha em `close` s depois do aviso e fica `hold` s parada; fere por tique (zona) quem fica fora de
+## `r_in`. São dois anéis sem abertura (meio-ângulo da abertura −1: nenhum rumo cai nela): o que fecha e, emendado nele,
+## o que fica. Devolve o índice do que fica.
+static func shrink(c: CastCtx, r_in: float, close: float, hold_s: float, wait: float, dmg: float, sk: int) -> int:
+	var outer := c.arena_r + 30.0
+	var band := maxf(outer - r_in, 8.0)
+	var i := c.hazards.add_ring(c.center, outer + band * 0.5, r_in + band * 0.5, band, 0.0, -1.0, 0.0, wait, close, dmg, c.tint, LegendHazards.F_ZONE)
+	_skin(c, i, sk)
+	var j := c.hazards.add_ring(c.center, r_in + band * 0.5, r_in + band * 0.5, band, 0.0, -1.0, wait + close, 0.0, hold_s, dmg, c.tint, LegendHazards.F_ZONE)
+	_skin(c, j, sk)
+	return j
 
 
 ## Explosão com elemento (0 fogo, 1 gelo, 2 trovão): círculo `r` em `p`. O efeito do elemento (poça, lentidão, raios

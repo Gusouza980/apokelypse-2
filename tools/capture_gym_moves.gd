@@ -45,6 +45,7 @@ var _hold := Vector2.ZERO
 var _league := -1
 var _pin_body := true ## a captura dos kits solta o corpo (investida e salto andam)
 var _league_out := LEAGUE_OUT ## --out troca (testes)
+var _wide := false ## --wide=1: só os quadros de tela inteira (<integrante>-tela.png)
 var _anim := false ## --anim=1: só a tira de quadros em sequência (<integrante>-animacao.png)
 
 
@@ -57,6 +58,8 @@ func _initialize() -> void:
 			_league_out = _out
 		elif a.begins_with("--anim="):
 			_anim = a.substr(7) != "0"
+		elif a.begins_with("--wide="):
+			_wide = a.substr(7) != "0"
 		elif a.begins_with("--site="):
 			_site = a.substr(7)
 		elif a.begins_with("--bench="):
@@ -256,7 +259,9 @@ const LEAGUE_OUT := "res://docs/elite-four-moves"
 ## s depois do aviso em que o golpe aparece no meio (pelo cast); o que não está aqui usa 0,1.
 const KIT_STRIKE := {"rot_cone": 0.6, "beam_sweep": 0.4, "wave_wall": 0.9, "radial_waves": 0.8, "mines": 0.7, "spin": 0.8,
 	"homing": 0.7, "rain": 0.15, "marks": 0.05, "mind_wave": 0.35, "nova": 0.22, "fan": 0.12, "sectors_close": 0.15,
-	"leap": 0.05, "dash": 0.25, "cage": 0.6, "coil": 1.0}
+	"leap": 0.05, "dash": 0.25, "cage": 0.6, "coil": 1.0,
+	"decoys": 0.1, "blink": 0.1, "blink_behind": 0.1, "shrink": 1.3, "volley": 0.25, "edge_lines": 0.5,
+	"edge_converge": 0.6, "dark": 0.5}
 
 
 ## Corpo novo com o sprite (Idle) do Pokémon `m` e um GymMon com o kit dele.
@@ -309,6 +314,11 @@ func _league_reset() -> void:
 	_body.visible = true
 	_body.set("hold_t", 0.0)
 	_body.global_position = _hold + BODY_AT
+	# Agatha: sem escuridão nem cópias do golpe anterior
+	_brain.set("dark_t", 0.0)
+	_brain.set("dark_wait", 0.0)
+	_brain.set("decoy_t", PackedFloat32Array([0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0]))
+	_player.set("conf_t", 0.0)
 
 
 func _run_league() -> void:
@@ -324,6 +334,9 @@ func _run_league() -> void:
 		return
 	if _anim:
 		await _league_anim(g, who)
+		return
+	if _wide:
+		await _league_wide(g, who)
 		return
 	var cols := 0
 	for m in g.team:
@@ -405,6 +418,35 @@ const ANIM_AT := {
 	"stretch-kick": [0.25, 0.48, 0.56, 0.7, 0.98, 1.55],
 	"cross-chop": [0.3, 0.66, 0.74, 0.82, 0.92, 1.15],
 	"four-arms": [0.3, 0.52, 0.6, 0.95, 1.36, 1.7],
+	# Agatha (§19)
+	"shadow-punch": [0.12, 0.3, 0.5, 0.57, 0.68, 0.95],
+	"confuse-ray": [0.3, 0.5, 0.7, 1.0, 1.4, 1.8],
+	"toxic": [0.25, 0.5, 0.7, 1.5, 4.7, 5.0],
+	"double-team": [0.12, 0.35, 0.66, 0.74, 0.9, 1.25],
+	"supersonic": [0.3, 0.55, 0.62, 0.75, 0.95, 1.2],
+	"swoop": [0.3, 0.7, 1.0, 1.4, 2.2, 2.6],
+	"poison-fang": [0.3, 0.5, 0.7, 0.9, 1.2, 1.6],
+	"zubat-swarm": [0.4, 1.3, 1.55, 1.75, 1.95, 2.2],
+	"night-shade": [0.3, 0.6, 0.72, 0.85, 1.25, 1.75],
+	"lick": [0.12, 0.35, 0.47, 0.55, 0.63, 0.85],
+	"hypnosis": [0.4, 0.75, 1.0, 1.4, 2.0, 2.8],
+	"glare": [0.3, 0.55, 0.62, 0.75, 0.95, 1.2],
+	"strike": [0.2, 0.42, 0.55, 0.9, 1.2, 1.4],
+	"wrap": [0.4, 0.85, 1.2, 2.0, 3.0, 3.5],
+	"gunk-shot": [0.4, 0.75, 0.84, 1.0, 1.35, 1.9],
+	"shed-skin": [0.3, 0.8, 1.15, 1.24, 1.4, 1.7],
+	"shadow-ball": [0.4, 0.74, 0.85, 1.0, 1.2, 1.5],
+	"sludge-bomb": [0.4, 0.72, 0.78, 0.9, 1.1, 1.4],
+	"dream-eater": [3.2, 3.5, 3.62, 3.7, 3.85, 4.1],
+	"phantom-parade": [0.2, 0.6, 0.75, 1.2, 1.65, 2.6],
+}
+## Quadros de tela inteira (--wide=1; <integrante>-tela.png): golpes do tamanho da arena, que não cabem no recorte.
+const WIDE_AT := {
+	"mean-look": [0.6, 0.95, 1.5, 2.6],
+	"nightmare": [0.5, 1.4, 1.62, 3.0],
+	"phantom-parade": [0.5, 0.78, 1.25, 2.2],
+	"zubat-swarm": [0.5, 0.9, 1.3, 1.7],
+	"double-team": [0.12, 0.45, 0.76, 0.9],
 }
 
 
@@ -431,7 +473,11 @@ func _league_anim(g: Gyms.Gym, who: String) -> void:
 			if not bool(_brain.call("_kit_start", i)):
 				push_error("%s não saiu" % m.kit[i].id)
 				continue
-			var done := 0
+			if m.kit[i].id == "dream-eater":
+				await _secs(2.6)
+				_player.set("conf_t", 2.0) # a mordida só sai com o jogador confuso
+				_player.set("velocity", Vector2.ZERO)
+			var done := 156 if m.kit[i].id == "dream-eater" else 0
 			for k in times.size():
 				var want := int(round(float(times[k]) * 60.0))
 				await _frames(maxi(1, want - done))
@@ -446,6 +492,50 @@ func _league_anim(g: Gyms.Gym, who: String) -> void:
 	for k in rows.size():
 		sheet.blit_rect(rows[k], Rect2i(Vector2i.ZERO, rows[k].get_size()), Vector2i(0, k * CELL.y))
 	var path := "%s/%s-animacao.png" % [_league_out, who]
+	sheet.save_png(path)
+	print("E4CAP salvo %s" % path)
+
+
+## Quadros de tela inteira (1280 × 720 cada, 2 por linha) dos golpes de WIDE_AT.
+func _league_wide(g: Gyms.Gym, who: String) -> void:
+	var shots: Array[Image] = []
+	var seen := {}
+	for m in g.team:
+		if m.kit.is_empty() or (_only != "" and m.name != _only):
+			continue
+		var todo: PackedInt32Array = []
+		for i in m.kit.size():
+			if WIDE_AT.has(m.kit[i].id) and not m.kit[i].sub and not seen.has(m.kit[i].id):
+				seen[m.kit[i].id] = true
+				todo.append(i)
+		if todo.is_empty():
+			continue
+		await _league_body(m, Gyms.shot_color(g.badge_type))
+		for i in todo:
+			var times: Array = WIDE_AT[m.kit[i].id]
+			_league_reset()
+			await _frames(6)
+			_brain.set("angry", m.kit[i].rage)
+			if not bool(_brain.call("_kit_start", i)):
+				push_error("%s não saiu" % m.kit[i].id)
+				continue
+			var done := 0
+			for k in times.size():
+				var want := int(round(float(times[k]) * 60.0))
+				await _frames(maxi(1, want - done))
+				done = maxi(want, done + 1)
+				var img := await _grab()
+				img.convert(Image.FORMAT_RGBA8)
+				shots.append(img)
+			print("E4WIDE %s %s" % [m.name, m.kit[i].id])
+			await _secs(6.0)
+	if shots.is_empty():
+		return
+	var sz := shots[0].get_size()
+	var sheet := Image.create_empty(sz.x * 2, sz.y * ceili(float(shots.size()) / 2.0), false, Image.FORMAT_RGBA8)
+	for k in shots.size():
+		sheet.blit_rect(shots[k], Rect2i(Vector2i.ZERO, sz), Vector2i((k % 2) * sz.x, (k / 2) * sz.y))
+	var path := "%s/%s-tela.png" % [_league_out, who]
 	sheet.save_png(path)
 	print("E4CAP salvo %s" % path)
 
@@ -486,6 +576,16 @@ func _league_signs(g: Gyms.Gym, who: String) -> void:
 						states.append("pista")
 			if mv.fall > 0.0 and not states.has("queda"):
 				states.append("queda")
+			# Agatha (E3v, §19): Engano no corpo (verdadeiro com sombra × isca pontilhada), sumiço, pele, clone e escuro.
+			if mv.cast == Gyms.C_DECOYS:
+				states.append("engano")
+				states.append("sumico")
+			if mv.shed:
+				states.append("pele")
+			if mv.clones:
+				states.append("clone")
+			if mv.cast == Gyms.C_DARK:
+				states.append("escuro")
 		for st in states:
 			_league_reset()
 			_brain.set("frost", 1 + cells.size() % 2)
@@ -537,6 +637,20 @@ func _league_signs(g: Gyms.Gym, who: String) -> void:
 							break
 				"concha":
 					_brain.set("_taken_base", 1.25)
+				"engano":
+					_brain.call("_decoy_push", _body.global_position + Vector2(84.0, 0.0), 1, 9.0, 0)
+				"pele":
+					_brain.call("_decoy_push", _body.global_position + Vector2(84.0, 0.0), 2, 1.6, 0)
+				"clone":
+					_brain.call("_decoy_push", _body.global_position + Vector2(84.0, 0.0), 3, 9.0, 2)
+				"escuro":
+					_brain.set("dark_t", 9.0)
+				"sumico":
+					_brain.set("_blink_from", _body.global_position)
+					_brain.set("blink_to", _body.global_position + Vector2(84.0, 10.0))
+					_brain.set("_op_at", _body.global_position + Vector2(84.0, 10.0))
+					_brain.call("_begin_op", 2, m.kit[0], 0.2)
+					_body.visible = false
 				"salto":
 					for mv in m.kit:
 						if mv.cast == Gyms.C_LEAP:
@@ -559,7 +673,7 @@ func _league_signs(g: Gyms.Gym, who: String) -> void:
 							break
 			if st == "ritmo" or st == "queda" or st == "cavar" or st == "entrada":
 				_brain.set("_rest", 1.0e9)
-			await _frames(3 if st == "salto" or st == "entrada" or st == "cavar" or st == "ritmo" else 18)
+			await _frames(3 if st == "salto" or st == "entrada" or st == "cavar" or st == "ritmo" else (6 if st == "sumico" else 18))
 			var img := await _grab()
 			# Recorte de meia célula em volta do corpo, ampliado 2× sem filtro: os sinais são de 1 a 3 pixels de arte.
 			var half := CELL / 2
@@ -572,6 +686,8 @@ func _league_signs(g: Gyms.Gym, who: String) -> void:
 			cells.append(cell)
 			names.append("%s:%s" % [m.name, st])
 			_brain.set("op", 0)
+			_brain.set("dark_t", 0.0)
+			_brain.set("decoy_t", PackedFloat32Array([0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0]))
 			_brain.set("_op_fly", false)
 			_brain.set("fallen", false)
 			_brain.set("beat_n", 0)

@@ -58,17 +58,21 @@ const E4_SKINS: Array[Dictionary] = [
 		"stretch-kick-l": 14, "stretch-kick-r": 14, "stretch-kick-c": 14, "low-kick-sweep": 15, "stealth-rock": 16,
 		"bind": 17, "rock-slide": 18, "fault-line-cracks": 19, "cross-chop": 20, "four-arms-jab": 21, "four-arms-grab": 22,
 		"seismic-toss-pull": 23, "seismic-toss-slam": 24, "thousand-fists-spin": 25, "thousand-fists-marks": 26},
-	{}, {},
+	{"shadow-punch": 0, "confuse-ray": 1, "toxic": 2, "double-team": 3, "supersonic": 4, "@poison_pool": 5, "poison-fang": 6,
+		"zubat-swarm": 7, "night-shade-hit": 8, "lick": 9, "hypnosis": 10, "mean-look": 11, "glare": 12, "wrap": 13,
+		"gunk-shot": 14, "shed-skin-burst": 15, "shadow-ball": 16, "sludge-bomb": 17, "dream-eater-bite": 18,
+		"phantom-parade": 19},
+	{},
 ]
 ## Integrantes com os golpes desenhados (fatia §17 do plano 2026-12-12: cada golpe tem um desenho reconhecível): os
 ## perigos ganham o eco de E4_ECHO s (poeira, cratera; LegendHazards.echo), os círculos levam de onde vem o golpe
 ## (`_face`) e o corpo faz a pose do golpe (`_pose_*`).
-const E4_DRAWN: Array[bool] = [false, true, false, false]
+const E4_DRAWN: Array[bool] = [false, true, true, false]
 const E4_ECHO := 0.45
 ## Pose do corpo por golpe (§17), feita por transformação do sprite (avanço, achatamento, inclinação) e cópias
 ## residuais: soco (recua o punho e avança), chute (inclina para trás e estica), cauda (ergue e gira), pisão (sobe e
 ## bate no chão), cutelo (braços ao alto e desce) e giro (o corpo estreita e alarga).
-enum { PO_NONE, PO_PUNCH, PO_KICK, PO_TAIL, PO_STOMP, PO_CHOP, PO_SPIN }
+enum { PO_NONE, PO_PUNCH, PO_KICK, PO_TAIL, PO_STOMP, PO_CHOP, PO_SPIN, PO_LOOM }
 const POSE_CAP := 6 ## golpes com pose na fila (um combo tem até 4 passos)
 const POSE_HIT := 0.16 ## s do golpe (o avanço)
 const POSE_BACK := 0.2 ## s para voltar ao normal
@@ -76,7 +80,26 @@ const GHOSTS := 4 ## cópias residuais do corpo (investida e avanço do golpe)
 const GHOST_S := 0.24 ## s que cada uma dura
 const LEAVE_ICE_KEY := "@ice_patch"
 const LEAVE_FIRE_KEY := "@fire_pool" ## poça de fogo do Soco de Fogo (Bruno)
+const LEAVE_POISON_KEY := "@poison_pool" ## poça de veneno (Agatha: Rasante, Lixo Tóxico, Bomba de Lodo)
+## Agatha (fatia E3, regra Engano): cópias do corpo que o visual desenha (DECOY_MAX lugares pré-alocados). DC_FAKE: cópia-isca
+## (pontilhada, sem sombra, não fere); DC_SHED: a pele da Troca de Pele (verdadeira: tem sombra e explode); DC_CLONE: clone
+## numerado do Desfile Fantasma (verdadeiro, `decoy_ord` = ordem em que cruza).
+const DECOY_MAX := 8
+enum { DC_NONE, DC_FAKE, DC_SHED, DC_CLONE }
 ## Socos Elementais: o fogo usa a skin do golpe; gelo e trovão, estas (o elemento seguinte se lê pelo desenho).
+## Agatha (fatia E3v, plano 2026-12-12 §19): sinais do corpo em cor de verdade (assets/vfx/elite_agatha_signs.png,
+## tools/make_elite_agatha_motifs.py; células de 32 pixels de arte, 8 por linha) e a escuridão do Pesadelo.
+const AGATHA := 2
+const AG_SIGNS := preload("res://assets/vfx/elite_agatha_signs.png")
+const AG_DARK_SHADER := preload("res://shaders/elite_dark.gdshader")
+enum { AG_SMOKE, AG_DIGIT = 4, AG_EYES = 9, AG_JAW = 11 }
+const AG_SHADOW_RX: PackedFloat32Array = [28.0, 36.0, 44.0, 54.0] ## meio-eixo (px) das sombras da 3ª linha da folha
+const AG_CELL := 32.0
+const AG_DARK_FAR := 760.0 ## raio de onde a escuridão chega e para onde volta (px; maior que a meia diagonal da tela)
+const AG_DARK_OPEN := 0.4 ## s do fim em que ela abre
+const AG_SHED_TINT := Color(0.88, 0.84, 0.94, 0.72) ## pele trocada: o sprite puxado para o lilás claro
+const AG_CLONE_TINT := Color(0.62, 0.42, 0.9, 0.28) ## clone do Desfile: o sprite levemente roxo
+const AG_TRAIL_TINT := Color(0.56, 0.38, 0.86, 0.85) ## rastro da investida: silhueta roxa (não pontilhada: pontilhado é isca)
 const PUNCH_ICE_KEY := "@punch-ice"
 const PUNCH_THUNDER_KEY := "@punch-thunder"
 const MIRROR_TINT := Color(0.57, 0.96, 1.0, 0.85) ## imagens do Espelho Gélido (pontilhadas, elite_body_sign modo 2)
@@ -140,6 +163,27 @@ var falls := 0
 ## (`dig_trail[0 .. dig_n − 1]`); a frente atual é a posição do círculo de saída. Vale enquanto `op` = OP_AIR e o corpo some.
 var dig_trail := PackedVector2Array()
 var dig_n := 0
+## Engano (regra da Agatha, fatia E3). PONTOS DE LEITURA do visual (E3v):
+## - cópias do corpo: para k em 0..DECOY_MAX−1 com `decoy_t[k]` > 0, uma cópia do tipo `decoy_kind[k]` (DC_*) em
+##   `decoy_at[k]` (mundo), que some em `decoy_t[k]` s (de `decoy_life[k]`); `decoy_ord[k]` é a ordem do clone do Desfile.
+##   O corpo verdadeiro é sempre o próprio sprite (sombra elíptica e olhos vermelhos); DC_FAKE nunca fere.
+## - sumiço (`blink`, Duplicata): enquanto `op` = OP_BLINK o corpo está invisível e reaparece em `blink_to`.
+## - escuridão do Pesadelo: `dark_wait` s de aviso (a escuridão chegando) e depois `dark_t` s de escuro (de `dark_len`),
+##   com visão de raio `dark_r` px em volta do jogador.
+## - perigos: LegendHazards.F_SHADOW (o verdadeiro de um golpe com cópias) e F_FAKE (a isca).
+var decoy_at := PackedVector2Array()
+var decoy_t := PackedFloat32Array()
+var decoy_life := PackedFloat32Array()
+var decoy_kind := PackedInt32Array()
+var decoy_ord := PackedInt32Array()
+var blink_to := Vector2.ZERO
+var dark_wait := 0.0
+var dark_t := 0.0
+var dark_len := 0.0
+var dark_r := 190.0
+## Comedor de Sonhos (checks): passos condicionais que não saíram (jogador não confuso) e curas por acerto.
+var cond_skips := 0
+var heals := 0
 
 var _dmg_k := 1.0
 var _cd_k := 1.0
@@ -218,6 +262,8 @@ var _dash_end := 0 ## marca do soco no fim da investida (0 = sem soco)
 var _dash_reach := 0.0
 var _beat_sfx := -1
 var _drawn := false ## integrante com os golpes desenhados (E4_DRAWN)
+var _heal_tag := 0 ## marca do golpe que cura quando acerta (Comedor de Sonhos); 0 = nenhum
+var _heal_k := 0.0
 # Poses na fila (pré-alocadas): tipo, instante do golpe no relógio `_pose_clock`, aviso e direção.
 var _pose_kind := PackedInt32Array()
 var _pose_at := PackedFloat32Array()
@@ -240,6 +286,14 @@ var _rid_over := RID()
 var _rid_top := RID()
 var _rid_mirror := RID()
 var _rid_ground := RID()
+## Agatha: itens filhos do nó dos perigos (continuam visíveis com o corpo sumido): sombras no chão, cópias-isca
+## (pontilhadas), cópias cheias (pele, clones, rastro) e a escuridão do Pesadelo.
+var _rid_ag_floor := RID()
+var _rid_ag_fake := RID()
+var _rid_ag_solid := RID()
+var _rid_dark := RID()
+var _dark_mat: ShaderMaterial
+var _blink_from := Vector2.ZERO ## de onde o corpo sumiu (fumaça)
 var _signs_on := false
 var _tinted := false
 var _posed := false
@@ -279,6 +333,11 @@ func setup(m: Gyms.Member, dmg_k: float, cd_k: float, color: Color, type_ix: int
 	_ghost_at.resize(GHOSTS)
 	_ghost_t.resize(GHOSTS)
 	_ghost_t.fill(-1.0)
+	decoy_at.resize(DECOY_MAX)
+	decoy_t.resize(DECOY_MAX)
+	decoy_life.resize(DECOY_MAX)
+	decoy_kind.resize(DECOY_MAX)
+	decoy_ord.resize(DECOY_MAX)
 	_beat_sfx = Sfx.shot_id("melee", "fighting")
 	_rest = m.every * cd_k * 0.8 # primeiro golpe logo depois de entrar
 	if m.bars > 1:
@@ -324,7 +383,7 @@ func setup(m: Gyms.Member, dmg_k: float, cd_k: float, color: Color, type_ix: int
 func _exit_tree() -> void:
 	if hazards != null and is_instance_valid(hazards):
 		hazards.queue_free()
-	for rid in [_rid_under, _rid_desat, _rid_over, _rid_top, _rid_mirror, _rid_ground]:
+	for rid in [_rid_under, _rid_desat, _rid_over, _rid_top, _rid_mirror, _rid_ground, _rid_ag_floor, _rid_ag_fake, _rid_ag_solid, _rid_dark]:
 		if rid.is_valid():
 			RenderingServer.free_rid(rid)
 	_rid_under = RID()
@@ -333,6 +392,10 @@ func _exit_tree() -> void:
 	_rid_top = RID()
 	_rid_mirror = RID()
 	_rid_ground = RID()
+	_rid_ag_floor = RID()
+	_rid_ag_fake = RID()
+	_rid_ag_solid = RID()
+	_rid_dark = RID()
 
 
 ## Sorteia o repertório entre os golpes dos tipos do Pokémon, sem repetir golpe. Com 4 ou mais, o último do ás é `rage_only`.
@@ -353,6 +416,11 @@ func _roll_moves() -> void:
 
 func _physics_process(delta: float) -> void:
 	if body == null or float(body.get("hp")) <= 0.0:
+		if dark_t > 0.0 or dark_wait > 0.0: # caiu: a escuridão e as cópias acabam com ele
+			dark_t = 0.0
+			dark_wait = 0.0
+			decoy_t.fill(0.0)
+		_clear_deceit()
 		return
 	if _player == null or not is_instance_valid(_player):
 		_player = get_tree().get_first_node_in_group("player") as Node2D
@@ -477,7 +545,7 @@ func _cast(mv: Gyms.Move, lvl: int) -> bool:
 		if mv.fixed > 0.0:
 			_dash_dmg = mv.fixed * _fixed_k
 			_dash_true = 1.0
-		_dash_dir = aim.normalized()
+		_dash_dir = -aim.normalized() if mv.flee else aim.normalized() # `flee`: foge do jogador (Troca de Pele)
 		_dash_hit = false
 		_dash_drops = 0
 		_dash_sk = _skin_of(mv) if mv.kit and mv.leave != Gyms.LEAVE_NONE else 0
@@ -659,7 +727,7 @@ func _dash_tick(delta: float) -> void:
 		if _dash_left > _dash_windup * 0.35:
 			var aim := _player.global_position - body.global_position
 			if aim.length_squared() > 1.0:
-				_dash_dir = aim.normalized()
+				_dash_dir = -aim.normalized() if _dash_mv.flee else aim.normalized()
 				if _dash_end != 0:
 					_move_tagged(_dash_end, _clamp_arena(body.global_position + _dash_dir * _dash_reach))
 		_lane.queue_redraw()
@@ -709,6 +777,8 @@ func _enrage() -> void:
 func _draw_lane() -> void:
 	if _dash_phase != 1 or _dash_mv == null:
 		return
+	if _dash_mv.flee and _dash_dmg <= 0.0:
+		return # fuga que não fere (Troca de Pele): sem pista, o que se vê é o que fere
 	var len := _dash_speed * _dash_time * (Gyms.rage_spd_k if angry else 1.0)
 	var u := clampf(1.0 - _dash_left / maxf(0.01, _dash_windup), 0.0, 1.0)
 	var hw := float(body.get("radius"))
@@ -728,6 +798,14 @@ func _draw_lane() -> void:
 			_lane_px(at, light)
 	for j in range(-4, 5):
 		_lane_px(_dash_dir * (len - absf(float(j)) * 2.0) + _dash_dir.orthogonal() * float(j) * 2.0, light if u > 0.72 and fr % 2 == 0 else mid)
+	if _stage == AGATHA and _dash_mv.type == "poison":
+		# Bote (Arbok): a boca da cobra na ponta da pista, aberta; fecha piscando quando vai sair.
+		var shut := u > 0.72 and fr % 2 == 0
+		var tip := ((body.global_position + _dash_dir * (len + 14.0)) / 2.0).floor() * 2.0 - body.global_position
+		_lane.draw_set_transform(tip, _dash_dir.angle(), Vector2(1.0, -1.0 if _dash_dir.x < 0.0 else 1.0))
+		_lane.draw_texture_rect_region(AG_SIGNS, Rect2(-AG_CELL, -AG_CELL, AG_CELL * 2.0, AG_CELL * 2.0),
+				Rect2(float(AG_JAW + (1 if shut else 0)) * AG_CELL - 8.0 * AG_CELL, AG_CELL, AG_CELL, AG_CELL))
+		_lane.draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
 	if kit and member.rule != null and member.rule.beat_pips:
 		# Ritmo (Bruno): linhas de velocidade de 1 pixel de arte entre os trilhos, traços de 4 que correm 2 por quadro.
 		var lanes := int(hw / 2.0) - 2
@@ -749,15 +827,20 @@ func _lane_px(local: Vector2, c: Color) -> void:
 
 # --- Sinais no corpo (fatia E1v): RenderingServer, sem nó novo; só desenham com algo a mostrar ---
 
-## Materiais de shaders/elite_body_sign.gdshader: 0 silhueta (guarda), 1 dessaturado (Exposto), 2 pontilhado (Espelho).
+## Materiais de shaders/elite_body_sign.gdshader: 0 silhueta (guarda), 1 dessaturado (Exposto), 2 pontilhado (Espelho),
+## 3 cópia-isca (pontilhado na densidade do alfa, sem tinta) e 4 cópia cheia tingida (pele, clone, rastro; Agatha).
 ## Compartilhados; GymBattle aquece no cartão de apresentação.
 static func sign_materials() -> Array[ShaderMaterial]:
 	if _sign_mats.is_empty():
-		for mode in 3:
+		for mode in 5:
 			var m := ShaderMaterial.new()
 			m.shader = SIGN_SHADER
 			m.set_shader_parameter("mode", mode)
 			_sign_mats.append(m)
+		# 5: a escuridão do Pesadelo (outro shader; entra aqui para aquecer junto no cartão)
+		var dark := ShaderMaterial.new()
+		dark.shader = AG_DARK_SHADER
+		_sign_mats.append(dark)
 	return _sign_mats
 
 
@@ -797,6 +880,15 @@ func _ensure_sign_items() -> void:
 	_rid_ground = _sign_item(_lane.get_canvas_item(), 0, null)
 	_rid_top = _sign_item(hazards.get_canvas_item(), 1, null)
 	_rid_mirror = _sign_item(_lane.get_canvas_item(), 0, mats[2])
+	if _stage == AGATHA:
+		var hi := hazards.get_canvas_item()
+		_rid_ag_floor = _sign_item(hi, -5, null)
+		_rid_ag_solid = _sign_item(hi, -5, mats[4])
+		_rid_ag_fake = _sign_item(hi, -5, mats[3])
+		_dark_mat = mats[5]
+		_rid_dark = _sign_item(hi, -1, _dark_mat)
+		for rid in [_rid_ag_floor, _rid_top]:
+			RenderingServer.canvas_item_set_default_texture_filter(rid, RenderingServer.CANVAS_ITEM_TEXTURE_FILTER_NEAREST)
 	if _sprite != null:
 		_sprite_y = _sprite.position.y
 		_sprite_scale = _sprite.scale
@@ -824,7 +916,8 @@ func _draw_signs() -> void:
 	var flying := op == OP_AIR and _op_fly
 	var digging := op == OP_AIR and _op_mv != null and _op_mv.cast == Gyms.C_BURROW
 	var want := frost > 0 or op == OP_GUARD or op == OP_RECOVER or op == OP_CHANNEL or flying or _mirror_t > 0.0 \
-			or _taken_base > 1.0 or beat_n > 0 or fallen or digging or buff_stacks > 0 or (_drawn and (_pose_on or _dash_phase != 0))
+			or _taken_base > 1.0 or beat_n > 0 or fallen or digging or buff_stacks > 0 or (_drawn and (_pose_on or _dash_phase != 0)) \
+			or _stage == AGATHA
 	if not want and not _signs_on and not _tinted and not _posed and not _fell and _tilt_now == 0.0:
 		return
 	_ensure_sign_items()
@@ -834,6 +927,8 @@ func _draw_signs() -> void:
 	RenderingServer.canvas_item_clear(_rid_top)
 	RenderingServer.canvas_item_clear(_rid_mirror)
 	RenderingServer.canvas_item_clear(_rid_ground)
+	if _stage == AGATHA:
+		_draw_deceit(_sign_frame())
 	_signs_on = want
 	var fr := _sign_frame()
 	var has_spr := _sprite != null and _sprite.texture != null
@@ -984,6 +1079,9 @@ func _draw_signs() -> void:
 			RenderingServer.canvas_item_add_texture_rect_region(_rid_mirror, rect, tex, src, MIRROR_TINT)
 	# Cópias residuais (§17): o quadro atual do sprite onde o corpo esteve há pouco, pontilhado e tingido.
 	if _drawn:
+		# Agatha: silhueta roxa cheia (pontilhado ali quer dizer isca), no item das cópias cheias.
+		var trail := _rid_ag_solid if _stage == AGATHA else _rid_mirror
+		var base := hazards.to_local(Vector2.ZERO) if _stage == AGATHA else _lane.to_local(Vector2.ZERO)
 		for k in GHOSTS:
 			if _ghost_t[k] < 0.0:
 				continue
@@ -991,13 +1089,137 @@ func _draw_signs() -> void:
 			if age > GHOST_S:
 				_ghost_t[k] = -1.0
 				continue
-			var xf := Transform2D(t.x, t.y, _lane.to_local(_ghost_at[k]) + t.origin)
-			RenderingServer.canvas_item_add_set_transform(_rid_mirror, xf)
-			RenderingServer.canvas_item_add_texture_rect_region(_rid_mirror, rect, tex, src, Color(light, 1.0 - age / GHOST_S))
-		RenderingServer.canvas_item_add_set_transform(_rid_mirror, Transform2D.IDENTITY)
+			var xf := Transform2D(t.x, t.y, base + _ghost_at[k] + t.origin)
+			RenderingServer.canvas_item_add_set_transform(trail, xf)
+			RenderingServer.canvas_item_add_texture_rect_region(trail, rect, tex, src, AG_TRAIL_TINT if _stage == AGATHA else Color(light, 1.0 - age / GHOST_S))
+		RenderingServer.canvas_item_add_set_transform(trail, Transform2D.IDENTITY)
 		if _po_glow > 0.0:
 			_draw_glow(_po_glow_at, _po_glow, fr, ink, light)
 	_draw_frost(fr)
+
+
+# --- Agatha (fatia E3v): Engano no corpo e a escuridão do Pesadelo ---
+
+## Um sinal (célula `cell` de AG_SIGNS, 64 px de mundo) centrado em `at` (mundo), preso à grade de arte.
+func _ag_sign(rid: RID, at: Vector2, cell: int) -> void:
+	var g := (at / 2.0).floor() * 2.0 + hazards.to_local(Vector2.ZERO) - Vector2(AG_CELL, AG_CELL)
+	RenderingServer.canvas_item_add_texture_rect_region(rid, Rect2(g, Vector2(AG_CELL, AG_CELL) * 2.0), AG_SIGNS.get_rid(),
+			Rect2(float(cell % 8) * AG_CELL, float(cell / 8) * AG_CELL, AG_CELL, AG_CELL))
+
+
+## Sombra elíptica no chão em `at` (os pés): SÓ o verdadeiro tem (o corpo, a pele trocada, os clones do Desfile). Mais
+## larga que o sprite (`half`: meia largura dele em px), para aparecer dos dois lados; a menor da folha que cobre.
+func _ag_shadow(at: Vector2, half: float) -> void:
+	var k := AG_SHADOW_RX.size() - 1
+	for j in AG_SHADOW_RX.size():
+		if AG_SHADOW_RX[j] >= half:
+			k = j
+			break
+	var g := ((at + Vector2(0.0, 4.0)) / 2.0).floor() * 2.0 + hazards.to_local(Vector2.ZERO) - Vector2(AG_CELL * 2.0, AG_CELL)
+	RenderingServer.canvas_item_add_texture_rect_region(_rid_ag_floor, Rect2(g, Vector2(AG_CELL * 4.0, AG_CELL * 2.0)), AG_SIGNS.get_rid(),
+			Rect2(float(k) * AG_CELL * 2.0, AG_CELL * 2.0, AG_CELL * 2.0, AG_CELL))
+
+
+## Cópia do quadro atual do sprite com os pés em `at` (mundo), ampliada `k` a partir dos pés.
+func _ag_copy(rid: RID, at: Vector2, k: float, tint: Color) -> void:
+	var t := _sprite.transform
+	RenderingServer.canvas_item_add_set_transform(rid, Transform2D(t.x * k, t.y * k, hazards.to_local(at) + t.origin * k))
+	RenderingServer.canvas_item_add_texture_rect_region(rid, _sprite.get_rect(), _sprite.texture.get_rid(), _sprite_src(), tint)
+	RenderingServer.canvas_item_add_set_transform(rid, Transform2D.IDENTITY)
+
+
+## Limpa os itens da Agatha (o Pokémon caiu ou saiu).
+func _clear_deceit() -> void:
+	if not _rid_ag_floor.is_valid():
+		return
+	RenderingServer.canvas_item_clear(_rid_ag_floor)
+	RenderingServer.canvas_item_clear(_rid_ag_fake)
+	RenderingServer.canvas_item_clear(_rid_ag_solid)
+	RenderingServer.canvas_item_clear(_rid_dark)
+	RenderingServer.canvas_item_clear(_rid_top)
+
+
+## Engano (regra da Agatha) no corpo, por quadro. O verdadeiro (o corpo; a pele trocada; os clones do Desfile, que
+## ferem) SEMPRE tem a sombra elíptica no chão; a cópia-isca (DC_FAKE) é o mesmo sprite em pontilhado que tremula
+## (densidade Rule.fake_alpha), sem sombra, e nada mais os separa: os dois surgem na mesma fumaça roxa, no mesmo
+## instante. Sumiço: fumaça onde ele estava e, com a sombra, onde vai aparecer (`blink_to`). Também a escuridão do
+## Pesadelo e os olhos do Gengar nela.
+func _draw_deceit(fr: int) -> void:
+	RenderingServer.canvas_item_clear(_rid_ag_floor)
+	RenderingServer.canvas_item_clear(_rid_ag_fake)
+	RenderingServer.canvas_item_clear(_rid_ag_solid)
+	_draw_dark(fr)
+	if _sprite == null or _sprite.texture == null:
+		return
+	var rad := float(body.get("radius")) if body.get("radius") != null else 20.0
+	var mid := Vector2(0.0, -rad * 0.9)
+	var eyes_at := body.global_position
+	var half := _sprite.get_rect().size.x * absf(_sprite_scale.x) * 0.55 # meia largura da sombra: passa do sprite
+	if op == OP_BLINK:
+		# some numa nuvem; a sombra e a nuvem que junta já estão no ponto de chegada
+		var k := clampi(int((1.0 - _op_t / BLINK_S) * 3.0), 0, 2)
+		_ag_sign(_rid_top, _blink_from + mid, AG_SMOKE + 1 + k)
+		_ag_sign(_rid_top, blink_to + mid, AG_SMOKE + 3 - k)
+		_ag_shadow(blink_to, half)
+		eyes_at = blink_to
+	elif body.visible and not (op == OP_AIR and _op_hidden):
+		_ag_shadow(body.global_position, half)
+	for k in DECOY_MAX:
+		if decoy_t[k] <= 0.0:
+			continue
+		var at := decoy_at[k]
+		var age := decoy_life[k] - decoy_t[k]
+		var kind := decoy_kind[k]
+		if kind != DC_FAKE:
+			_ag_shadow(at, half) # a pele e os clones são verdadeiros
+		if kind != DC_SHED and age < BLINK_S:
+			_ag_sign(_rid_top, at + mid, AG_SMOKE + 3 - clampi(int(age / BLINK_S * 3.0), 0, 2))
+			continue
+		match kind:
+			DC_FAKE:
+				if decoy_t[k] < 0.12:
+					_ag_sign(_rid_top, at + mid, AG_SMOKE + 1 + (0 if decoy_t[k] > 0.06 else 1))
+				else:
+					_ag_copy(_rid_ag_fake, at, 1.0, Color(1.0, 1.0, 1.0, _fake_alpha()))
+			DC_SHED:
+				# a pele incha em degraus e pisca no fim; o estouro é do perigo (shader)
+				var left := decoy_t[k] - ACT
+				if left > 0.0:
+					var grow := floorf(clampf(age / maxf(decoy_life[k] - ACT, 0.01), 0.0, 1.0) * 5.0) / 5.0
+					var hot := left < 0.3 and fr % 2 == 0
+					_ag_copy(_rid_ag_solid, at, 1.0 + 0.3 * grow, Color(1.0, 1.0, 1.0, 1.0) if hot else AG_SHED_TINT)
+			DC_CLONE:
+				if decoy_t[k] > 0.24: # no golpe o clone corre pela linha (shader)
+					_ag_copy(_rid_ag_solid, at, 1.0, AG_CLONE_TINT)
+					var hop := 2.0 if (fr + k) % 6 < 3 else 0.0
+					_ag_sign(_rid_top, at + Vector2(0.0, -rad * 2.4 - 18.0 - hop), AG_DIGIT + clampi(decoy_ord[k], 0, 4))
+	if dark_t > 0.0 and (body.visible or op == OP_BLINK):
+		# no escuro, os olhos e o sorriso do Gengar aparecem por cima (piscam de vez em quando)
+		_ag_sign(_rid_top, eyes_at + Vector2(0.0, -rad * 1.1), AG_EYES + (1 if fr % 24 == 0 else 0))
+
+
+## Escuridão do Pesadelo: UM retângulo do tamanho da tela no mundo (embaixo dos perigos, em cima do chão e dos sprites;
+## a HUD é outra camada), um material, sem cópia da tela. O shader descarta o disco de visão em volta do jogador e pinta
+## o resto em pontilhado (3 faixas na borda). No aviso ela fecha de fora para dentro; nos últimos AG_DARK_OPEN s, abre.
+func _draw_dark(fr: int) -> void:
+	RenderingServer.canvas_item_clear(_rid_dark)
+	if (dark_wait <= 0.0 and dark_t <= 0.0) or _player == null:
+		return
+	var r := dark_r
+	if dark_wait > 0.0:
+		var tele := maxf(dark_wait, 0.01)
+		for mv in moves:
+			if mv.cast == Gyms.C_DARK:
+				tele = maxf(mv.tele, 0.01)
+		r = lerpf(dark_r, AG_DARK_FAR, floorf(clampf(dark_wait / tele, 0.0, 1.0) * 8.0) / 8.0)
+	elif dark_t < AG_DARK_OPEN:
+		r = lerpf(AG_DARK_FAR, dark_r, floorf(dark_t / AG_DARK_OPEN * 5.0) / 5.0)
+	_dark_mat.set_shader_parameter("center", _player.global_position)
+	_dark_mat.set_shader_parameter("radius", r)
+	_dark_mat.set_shader_parameter("frame", float(fr))
+	var view := hazards.get_canvas_transform().affine_inverse() * hazards.get_viewport_rect()
+	view = view.grow(160.0) # a câmera anda entre dois passos de física
+	RenderingServer.canvas_item_add_rect(_rid_dark, Rect2(hazards.to_local(view.position), view.size), Color.WHITE)
 
 
 ## Pose de agora (§17): escolhe, na fila, o golpe que está batendo (o mais recente) ou, senão, o próximo a bater, e
@@ -1090,7 +1312,10 @@ func _pose_now(fr: int) -> void:
 				_po_glow_at = Vector2(0.0, -rad * 1.8)
 			PO_SPIN:
 				_po_sq = Vector2(1.0 + 0.1 * w, 1.0 - 0.1 * w)
-		_po_glow = w if kind != PO_STOMP and kind != PO_SPIN else 0.0
+			PO_LOOM:
+				_po_off = Vector2(0.0, -6.0 * w)
+				_po_sq = Vector2(1.0 + 0.12 * w, 1.0 + 0.12 * w)
+		_po_glow = w if kind != PO_STOMP and kind != PO_SPIN and kind != PO_LOOM else 0.0
 	else:
 		match kind:
 			PO_PUNCH:
@@ -1110,6 +1335,9 @@ func _pose_now(fr: int) -> void:
 			PO_CHOP:
 				_po_off = d * 6.0 * k_hit
 				_po_sq = Vector2(1.0 + 0.14 * k_hit, 1.0 - 0.1 * k_hit)
+			PO_LOOM:
+				_po_off = d * 8.0 * k_hit
+				_po_sq = Vector2(1.0 + 0.16 * k_hit, 1.0 - 0.12 * k_hit)
 			PO_SPIN:
 				var turn := absf(cos(float(fr) * 0.9))
 				_po_sq = Vector2(0.45 + 0.6 * turn, 1.0) if back <= 0.0 else Vector2.ONE
@@ -1132,6 +1360,9 @@ func _draw_glow(at: Vector2, w: float, fr: int, ink: Color, light: Color) -> voi
 
 ## Pose do golpe `mv` (por padrão e tipo; PO_NONE = o corpo não se mexe).
 func _pose_of(mv: Gyms.Move) -> int:
+	if _stage == AGATHA:
+		# Fantasmas e cobras não socam: o corpo sobe e incha no aviso (assoma) e se joga para a frente no golpe.
+		return PO_NONE if mv.cast in [Gyms.C_DASH, Gyms.C_BLINK, Gyms.C_BLINK_BEHIND, Gyms.C_DECOYS, Gyms.C_DARK, Gyms.C_COMBO] else PO_LOOM
 	match mv.cast:
 		Gyms.C_CONE:
 			return PO_TAIL if mv.type == "steel" else PO_KICK
@@ -1329,10 +1560,26 @@ func _kit_tick(delta: float) -> void:
 		if _drowsy_wait <= 0.0:
 			_player.set("slow_t", maxf(float(_player.get("slow_t")), _drowsy_len))
 			_drowsy_len = 0.0
+	if dark_wait > 0.0:
+		dark_wait -= delta
+		if dark_wait <= 0.0:
+			dark_wait = 0.0
+			dark_t = dark_len # a escuridão do Pesadelo chegou
+	elif dark_t > 0.0:
+		dark_t = maxf(0.0, dark_t - delta)
+	for k in DECOY_MAX:
+		if decoy_t[k] > 0.0:
+			decoy_t[k] -= delta
+	if _heal_tag != 0 and hazards.hit_tag == _heal_tag:
+		# Comedor de Sonhos acertou: cura `heal_hit` da vida máxima, uma vez.
+		_heal_tag = 0
+		heals += 1
+		var mx := float(body.get("max_hp"))
+		body.set("hp", minf(mx, float(body.get("hp")) + mx * _heal_k))
 	if _drawn:
 		_pose_clock += delta
 		_ghost_wait -= delta
-		if _dash_phase == 2 and body.visible:
+		if _dash_phase == 2 and body.visible and not _dash_mv.flee: # a fuga da Troca de Pele não tapa a pele com o rastro
 			_ghost_push(body.global_position)
 	if _ctx.tl.left > 0:
 		_ev_t += delta
@@ -1374,8 +1621,11 @@ func _run_timeline() -> void:
 				if src >= 0:
 					_post(first, moves[src])
 			elif o == HazardCasts.OP_SUB and arg >= 0 and arg < moves.size():
-				substeps += 1
-				_kit_cast(arg)
+				if moves[arg].if_confused and not _confused():
+					cond_skips += 1 # Comedor de Sonhos: só pune quem ficou confuso
+				else:
+					substeps += 1
+					_kit_cast(arg)
 			elif o == HazardCasts.OP_OWN:
 				_own_event(arg, arg1, fa, fb)
 		i -= 1
@@ -1492,9 +1742,16 @@ func _kit_ok(i: int, busy: bool) -> bool:
 	var mv := moves[i]
 	if mv.sub or mv.opener or mv.phase > phase or (mv.rage and not angry):
 		return false
-	if mv.onhit == LegendHazards.ON_CONFUSE and _confused():
+	if _confused() and _confuses(mv):
 		return false # nada de confusão em cima de confusão (risco 4): sai outro golpe do kit
 	return not (busy and mv.big)
+
+
+## O golpe confunde (ele ou o primeiro passo do combo: a Hipnose do Comedor de Sonhos)?
+func _confuses(mv: Gyms.Move) -> bool:
+	if mv.onhit == LegendHazards.ON_CONFUSE:
+		return true
+	return not mv.steps_use.is_empty() and moves[mv.steps_use[0]].onhit == LegendHazards.ON_CONFUSE
 
 
 ## O jogador está confuso agora?
@@ -1639,7 +1896,7 @@ func _kit_cast(i: int) -> float:
 			dur = beat * float(maxi(1, mv.n)) + tele
 		Gyms.C_VOLLEY:
 			var beat := _g(mv.beat, 0.3, true)
-			var volleys := maxi(1, mv.waves)
+			var volleys := mv.n_phase3 if phase >= 3 and mv.n_phase3 > 0 else maxi(1, mv.waves) # Bola Sombria: 3 salvas na fase 3
 			HazardCasts.volley(_ctx, from, (p + _ctx.motion * _g(mv.lock, 0.0, true) - from).angle(), volleys, maxi(1, mv.n), _g(mv.spread, deg_to_rad(14.0), true), _g(mv.speed, 330.0, true), _g(mv.r, 14.0, true), _g(mv.len, 520.0, true), beat, tele, dmg, _skin_or(mv, LegendHazards.SK_SHADOW_BALL))
 			dur = tele + beat * float(volleys - 1)
 		Gyms.C_MARKS:
@@ -1649,8 +1906,13 @@ func _kit_cast(i: int) -> float:
 			dur = beat * float(maxi(1, mv.n) - 1) + tele + 0.22
 		Gyms.C_EDGE_LINES:
 			var beat := _g(mv.beat, 0.45, true)
-			HazardCasts.edge_lines(_ctx, p, maxi(1, mv.n), _g(mv.r, 220.0, true), _g(mv.len, 520.0, true), _g(mv.width, 34.0, true), beat, tele, dmg, _skin_or(mv, LegendHazards.SK_CLONE))
+			HazardCasts.edge_lines(_ctx, p, maxi(1, mv.n), _g(mv.r, 220.0, true), _g(mv.len, 520.0, true), _g(mv.width, 34.0, true), beat, tele, dmg, _skin_or(mv, LegendHazards.SK_CLONE), not mv.clones)
 			dur = tele + beat * float(maxi(1, mv.n) - 1) + 0.24
+			if mv.clones:
+				# Desfile Fantasma: cada linha sai de um clone numerado (verdadeiro: tem sombra), na ordem em que cruza.
+				for j in range(first, hazards.count):
+					hazards.flags[j] |= LegendHazards.F_SHADOW
+					_decoy_push(hazards.pos[j], DC_CLONE, tele + beat * float(j - first) + 0.24, j - first)
 		Gyms.C_FISSURES:
 			var beat := _g(mv.beat, 0.3, true)
 			HazardCasts.fissures(_ctx, body.global_position, maxi(1, mv.n), _g(mv.len, 380.0, true), _g(mv.width, 44.0, true), beat, tele, _g(mv.act, 0.6, true), dmg, sk)
@@ -1696,6 +1958,31 @@ func _kit_cast(i: int) -> float:
 			var stag := _g(mv.stagger, 0.12, true)
 			HazardCasts.edge_converge(_ctx, maxi(1, mv.n), stag, _g(mv.speed, 300.0, true), _g(mv.r, 12.0, true), tele, dmg, sk)
 			dur = tele + stag * float(maxi(1, mv.n) - 1) + 0.3
+			if mv.fakes > 0:
+				# Revoada com iscas: as bolas verdadeiras têm sombra; mais `fakes` que vêm da borda e não ferem.
+				var reals := hazards.count
+				for j in range(first, reals):
+					hazards.flags[j] |= LegendHazards.F_SHADOW
+				HazardCasts.edge_converge(_ctx, mv.fakes, stag, _g(mv.speed, 300.0, true), _g(mv.r, 12.0, true), tele, 0.0, sk)
+				for j in range(reals, hazards.count):
+					hazards.make_fake(j, _fake_alpha())
+		Gyms.C_DECOYS:
+			dur = _cast_decoys(mv, p, tele, dmg, sk)
+		Gyms.C_DARK:
+			# Pesadelo: a escuridão chega em `tele` s e dura `life` s, com visão de raio `r` em volta do jogador.
+			dark_wait = tele
+			dark_len = _g(mv.life, 5.0, true)
+			dark_r = _g(mv.r, 190.0, true)
+			dark_t = 0.0
+			HazardCasts.hold(_ctx, tele)
+			dur = tele
+		Gyms.C_SHRINK:
+			var close := _g(mv.act, 1.0, true)
+			HazardCasts.shrink(_ctx, _g(mv.r, 200.0, true), close, _g(mv.life, 5.0, true), tele, dmg, sk)
+			if body.has_method("play_attack"):
+				body.call("play_attack", "Shoot", 1.3)
+			HazardCasts.hold(_ctx, tele + 0.35)
+			dur = tele + close # o corpo volta a agir enquanto a arena fica pequena
 		Gyms.C_COMBO:
 			dur = _schedule_steps(mv, 0.0)
 		Gyms.C_LEAP, Gyms.C_DIVE, Gyms.C_BURROW:
@@ -1745,9 +2032,96 @@ func _kit_cast(i: int) -> float:
 		body.call("play_attack", "Shoot", 1.3)
 		HazardCasts.hold(_ctx, tele + 0.35)
 	_post(first, mv)
+	if mv.fakes > 0 and mv.cast < Gyms.GYM_PATTERNS:
+		_deceive(first, mv, p)
+	if mv.shed:
+		# Troca de Pele: a pele fica onde ele estava; é a cópia verdadeira (com sombra) e explode.
+		for j in range(first, hazards.count):
+			if hazards.kind[j] == LegendHazards.CIRCLE and (hazards.flags[j] & LegendHazards.F_FAKE) == 0:
+				hazards.flags[j] |= LegendHazards.F_SHADOW
+				_decoy_push(hazards.pos[j], DC_SHED, hazards.tele[j] + hazards.act[j], 0)
+	if mv.heal_hit > 0.0 and hazards.count > first:
+		_tag_seq += 1
+		_heal_tag = _tag_seq
+		_heal_k = mv.heal_hit
+		for j in range(first, hazards.count):
+			hazards.tag[j] = _heal_tag
 	if _drawn:
 		_pose_push(mv, d, tele)
 	return dur
+
+
+## Alfa das cópias-isca (Rule.fake_alpha da Agatha).
+func _fake_alpha() -> float:
+	return member.rule.fake_alpha if member.rule != null else 0.5
+
+
+## Cópia do corpo para o visual (DC_*), no lugar livre ou no que acaba primeiro.
+func _decoy_push(at: Vector2, kind: int, secs: float, ord: int) -> void:
+	var slot := -1
+	for k in DECOY_MAX:
+		if decoy_t[k] <= 0.0:
+			slot = k
+			break
+		if slot < 0 or decoy_t[k] < decoy_t[slot]:
+			slot = k
+	decoy_at[slot] = at
+	decoy_t[slot] = secs
+	decoy_life[slot] = secs
+	decoy_kind[slot] = kind
+	decoy_ord[slot] = ord
+
+
+## Engano nos padrões de ginásio (Sombra Noturna): o verdadeiro ganha F_SHADOW e `fakes` iscas. No círculo, o par fica em
+## volta do ponto em que o golpe nasceu, a `fake_d`/2 de cada lado num rumo sorteado: os dois cobrem o jogador e só um fere.
+func _deceive(first: int, mv: Gyms.Move, p: Vector2) -> void:
+	var last := hazards.count
+	for j in range(first, last):
+		if hazards.dmg[j] <= 0.0 or (hazards.flags[j] & LegendHazards.F_FAKE) != 0:
+			continue
+		hazards.flags[j] |= LegendHazards.F_SHADOW
+		var c := hazards.pos[j]
+		var u := Vector2.from_angle(Rng.elite.randf() * TAU)
+		var half := mv.fake_d * 0.5
+		if hazards.kind[j] == LegendHazards.CIRCLE:
+			hazards.pos[j] = c + u * half
+			_face(j)
+		for f in mv.fakes:
+			var z := hazards.copy_fake(j, _fake_alpha())
+			if z >= 0 and hazards.kind[z] == LegendHazards.CIRCLE:
+				hazards.pos[z] = c + u.rotated(TAU * float(f + 1) / float(mv.fakes + 1)) * half
+
+
+## Duplicata: `n` corpos a `dist` px do jogador, cada um mirando uma linha nele; só o verdadeiro (o próprio corpo, que
+## some e reaparece lá) tem sombra e fere. As cópias (DC_FAKE) e as linhas delas são iscas.
+func _cast_decoys(mv: Gyms.Move, p: Vector2, tele: float, dmg: float, sk: int) -> float:
+	var n := maxi(2, mv.n)
+	var a := Rng.elite.randf() * TAU
+	var real := Rng.elite.randi() % n
+	var dist := _g(mv.dist, 170.0, true)
+	var act := _g(mv.act, 0.35, true)
+	var real_at := body.global_position
+	for k in n:
+		var at := _clamp_arena(p + Vector2.from_angle(a + TAU * float(k) / float(n)) * dist)
+		var z := hazards.add_line(at, p - at, _g(mv.len, 420.0, true), _g(mv.width, 40.0, true), 0.0, tele, act, dmg, _color, LegendHazards.F_AIM)
+		if z >= 0:
+			hazards.skin[z] = sk
+			hazards.ring0[z] = _g(mv.lock, 0.25, true)
+			if k == real:
+				hazards.flags[z] |= LegendHazards.F_SHADOW
+			else:
+				hazards.make_fake(z, _fake_alpha())
+		if k == real:
+			real_at = at
+		else:
+			_decoy_push(at, DC_FAKE, tele + act, k)
+	_op_at = real_at
+	blink_to = real_at
+	_blink_from = body.global_position
+	_begin_op(OP_BLINK, mv, BLINK_S)
+	_hide(true)
+	body.set("hold_t", maxf(tele, BLINK_S) + 0.2)
+	return maxf(tele, BLINK_S) + act
 
 
 ## Skin dos casts do kit: a do integrante (E4_SKINS, família elite); fora da tabela, a do tipo do golpe (ginásio).
@@ -1852,6 +2226,8 @@ func _move_tagged(tg: int, at: Vector2) -> void:
 func _face(i: int) -> void:
 	if not _drawn or i < 0 or hazards.kind[i] != LegendHazards.CIRCLE:
 		return
+	if op == OP_BLINK:
+		return # sumido: o golpe sai do ponto de chegada (o `_begin_blink` já apontou o desenho)
 	var to := hazards.pos[i] - body.global_position
 	var dist := to.length()
 	if dist > 1.0:
@@ -1876,11 +2252,13 @@ func _leave_at(at: Vector2, kind: int, r: float, delay: float, life: float, dmg:
 	var z := hazards.add_circle(at, r, delay, 0.05, life, 0.0 if kind == Gyms.LEAVE_ICE else dmg, _color, LegendHazards.F_ZONE)
 	if z < 0:
 		return
-	var own := -1 # placa de gelo da Lorelei, poça de fogo do Bruno
+	var own := -1 # placa de gelo da Lorelei, poça de fogo do Bruno, poça de veneno da Agatha
 	if kind == Gyms.LEAVE_ICE:
 		own = _e4_skin(LEAVE_ICE_KEY)
 	elif kind == Gyms.LEAVE_FIRE:
 		own = _e4_skin(LEAVE_FIRE_KEY)
+	elif kind == Gyms.LEAVE_POISON:
+		own = _e4_skin(LEAVE_POISON_KEY)
 	hazards.skin[z] = own if own >= 0 else sk
 	if kind == Gyms.LEAVE_ICE:
 		hazards.onhit[z] = LegendHazards.ON_SLOW
@@ -1892,6 +2270,8 @@ func _post(first: int, mv: Gyms.Move) -> void:
 	var last := hazards.count
 	for j in range(first, last):
 		_face(j)
+		if (hazards.flags[j] & LegendHazards.F_FAKE) != 0:
+			continue # a isca não ganha dano, efeito, empurrão nem poça
 		if mv.onhit != LegendHazards.ON_NONE and hazards.onhit[j] == LegendHazards.ON_NONE:
 			hazards.onhit[j] = mv.onhit
 			hazards.onhit_s[j] = mv.onhit_s
@@ -1946,22 +2326,52 @@ func _hide(on: bool) -> void:
 	body.set("taken_k", 0.0 if on else _taken_base)
 
 
-## Some BLINK_S s e reaparece: atrás do jogador pela direção do movimento (`blink_behind`) ou a `len` px dele, do lado do
-## corpo (`blink`). Com `r`, o ponto de chegada é um círculo avisado.
+## Some BLINK_S s (invisível e sem receber dano, como no Cavar) e reaparece: atrás do jogador pela direção do movimento
+## (`blink_behind`) ou a `dist` px dele, do lado do corpo (`blink`). Com `r`, um círculo avisado a `ahead` px do ponto de
+## chegada, rumo ao jogador (Soco Sombrio); com `half`, um cone saindo do ponto de chegada para o jogador (Lambida). Com
+## `fakes` (Engano): o golpe verdadeiro tem sombra e as iscas (perigo e cópia do corpo) surgem do lado oposto do jogador.
 func _begin_blink(mv: Gyms.Move, p: Vector2, tele: float, dmg: float, sk: int) -> float:
-	var dist := _g(mv.len, 90.0, true)
+	var dist := _g(mv.dist, 90.0, true)
 	var back := -_ctx.motion.normalized() if _ctx.motion.length_squared() > 100.0 else (body.global_position - p).normalized()
 	if mv.cast == Gyms.C_BLINK:
 		back = (body.global_position - p).normalized()
 	if back == Vector2.ZERO:
 		back = Vector2.UP
 	_op_at = _clamp_arena(p + back * dist)
-	if mv.r > 0.0:
-		_skin_at(hazards.add_circle(_op_at, mv.r, 0.0, tele, _g(mv.act, ACT, true), dmg, _color), sk)
+	blink_to = _op_at
+	var act := _g(mv.act, ACT, true)
+	var z := -1
+	if mv.half > 0.0:
+		z = hazards.add_cone(_op_at, p - _op_at, mv.half, _g(mv.len, 140.0, true), 0.0, tele, act, dmg, _color, LegendHazards.F_AIM)
+		if z >= 0:
+			hazards.ring0[z] = _g(mv.lock, 0.2, true)
+	elif mv.r > 0.0:
+		var hc := _op_at
+		if mv.ahead > 0.0:
+			hc = _op_at + (p - _op_at).normalized() * mv.ahead # o soco sai da sombra rumo ao jogador
+		z = hazards.add_circle(hc, mv.r, 0.0, tele, act, dmg, _color)
+		if z >= 0 and _drawn and hc != _op_at: # só desenho: o punho vem de onde o corpo reaparece
+			hazards.dir[z] = (hc - _op_at).normalized()
+			hazards.reach[z] = hc.distance_to(_op_at)
+	_skin_at(z, sk)
+	if z >= 0 and mv.fakes > 0:
+		hazards.flags[z] |= LegendHazards.F_SHADOW
+		for f in mv.fakes:
+			# A isca: o mesmo golpe e uma cópia do corpo do outro lado do jogador (na frente de quem foge).
+			var turn := TAU * float(f + 1) / float(mv.fakes + 1)
+			var y := hazards.copy_fake(z, _fake_alpha())
+			if y >= 0:
+				hazards.pos[y] = p + (hazards.pos[z] - p).rotated(turn)
+				hazards.dir[y] = hazards.dir[z].rotated(turn)
+				hazards.reach[y] = hazards.reach[z]
+			_decoy_push(_clamp_arena(p + (_op_at - p).rotated(turn)), DC_FAKE, maxf(tele, BLINK_S) + act, f)
+	_blink_from = body.global_position
 	_begin_op(OP_BLINK, mv, BLINK_S)
-	body.visible = false
+	_hide(true)
 	body.set("hold_t", maxf(tele, BLINK_S) + 0.2)
-	return maxf(tele, BLINK_S) + _g(mv.act, ACT, true)
+	if body.has_method("play_attack"):
+		body.call("play_attack", "Charge", 1.15)
+	return maxf(tele, BLINK_S) + act
 
 
 ## Ponto `at` dentro da arena e fora dos blocos (pouso e chegada).
@@ -2024,7 +2434,7 @@ func _op_tick(delta: float) -> void:
 		OP_BLINK:
 			if _op_t <= 0.0:
 				body.global_position = _op_at
-				body.visible = true
+				_hide(false)
 				op = OP_IDLE
 		OP_GUARD:
 			if _op_t <= 0.0:

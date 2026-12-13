@@ -164,12 +164,61 @@
 				{"tier": 4, "dex": [93, 42, 24, 88]},
 				{"tier": 4, "dex": [94, 93, 110, 89]}
 			],
+			"rule": {"id": "deceit", "name": "Engano", "text": "Cópias não ferem: a real tem sombra no chão.",
+				"fake_alpha": 0.5},
 			"team": [
-				{"dex": 94, "hp": 18000, "spd": 92, "touch": 19, "scale": 1.5, "radius_k": 1.4, "moves": {"slots": 4, "every": 2.2, "dmg": 9}},
-				{"dex": 42, "hp": 21000, "spd": 98, "touch": 20, "scale": 1.6, "radius_k": 1.5, "moves": {"slots": 4, "every": 2.2, "dmg": 9}},
-				{"dex": 93, "hp": 25500, "spd": 92, "touch": 21, "scale": 1.6, "radius_k": 1.5, "moves": {"slots": 4, "every": 2.2, "dmg": 9}},
-				{"dex": 24, "hp": 30000, "spd": 88, "touch": 22, "scale": 1.7, "radius_k": 1.6, "moves": {"slots": 4, "every": 2.2, "dmg": 9}},
-				{"dex": 94, "hp": 40500, "spd": 96, "touch": 24, "scale": 1.9, "radius_k": 1.8, "moves": {"slots": 5, "every": 2.2, "dmg": 9}}
+				{"dex": 94, "hp": 18000, "spd": 92, "touch": 19, "scale": 1.5, "radius_k": 1.4, "moves": {"every": 2.2, "dmg": 9},
+				 "kit": [
+					{"id": "shadow-punch", "name": "Soco Sombrio", "type": "ghost", "cast": "blink_behind", "phase": 1, "rest": 1.8, "tele": 0.55, "k": 1.62, "r": 58, "dist": 110, "ahead": 50, "fakes": 1},
+					{"id": "confuse-ray", "name": "Raio Confuso", "type": "ghost", "cast": "homing", "phase": 1, "rest": 1.8, "tele": 0.55, "k": 0.54, "n": 1, "r": 14, "speed": 120, "life": 4.0, "onhit": "confuse", "onhit_s": 1.8},
+					{"id": "toxic", "name": "Tóxico", "type": "poison", "use_gym": "poison/toxic", "phase": 1, "rest": 1.8, "tele": 0.55, "k": 0.47, "n": 3, "r": 36, "life": 4.5},
+					{"id": "double-team", "name": "Duplicata", "type": "ghost", "cast": "decoys", "phase": 3, "rest": 1.8, "tele": 0.7, "k": 1.76, "n": 3, "dist": 170, "len": 420, "width": 40, "lock": 0.25, "act": 0.35}
+				 ]},
+				{"dex": 42, "hp": 21000, "spd": 98, "touch": 20, "scale": 1.6, "radius_k": 1.5, "moves": {"every": 2.2, "dmg": 9},
+				 "kit": [
+					{"id": "supersonic", "name": "Supersônico", "type": "normal", "cast": "cone", "phase": 1, "rest": 1.6, "tele": 0.6, "lock": 0.25, "k": 0.69, "half": 0.45, "len": 320, "onhit": "confuse", "onhit_s": 1.2},
+					{"id": "swoop", "name": "Rasante", "type": "flying", "cast": "combo", "phase": 1, "rest": 1.6, "recover": 0.7,
+					 "steps": [{"at": 0.0, "use": "swoop-pass"}, {"at": 1.5, "use": "swoop-pass"}]},
+					{"id": "swoop-pass", "name": "Rasante", "type": "flying", "cast": "dash", "sub": true, "tele": 0.6, "k": 1.78, "speed": 620, "act": 0.9, "leave": "poison_pool", "leave_n": 4, "leave_r": 24, "leave_life": 2.5, "leave_k": 0.3},
+					{"id": "poison-fang", "name": "Presa Venenosa", "type": "poison", "cast": "homing", "phase": 1, "rest": 1.6, "tele": 0.45, "k": 0.96, "n": 2, "speed": 260, "life": 1.4, "r": 10},
+					{"id": "zubat-swarm", "name": "Revoada", "type": "poison", "cast": "edge_converge", "phase": 3, "rest": 1.6, "tele": 0.6, "k": 0.82, "n": 6, "stagger": 0.12, "speed": 300, "r": 12, "fakes": 3}
+				 ]},
+				{"dex": 93, "hp": 25500, "spd": 92, "touch": 21, "scale": 1.6, "radius_k": 1.5, "moves": {"every": 2.2, "dmg": 9},
+				 "kit": [
+					{"id": "night-shade", "name": "Sombra Noturna", "type": "ghost", "cast": "combo", "phase": 1, "rest": 1.3,
+					 "steps": [{"at": 0.0, "use": "night-shade-hit"}, {"at": 0.5, "use": "night-shade-hit"}, {"at": 1.0, "use": "night-shade-hit"}]},
+					{"id": "night-shade-hit", "name": "Sombra Noturna", "type": "ghost", "cast": "burst", "sub": true, "tele": 0.7, "fixed": 12, "n": 1, "r": 50, "fakes": 1, "fake_d": 90},
+					{"id": "lick", "name": "Lambida", "type": "ghost", "cast": "blink", "phase": 1, "rest": 1.3, "tele": 0.45, "k": 2.45, "dist": 90, "half": 0.6, "len": 140, "lock": 0.2, "onhit": "slow", "onhit_s": 1.0},
+					{"id": "hypnosis", "name": "Hipnose", "type": "psychic", "cast": "coil", "phase": 1, "rest": 1.3, "tele": 0.8, "k": 1.09, "r0": 24, "r1": 340, "act": 2.2, "thick": 30, "gap": 0.4, "gap_spin": 1.2, "onhit": "confuse", "onhit_s": 2.0},
+					{"id": "mean-look", "name": "Olhar Malicioso", "type": "normal", "cast": "shrink", "phase": 3, "rest": 1.3, "tele": 1.0, "k": 2.18, "r": 200, "act": 1.0, "life": 5.0}
+				 ]},
+				{"dex": 24, "hp": 30000, "spd": 88, "touch": 22, "scale": 1.7, "radius_k": 1.6, "moves": {"every": 2.2, "dmg": 9},
+				 "kit": [
+					{"id": "glare", "name": "Olhar Paralisante", "type": "normal", "cast": "cone", "phase": 1, "rest": 1.3, "tele": 0.6, "lock": 0.25, "k": 0.45, "half": 0.5, "len": 300, "onhit": "slow", "onhit_s": 2.0},
+					{"id": "strike", "name": "Bote", "type": "poison", "cast": "combo", "phase": 1, "rest": 1.3, "recover": 0.7,
+					 "steps": [{"at": 0.0, "use": "strike-lunge"}, {"at": 0.8, "use": "strike-lunge"}]},
+					{"id": "strike-lunge", "name": "Bote", "type": "poison", "cast": "dash", "sub": true, "tele": 0.45, "k": 1.68, "speed": 700, "act": 0.3},
+					{"id": "wrap", "name": "Enrolar", "type": "normal", "cast": "coil", "phase": 1, "rest": 1.3, "tele": 0.9, "k": 0.67, "r0": 240, "r1": 80, "thick": 40, "gap": 0.45, "gap_spin": -1.1, "act": 2.4},
+					{"id": "gunk-shot", "name": "Lixo Tóxico", "type": "poison", "cast": "marks", "phase": 2, "rest": 1.3, "tele": 0.8, "k": 1.12, "n": 3, "r": 46, "beat": 0.5, "leave": "poison_pool", "leave_r": 34, "leave_life": 3.5, "leave_k": 0.3},
+					{"id": "shed-skin", "name": "Troca de Pele", "type": "normal", "cast": "combo", "phase": 3, "rest": 1.3,
+					 "steps": [{"at": 0.0, "use": "shed-skin-burst"}, {"at": 0.0, "use": "shed-skin-flee"}]},
+					{"id": "shed-skin-burst", "name": "Troca de Pele", "type": "normal", "cast": "pulse", "sub": true, "tele": 1.2, "k": 1.34, "r": 90, "shed": true},
+					{"id": "shed-skin-flee", "name": "Troca de Pele", "type": "normal", "cast": "dash", "sub": true, "tele": 0.6, "k": 0, "speed": 520, "act": 0.4, "flee": true}
+				 ]},
+				{"dex": 94, "hp": 40500, "spd": 96, "touch": 24, "scale": 1.9, "radius_k": 1.8, "moves": {"every": 2.2, "dmg": 9},
+				 "kit": [
+					{"id": "shadow-ball", "name": "Bola Sombria", "type": "ghost", "cast": "volley", "phase": 1, "rest": 1.2, "tele": 0.75, "k": 1.54, "n": 5, "spread": 0.244, "speed": 330, "r": 14, "waves": 2, "n_phase3": 3},
+					{"id": "sludge-bomb", "name": "Bomba de Lodo", "type": "poison", "cast": "burst", "phase": 1, "rest": 1.2, "tele": 0.75, "k": 1.71, "n": 3, "r": 58, "leave": "poison_pool", "leave_r": 36, "leave_life": 3.0, "leave_k": 0.3},
+					{"id": "dream-eater", "name": "Comedor de Sonhos", "type": "psychic", "cast": "combo", "phase": 1, "rest": 1.2, "recover": 0.6,
+					 "steps": [{"at": 0.0, "use": "hypnosis"}, {"at": 3.0, "use": "dream-eater-bite"}]},
+					{"id": "hypnosis", "name": "Hipnose", "type": "psychic", "cast": "coil", "sub": true, "tele": 0.8, "k": 0.68, "r0": 24, "r1": 340, "act": 2.2, "thick": 30, "gap": 0.4, "gap_spin": 1.2, "onhit": "confuse", "onhit_s": 2.0},
+					{"id": "dream-eater-bite", "name": "Comedor de Sonhos", "type": "psychic", "cast": "burst", "sub": true, "tele": 0.6, "k": 2.74, "n": 1, "r": 80, "if_confused": true, "heal_hit": 0.04},
+					{"id": "nightmare", "name": "Pesadelo", "type": "ghost", "cast": "combo", "phase": 2, "rest": 1.2,
+					 "steps": [{"at": 0.0, "use": "nightmare-dark"}, {"at": 1.0, "use": "shadow-punch"}, {"at": 2.4, "use": "shadow-punch"}]},
+					{"id": "nightmare-dark", "name": "Pesadelo", "type": "ghost", "cast": "dark", "sub": true, "tele": 0.8, "life": 5.0, "r": 190},
+					{"id": "shadow-punch", "name": "Soco Sombrio", "type": "ghost", "cast": "blink_behind", "sub": true, "tele": 0.55, "k": 2.05, "r": 58, "dist": 110, "ahead": 50, "fakes": 1},
+					{"id": "phantom-parade", "name": "Desfile Fantasma", "type": "ghost", "cast": "edge_lines", "rage": true, "rest": 1.2, "tele": 0.7, "k": 1.71, "n": 5, "r": 220, "len": 520, "width": 34, "beat": 0.45, "clones": true, "recover": 1.5}
+				 ]}
 			]
 		},
 		{

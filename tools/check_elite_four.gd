@@ -125,9 +125,10 @@ func _chamber(stage: int) -> void:
 		brain.set("_rest", 0.0)
 		await process_frame
 		_check(brain.get("last_level") == Gyms.lvl_dmg.size(), "ataque no nível máximo (o último de gym_moves.json `levels`)")
-		# Lorelei (E1) e Bruno (E2) têm kit fixo (plano 2026-12-12-elite-quatro-ataques): o nome do golpe aparece sob a barra do chefe.
-		_check(bool(brain.get("kit")) == (stage <= 1), "kit fixo só na Lorelei e no Bruno (por enquanto)")
-		if stage <= 1:
+		# Lorelei (E1), Bruno (E2) e Agatha (E3) têm kit fixo (plano 2026-12-12-elite-quatro-ataques): o nome do golpe aparece
+		# sob a barra do chefe.
+		_check(bool(brain.get("kit")) == (stage <= 2), "kit fixo só na Lorelei, no Bruno e na Agatha (por enquanto)")
+		if stage <= 2:
 			var hud := _scene.find_child("Bosses", true, false)
 			var label := ""
 			for k in 40: # a HUD relê a lista de chefes a cada POLL s
@@ -146,5 +147,11 @@ func _chamber(stage: int) -> void:
 			_check(is_equal_approx(float(brain.get("_cd_k")), float(cfg.call("boss_cd_mul")) / k), "cadência por barra")
 		body.set("hp", 1.0)
 		body.call("hurt", 12.0, "check")
+		# Sumido (Soco Sombrio, Lambida e Duplicata da Agatha, Cavar do Onix) não recebe dano: bate de novo quando volta.
+		for i in 40:
+			if float(body.get("hp")) <= 0.0:
+				break
+			await process_frame
+			body.call("hurt", 12.0, "check")
 		for i in 4:
 			await process_frame

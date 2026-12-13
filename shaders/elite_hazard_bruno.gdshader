@@ -6,9 +6,6 @@ render_mode unshaded, blend_mix;
 
 #include "res://shaders/elite_common.gdshaderinc"
 
-// Atlas dos motivos (assets/vfx/elite_bruno_motifs.png): índice de cor × 16 no vermelho; LegendHazardArt.set_elite_stage.
-uniform sampler2D motifs : filter_nearest;
-
 #include "res://shaders/elite_bruno.gdshaderinc"
 
 void fragment() {

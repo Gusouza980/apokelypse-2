@@ -1,7 +1,8 @@
 # Elite 4: golpes com identidade por integrante e por Pokémon (2026-12-12)
 
 Situação: **E0 concluída em 2026-12-12** (infraestrutura, ver §12). **E1 (Lorelei, lógica e dados) concluída em
-2026-12-12** (ver §13). **E1v (visual da Lorelei) concluída em 2026-12-12** (ver §14). Bruno, Agatha e Lance seguem no sorteio antigo. O dono aprovou todas as
+2026-12-12** (ver §13). **E1v (visual da Lorelei) concluída em 2026-12-12** (ver §14). Bruno: E2, E2v e E2w (§15 a §17).
+**E3 (Agatha, lógica e dados) em 2026-12-13** (ver §18; o visual E3v vem depois). Lance segue no sorteio antigo. O dono aprovou todas as
 recomendações do §10 (P1 a P8). Depende da fatia `2026-12-11-elite-four.md`, que já está jogável.
 
 ## Pedido original
@@ -649,7 +650,7 @@ pixelada e capturas.
 Mesma estrutura de E1 e E1v. Check do ritmo: os pontos de batida acendem nos tempos certos e cada finalizador deixa
 Exposto. Check da Queda do Chute Alto ao errar. Check do `coil` com a abertura girando e do agarrão.
 
-### E3 / E3v. Agatha
+### E3 / E3v. Agatha — E3 (lógica e dados) em 2026-12-13 (registro em §18); E3v em 2026-12-13 (registro em §19)
 
 Check de Engano: só a cópia real fere e só ela tem a marca `shadow = 1`. A escuridão do Pesadelo dura 5 s e não
 afeta o HUD. Sombra Noturna faz 12 × dificuldade. Comedor de Sonhos só sai com o jogador confuso. Visual com o
@@ -1636,3 +1637,419 @@ A Lorelei não muda: `echo` 0, quads iguais (conferido no check). `stress_horde.
   ("↓ não chegou ao Continuar", navegação de interface do gacha) falhou em paralelo e no refazer em série da rodada, como
   no §16.6; sozinho (`tools/run_checks.sh gacha_iv_t9`, duas vezes) falhou uma vez em paralelo, passou no refazer e passou
   inteiro na segunda. O `check_elite_four_lorelei` falhou só em paralelo e passou em série (igual ao E2 e ao E2v).
+
+
+## 18. Registro da fatia E3, Agatha: lógica e dados (2026-12-13)
+
+### 18.1 O que entrou
+
+- `data/elite_four.json`: `rule` da Agatha (`id` deceit, `name` "Engano", "Cópias não ferem: a real tem sombra no chão.",
+  `fake_alpha` 0,5) e o `kit` dos cinco Pokémon do §4.3/§5.3. `moves` ficou só com `every` 2,2 e `dmg` 9 (sem `slots`). Lance
+  não mudou (sorteio antigo).
+  - Gengar: Soco Sombrio (some e reaparece 110 px atrás do jogador pelo rumo dele; soco r 58 a 50 px do ponto de chegada, ou
+    seja 60 px atrás do jogador; **isca** do outro lado, na frente, com uma cópia-isca do corpo), Raio Confuso, Tóxico
+    (`use_gym`, 3 zonas r 36 de 4,5 s), Duplicata (fase 3: 3 corpos a 170 px, cada um mira uma linha width 40 / len 420 com
+    trava 0,25 s; só a verdadeira fere e o corpo some e reaparece nela).
+  - Golbat: Supersônico (cone que confunde 1,2 s), Rasante (2 passagens de 620 px/s por 0,9 s, a segunda 0,6 s depois do fim da
+    primeira, 4 poças de veneno r 24 / 2,5 s por passagem, Exposto 0,7), Presa Venenosa, Revoada (fase 3: 6 morcegos da borda
+    com sombra + **3 iscas**).
+  - Haunter: Sombra Noturna (3 tempos a cada 0,5 s; cada tempo é um **par real + isca** r 50 em volta do jogador, a 45 px de cada
+    lado num rumo sorteado; **dano fixo 12** × dificuldade, 100% real, sem barras, P5), Lambida (some e reaparece a 90 px do
+    jogador do lado dele; cone half 0,6 / 140 px com lentidão 1,0 s), Hipnose (espiral `coil` do corpo 24 → 340 px em 2,2 s,
+    abertura girando 1,2 rad/s, confusão 2,0 s), Olhar Malicioso (fase 3: a arena fecha da borda até r 200 em 1,0 s e fica 5 s;
+    fora de r 200 fere por tique).
+  - Arbok: Olhar Paralisante (cone que segue a mira, lentidão 2,0 s), Bote (2 investidas de 700 px/s, passos 0 e 0,8, Exposto
+    0,7), Enrolar (`coil` 240 → 80, abertura −1,1 rad/s), Lixo Tóxico (fase 2: 3 marcas r 46 com antecipação e poças r 34 /
+    3,5 s), Troca de Pele (fase 3: a pele fica onde ele estava e explode r 90 aos 1,2 s, enquanto ele foge 520 px/s por 0,4 s).
+  - Gengar ás: Bola Sombria (2 salvas; 3 na fase 3), Bomba de Lodo (3 círculos r 58 com poças r 36 / 3 s), Comedor de Sonhos
+    (Hipnose e, aos 3,0 s, mordida r 80 **só se o jogador estiver confuso**; acertou = cura 4%; Exposto 0,6), Pesadelo (fase 2:
+    escuridão com aviso de 0,8 s e 5 s de escuro, visão r 190; Soco Sombrio aos 1,0 e 2,4 s), Desfile Fantasma (fúria: 5 clones
+    numerados a 220 px do jogador, cada linha width 34 cruza a posição dele, beat 0,45; Exposto 1,5).
+- `scripts/legend_hazards.gd`: flags `F_SHADOW` (o verdadeiro de um golpe com cópias) e `F_FAKE` (a isca: anda, mira e some
+  como a real, mas nunca fere: sem dano, efeito, puxão, rastro nem desgaste de bloqueador); `make_fake` e `copy_fake` (tinta com
+  alfa × `fake_alpha`). O laço só ganhou um teste de bit no ramo do acerto.
+- `scripts/hazard_casts.gd`: cast `shrink` (dois anéis sem abertura, `gap_h` −1: a faixa da borda até r que fecha e a que fica);
+  `edge_lines(..., from_body)` (padrão `true`, Mewtwo igual; `false` no Desfile: as 5 linhas saem de clones).
+- `scripts/gyms.gd`: casts `decoys`, `dark`, `shrink` (no fim do enum); campos `fakes`, `fake_d`, `dist`, `flee`, `shed`,
+  `clones`, `if_confused`, `heal_hit`; `n_phase3` passou a valer também para as salvas do `volley`.
+- `scripts/gym_mon.gd`:
+  - **Engano**: `_deceive` (iscas dos padrões de ginásio: o par do círculo em volta do jogador), iscas no `blink`/
+    `blink_behind` (perigo e cópia do corpo do lado oposto do jogador), na Revoada (bolas da borda) e o `_cast_decoys`
+    (Duplicata). `_post` ignora as iscas (nada de dano fixo, efeito, empurrão ou poça nelas).
+  - Cópias do corpo para o visual: `decoy_at/t/life/kind/ord` (8 lugares pré-alocados; `DC_FAKE`, `DC_SHED`, `DC_CLONE`).
+  - `blink`: usa `dist` (antes `len`) para a distância; com `half`, cone saindo do ponto de chegada (Lambida); com `ahead`, o
+    círculo fica entre o ponto de chegada e o jogador. O corpo some com `_hide` (invisível e `taken_k` 0, como o Cavar) e
+    volta com `_hide(false)`; `blink_to` diz onde ele reaparece.
+  - Pesadelo: `dark_wait`, `dark_t`, `dark_len`, `dark_r` (escuridão zera se ele cai).
+  - Comedor de Sonhos: passo `if_confused` (pula com o jogador não confuso, `cond_skips`) e `heal_hit` (marca o golpe e cura
+    quando `hazards.hit_tag` bate, `heals`).
+  - Troca de Pele: investida `flee` (foge do jogador, também na mira do aviso) e `shed` (o círculo é a pele verdadeira, com
+    sombra, `DC_SHED`).
+  - Golpe que confunde fica fora com o jogador confuso também quando é o **primeiro passo** do combo (`_confuses`: o Comedor
+    de Sonhos). Lorelei e Bruno não têm combo assim (nada mudou neles).
+  - Poça de veneno com chave `@poison_pool` em `_leave_at` (como `@ice_patch`/`@fire_pool`), para o E3v.
+- Ferramentas: `tools/check_elite_four_agatha.gd` (novo); `check_elite_four.gd` (kit também na Agatha; o golpe sob a barra na 3ª
+  câmara; bate de novo até cair, porque o Pokémon sumido não recebe dano); `check_elite_four_lorelei.gd` e `_bruno.gd` (só o Lance
+  sem kit); `elite_dps.py` (dano fixo, passo condicional, casts novos, salvas e linhas em sequência); `capture_gym_moves.gd`
+  (instante do golpe dos casts novos).
+
+### 18.2 Desvios e decisões
+
+- **Soco Sombrio: o soco fica atrás, a isca na frente.** O §5.3 dizia "círculo r 58 atrás do jogador" e "inverter o rumo". O
+  círculo a 90 px atrás não pegava quem ficava parado (90 > 58 + 12). Ficou: corpo 110 px atrás, soco a 60 px atrás do jogador
+  (pega quem para ou volta) e a isca espelhada na frente. A leitura é o contrário da isca: quem vê o círculo na frente e
+  inverte o rumo cai no verdadeiro; quem lê a sombra segue em frente, pela isca.
+- **Iscas escolhidas** (o §5.3 só falava da Duplicata): Soco Sombrio (Gengar e no Pesadelo), Sombra Noturna (Haunter) e
+  Revoada (Golbat). O Arbok não tem isca: a Troca de Pele é a lição ao contrário (a cópia do corpo que fica é a verdadeira e
+  tem sombra). O Desfile Fantasma tem clones todos verdadeiros, numerados.
+- **Sombra Noturna**: o par real + isca fica dos dois lados do jogador (45 px cada); os dois cobrem o jogador. Andar para o lado
+  da isca ou de través escapa; ficar parado ou ir para o lado do real fere.
+- **Olhar Malicioso** fecha em volta do **centro da arena** (não do jogador), da borda até r 200, e fica 5 s; o corpo volta a agir
+  depois do fechamento (1,0 + 1,0 s). A faixa fere por tique (0,5 s) com k 2,18 depois da calibragem. Na emenda dos dois anéis
+  pode cair um tique a mais.
+- **Comedor de Sonhos**: a mordida sai aos 3,0 s (aviso 0,8 + abertura 2,2 da Hipnose); cura 4% no acerto (não ao lançar).
+  O Exposto de 0,6 vem mesmo sem mordida.
+- **Pesadelo**: escuridão de 5 s **depois** do aviso de 0,8 s; os dois socos caem no escuro (1,0 e 2,4 s). O resto do kit
+  continua no escuro até ele acabar.
+- **Sumir sem dano**: o `blink` (Soco Sombrio, Lambida, Duplicata) usa `_hide` como o Cavar (risco do §15.6): por 0,25 s o corpo
+  não é alvo nem recebe dano já a caminho. O `check_elite_four` passou a bater de novo até o Pokémon cair.
+- **`blink` mede a distância em `dist`** (antes `len`, que a Lambida precisa para o cone). Nenhum kit de produção usava `blink`.
+- **Tipos**: Supersônico, Olhar Malicioso, Olhar Paralisante, Enrolar e Troca de Pele Normal; Rasante Voador; Hipnose e Comedor
+  de Sonhos Psíquico; Tóxico, Presa, Revoada, Bote, Lixo Tóxico e Bomba de Lodo Veneno; o resto Fantasma.
+- **Skins provisórias**: `E4_SKINS[2]` continua vazio; tudo cai na skin de ginásio do tipo ou na do lendário tingida (Bola
+  Sombria `SK_SHADOW_BALL`, Desfile `SK_CLONE`). **As iscas ainda são desenhadas iguais às verdadeiras** (a família de ginásio
+  não lê `F_FAKE`/`F_SHADOW`); a diferença é trabalho do E3v.
+- **Estados do jogador** (P3): só confusão, lentidão e veneno como poça (dano por tique); nada de sono ou paralisia.
+
+### 18.3 Números
+
+**Dano médio por segundo (Normal, `tools/elite_dps.py 2`)**, em "k por segundo" (× 9 × 1,6 × 1,4 = dano por segundo). Dano fixo
+entra como 12 ÷ (9 × 2,24) = 0,595 k por acerto, sem barras; o passo condicional conta × 0,5:
+
+| Pokémon | Antes | Depois (§5.3 puro, `rest` 2,2) | Depois (calibrado) | Calibragem |
+|---|---|---|---|---|
+| Gengar | 0,411 | 0,276 (67%) | 0,428 (104%) | `rest` 1,8; k × 1,35 |
+| Golbat | 0,699 | 0,458 (66%) | 0,726 (104%) | `rest` 1,6; k × 1,37 |
+| Haunter | 0,857 | 0,361 (42%) | 0,894 (104%) | `rest` 1,3; k × 2,72 (o fixo 12 não muda) |
+| Arbok | 1,043 | 0,793 (76%) | 1,085 (104%) | `rest` 1,3; k × 1,12 |
+| Gengar ás | 1,977 | 1,028 (52%) | 2,053 (104%) | `rest` 1,2; k × 1,71 |
+
+O Haunter precisou de × 2,72 porque a Sombra Noturna (fixa, sem o fator de barras ×1,48–1,64) e o Olhar Malicioso (longo)
+pesam pouco no modelo: Lambida ficou k 2,45, Hipnose 1,09/tique, Olhar Malicioso 2,18/tique. É o número que mais pede a
+partida do dono, como o Onix 2 e o Machamp do Bruno. Lorelei e Bruno não mudaram (101–106% e 104–108%).
+
+**Pior caso de perigos**: 18 na luta natural de 3 × 45 s do check (Gengar ás, Desfile Fantasma); 27 no bench com todos os
+golpes juntos (Gengar ás). Teto 48.
+
+**Desempenho**: ver §18.4 (o bench saiu na GPU integrada; não vale para a meta).
+
+**Bot**: ver §18.5.
+
+### 18.4 Medição de desempenho
+
+`__GL_SYNC_TO_VBLANK=0 godot --resolution 1280x720 --fixed-fps 60 --disable-vsync -s tools/capture_gym_moves.gd -- --league=2
+--bench=1`, 2 rodadas, Δ = visíveis − escondidos. **A máquina reiniciou no meio da fatia e o driver da NVIDIA não subiu**
+(`nvidia-smi` falha): as rodadas válidas saíram na **Intel integrada (Mesa RPL-P)**. Para dar a escala do ruído, o Bruno (§17.5:
++0,02 a +0,19 ms na RTX 3050) foi medido junto, intercalado:
+
+| Pokémon | Δ r1 / r2 (Intel) | `_draw` médio | perigos máx |
+|---|---|---|---|
+| Gengar | −0,05 / +0,02 ms | 116–174 µs | 7 |
+| Golbat | +0,24 / +0,36 ms | 118–182 µs | 14 |
+| Haunter | **+1,87 / +1,30 ms** | 119–155 µs | 7 |
+| Arbok | +0,15 / +0,03 ms | 107–166 µs | 8 |
+| Gengar ás | **+1,61 / +0,71 ms** | 145–169 µs | 27 |
+| (Bruno, mesmo GPU) Onix / Hitmonchan / Hitmonlee / Onix 2 / Machamp | +1,75 / −0,19; −1,52 / +2,92; −1,85 / +3,46; +0,61 / +0,69; +1,13 / +1,89 ms | 77–130 µs | 6–18 |
+
+Na Intel o ruído entre rodadas chega a 5 ms (o Hitmonlee foi de −1,85 a +3,46), então **a meta de +0,6 ms não foi verificada**.
+O único sinal que se repete nas duas rodadas é o Haunter acima (+1,3 a +1,9): o suspeito é o Olhar Malicioso, cujos dois anéis
+cobrem a arena inteira (quad de ~1100 px de lado) com a skin provisória de ginásio. Uma rodada anterior na RTX 3050, antes do
+reinício, saiu com o quadro preso em ~16,7 ms pelo compositor (Δ de −7 a +6 ms) e também foi descartada. **O E3v precisa medir
+na RTX 3050** e, no desenho do Olhar Malicioso e da escuridão, sair cedo pelo raio (o modelo é o `br_quake_idle` do §16.2).
+O CPU do `_draw` não ganhou código por perigo; o laço do `LegendHazards` ganhou um teste de bit. Nós: nenhum novo (cópias do
+corpo e escuridão são só estado para o E3v). Sem alocação no laço: cópias em arrays pré-alocados, iscas no pool fixo.
+`stress_horde.tscn` não foi rodado (horda não tocada).
+
+### 18.5 Bot e checks
+
+**Bot** (`sim_run --site=elite_four --secs=600 --dex=4 --allies=2 --every=30`, passo fixo, com o kit da Agatha):
+
+| Modo, seeds | Resultado |
+|---|---|
+| Normal 1 a 6 | morre antes do duelo da Lorelei (93, 101, 146, 111, 101, 119 s), igual ao E1/E2 |
+| Fácil 1, 3 | morre no Lapras (283 s; 251 s), igual |
+| Fácil 2 | vence a Lorelei; morre aos 357 s na horda do Bruno, igual ao E2 |
+| Fácil 4 a 6 | morre antes do duelo (159, 162, 155 s), igual |
+
+**O bot nunca chega à câmara da Agatha** (3ª): antes e depois são a mesma luta. O equilíbrio do kit fica com a conta do §18.3 e a
+partida do dono (risco 8).
+
+**Checks**:
+
+- `tools/check_elite_four_agatha.gd` (novo, passo fixo, produção): regra e kits do §5.3 (ids na ordem, dmg 9, every 2,2, sem
+  `slots`, ≥ 3 golpes na fase 1, ≥ 3/3/4 golpes liberados nas fases 1/2/3, ≥ 1 depois da fase 1, fúria só no ás, aviso ≥ 0,45,
+  sem repetição, Lance ainda sem kit); a isca não fere nem aplica efeito (`copy_fake`/`make_fake`); **Duplicata** (1 linha real
+  com sombra e 2 iscas, corpos a 170 px, o corpo some sem dano e reaparece na real, as 3 linhas cruzam o jogador e **só a real
+  fere**, as cópias somem com o golpe); **Soco Sombrio** (soco real 60 px atrás com sombra, isca 60 px na frente, cópia-isca do
+  corpo na frente, some e reaparece 110 px atrás, parado leva só o real, seguir em frente escapa); Tóxico; **Revoada** (6 com
+  sombra + 3 iscas, as iscas não ferem); Rasante (2 passagens, poças, Exposto); Supersônico; golpe que confunde fora com o
+  jogador confuso; **Sombra Noturna** (par real + isca cobrindo o jogador, 3 pares, 3 acertos de 12 × dificuldade com 100% real,
+  igual na fase 3); Lambida (some, reaparece a 90 px, cone 0,6/140, lentidão); Hipnose (24 → 340 no corpo, confunde); **Olhar
+  Malicioso** (2 anéis no centro, nada no aviso, fora de r 200 fere, dentro não, fica 5 s e some); Bote; Enrolar (−1,1 rad/s);
+  Lixo Tóxico (3 poças r 34 / 3,5 s); **Troca de Pele** (pele com sombra no lugar dele, ele foge, explode no quadro 72); Olhar
+  Paralisante; Bola Sombria (9 bolas; 14 na fase 3); Bomba de Lodo (3 poças); **Comedor de Sonhos** (longe = pula a mordida;
+  confuso = mordida r 80 e cura 4%; fora do sorteio com o jogador confuso); **Pesadelo** (aviso 0,8 s, escuro de 300 quadros, 2
+  sumiços, acaba quando ele cai); **Desfile Fantasma** (5 clones numerados a 220 px, 5 linhas com sombra que cruzam o jogador,
+  Exposto de 90 quadros); nada fere no aviso; luta natural de 3 × 45 s por Pokémon (fases e fúria na hora certa, todos os golpes
+  saem, mesma seed = mesma sequência, pior caso 18 ≤ 48).
+- `tools/run_checks.sh elite_four legend gym_moves gym_k boss_true`: 28 verdes. Suíte inteira (`tools/run_checks.sh`): **314
+  checks, 0 falhas** (413 s).
+- `python3 tools/elite_dps.py 0` e `1`: Lorelei e Bruno com os mesmos números de antes.
+
+### 18.6 Não verificado
+
+- Ninguém jogou. A leitura do Engano depende do E3v: hoje a isca e a verdadeira se desenham iguais (só a lógica as separa).
+- A meta de desempenho (§18.4): medida só na Intel integrada, com ruído maior que a meta.
+- A escuridão do Pesadelo existe só como estado (`dark_*`); "não afeta o HUD" é do E3v (um quad de tela, um material, sem
+  `BackBufferCopy`).
+- O duelo real da 3ª câmara só foi exercitado pelo `check_elite_four` (nome do golpe sob a barra); não houve captura do duelo.
+- Captura `docs/elite-four-moves/agatha.png` olhada só para a geometria: pares do Soco Sombrio e da Sombra Noturna em volta do
+  jogador, as 3 linhas da Duplicata cruzando o jogador, a pele do Arbok no lugar dele, as 5 linhas do Desfile. O Olhar Malicioso
+  e a Revoada nascem fora do recorte da folha (borda da arena). `agatha-sinais.png` e `agatha-cartao.png` são do método antigo
+  (Exposto e pista; o cartão com o selo ENGANO).
+
+### 18.7 Para o E3v (visual Agatha)
+
+Preencher `shaders/elite_agatha.gdshaderinc` (o shader `elite_hazard_agatha.gdshader` já existe), a entrada 2 de
+`GymMon.E4_SKINS` e, se seguir o método do §17 (aprovado pelo dono), `E4_DRAWN[2]`, o atlas `elite_agatha_motifs.png` e as
+poses. **Regra de ouro: o que tem `F_FAKE` nunca fere; o que tem `F_SHADOW` é o verdadeiro.** O desenho precisa separar os dois
+sem depender da cor: a verdadeira tem a sombra elíptica no chão (e, no corpo, os olhos vermelhos); a isca tremula em pontilhado
+de 50% (`Rule.fake_alpha`, já no alfa de `tint`) e não tem sombra. **Não pode haver nenhum outro sinal que favoreça a isca** (a
+isca não pode ser mais nítida, maior nem mais "ameaçadora" que a verdadeira), e a verdadeira não pode ficar sem sombra em nenhum
+quadro do aviso. Hoje o `LegendHazardArt` não manda os flags para a família elite: será preciso passá-los (por exemplo em T3.a,
+como já faz para as skins de ginásio nos círculos).
+
+Golpes e passos (ids da tabela de skins) e a função de cada desenho:
+
+| id | O que é | Real / isca | O que o desenho precisa dizer |
+|---|---|---|---|
+| `shadow-punch` (Gengar; passo do Pesadelo no ás) | círculo r 58 | **real atrás (F_SHADOW) + 1 isca na frente (F_FAKE)** | punho de sombra saindo do chão atrás do jogador; a isca é o mesmo punho, pontilhado, sem sombra |
+| `confuse-ray` | bola que persegue | real | orbe hipnótico (Gengar; o da Lorelei é outra skin) |
+| `toxic` | 3 zonas r 36, 4,5 s | real | poça roxa borbulhando que fica |
+| `double-team` | 3 linhas width 40 | **1 real (F_SHADOW) + 2 iscas (F_FAKE)** | rastro do corpo que avança na linha; cada linha sai de um Gengar |
+| `supersonic` | cone que confunde | real | arcos de som saindo da boca do Golbat |
+| `swoop-pass` | investida (pista do corpo) | real | morcego de asas abertas cruzando; poças pelo caminho |
+| `@poison_pool` | poça de veneno (Rasante, Lixo Tóxico, Bomba de Lodo) | real | bolhas de veneno 3 × 3 que estouram |
+| `poison-fang` | 2 bolas rápidas | real | presas |
+| `zubat-swarm` | 6 bolas da borda + 3 iscas | **6 reais (F_SHADOW) + 3 iscas (F_FAKE)** | morcegos; os reais com sombra no chão, as iscas pontilhadas |
+| `night-shade-hit` | círculo r 50, dano fixo | **real (F_SHADOW) + isca (F_FAKE) em cada tempo** | olhos/sombra que caem no chão; marcar dano fixo |
+| `lick` | cone 140 px | real | a língua |
+| `hypnosis` (Haunter; passo do Comedor de Sonhos) | anel que abre com abertura girando | real | espiral em 2 cores alternadas |
+| `mean-look` | 2 anéis sem abertura, da borda até r 200 | real | olhos na borda que fecham a arena; a área livre é o disco r 200 |
+| `glare` | cone, lentidão | real | olhar (olhos na boca do cone) |
+| `strike-lunge` | investida curta | real | bote da cobra |
+| `wrap` | anel que fecha girando | real | corpo do Arbok enrolando |
+| `gunk-shot` | 3 marcas r 46 + poças | real | lixo caindo e virando poça |
+| `shed-skin-burst` | círculo r 90 na pele | **real (F_SHADOW, `DC_SHED`)** | a pele (cópia do corpo) que incha e explode |
+| `shadow-ball` | salvas de bolas | real | (hoje `SK_SHADOW_BALL` tingido) |
+| `sludge-bomb` | 3 círculos r 58 + poças | real | bomba de lodo caindo |
+| `dream-eater-bite` | círculo r 80 condicional | real | boca que morde o jogador confuso |
+| `phantom-parade` | 5 linhas width 34 | **todas reais (F_SHADOW)** | 5 clones numerados (1 a 5) correndo pela linha |
+
+Sinais do corpo e estado (ler do `GymMon`, sem nó novo):
+
+- **Cópias do corpo**: para cada `k` com `decoy_t[k] > 0`: `DC_FAKE` = cópia-isca (pontilhada, sem sombra, sem olhos
+  vermelhos) em `decoy_at[k]`; `DC_SHED` = a pele do Arbok (verdadeira: com sombra); `DC_CLONE` = clone do Desfile com o número
+  `decoy_ord[k] + 1`. Some quando `decoy_t` chega a 0 (`decoy_life` dá a fração para o desvanecer).
+- **Corpo verdadeiro**: sempre o próprio sprite; desenhar sombra elíptica e olhos vermelhos (regra Engano). **Não pôr esses
+  sinais nas cópias-isca.**
+- **Sumiço** (`op` = 2, `OP_BLINK`): corpo invisível; a sombra do ponto de chegada em `blink_to` (é onde ele vai aparecer).
+- **Escuridão do Pesadelo**: `dark_wait` > 0 = aviso (a escuridão chegando); `dark_t` > 0 = escuro com visão de raio `dark_r` em
+  volta do jogador. Um quad de tela pixelado com borda pontilhada de 3 faixas, um material, sem `BackBufferCopy`; só os olhos do
+  Gengar e as telegrafias ficam visíveis; a HUD fica de fora.
+- **Exposto**: o do E1v (Rasante, Bote, Comedor de Sonhos, Desfile).
+
+Não mudar números nem as marcas (`tag`) dos perigos: a cura do Comedor de Sonhos usa a marca da mordida.
+
+
+## 19. Registro da fatia E3v, visual da Agatha (2026-12-13)
+
+Método do §17 (o que o dono aprovou no Bruno): cada golpe com um desenho reconhecível vindo de um atlas de motivos, três
+tempos (aviso, golpe, eco) e o corpo participando. A lógica, os números, os kits, os tempos e as marcas (`tag`) do E3
+(§18) não mudaram.
+
+### 19.1 O que entrou
+
+- **Atlas de motivos** `assets/vfx/elite_agatha_motifs.png` (512 × 384, células de 64 × 64, 42 desenhos), gerado por
+  `tools/make_elite_agatha_motifs.py` (reusa a classe `Cell` e a fumaça de `make_elite_bruno_motifs.py`): punho
+  espectral com o pulso em línguas de sombra, olho malvado em 3 quadros (fechado, meio, aberto; grande e pequeno), ponta
+  da língua e língua enrolada, espiral hipnótica (grande e pequena), bola das sombras (2 quadros), chama-fantasma (2
+  quadros; pequena e grande), dentadura de presas (aberta e fechada), arcada da mandíbula, morcego (asas para cima e
+  para baixo), bolhas de veneno (pequena, grande, estouro), caveira com ossos, bola de lodo, respingo (2 quadros), saco
+  de lixo com espinha de peixe, cabeça de capelo, gomo e ponta da cauda da Arbok, lasca de pele, escudo rachado,
+  fantasma (silhueta do Gengar, 2 tamanhos), fumaça (3 quadros) e gota. Índice de cor no vermelho; o shader troca pela
+  rampa do golpe (12 rampas de 5 cores: sombra, fantasma claro, veneno, lodo, língua, olho, olho de cobra, Arbok,
+  morcego, presas, hipnose, pele).
+- **Folha de sinais do corpo** `assets/vfx/elite_agatha_signs.png` (256 × 96, cor de verdade, gerada pelo mesmo
+  script): fumaça roxa do sumiço (4 quadros), números 1 a 5, olhos e sorriso do Gengar no escuro (2 quadros), cabeça da
+  cobra do Bote (aberta e fechada) e a **sombra elíptica** em 4 tamanhos. O `GymMon` desenha direto com
+  `canvas_item_add_texture_rect_region` (um comando por sinal, sem shader e sem nó).
+- **`shaders/elite_agatha.gdshaderinc`** (era stub; as 20 skins A_*) e `elite_hazard_agatha.gdshader` (decodifica os
+  flags e faz o pontilhado da isca). Peças que subiram para `elite_common.gdshaderinc` em vez de duplicar (lição 3 do
+  §17.8): o `uniform motifs`, `e4_spr`/`e4_spr_raw` (leitura do atlas), `e4_limb` (membro: perna, braço, língua),
+  `e4_warn` (aviso com a frente do tempo) e a struct `BC` com `e4_bc`. O `elite_bruno.gdshaderinc` passou a chamar
+  essas peças (`br_spr`, `br_limb`, `br_warn` viraram cascas); o desenho do Bruno não mudou (checks e captura iguais).
+- **`shaders/elite_dark.gdshader`** (novo): a escuridão do Pesadelo.
+- **`scripts/legend_hazard_art.gd`**: `ELITE_ATLAS[2]`, `AGATHA_PAD`/`AGATHA_SKY` (folga do quad por skin) e os flags
+  do Engano para o shader da Agatha: a skin vai com +256 na isca (`F_FAKE`) e +512 na verdadeira (`F_SHADOW`); a isca
+  leva o alfa da tinta (`Rule.fake_alpha`) no campo extra.
+- **`scripts/gym_mon.gd`**: `E4_SKINS[2]` (20 ids), `E4_DRAWN[2]` (eco de 0,45 s, direção dos círculos, poses), pose
+  `PO_LOOM` (o corpo sobe e incha no aviso e se joga para a frente no golpe: fantasma e cobra não socam), `_draw_deceit`
+  (sombra do verdadeiro, cópias, fumaça, números, olhos no escuro), `_draw_dark` (escuridão), a cabeça da cobra na ponta
+  da pista do Bote e o rastro da investida em silhueta roxa cheia. `elite_body_sign.gdshader` ganhou os modos 3 (cópia
+  em pontilhado na densidade do alfa) e 4 (cópia cheia tingida).
+- **Ferramentas**: `capture_gym_moves.gd` com as tiras da Agatha em `ANIM_AT`, `--wide=1` (quadros de tela inteira em
+  `<integrante>-tela.png`, para os golpes do tamanho da arena) e os sinais `engano`, `sumico`, `pele`, `clone` e
+  `escuro` na folha de sinais; `check_elite_four_agatha.gd` conta os perigos vivos onde o eco aparece e confere a skin
+  e a direção do Soco Sombrio.
+
+### 19.2 Engano: como a isca e a verdadeira se separam
+
+A regra é uma só, igual no chão (shader) e no corpo (`GymMon`):
+
+| | Verdadeira (`F_SHADOW`, o corpo, a pele, os clones do Desfile) | Isca (`F_FAKE`, `DC_FAKE`) |
+|---|---|---|
+| Desenho | o motivo cheio | **o mesmo motivo, no mesmo quadro, no mesmo tamanho** |
+| Sombra elíptica no chão | **sempre** (aviso, golpe; no sumiço já está em `blink_to`) | **nunca** |
+| Textura | cheia | pontilhado Bayer que tremula a 12 quadros/s, densidade `Rule.fake_alpha` (0,5) |
+| Fere | sim | não (lógica do E3) |
+
+- No shader a isca passa pela **mesma função** da verdadeira; a única ramificação é `ag_shadow(..., fake)` e o descarte
+  do pontilhado no fim do `fragment`. Não há cor, tamanho, brilho, ordem nem instante diferente.
+- No corpo: a cópia-isca é o quadro atual do sprite, sem tinta, no pontilhado do modo 3. O verdadeiro e as iscas
+  **surgem na mesma fumaça roxa, no mesmo instante** (as iscas ficam escondidas na fumaça pelos 0,25 s do sumiço, senão o
+  corpo que demora a aparecer denunciaria qual é o real pelo relógio).
+- Para o pontilhado só querer dizer "isca", o resto da Agatha não usa miolo pontilhado em silhueta de corpo: o motivo
+  "fantasma" do aviso é só contorno (o do Bruno tinha miolo ralo) e o rastro da investida é silhueta roxa cheia.
+- Os olhos vermelhos do verdadeiro, que o §6 e o §18.7 previam, **não entraram fora do Pesadelo**: seriam um segundo
+  sinal além da sombra (pedido desta fatia: nada mais pode denunciar). Só aparecem no escuro, onde o corpo some.
+- Todo objeto que fere e flutua (punho, morcego, presas, bolas, lodo no ar) tem sombra, mesmo nos golpes sem cópia: a
+  leitura "tem sombra, fere" vale para o kit inteiro.
+
+### 19.3 Golpe a golpe
+
+| Golpe (skin) | Aviso | Golpe | Eco |
+|---|---|---|---|
+| Soco Sombrio (`A_PUNCH`) | **Punho de sombra** grande armado atrás do Gengar que reapareceu, recuando em degraus e piscando; sombra embaixo | O punho atravessa o círculo num clarão, com riscos | Chamas-fantasma saltam e fumaça roxa |
+| Raio Confuso (`A_RAY`) | Espiral rosa e amarela girando no lugar | A espiral voa com 3 faíscas em órbita e sombra | Nuvem |
+| Tóxico (`A_TOXIC`) | Gotas caem do alto; caveira em contorno | Poça roxa de borda irregular borbulhando, **caveira com ossos cruzados** boiando | Some em pontilhado |
+| Poça de veneno (`A_POOL`) | — | Poça verde com bolhas que crescem e estouram | Some em pontilhado |
+| Duplicata (`A_TEAM`) | 3 Gengars saem da fumaça; trilhos e a silhueta do que vem, um passo à frente | O fantasma do Gengar dispara pela linha em 3 quadros com rastro e sombra | Chamas ao longo da linha |
+| Supersônico (`A_SONIC`) | Cone com arcos finos tracejados | **Ondas de som** onduladas, brancas e rosa, correndo para fora | As últimas somem |
+| Rasante (corpo) | Pista tracejada | O Golbat cruza com silhuetas roxas atrás e deixa 4 poças de veneno | — |
+| Presa Venenosa (`A_FANG`) | Dentadura de presas piscando e o rumo pontilhado | **Presas** que voam mordendo (abre e fecha), pingando veneno | Nuvem verde |
+| Revoada (`A_BAT`) | Morcegos batendo asas na borda, com o rumo | **Morcegos** voando; os 6 reais com sombra, as 3 iscas pontilhadas sem sombra | Nuvem |
+| Sombra Noturna (`A_NIGHT`) | Um par de **olhos** abre sobre o círculo (fechado, meio, aberto); escudo rachado embaixo (dano fixo) | Chama-fantasma grande e duas pequenas sobem | Chamas pequenas que somem |
+| Lambida (`A_LICK`) | **Língua** enrolada na boca, tremendo | A língua sai inteira e lambe o cone de um lado ao outro em 3 quadros, com rastro e baba | Recolhe; baba no chão |
+| Hipnose (`A_HYPNO`) | **Disco em espiral** girando em cima da cabeça | O anel é uma faixa de riscos em espiral rosa e amarelos que gira; espiral pequena em cada ponta da abertura | — |
+| Olhar Malicioso (`A_LOOK`) | **Roda de 12 olhos enormes** na beira da arena, abrindo | Os olhos fecham o cerco até r 200 e ficam encarando (piscam); borda rosa tracejada e faixa rala escura por fora | Os olhos fecham |
+| Olhar Paralisante (`A_GLARE`) | Dois **olhos de cobra** amarelos, de fenda, abrem no meio do cone | Arregalam num clarão; raios finos pelo cone | Fecham |
+| Bote (corpo) | Pista com a **cabeça da cobra** de boca aberta na ponta; fecha piscando | A Arbok dispara com silhuetas atrás | — |
+| Enrolar (`A_WRAP`) | Gomos aparecem um a um no anel | **Corpo da Arbok**: corrente de gomos roxos de barriga amarela ondulando, cabeça de capelo numa ponta da abertura e cauda na outra | Vira fumaça |
+| Lixo Tóxico (`A_GUNK`) | **Saco de lixo** com espinha de peixe cai em arco sobre a sombra que cresce | Estoura em respingo, gotas voam | Respingo desmancha (fica a poça) |
+| Troca de Pele (`A_SHED` + `DC_SHED`) | A **pele** (cópia clara do sprite, com sombra) fica e incha em degraus; lascas giram em volta | Pisca e estoura: lascas em arco, anel de choque | Fumaça e lascas |
+| Bola Sombria (`A_BALL`) | Esferas escuras piscando no corpo, rumo pontilhado | **Bolas das sombras** com redemoinho, rastro de fiapos e sombra | Nuvem |
+| Bomba de Lodo (`A_SLUDGE`) | **Bolas de lodo** caem do alto sobre as sombras | Respingo roxo com gotas | Desmancha (fica a poça) |
+| Comedor de Sonhos (`A_BITE`) | **Mandíbula**: duas arcadas de presas abertas em cima e embaixo, fechando em degraus | Batem no meio num clarão | Abrem; chamas-fantasma (o sonho) sobem |
+| Pesadelo (`dark`) | A escuridão fecha de fora para dentro em 8 degraus | Tela escura fora do disco r 190 em volta do jogador, borda de 3 faixas pontilhadas, **pares de olhos** que abrem no escuro; os olhos e o sorriso do Gengar por cima; avisos visíveis | Abre nos últimos 0,4 s |
+| Desfile Fantasma (`A_PARADE` + `DC_CLONE`) | 5 clones (cópias do sprite, com sombra) **numerados 1 a 5** | Cada um corre a sua linha na ordem | Chamas na linha |
+
+### 19.4 Escuridão do Pesadelo
+
+Um retângulo do tamanho da tela (mais 160 px de margem) em coordenadas de mundo, num canvas item filho do nó dos
+perigos com z −1 (z absoluto 2: acima do chão e dos sprites, abaixo dos perigos, que ficam em 3). Um material, uma
+passada, sem `BackBufferCopy` e sem ler a tela. A HUD é outra camada (`CanvasLayer`) e não é tocada. O shader descarta o
+disco de visão logo no começo (distância ao quadrado), pinta 3 faixas de 14 px (25%, 50%, 75%) e o resto em 15/16 (nunca
+massa cheia). O material é aquecido no cartão de apresentação junto com os sinais do corpo. Sem nó novo.
+
+### 19.5 Desvios e decisões
+
+- **Sem olhos vermelhos no verdadeiro fora do escuro** (§19.2).
+- **Sombra elíptica também nos golpes sem cópia** (§19.2).
+- **Rampas fora da paleta de 5 cores do §6** (como no Bruno): língua rosa, olhos, amarelo de cobra, azul do morcego,
+  branco das presas. Contorno, fundo, cor, veneno e olho são os do §6. A rampa de sombra ficou mais clara que o fundo
+  `#2a1840` porque o chão da cripta é roxo escuro e o punho sumia nele.
+- **O desenho cobre o alvo por 2 a 3 quadros** no golpe (punho, mandíbula, chamas, língua), como no Bruno.
+- **Olhar Malicioso**: os olhos ficam do lado de fora da borda (na faixa que fere); no aviso, com a faixa ainda fora da
+  arena, aparecem 100 px para dentro (na beira) e voltam para fora conforme fecha. Só a coroa de 96 px é pintada.
+- **`_face` não mexe em círculo com o corpo sumido** e o `_begin_blink` aponta `dir`/`reach` do soco a partir do ponto
+  de chegada (a isca espelhada). São campos que o círculo não usa na conta (§17.2); a lógica não muda.
+- **Fuga da Troca de Pele sem pista e sem rastro**: a investida de fuga tem `k` 0; uma pista avisaria um golpe que
+  não existe, e o rastro tapava a pele.
+- **Motivos em pé**: fantasmas, morcegos, presas e olhos não giram com o golpe (viram de lado por espelho).
+- **Problemas de lógica achados**: nenhum que impedisse o desenho. Observação: no Soco Sombrio o corpo reaparece a
+  50 px do centro do círculo de r 58, ou seja, dentro dele; o punho é desenhado armado atrás do corpo.
+
+### 19.6 Números
+
+Dano por segundo: nada mudou (kits e `elite_dps.py` intocados).
+
+Desempenho (`__GL_SYNC_TO_VBLANK=0 godot --resolution 1280x720 --fixed-fps 60 --disable-vsync -s
+tools/capture_gym_moves.gd -- --league=2 --bench=1`, Δ = visíveis − escondidos). **O driver da NVIDIA continua sem
+subir (`nvidia-smi` falha, kernel 7.0.0-44): tudo foi medido na Intel integrada (Mesa RPL-P)**, intercalando o Bruno
+como controle a cada rodada.
+
+| Pokémon | E3, skin provisória (§18.4) | E3v, 1ª versão (3 rodadas) | E3v final (2 rodadas) | `_draw` médio | perigos máx |
+|---|---|---|---|---|---|
+| Gengar | −0,05 / +0,02 | +0,33 / +0,15 / +0,35 | +0,19 / +0,29 ms | 110–115 µs | 7 |
+| Golbat | +0,24 / +0,36 | +0,21 / +0,19 / +0,26 | +0,20 / −0,13 ms | 124–125 µs | 15 |
+| Haunter | **+1,87 / +1,30** | +1,19 / +0,77 / +0,93 | **+0,36 / +0,73 ms** | 99–120 µs | 9 |
+| Arbok | +0,15 / +0,03 | +0,36 / +0,37 / +0,47 | +0,56 / +0,31 ms | 108–119 µs | 9 |
+| Gengar ás | +1,61 / +0,71 | +1,27 / +1,44 / +1,07 | **+1,26 / +0,76 ms** | 133–157 µs | 28 |
+| Controle (Bruno, mesmas rodadas) Onix / Hitmonchan / Hitmonlee / Onix 2 / Machamp | | +0,24 a +0,68 / +0,52 a +1,50 / −1,64 a +3,42 / +0,60 a +0,76 / +0,71 a +1,17 | +1,29, +0,43 / −0,70, +0,43 / +1,21, −1,85 / +0,93, +0,68 / +0,68, +1,14 ms | 92–149 µs | 6–18 |
+
+- Entre a 1ª versão e a final: saída cedo dos anéis (Hipnose e Enrolar: só a coroa do anel atual passa do teste de raio,
+  antes do ângulo e da distância à forma) e o sorteio dos olhos do escuro só no miolo da célula. O Olhar Malicioso já
+  nasceu com `ag_look_idle` (o modelo do `br_quake_idle`). O Haunter caiu de +1,3 a +1,9 para +0,4 a +0,7.
+- **A meta de +0,6 ms não foi verificada**: na Intel o próprio controle passa dela (o Machamp, que na RTX 3050 mede
+  +0,18 ms, aqui dá +0,7 a +1,2; o Hitmonlee oscila de −1,9 a +3,4). O pior da Agatha (Gengar ás, +0,8 a +1,3, com a
+  escuridão de tela inteira e 28 perigos) fica na mesma faixa do Machamp nesta GPU, o que sugere algo perto de +0,2 ms
+  na RTX, mas isso é estimativa, não medida. **Falta medir na RTX 3050.**
+- Nós: nenhum novo. Canvas items novos pelo `RenderingServer` (só na Agatha): 4 (sombras, cópias-isca, cópias cheias,
+  escuridão). Draw calls: a família elite continua um lote; a escuridão é 1 retângulo; cada sinal do corpo é 1 comando
+  (pior caso do Desfile: 6 sombras, 5 cópias, 5 números). Sem alocação por quadro (arrays e tabelas pré-alocados). O
+  bench não lança investida nem sumiço (como no §16 e §17): Soco Sombrio, Lambida, Duplicata, Rasante e Bote não entram
+  no pior caso medido, mas o Soco Sombrio entra pelo Pesadelo. `stress_horde.tscn` não foi rodado (horda não tocada).
+
+### 19.7 Verificação
+
+- Capturas olhadas uma a uma (`--resolution 1280x720`), em `docs/elite-four-moves/`: `agatha.png` (folha: aviso e golpe
+  por golpe), `agatha-animacao.png` (20 golpes × 6 quadros em sequência; Soco Sombrio, Duplicata, Revoada e Sombra
+  Noturna mostram a verdadeira e a isca lado a lado), `agatha-tela.png` (tela inteira: Duplicata, Revoada, Olhar
+  Malicioso, Pesadelo e Desfile), `agatha-sinais.png` (corpo: verdadeiro com sombra × isca pontilhada, sumiço, pele,
+  clone numerado, olhos no escuro, pista do Bote), `agatha-duelo.png` e `agatha-duelo-1x.png` (duelo real da 3ª
+  câmara, com o `PmdSprite` e o chão roxo da cripta) e `agatha-cartao.png`.
+- Checks: ver §19.9.
+
+### 19.8 O que não pôde ser verificado
+
+- **Desempenho na RTX 3050** (§19.6): só Intel integrada, ruído maior que a meta.
+- **Animação em movimento**: só quadros parados. O tremular da isca, o piscar dos olhos e o ritmo de 12 quadros/s não
+  foram vistos rodando. Ninguém jogou.
+- **Se o jogador aprende a regra jogando**: a sombra e o pontilhado se separam bem nos quadros parados e ampliados; a
+  1280 × 720, em movimento e com a horda de tiros do jogador por cima, depende do olho do dono. No chão roxo da cripta a
+  sombra (xadrez quase preto) contrasta menos que no chão claro das capturas da ferramenta.
+- **Duelo real**: os quadros saíram de Soco Sombrio, Tóxico, Supersônico, Rasante, Hipnose, Lambida, Olhar Paralisante,
+  Enrolar, Bola Sombria e Comedor de Sonhos. Duplicata, Revoada, Olhar Malicioso, Troca de Pele, Lixo Tóxico, Pesadelo e
+  Desfile (fases 2 e 3 e fúria) só foram vistos na ferramenta de captura, com `Sprite2D` simples e chão de Pewter. Em
+  especial a **escuridão sobre a arena real** (paredes, estandartes, evento da câmara) não foi capturada.
+- Desenhos mais fracos: a cabeça da cobra na ponta da pista do Bote (pequena, lê-se como "bicho de boca aberta"), a
+  dentadura da Presa Venenosa (lê-se como dentes, não necessariamente de morcego) e a Sombra Noturna, que fica
+  carregada quando os 3 pares se sobrepõem (6 círculos em 1 s em volta do jogador).
+- Som: nenhum som novo.
+
+### 19.9 Checks
+
+- `tools/run_checks.sh elite_four legend gym_moves gym_k boss_true`: 28 verdes (antes do último ajuste de desempenho e da sombra maior do corpo; os mesmos checks passaram de novo dentro da suíte inteira, rodada depois de tudo).
+- Suíte inteira (`tools/run_checks.sh`): **314 checks, 0 falhas** (395 s); `check_mewtwo_intro` falhou só em paralelo e passou no refazer em série.
+

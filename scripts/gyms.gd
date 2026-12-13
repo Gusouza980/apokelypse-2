@@ -16,12 +16,13 @@ const LEAGUE_PATH := "res://data/elite_four.json"
 enum { C_FAN, C_BEAM, C_CONE, C_BURST, C_RAIN, C_NOVA, C_PULSE, C_MINES, C_VORTEX, C_QUAKE, C_SPIN, C_HOMING, C_DASH,
 	C_ROT_CONE, C_RADIAL_WAVES, C_DRIFT_ZONES, C_SECTORS_CLOSE, C_STRIKES, C_VOLLEY, C_MARKS, C_EDGE_LINES, C_FISSURES,
 	C_BEAM_SWEEP, C_WAVE_WALL, C_CAGE, C_COIL, C_CROSS, C_ELEMENTAL, C_ORBIT_LAUNCH, C_EDGE_CONVERGE, C_MIND_WAVE, C_COMBO,
-	C_LEAP, C_DIVE, C_BURROW, C_BLINK, C_BLINK_BEHIND, C_GUARD, C_CHANNEL, C_MIRROR }
+	C_LEAP, C_DIVE, C_BURROW, C_BLINK, C_BLINK_BEHIND, C_GUARD, C_CHANNEL, C_MIRROR, C_DECOYS, C_DARK, C_SHRINK }
 const CAST_NAMES: Array[String] = ["fan", "beam", "cone", "burst", "rain", "nova", "pulse", "mines", "vortex", "quake", "spin",
 	"homing", "dash", "rot_cone", "radial_waves", "drift_zones", "sectors_close", "strikes", "volley", "marks", "edge_lines",
 	"fissures", "beam_sweep", "wave_wall", "cage", "coil", "cross", "elemental", "orbit_launch", "edge_converge", "mind_wave",
 	"combo",
-	"leap", "dive", "burrow", "blink", "blink_behind", "guard", "channel", "mirror"]
+	"leap", "dive", "burrow", "blink", "blink_behind", "guard", "channel", "mirror",
+	"decoys", "dark", "shrink"] # Agatha (fatia E3): cópias do corpo, escuridão do Pesadelo, arena que encolhe
 const GYM_PATTERNS := 13 ## casts < isto são padrões de ginásio (GymMon._spawn / investida)
 const ONHIT_NAMES: Array[String] = ["", "slow", "confuse", "frost", "drowsy", "grab"] ## índice = LegendHazards.ON_*
 enum { LEAVE_NONE, LEAVE_ICE, LEAVE_POISON, LEAVE_FIRE }
@@ -95,7 +96,7 @@ class Move:
 	var waves := 1 ## ondas ou salvas (radial_waves, volley)
 	var ahead := 0.0 ## `burst` do kit: o círculo nasce a esta distância à frente da origem, rumo ao jogador (0 = no jogador)
 	var offset := 0.0 ## `mind_wave`: desvio (rad) da abertura em relação ao eixo do jogador
-	var n_phase3 := 0 ## na fase 3, quantas vezes (paredes do `wave_wall`); 0 = como nas outras fases
+	var n_phase3 := 0 ## na fase 3, quantas vezes (paredes do `wave_wall`, salvas do `volley`); 0 = como nas outras fases
 	var flip_at := 0.0 ## `spin`: s depois do golpe em que o giro inverte (0 = nunca)
 	var flip_phase := 1 ## fase a partir da qual o giro inverte
 	var gap_min := 120.0 ## `wave_wall`: distância mínima (px) do vão até o jogador projetado na parede
@@ -106,6 +107,15 @@ class Move:
 	var in_cage := false ## chuva: cai dentro da última cela (Tumba de Rochas), não em volta do jogador
 	var on_body := false ## vórtice: nasce no corpo, não no jogador (Arremesso Sísmico)
 	var reopen := false ## sai também uma vez a cada fase nova e troca as minas antigas (Pedras Furtivas)
+	# --- Agatha (fatia E3, regra Engano) ---
+	var fakes := 0 ## cópias-isca de cada perigo com dano (LegendHazards.F_FAKE: nunca ferem, sem sombra); o real ganha F_SHADOW
+	var fake_d := 0.0 ## círculo com isca: distância (px) entre o real e a isca, os dois em volta do jogador
+	var dist := 0.0 ## blink/decoys: distância (px) do ponto de chegada (ou das cópias) ao jogador (0 = o padrão do cast)
+	var flee := false ## investida: corre para longe do jogador (a fuga da Troca de Pele)
+	var shed := false ## a pele que fica: o círculo do golpe é uma cópia do corpo, a verdadeira (com sombra), que explode
+	var clones := false ## edge_lines: as linhas saem de clones numerados (Desfile Fantasma), todas a `r` do jogador
+	var if_confused := false ## passo de combo que só sai se o jogador estiver confuso nessa hora (Comedor de Sonhos)
+	var heal_hit := 0.0 ## fração da vida máxima que o Pokémon cura quando este golpe acerta (Comedor de Sonhos)
 
 	func copy_from(o: Move) -> void:
 		id = o.id
@@ -562,6 +572,14 @@ static func kit_from(rows: Array, types: Array[String], who := "") -> Array[Move
 		m.in_cage = bool(row.get("in_cage", false))
 		m.on_body = bool(row.get("on_body", false))
 		m.reopen = bool(row.get("reopen", false))
+		m.fakes = int(row.get("fakes", 0))
+		m.fake_d = float(row.get("fake_d", 0.0))
+		m.dist = float(row.get("dist", 0.0))
+		m.flee = bool(row.get("flee", false))
+		m.shed = bool(row.get("shed", false))
+		m.clones = bool(row.get("clones", false))
+		m.if_confused = bool(row.get("if_confused", false))
+		m.heal_hit = float(row.get("heal_hit", 0.0))
 		if m.cast == C_CHANNEL and m.recover > 0.0:
 			push_error("kit %s: canal %s com recover (o Exposto atropelaria o canal)" % [who, m.id])
 			m.recover = 0.0

@@ -117,23 +117,6 @@ EPal br_pal() {
 	return P;
 }
 
-// Números do quadro, comuns a todas as skins: distância à forma, medida ao longo da borda, raio, ângulo, tempo em quadros,
-// fração do aviso, s do golpe, quadro, quadro do golpe (`f`), s depois do fim (`aft` ≥ 0 = eco, não fere).
-struct BC {
-	float sd;
-	float m;
-	float r;
-	float a;
-	float tq;
-	float u;
-	float sq;
-	float fr;
-	float f;
-	float aft;
-	bool warn;
-	bool live;
-};
-
 // Ponto do referencial do perigo (l.x ao longo de ax) no mundo.
 vec2 br_w(Hz h, vec2 l) {
 	return h.o + h.ax * l.x + h.ay * l.y;
@@ -148,20 +131,9 @@ vec2 br_rot(vec2 d, float a) {
 // --- Motivos do atlas ---
 
 // Índice de cor (0 vazio … 7) do motivo `id` no pixel atual: centro `c` (mundo), apontado para `dir`, no tamanho `k`
-// (1; 2; 3 = × 2,4: a variante desenhada nesse tamanho). Com `dir` para a esquerda o desenho é espelhado (luz em cima).
+// (1; 2; 3 = × 2,4: a variante desenhada nesse tamanho, logo depois da base no atlas). Leitura em elite_common (e4_spr).
 int br_spr(Hz h, vec2 c, vec2 dir, int id, float k) {
-	vec2 d = (h.cw - c) / PX;
-	if (abs(d.x) > 46.0 || abs(d.y) > 46.0) {
-		return 0;
-	}
-	float n = dot(d, vec2(-dir.y, dir.x));
-	vec2 o = floor(vec2(dot(d, dir), dir.x < -0.01 ? -n : n) + 32.0);
-	if (o.x < 0.0 || o.x > 63.0 || o.y < 0.0 || o.y > 63.0) {
-		return 0;
-	}
-	int v = id + (k < 1.5 ? 0 : (k < 2.5 ? 1 : 2));
-	vec4 t = texelFetch(motifs, ivec2(int(o.x) + (v % 8) * 64, int(o.y) + (v / 8) * 64), 0);
-	return t.a < 0.5 ? 0 : int(t.r * 15.94 + 0.5);
+	return e4_spr(h, c, dir, id + (k < 1.5 ? 0 : (k < 2.5 ? 1 : 2)));
 }
 
 // Cor do índice `ix` na rampa `rp`. Modo 0 cheio; 1 fantasma (o aviso: contorno na cor do meio e miolo ralo); 2 clarão
@@ -234,33 +206,9 @@ vec4 br_debris(Hz h, vec2 c, float n, float a0, float dist, float age, float lif
 	return br_put(h, c - up + vec2(cos(an), sin(an)) * rr, BR_E, mod(kk, 2.0) < 1.0 ? S_ROCK_M : S_ROCK_S, 1.0, rp, 0);
 }
 
-// Membro (perna ou braço): faixa de meia-largura `hw` pixels de arte, de t0 a t1 px ao longo de `dir` a partir de `o`.
-// Luz em cima, sombra embaixo, contorno; `band` > 0: uma faixa clara (atadura) a cada `band` pixels. Modo 1: fantasma.
+// Membro (perna ou braço) na rampa `rp`; `band` > 0: atadura clara a cada `band` pixels (e4_limb de elite_common).
 vec4 br_limb(Hz h, vec2 o, vec2 dir, float t0, float t1, float hw, int rp, int mode, float band) {
-	vec2 d = (h.cw - o) / PX;
-	float t = floor(dot(d, dir) + 0.5);
-	float n = floor(dot(d, vec2(-dir.y, dir.x)) + 0.5);
-	if (t < t0 / PX || t > t1 / PX || abs(n) > hw) {
-		return vec4(0.0);
-	}
-	bool edge = abs(n) == hw;
-	if (mode == 1) {
-		if (edge) {
-			return fract(t / 6.0) < 0.67 ? vec4(BR_RAMP[rp * 3 + 1], 1.0) : vec4(0.0);
-		}
-		return bayer4(h.cell) < 0.2 ? vec4(BR_RAMP[rp * 3], 0.9) : vec4(0.0);
-	}
-	if (edge) {
-		return vec4(BR_O, 1.0);
-	}
-	if (mode == 2) {
-		return vec4(1.0);
-	}
-	if (band > 0.0 && mod(t, band) < 1.0) {
-		return vec4(BR_W, 1.0);
-	}
-	float up = dir.x < -0.01 ? n : -n;
-	return vec4(BR_RAMP[rp * 3 + (up > hw * 0.35 ? 2 : (up < -hw * 0.35 ? 0 : 1))], 1.0);
+	return e4_limb(h, o, dir, t0, t1, hw, BR_O, BR_RAMP[rp * 3], BR_RAMP[rp * 3 + 1], BR_RAMP[rp * 3 + 2], mode, band, BR_W);
 }
 
 // Sombra no chão: elipse pontilhada de meio-eixo `rx` em `c`.
@@ -364,26 +312,7 @@ float br_jag(float m) {
 
 // Aviso comum: contorno de pedregulho com falhas, fio tracejado, miolo ralo e a frente do tempo tracejada.
 vec4 br_warn(Hz h, EPal P, float sd, float m, float r, float tq, float u, bool locked) {
-	vec4 e = e4_edge(P, sd, m, tq, u, locked, sd > -PX && sd < PX * 2.0 ? br_jag(m) : 0.0);
-	if (e.a > 0.0 || sd >= 0.0) {
-		return e;
-	}
-	vec4 acc = vec4(0.0);
-	if (bayer4(h.cell) < 0.015 + 0.03 * floor(u * 4.0) / 4.0) {
-		acc = vec4(P.d, 0.8);
-	}
-	float fc = 99.0;
-	if (h.kind == K_LINE) {
-		fc = abs(h.lp.x - h.len * u);
-	} else if (h.kind == K_CONE) {
-		fc = abs(r - h.reach * u);
-	} else if (h.kind == K_CIRCLE) {
-		fc = abs(r - h.rad * u);
-	}
-	if (fc < 1.0 && u < 0.97 && fract((h.cell.x + h.cell.y) / 4.0) < 0.5) {
-		acc = vec4(locked ? P.w : P.c, 1.0);
-	}
-	return acc;
+	return e4_warn(h, P, sd, m, r, tq, u, locked, sd > -PX && sd < PX * 2.0 ? br_jag(m) : 0.0);
 }
 
 // Fim do golpe: some em pontilhado nos últimos `secs` s.
@@ -1637,25 +1566,7 @@ vec4 e4_bruno(Hz h, int n) {
 		return vec4(0.0);
 	}
 	EPal P = br_pal();
-	BC b;
-	b.r = r;
-	b.tq = e4_q(h.tm);
-	b.warn = h.tm < h.tele;
-	b.sq = max(b.tq - h.tele, 0.0);
-	b.u = clamp(b.tq / max(h.tele, 0.01), 0.0, 1.0);
-	b.a = ang(h.lp);
-	b.sd = hz_sd(h, h.lp);
-	b.fr = e4_frame(h.tm);
-	b.f = b.warn ? -1.0 : floor(b.sq * E4_FPS + 0.001);
-	b.aft = h.tm - h.tele - h.act;
-	b.live = !b.warn && b.aft < 0.0;
-	if (h.kind == K_LINE) {
-		b.m = h.lp.x;
-	} else if (h.kind == K_CONE) {
-		b.m = abs(b.a) < h.rad - 0.04 ? b.a * h.reach : r;
-	} else {
-		b.m = b.a * r;
-	}
+	BC b = e4_bc(h, r);
 	if (n == B_CAGE) {
 		return br_cage(h, P, b);
 	}

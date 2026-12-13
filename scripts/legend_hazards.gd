@@ -18,6 +18,12 @@ const F_PULL := 4 ## puxa o jogador para o centro enquanto ativo
 const F_AIM := 8 ## durante o aviso, a direção segue o jogador (cone/linha)
 const F_HOME := 16 ## a bola faz curva atrás do jogador (HOME_TURN rad/s)
 const F_TRAIL := 32 ## a bola deixa poças de fogo pelo caminho (TRAIL_EVERY s)
+## Engano (regra da Agatha, plano 2026-12-12-elite-quatro-ataques §3.5, fatia E3). F_SHADOW: o perigo verdadeiro de um
+## golpe com cópias (o desenho põe a sombra elíptica no chão). F_FAKE: cópia-isca, que anda, mira e some como a
+## verdadeira, mas NUNCA fere (sem dano, efeito, puxão, rastro nem desgaste de bloqueador); o desenho a faz tremular em
+## pontilhado, sem sombra. O que se vê é o que fere: só o que não tem F_FAKE fere.
+const F_SHADOW := 64
+const F_FAKE := 128
 ## Empurrão: F_PULL com `thick` negativo empurra para fora do centro com a mesma força. Numa LINE que anda (`vel`), o
 ## F_PULL arrasta o jogador no sentido de `vel` a `thick` px/s (parede de onda do Surfar).
 
@@ -276,6 +282,36 @@ func add_bolt(at: Vector2, v: Vector2, radius: float, delay: float, wait: float,
 	return i
 
 
+## Torna o perigo `i` uma cópia-isca (F_FAKE): sem dano nem efeito, tinta com alfa × `alpha` (Rule.fake_alpha).
+func make_fake(i: int, alpha: float) -> void:
+	if i < 0:
+		return
+	flags[i] = (flags[i] | F_FAKE) & ~(F_SHADOW | F_PULL | F_TRAIL | F_BLOCK)
+	dmg[i] = 0.0
+	onhit[i] = ON_NONE
+	tag[i] = 0
+	tint[i] = Color(tint[i], tint[i].a * alpha)
+
+
+## Cópia-isca do perigo `i` (mesma forma, mesmo tempo e mesma skin), para o dono mudar a posição ou a direção.
+func copy_fake(i: int, alpha: float) -> int:
+	var z := _new(kind[i], pos[i], -t[i], tele[i], act[i], 0.0, tint[i], flags[i])
+	if z < 0:
+		return -1
+	vel[z] = vel[i]
+	dir[z] = dir[i]
+	rad[z] = rad[i]
+	reach[z] = reach[i]
+	thick[z] = thick[i]
+	spin[z] = spin[i]
+	gap_a[z] = gap_a[i]
+	gap_h[z] = gap_h[i]
+	ring0[z] = ring0[i]
+	skin[z] = skin[i]
+	make_fake(z, alpha)
+	return z
+
+
 func active(i: int) -> bool:
 	return t[i] >= tele[i] and t[i] < tele[i] + act[i]
 
@@ -380,8 +416,8 @@ func _step(i: int, delta: float, p: Vector2) -> void:
 		if world_r > 0.0 and here.distance_squared_to(center) > world_r * world_r:
 			t[i] = tele[i] + act[i]
 			return
-	if warn or _player == null:
-		return
+	if warn or _player == null or (fl & F_FAKE) != 0:
+		return # a isca nunca fere
 	var inside := _overlaps(i, p)
 	if not inside:
 		return

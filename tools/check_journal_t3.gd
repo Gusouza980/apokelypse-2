@@ -34,7 +34,12 @@ func _process(_delta: float) -> bool:
 			_wait = 0
 		1:
 			_menu = _scene.get_node("UI/Menu")
-			_scene.call("select_tab", "journal")
+			var daily := _menu.find_child("Diarias", true, false) as Button
+			if not (daily.get_node("Sub") as Label).text.begins_with("1 / 3"):
+				return _fail("resumo das diárias em Jogar")
+			daily.pressed.emit()
+			if str(_scene.call("current_tab")) != "journal":
+				return _fail("atalho das diárias")
 			_step = 2
 			_wait = 0
 		2:

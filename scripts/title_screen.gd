@@ -402,8 +402,9 @@ func _refresh_region() -> void:
 		if Regions.is_open(data, s.id) and not Regions.site_won(data, s.id):
 			next = s.name
 			break
-	_menu.set_region_summary("%s: %d / %d locais vencidos · %d / %d insígnias%s" % [r.name, Regions.sites_won(data, r.id),
-		r.sites.size(), Regions.badge_count(data, r.id), r.gyms(), ("\nSugerido: " + next) if next != "" else ""])
+	var won := Regions.sites_won(data, r.id)
+	_menu.set_region_summary("%s · %d / %d locais vencidos%s" % [r.name, won, r.sites.size(),
+		("\nSugerido: " + next) if next != "" else ""], won, r.sites.size())
 	# Botão do estojo (K4): a contagem e o marco de conjunto mais alto ativo, ou quantas faltam para o próximo.
 	var have := Regions.badge_count(data, r.id)
 	var top := ""

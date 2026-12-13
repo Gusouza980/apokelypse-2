@@ -40,23 +40,33 @@ const BAD := Color("ff8a7a")
 const JOURNAL_KINDS: Array[Array] = [["missions", "Missões"], ["achievements", "Conquistas"]]
 ## Medalhas das conquistas (tier 1 bronze, 2 prata, 3 ouro).
 const MEDALS: Array[Color] = [Color("c98a4b"), Color("c9d2dc"), Color("ffd23f")]
-const BAR_W := 170.0
+const BAR_W := 148.0
 const SOON := {}
 ## Ajustes (chave do GameSettings, título, explicação), na ordem do painel.
 const SETTING_ROWS: Array[Array] = preload("res://scripts/game_settings.gd").ROWS
-## Altura das linhas de Ajustes: 56 (era 64) para a linha do tamanho da HUD (plano 2026-12-08-tamanho-da-hud) caber
-## sem empurrar "Sair do jogo" para baixo do rodapé.
-const SETTING_ROW_H := 56.0
+## Altura das linhas de Ajustes para manter a saída acima do rodapé em 720p.
+const SETTING_ROW_H := 48.0
 ## Células do painel de recordes: chave e legenda (js/ui/menu.js:107-110).
-const RECORD_CELLS: Array[Array] = [["runs", "Runs"], ["best_time", "Melhor tempo"], ["best_level", "Melhor nível"], ["kills", "Derrotados"]]
+const RECORD_CELLS: Array[Array] = [["runs", "Partidas"], ["best_time", "Melhor tempo"], ["best_level", "Melhor nível"], ["kills", "Derrotados"]]
 const PAD_DEADZONE := 0.5
-const BAR_H := 64.0
+const BAR_H := 52.0
+const STATIONS := {
+	"play": "campfire", "collection": "gacha_machine", "progress": "tent_research",
+	"market": "stall_kecleon", "journal": "notice_board_new",
+}
+const HEADINGS := {
+	"play": "Expedição", "collection": "Coleção", "progress": "Pesquisa",
+	"market": "Mercado", "journal": "Diário", "settings": "Ajustes",
+}
 ## Painel da aba na tela de referência (1280 × 720): preso à direita; os altos esticam com a altura.
-const PANEL_RECT := Rect2(824, 88, 432, 560)
+const PANEL_RECT := Rect2(824, 72, 432, 592)
 const BASE := Vector2(1280, 720)
 const INK := Color("f4ecd8")
-const INK_SOFT := Color("c9bfa6")
+const INK_SOFT := Color("bdd3c7")
 const GOLD := Color("ffd23f")
+
+var _daily: Button
+var _route: HBoxContainer
 
 var tab := "play"
 ## Último dispositivo usado foi controle (troca as dicas do rodapé).
@@ -186,13 +196,14 @@ func show_partner(mon: Dictionary) -> void:
 		var label := Label.new()
 		label.text = type_name(id)
 		label.add_theme_font_size_override("font_size", 12)
-		label.add_theme_color_override("font_color", Color.WHITE)
+		label.add_theme_color_override("font_color", Color("102323") if type_color(id).get_luminance() > 0.3 else Color.WHITE)
 		chip.add_child(label)
 		_chips.add_child(chip)
 	var types: Array = mon.get("types", [])
 	var edge := type_color(str(types[0])) if not types.is_empty() else GOLD
-	var wood := _flat(Color("4a3220"), edge, 3, 6)
-	wood.set_content_margin_all(10)
+	var wood := _flat(Color("203e38"), edge, 0, 2)
+	wood.set_content_margin_all(7)
+	wood.border_width_left = 4
 	wood.shadow_color = Color(0, 0, 0, 0.4)
 	wood.shadow_size = 2
 	_plaque.add_theme_stylebox_override("panel", wood)
@@ -233,9 +244,19 @@ static func _thousands(n: int) -> String:
 	return out
 
 
-## Resumo da região na aba Jogar (locais vencidos, insígnias e o próximo local sugerido).
-func set_region_summary(text: String) -> void:
+## Cada segmento representa um local da região, independente da ordem de vitória.
+func set_region_summary(text: String, won: int, total: int) -> void:
 	_region_sub.text = text
+	if _route.get_child_count() != total:
+		for child in _route.get_children():
+			child.free()
+		for i in total:
+			var segment := ColorRect.new()
+			segment.size_flags_horizontal = SIZE_EXPAND_FILL
+			segment.custom_minimum_size.y = 5
+			_route.add_child(segment)
+	for i in total:
+		(_route.get_child(i) as ColorRect).color = Color("78dca6") if i < won else Color("39534d")
 
 
 ## Legenda do botão "Insígnias": contagem e o marco de conjunto mais alto ativo (ou o próximo).
@@ -297,12 +318,12 @@ func _build_bar() -> void:
 	logo.texture = load("res://assets/ui/logo.png")
 	logo.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 	logo.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
-	logo.position = Vector2(16, 8)
-	logo.size = Vector2(150, 48)
+	logo.position = Vector2(16, 4)
+	logo.size = Vector2(142, 44)
 	logo.mouse_filter = MOUSE_FILTER_IGNORE
 	add_child(logo)
 	var row := HBoxContainer.new()
-	_pin(row, Rect2(250, 12, 780, 40), Vector2(0.5, 0.0))
+	_pin(row, Rect2(250, 6, 780, 40), Vector2(0.5, 0.0))
 	row.alignment = BoxContainer.ALIGNMENT_CENTER
 	row.add_theme_constant_override("separation", 6)
 	add_child(row)
@@ -311,10 +332,15 @@ func _build_bar() -> void:
 		var b := Button.new()
 		b.name = "Aba_" + id
 		b.text = str(TAB_LABELS[id])
-		b.custom_minimum_size = Vector2(124, 40)
+		b.custom_minimum_size = Vector2(138, 40)
+		b.icon = load("res://assets/camp/%s.png" % STATIONS[id])
+		b.expand_icon = true
+		b.texture_filter = TEXTURE_FILTER_NEAREST
+		b.add_theme_constant_override("icon_max_width", 30)
+		b.add_theme_constant_override("h_separation", 6)
 		b.focus_mode = FOCUS_NONE
 		b.add_theme_font_override("font", _bold)
-		b.add_theme_font_size_override("font_size", 14)
+		b.add_theme_font_size_override("font_size", 13)
 		b.pressed.connect(select.bind(id))
 		row.add_child(b)
 		_tab_buttons[id] = b
@@ -322,7 +348,7 @@ func _build_bar() -> void:
 	_settings_btn = Button.new()
 	_settings_btn.name = "Aba_settings"
 	_settings_btn.text = "Ajustes"
-	_pin(_settings_btn, Rect2(1140, 12, 124, 40), Vector2(1.0, 0.0))
+	_pin(_settings_btn, Rect2(1140, 6, 124, 40), Vector2(1.0, 0.0))
 	_settings_btn.focus_mode = FOCUS_NONE
 	_settings_btn.add_theme_font_override("font", _bold)
 	_settings_btn.add_theme_font_size_override("font_size", 14)
@@ -355,28 +381,50 @@ func _key_hint(key: String) -> Label:
 	return l
 
 
-## `tall`: o painel ocupa a altura toda (Jogar, Ajustes); os outros encolhem até o conteúdo.
+## `tall`: o painel ocupa a altura toda (Diário, Ajustes); os outros encolhem até o conteúdo.
 func _panel_shell(id: String, tall: bool = false) -> VBoxContainer:
 	var shell := PanelContainer.new()
 	shell.name = "Painel_" + id
-	_pin(shell, PANEL_RECT if tall else Rect2(PANEL_RECT.position, Vector2(PANEL_RECT.size.x, 0)), Vector2(1.0, 0.0))
+	var bounds := PANEL_RECT if tall else Rect2(PANEL_RECT.end.x - 374, PANEL_RECT.position.y, 374, 0)
+	_pin(shell, bounds, Vector2(1.0, 0.0))
 	if tall:
 		shell.anchor_bottom = 1.0
 		shell.offset_bottom = PANEL_RECT.end.y - BASE.y
-	var box := _flat(Color(0.09, 0.07, 0.05, 0.9), Color("8a6a3e"), 3, 10)
-	box.set_content_margin_all(20)
+	var box := _flat(Color("102323fa"), Color("bb9458"), 2, 3)
+	box.border_width_bottom = 5
+	box.shadow_color = Color("050e12bc")
+	box.shadow_size = 5
+	box.shadow_offset = Vector2(0, 3)
+	box.set_content_margin_all(14)
 	shell.add_theme_stylebox_override("panel", box)
 	add_child(shell)
 	_panels[id] = shell
 	var col := VBoxContainer.new()
-	col.add_theme_constant_override("separation", 10)
+	col.add_theme_constant_override("separation", 7)
 	shell.add_child(col)
 	var heading := Label.new()
-	heading.text = str(TAB_LABELS[id])
+	heading.text = HEADINGS[id]
 	heading.add_theme_font_override("font", _bold)
-	heading.add_theme_font_size_override("font_size", 24)
+	heading.add_theme_font_size_override("font_size", 18)
 	heading.add_theme_color_override("font_color", GOLD)
-	col.add_child(heading)
+	var header := HBoxContainer.new()
+	header.add_theme_constant_override("separation", 10)
+	col.add_child(header)
+	header.add_child(heading)
+	var line := ColorRect.new()
+	line.color = Color("826d45")
+	line.size_flags_horizontal = SIZE_EXPAND_FILL
+	line.size_flags_vertical = SIZE_SHRINK_CENTER
+	line.custom_minimum_size.y = 2
+	header.add_child(line)
+	if STATIONS.has(id):
+		var emblem := TextureRect.new()
+		emblem.texture = load("res://assets/camp/%s.png" % STATIONS[id])
+		emblem.texture_filter = TEXTURE_FILTER_NEAREST
+		emblem.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+		emblem.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+		emblem.custom_minimum_size = Vector2(48, 36)
+		header.add_child(emblem)
 	return col
 
 
@@ -396,7 +444,7 @@ func _build_panels() -> void:
 
 
 func _build_play() -> void:
-	var col := _panel_shell("play", true)
+	var col := _panel_shell("play")
 	# Placa de madeira do parceiro; a borda pega a cor do primeiro tipo (como o palco do web).
 	_plaque = PanelContainer.new()
 	_plaque.name = "Placa"
@@ -406,17 +454,22 @@ func _build_play() -> void:
 	_plaque.add_child(who)
 	_partner_name = Label.new()
 	_partner_name.add_theme_font_override("font", _bold)
-	_partner_name.add_theme_font_size_override("font_size", 18)
+	_partner_name.add_theme_font_size_override("font_size", 16)
+	_partner_name.clip_text = true
+	_partner_name.size_flags_horizontal = SIZE_EXPAND_FILL
+	_partner_name.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
 	_partner_name.add_theme_color_override("font_color", INK)
 	who.add_child(_partner_name)
 	_chips = HBoxContainer.new()
 	_chips.add_theme_constant_override("separation", 6)
 	who.add_child(_chips)
 	col.add_child(_build_records())
-	col.add_child(_text("Escolha um local no mapa de Kanto e a dificuldade. A ordem é livre.", 14, INK_SOFT))
 	_region_sub = _text("", 14, INK)
 	_region_sub.name = "ResumoRegiao"
 	col.add_child(_region_sub)
+	_route = HBoxContainer.new()
+	_route.add_theme_constant_override("separation", 3)
+	col.add_child(_route)
 	# Estojo de insígnias (plano kanto, K4): mora junto do resumo de Kanto, acima do "Partir".
 	_badges_btn = _option("Insígnias", "")
 	_badges_btn.name = "Insignias"
@@ -424,14 +477,17 @@ func _build_play() -> void:
 		Sfx.ui(Sfx.CONFIRM)
 		badges_requested.emit())
 	col.add_child(_badges_btn)
-	var gap := Control.new()
-	gap.size_flags_vertical = SIZE_EXPAND_FILL
-	col.add_child(gap)
+	_daily = _option("Missões diárias", "")
+	_daily.name = "Diarias"
+	_daily.pressed.connect(func() -> void:
+		show_journal_kind("missions")
+		select("journal"))
+	col.add_child(_daily)
 	_depart = Button.new()
 	_depart.name = "Partir"
 	_depart.text = "Partir"
-	_depart.custom_minimum_size = Vector2(0, 60)
-	_gold(_depart, 20)
+	_depart.custom_minimum_size = Vector2(0, 46)
+	_gold(_depart, 18)
 	_depart.pressed.connect(func() -> void:
 		Sfx.ui(Sfx.CONFIRM)
 		depart_requested.emit())
@@ -445,8 +501,8 @@ func _build_records() -> HBoxContainer:
 	for pair: Array in RECORD_CELLS:
 		var cell := PanelContainer.new()
 		cell.size_flags_horizontal = SIZE_EXPAND_FILL
-		var box := _flat(Color(0.14, 0.11, 0.08, 0.9), Color(1, 1, 1, 0.12), 1, 6)
-		box.set_content_margin_all(6)
+		var box := _flat(Color("0b191b"), Color("0b191b"), 0, 0)
+		box.set_content_margin_all(3)
 		cell.add_theme_stylebox_override("panel", box)
 		var col := VBoxContainer.new()
 		col.add_theme_constant_override("separation", 0)
@@ -456,7 +512,7 @@ func _build_records() -> HBoxContainer:
 		value.text = "0"
 		value.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		value.add_theme_font_override("font", _bold)
-		value.add_theme_font_size_override("font_size", 15)
+		value.add_theme_font_size_override("font_size", 13)
 		value.add_theme_color_override("font_color", GOLD)
 		col.add_child(value)
 		var caption := Label.new()
@@ -478,7 +534,6 @@ func _build_progress() -> void:
 	tent.pressed.connect(func() -> void: upgrades_requested.emit())
 	col.add_child(tent)
 	_upgrade_sub = tent.get_node("Sub") as Label
-	col.add_child(_text("A tenda do cenário também abre o caderno de pesquisa.", 13, INK_SOFT))
 	# Maestria (plano maestria): níveis por tipo ganhos com as medalhas dos Pokémon.
 	var mastery := _option("Maestria", "")
 	mastery.name = "Maestria"
@@ -490,7 +545,6 @@ func _build_progress() -> void:
 ## Mercado (plano loja-kecleon): a Loja Kecleon e a Mochila. A Loja da Mimikyu (evento de Halloween do web) não existe.
 func _build_market() -> void:
 	var col := _panel_shell("market")
-	col.add_child(_text("Os irmãos Kecleon vendem 8 MTs por dia e Mentas. O que você compra vai para a Mochila.", 14, INK_SOFT))
 	var shop := _option("Loja Kecleon", "")
 	shop.name = "Loja"
 	shop.pressed.connect(func() -> void: shop_requested.emit("shop"))
@@ -501,7 +555,6 @@ func _build_market() -> void:
 	bag.pressed.connect(func() -> void: shop_requested.emit("bag"))
 	col.add_child(bag)
 	_bag_sub = bag.get_node("Sub") as Label
-	col.add_child(_text("Use as MTs e Mentas na Mochila. A barraca do cenário também abre a loja.", 13, INK_SOFT))
 
 
 func set_market_summary(shop: String, bag: String) -> void:
@@ -521,7 +574,6 @@ func set_mastery_summary(levels: int, top: int, medals: int) -> void:
 
 func _build_journal() -> void:
 	var col := _panel_shell("journal", true)
-	col.add_child(_text("Missões do dia e da semana, e conquistas da conta.", 14, INK_SOFT))
 	var tabs := HBoxContainer.new()
 	tabs.add_theme_constant_override("separation", 6)
 	col.add_child(tabs)
@@ -565,7 +617,7 @@ func show_journal_kind(kind: String) -> void:
 	for key: String in _journal_buttons.keys():
 		var on := key == kind
 		var b: Button = _journal_buttons[key]
-		b.add_theme_stylebox_override("normal", _flat(Color("3a2a16") if on else Color(0, 0, 0, 0), GOLD if on else Color(1, 1, 1, 0.25), 2, 6))
+		b.add_theme_stylebox_override("normal", _flat(Color("364332") if on else Color(0, 0, 0, 0), GOLD if on else Color(1, 1, 1, 0.25), 2, 6))
 		b.add_theme_stylebox_override("hover", _flat(Color(1, 1, 1, 0.08), GOLD if on else Color.WHITE, 2, 6))
 		b.add_theme_stylebox_override("focus", _flat(Color(1, 1, 1, 0.08), Color.WHITE, 2, 6))
 		b.add_theme_color_override("font_color", GOLD if on else INK_SOFT)
@@ -576,6 +628,10 @@ func show_journal_kind(kind: String) -> void:
 ## Repinta as missões. `rows`: [{slot ("daily/0"), title, prog, goal, reward, done, claimed,
 ## can_reroll}]. Linhas criadas uma vez por posição; só os textos mudam (o foco fica).
 func set_missions(rows: Array, rerolled: bool) -> void:
+	var completed := 0
+	var total := 0
+	var ready_count := 0
+	var objective := ""
 	var list: VBoxContainer = _journal_lists["missions"]
 	for row: Dictionary in rows:
 		var slot := str(row["slot"])
@@ -585,6 +641,14 @@ func set_missions(rows: Array, rerolled: bool) -> void:
 			elif slot == "daily/0":
 				list.add_child(_section("Diárias"))
 			_mission_rows[slot] = _mission_row(slot)
+		if slot.begins_with("daily/"):
+			total += 1
+			if bool(row["done"]):
+				completed += 1
+				if not bool(row["claimed"]):
+					ready_count += 1
+			elif objective.is_empty():
+				objective = str(row["title"])
 		var parts: Dictionary = _mission_rows[slot]
 		var b: Button = parts["button"]
 		(b.get_node("Titulo") as Label).text = str(row["title"])
@@ -611,7 +675,13 @@ func set_missions(rows: Array, rerolled: bool) -> void:
 		var swap: Button = parts["swap"]
 		if swap:
 			swap.visible = bool(row["can_reroll"]) and not rerolled
-	# Ordem: diárias primeiro, depois semanais (as seções entram na criação).
+	var summary := "%d / %d" % [completed, total]
+	if ready_count > 0:
+		objective = "Resgatar recompensas (%d)" % ready_count
+	elif objective.is_empty():
+		objective = "Todas concluídas" if total > 0 else "Ver diário"
+	(_daily.get_node("Sub") as Label).text = summary + "   ·   " + objective
+	_card_style(_daily, ready_count > 0)
 	_journal_note.text = "Troca de diária usada hoje." if rerolled else "Uma diária por dia pode ser trocada."
 
 
@@ -666,7 +736,7 @@ func _mission_row(slot: String) -> Dictionary:
 	(_journal_lists["missions"] as Node).add_child(line)
 	var b := Button.new()
 	b.name = "Missao_" + slot.replace("/", "_")
-	b.custom_minimum_size = Vector2(0, 72)
+	b.custom_minimum_size = Vector2(0, 62)
 	b.size_flags_horizontal = SIZE_EXPAND_FILL
 	var weekly := slot.begins_with("weekly")
 	var index := int(slot.get_slice("/", 1))
@@ -674,11 +744,11 @@ func _mission_row(slot: String) -> Dictionary:
 		_last_mission = b.name
 		claim_requested.emit(weekly, index))
 	line.add_child(b)
-	var title := _label_in(b, "Titulo", Vector2(12, 6), Vector2(300, 20), 12, true, INK, false)
+	var title := _label_in(b, "Titulo", Vector2(12, 6), Vector2(300, 20), 14, false, INK, false)
 	_stretch(title)
 	var bar := ColorRect.new()
 	bar.name = "Barra"
-	bar.position = Vector2(12, 32)
+	bar.position = Vector2(12, 29)
 	bar.size = Vector2(BAR_W, 8)
 	bar.color = Color(0, 0, 0, 0.45)
 	bar.mouse_filter = MOUSE_FILTER_IGNORE
@@ -688,15 +758,15 @@ func _mission_row(slot: String) -> Dictionary:
 	fill.size = Vector2(0, 8)
 	fill.mouse_filter = MOUSE_FILTER_IGNORE
 	bar.add_child(fill)
-	_label_in(b, "Progresso", Vector2(0, 26), Vector2(140, 20), 11, true, INK_SOFT, true)
-	_label_in(b, "Premio", Vector2(12, 48), Vector2(180, 20), 12, false, INK_SOFT, false)
-	_label_in(b, "Estado", Vector2(0, 48), Vector2(140, 20), 11, true, GOLD, true)
+	_label_in(b, "Progresso", Vector2(0, 22), Vector2(140, 20), 11, true, INK_SOFT, true)
+	_label_in(b, "Premio", Vector2(12, 38), Vector2(180, 20), 12, false, INK_SOFT, false)
+	_label_in(b, "Estado", Vector2(0, 42), Vector2(140, 20), 11, true, GOLD, true)
 	var swap: Button = null
 	if not weekly:
 		swap = Button.new()
 		swap.name = "Trocar_" + str(index)
 		swap.text = "Trocar"
-		swap.custom_minimum_size = Vector2(64, 72)
+		swap.custom_minimum_size = Vector2(64, 62)
 		swap.add_theme_font_size_override("font_size", 12)
 		_ghost(swap, 11)
 		swap.pressed.connect(func() -> void: reroll_requested.emit(index))
@@ -763,7 +833,6 @@ func _label_in(parent: Control, id: String, at: Vector2, size: Vector2, font_siz
 
 func _build_collection() -> void:
 	var col := _panel_shell("collection")
-	col.add_child(_text("Seus Pokémon, o parceiro da próxima run e as máquinas de gacha.", 14, INK_SOFT))
 	var dex := _option("Pokédex", "Veja a coleção e escolha o parceiro.")
 	dex.add_child(_count_label("ContagemDex"))
 	dex.name = "Pokedex"
@@ -774,7 +843,7 @@ func _build_collection() -> void:
 	gacha.name = "Gacha"
 	gacha.pressed.connect(func() -> void: gacha_requested.emit())
 	col.add_child(gacha)
-	var traits := _option("Traits", "Emblemas do gacha: escolha o que cada linha leva.")
+	var traits := _option("Traits", "Equipe emblemas por linha evolutiva.")
 	traits.add_child(_count_label("ContagemTraits"))
 	traits.name = "Traits"
 	traits.pressed.connect(func() -> void: traits_requested.emit())
@@ -787,10 +856,10 @@ func _build_collection() -> void:
 
 
 ## Volumes (plano 2026-12-08-som) entram numa linha só, Música e Efeitos lado a lado. Para caber acima do rodapé em
-## 1280 × 720, Ajustes perdeu a linha de explicação, as linhas ficam em SETTING_ROW_H de verdade e o espaço entre elas é 8.
+## 1280 × 720, Ajustes perdeu a linha de explicação, as linhas ficam em SETTING_ROW_H de verdade e o espaço entre elas é 6.
 func _build_settings() -> void:
 	var col := _panel_shell("settings", true)
-	col.add_theme_constant_override("separation", 8)
+	col.add_theme_constant_override("separation", 6)
 	for row in SETTING_ROWS:
 		col.add_child(_toggle(str(row[0]), str(row[1]), str(row[2])))
 		if str(row[0]) == "fullscreen":
@@ -799,13 +868,10 @@ func _build_settings() -> void:
 	col.add_child(_visual_style_row())
 	col.add_child(_attack_opacity_row())
 	col.add_child(_volume_pair())
-	var gap := Control.new()
-	gap.size_flags_vertical = SIZE_EXPAND_FILL
-	col.add_child(gap)
 	var leave := Button.new()
 	leave.name = "Sair"
 	leave.text = "Sair do jogo"
-	leave.custom_minimum_size = Vector2(0, 52)
+	leave.custom_minimum_size = Vector2(0, 42)
 	_ghost(leave, 15)
 	leave.pressed.connect(func() -> void: quit_requested.emit())
 	col.add_child(leave)
@@ -815,30 +881,10 @@ func _build_settings() -> void:
 func _toggle(key: String, title: String, sub: String) -> CheckButton:
 	var b := CheckButton.new()
 	b.name = "Ajuste_" + key
-	b.text = title
 	b.custom_minimum_size = Vector2(0, SETTING_ROW_H)
-	b.alignment = HORIZONTAL_ALIGNMENT_LEFT
-	b.vertical_icon_alignment = VERTICAL_ALIGNMENT_TOP
-	b.add_theme_font_override("font", _bold)
-	b.add_theme_font_size_override("font_size", 15)
-	for which in ["font_color", "font_hover_color", "font_pressed_color", "font_focus_color", "font_hover_pressed_color"]:
-		b.add_theme_color_override(which, INK)
 	_card_style(b, false)
-	for st: String in ["normal", "hover", "pressed", "focus"]:
-		var box := b.get_theme_stylebox(st) as StyleBoxFlat
-		if box:
-			# O título fica na metade de cima; a explicação (Label) ocupa a de baixo.
-			box.content_margin_left = 14
-			box.content_margin_top = 4
-			box.content_margin_bottom = 12 # era 28, depois 22; com HUD e volumes, Ajustes precisa caber acima do rodapé
-			box.content_margin_right = 12
-	var small := Label.new()
-	small.text = sub
-	small.position = Vector2(14, 36)
-	small.add_theme_font_size_override("font_size", 13)
-	small.add_theme_color_override("font_color", INK_SOFT)
-	small.mouse_filter = MOUSE_FILTER_IGNORE
-	b.add_child(small)
+	_label_in(b, "Titulo", Vector2(12, 4), Vector2(330, 20), 14, true, INK, false).text = title
+	_label_in(b, "Sub", Vector2(12, 25), Vector2(330, 21), 13, false, INK_SOFT, false).text = sub
 	var settings := _settings()
 	if settings:
 		b.set_pressed_no_signal(bool(settings.call("get_value", key)))
@@ -860,9 +906,9 @@ func _resolution_row() -> Button:
 	b.custom_minimum_size = Vector2(0, SETTING_ROW_H)
 	_card_style(b, false)
 	b.add_theme_stylebox_override("disabled", b.get_theme_stylebox("normal"))
-	(b.get_child(0) as Label).position = Vector2(14, 10)
-	(b.get_node("Sub") as Label).position = Vector2(14, 36)
-	_label_in(b, "Valor", Vector2(0, 10), Vector2(200, 20), 13, true, GOLD, true)
+	(b.get_child(0) as Label).position = Vector2(12, 4)
+	(b.get_node("Sub") as Label).position = Vector2(12, 25)
+	_label_in(b, "Valor", Vector2(0, 4), Vector2(200, 20), 13, true, GOLD, true)
 	_resolution_btn = b
 	var settings := _settings()
 	if settings:
@@ -878,9 +924,9 @@ func _hud_size_row() -> Button:
 	b.name = "Ajuste_hud_size"
 	b.custom_minimum_size = Vector2(0, SETTING_ROW_H)
 	_card_style(b, false)
-	(b.get_child(0) as Label).position = Vector2(14, 10)
-	(b.get_node("Sub") as Label).position = Vector2(14, 36)
-	_label_in(b, "Valor", Vector2(0, 10), Vector2(200, 20), 13, true, GOLD, true)
+	(b.get_child(0) as Label).position = Vector2(12, 4)
+	(b.get_node("Sub") as Label).position = Vector2(12, 25)
+	_label_in(b, "Valor", Vector2(0, 4), Vector2(200, 20), 13, true, GOLD, true)
 	var settings := _settings()
 	if settings:
 		var paint := func(_k: float = 1.0) -> void:
@@ -899,9 +945,9 @@ func _attack_opacity_row() -> Button:
 	b.name = "Ajuste_attack_opacity"
 	b.custom_minimum_size = Vector2(0, SETTING_ROW_H)
 	_card_style(b, false)
-	(b.get_child(0) as Label).position = Vector2(14, 10)
-	(b.get_node("Sub") as Label).position = Vector2(14, 36)
-	_label_in(b, "Valor", Vector2(0, 10), Vector2(200, 20), 13, true, GOLD, true)
+	(b.get_child(0) as Label).position = Vector2(12, 4)
+	(b.get_node("Sub") as Label).position = Vector2(12, 25)
+	_label_in(b, "Valor", Vector2(0, 4), Vector2(200, 20), 13, true, GOLD, true)
 	var settings := _settings()
 	if settings:
 		var paint := func(_p: int = 0) -> void:
@@ -920,9 +966,9 @@ func _visual_style_row() -> Button:
 	b.name = "Ajuste_visual_style"
 	b.custom_minimum_size = Vector2(0, SETTING_ROW_H)
 	_card_style(b, false)
-	(b.get_child(0) as Label).position = Vector2(14, 10)
-	(b.get_node("Sub") as Label).position = Vector2(14, 36)
-	_label_in(b, "Valor", Vector2(0, 10), Vector2(200, 20), 13, true, GOLD, true)
+	(b.get_child(0) as Label).position = Vector2(12, 4)
+	(b.get_node("Sub") as Label).position = Vector2(12, 25)
+	_label_in(b, "Valor", Vector2(0, 4), Vector2(200, 20), 13, true, GOLD, true)
 	var settings := _settings()
 	if settings:
 		var paint := func(_s: String = "") -> void:
@@ -945,7 +991,7 @@ func _volume_pair() -> HBoxContainer:
 		var key := str(row[0])
 		var b := Button.new()
 		b.name = "Ajuste_" + key
-		b.custom_minimum_size = Vector2(0, 48)
+		b.custom_minimum_size = Vector2(0, 42)
 		b.size_flags_horizontal = SIZE_EXPAND_FILL
 		_card_style(b, false)
 		_label_in(b, "Titulo", Vector2(12, 4), Vector2(170, 20), 14, true, INK, false).text = str(row[2])
@@ -1013,19 +1059,22 @@ func _build_footer() -> void:
 
 func _option(title: String, sub: String) -> Button:
 	var b := Button.new()
-	b.custom_minimum_size = Vector2(0, 76)
+	b.custom_minimum_size = Vector2(0, 54)
 	var t := Label.new()
 	t.text = title
-	t.position = Vector2(14, 10)
+	t.position = Vector2(12, 4)
 	t.add_theme_font_override("font", _bold)
-	t.add_theme_font_size_override("font_size", 16)
+	t.add_theme_font_size_override("font_size", 14)
 	t.add_theme_color_override("font_color", INK)
 	t.mouse_filter = MOUSE_FILTER_IGNORE
 	b.add_child(t)
 	var s := Label.new()
 	s.name = "Sub"
 	s.text = sub
-	s.position = Vector2(14, 40)
+	s.position = Vector2(12, 26)
+	s.size = Vector2(320, 22)
+	s.clip_text = true
+	s.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
 	s.add_theme_font_size_override("font_size", 13)
 	s.add_theme_color_override("font_color", INK_SOFT)
 	s.mouse_filter = MOUSE_FILTER_IGNORE
@@ -1039,7 +1088,7 @@ func _option(title: String, sub: String) -> Button:
 func _count_label(id: String) -> Label:
 	var l := Label.new()
 	l.name = id
-	l.position = Vector2(200, 10)
+	l.position = Vector2(158, 4)
 	l.size = Vector2(176, 24)
 	l.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 	l.add_theme_font_override("font", _bold)
@@ -1094,8 +1143,11 @@ func _paint_tabs() -> void:
 	for id: String in _tab_buttons.keys():
 		var b: Button = _tab_buttons[id]
 		var on := id == tab
-		var box := _flat(Color("3a2a16") if on else Color(0, 0, 0, 0), GOLD if on else Color(0, 0, 0, 0), 2, 8)
-		var hot := _flat(Color(1, 1, 1, 0.08), GOLD if on else Color(1, 1, 1, 0.25), 2, 8)
+		var box := _flat(Color("364332") if on else Color(0, 0, 0, 0), GOLD if on else Color(0, 0, 0, 0), 2, 2)
+		var hot := _flat(Color(1, 1, 1, 0.08), GOLD if on else Color(1, 1, 1, 0.25), 2, 2)
+		for style in [box, hot]:
+			style.content_margin_left = 6
+			style.content_margin_right = 6
 		b.add_theme_stylebox_override("normal", box)
 		b.add_theme_stylebox_override("hover", hot)
 		b.add_theme_stylebox_override("pressed", box)
@@ -1105,12 +1157,12 @@ func _paint_tabs() -> void:
 
 
 func _card_style(b: Button, on: bool) -> void:
-	var box := _flat(Color("3a2a16") if on else Color(0.14, 0.11, 0.08, 0.9), GOLD if on else Color(1, 1, 1, 0.18), 2, 8)
-	var hot := _flat(Color("4a3720"), GOLD if on else Color(1, 1, 1, 0.5), 2, 8)
+	var box := _flat(Color("364332") if on else Color("1c3635"), GOLD if on else Color("41625a"), 1, 2)
+	var hot := _flat(Color("30504a"), GOLD if on else Color(1, 1, 1, 0.5), 2, 2)
 	b.add_theme_stylebox_override("normal", box)
 	b.add_theme_stylebox_override("hover", hot)
 	b.add_theme_stylebox_override("pressed", box)
-	b.add_theme_stylebox_override("focus", _flat(Color(0, 0, 0, 0), Color.WHITE, 2, 8))
+	b.add_theme_stylebox_override("focus", _flat(Color(0, 0, 0, 0), Color("94f3cd"), 2, 2))
 
 
 func _focus_panel() -> void:
@@ -1153,11 +1205,13 @@ func _top_of(scroll: ScrollContainer) -> void:
 
 
 func _gold(btn: Button, size: int) -> void:
-	var box := _flat(Color("f0a31e"), Color("fff7d6"), 3, 9)
-	var hot := _flat(Color("ffe37a"), Color("fff7d6"), 3, 9)
+	var box := _flat(Color("f0a31e"), Color("c47a27"), 2, 2)
+	var hot := _flat(Color("ffe37a"), Color("c47a27"), 2, 2)
+	box.border_width_bottom = 5
+	hot.border_width_bottom = 5
 	btn.add_theme_stylebox_override("normal", box)
 	btn.add_theme_stylebox_override("hover", hot)
-	btn.add_theme_stylebox_override("pressed", _flat(Color("d4890f"), Color("fff7d6"), 3, 9))
+	btn.add_theme_stylebox_override("pressed", _flat(Color("d4890f"), Color("c47a27"), 2, 2))
 	btn.add_theme_stylebox_override("focus", hot)
 	btn.add_theme_font_override("font", _bold)
 	btn.add_theme_font_size_override("font_size", size)

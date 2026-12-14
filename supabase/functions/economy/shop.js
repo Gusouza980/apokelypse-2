@@ -55,7 +55,8 @@ export function purchase(s,e,now) {
       const key = root(dex);
       levels = s.pupg[key] ??= {};
       const cap = r.cap[["easy","normal","hard"][s.pdiff?.[key]] ?? "base"];
-      check(Object.keys(r.poke).reduce((n,k) => n + (levels[k] ?? 0),0) < cap,"cap");
+      // Como Upgrades.spent no jogo: nível acima do máximo (save do web: slotsDmg 4) não conta no teto.
+      check(Object.entries(r.poke).reduce((n,[k,v]) => n + Math.min(levels[k] ?? 0,v.prices.length),0) < cap,"cap");
     }
     const level = levels[id] ?? 0;
     check(integer(level) && level < row.prices.length && (!row.needs || levels[row.needs] > 0),"level");

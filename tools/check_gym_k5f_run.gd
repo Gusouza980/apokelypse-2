@@ -128,7 +128,7 @@ func _process(_delta: float) -> bool:
 			if _wait < 600:
 				return false
 			var fired: PackedInt32Array = _battle.get("brain").get("fired")
-			_check(int(_battle.get("brain").get("shots")) > 0, "Growlithe: leque e investida %s" % [fired])
+			_check(fired.size() == 4, "Growlithe: golpes %s" % [fired])
 			_hud_checks("GROWLITHE", "BLAINE 1/4")
 			_kill_gym(_battle.get("body"))
 			_step = 7
@@ -205,7 +205,7 @@ func _process(_delta: float) -> bool:
 			_member_checks(3)
 			_hud_checks("ARCANINE", "ÁS DE BLAINE")
 			var rage: PackedInt32Array = _battle.get("brain").get("fired")
-			_check(rage[rage.size() - 1] == 0, "o anel da fúria saiu antes: %s" % [rage])
+			_check(rage[4] == 0, "o Rei do Vulcão saiu antes: %s" % [rage])
 			var b: Variant = _battle.get("body")
 			_hurt_gym_to_rage(b)
 			_step = 12
@@ -224,7 +224,7 @@ func _process(_delta: float) -> bool:
 			var mech := _mech()
 			_check(int(mech.get("waves")) >= 1 and int(mech.get("eruptions")) >= 3, "cratera em fúria: ondas %d, erupções %d" % [int(mech.get("waves")), int(mech.get("eruptions"))])
 			var fired: PackedInt32Array = _battle.get("brain").get("fired")
-			_check(fired.size() == 4 and fired[3] > 0, "o anel da fúria não saiu: %s" % [fired])
+			_check(fired.size() == 8 and fired[4] > 0, "o Rei do Vulcão não saiu: %s" % [fired])
 			_kill_gym(_battle.get("body"))
 			_step = 14
 			_wait = 0

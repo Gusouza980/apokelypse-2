@@ -37,6 +37,7 @@ const ELITE_SHADERS: Array[Shader] = [
 	preload("res://shaders/gym_hazard_erika.gdshader"), # 7: kits da Erika
 	preload("res://shaders/gym_hazard_koga.gdshader"), # 8: kits do Koga
 	preload("res://shaders/gym_hazard_sabrina.gdshader"), # 9: kits da Sabrina
+	preload("res://shaders/gym_hazard_blaine.gdshader"), # 10: kits do Blaine
 ]
 ## Atlas de motivos do integrante (uniform `motifs` do shader dele; null = o shader não usa). Bruno: fatia §17 do plano
 ## 2026-12-12 (tools/make_elite_bruno_motifs.py).
@@ -44,7 +45,8 @@ const ELITE_ATLAS: Array[Texture2D] = [null, preload("res://assets/vfx/elite_bru
 	preload("res://assets/vfx/elite_agatha_motifs.png"), preload("res://assets/vfx/elite_lance_motifs.png"),
 	preload("res://assets/vfx/gym_brock_motifs.png"), preload("res://assets/vfx/gym_misty_motifs.png"),
 	preload("res://assets/vfx/gym_surge_motifs.png"), preload("res://assets/vfx/gym_erika_motifs.png"),
-	preload("res://assets/vfx/gym_koga_motifs.png"), preload("res://assets/vfx/gym_sabrina_motifs.png")]
+	preload("res://assets/vfx/gym_koga_motifs.png"), preload("res://assets/vfx/gym_sabrina_motifs.png"),
+	preload("res://assets/vfx/gym_blaine_motifs.png")]
 ## Bruno (§17): quanto o quad de cada skin (ordem B_* de shaders/elite_bruno.gdshaderinc) cresce além da forma, para os
 ## desenhos que saem dela (punho armado na borda, pedras que saltam, nuvens de poeira), e quanto sobe (o que cai do alto).
 const BRUNO_PAD: PackedFloat32Array = [26.0, 50.0, 60.0, 30.0, 0.0, 104.0, 104.0, 104.0, 104.0, 0.0, 30.0, 50.0, 50.0, 30.0,
@@ -118,6 +120,15 @@ const SABRINA_SKY: PackedFloat32Array = [0.0, 0.0, 40.0, 0.0, 70.0, 0.0, 0.0, 60
 const SABRINA_STAGE := 9
 const SABRINA_CONF := 6
 const SABRINA_SLAP := 8
+## Blaine (fatia Bl1v): o mesmo, na ordem BL_* de shaders/gym_blaine.gdshaderinc (a mandíbula aberta em volta do pouso, as
+## línguas da Roda de Fogo, os arcos do Uivo acima da cabeça, o chifre na frente da corrida, o 大 no meio da cruz, as
+## chamas na frente da Onda de Calor, o Rapidash na entrada da travessia, os traços de lado do Lança-Chamas, a coluna de
+## fogo da Erupção, as labaredas do Inferno).
+const BLAINE_PAD: PackedFloat32Array = [8.0, 26.0, 0.0, 12.0, 30.0, 14.0, 0.0, 12.0, 44.0, 26.0, 26.0, 20.0, 16.0, 30.0,
+	20.0, 36.0, 30.0, 16.0, 20.0, 40.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0]
+const BLAINE_SKY: PackedFloat32Array = [0.0, 0.0, 0.0, 0.0, 50.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0,
+	110.0, 0.0, 0.0, 0.0, 130.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0]
+const BLAINE_STAGE := 10
 const GYM_FAMILY := 5
 const ELITE_FAMILY := 6
 ## Ordem dos estilos em shaders/gym_hazard.gdshader (TY_*); o índice de Journal.types é convertido por nome.
@@ -424,6 +435,13 @@ func draw(hz: LegendHazards) -> void:
 					if en == SABRINA_CONF or en == SABRINA_SLAP:
 						ax = face # o quad deita de quem lança (o Mr. Mime ou uma imagem do Espelho) ao alvo
 						x0 -= len
+			elif stage == BLAINE_STAGE:
+				var en := e % LegendHazards.E4_PER_STAGE
+				x0 -= BLAINE_PAD[en]
+				x1 += BLAINE_PAD[en]
+				hy += BLAINE_PAD[en]
+				if k == LegendHazards.CIRCLE:
+					y0 = -hy - BLAINE_SKY[en]
 		if y0 == 0.0:
 			y0 = -hy
 		var c: Color = hz.tint[i]

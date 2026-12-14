@@ -74,6 +74,7 @@ Ensina a janela de punição no primeiro ginásio.
    **S1v. Lt. Surge, visual:** mesmo método; capturas em `docs/gym-moves/surge*.png`. Feito em 2026-12-14 (registro na seção S1v).
    **E1v. Erika, visual:** mesmo método; capturas em `docs/gym-moves/erika*.png`. Feito em 2026-12-14 (registro na seção E1v).
    **K1v. Koga, visual:** mesmo método; capturas em `docs/gym-moves/koga*.png`. Feito em 2026-12-14 (registro na seção K1v).
+   **Bl1v. Blaine, visual:** mesmo método; capturas em `docs/gym-moves/blaine*.png`. Feito em 2026-12-14 (registro na seção Bl1v).
 4. **Dono joga** e aprova o padrão. Só então os outros 7, um por fatia, na ordem de Kanto.
 
 ## Critérios de aceite (Brock)
@@ -630,3 +631,98 @@ quieta. Na RTX 3050 não foi medido. O bench não lança sumiço, canal nem Espe
 - **Pó do Sono**: `orbit` 140 é medido do centro da arena; as nuvens não saem da Venomoth.
 - **Cinese**: as colheres nascem a 56 px do corpo e ficam paradas no aviso (o giro é só desenho); `spin` 0,8 quase não
   curva em 3 s.
+
+## Bl1v. Registro do visual do Blaine (2026-12-14)
+
+Regra **Chão em Brasa**. Kits e números já estavam em `data/gyms.json` (`leaders.cinnabar_gym`); esta fatia só desenha.
+
+### O que entrou
+
+- **Lugar do líder**: `GymMon.BLAINE = 10` em `LEADER_STAGE` (skins na faixa `SK_E4_0 + 32 × 10`, 20 skins `BL_*`). O
+  `LegendHazardArt` ganhou o 11º shader (`shaders/gym_hazard_blaine.gdshader`), o atlas e as tabelas `BLAINE_PAD` /
+  `BLAINE_SKY`. Eco de 0,45 s e poses como nos outros. Elite 4 e os outros líderes não mudam.
+- **Atlas** `assets/vfx/gym_blaine_motifs.png` (`tools/make_gym_blaine_motifs.py`): as 35 células do **Bruno** na mesma
+  ordem (o gerador importa o dele; o arquivo dele não é regravado) e 15 novas: brasa, mandíbula, labareda grande (2
+  quadros), língua de fogo deitada (2), ferradura, perna com casco, chifre, o 大, Rapidash a galope (2), pegada, cone
+  do vulcão e coroa.
+- **Shader** `shaders/gym_blaine.gdshaderinc`, incluído depois de `elite_bruno` e `gym_brock`. Reaproveita sem cópia e
+  sem alterar: a poça de fogo do Bruno (`br_pool`), a estrela, a poeira, as pedras que saltam, as rachaduras, as divisas
+  e a saída do anel.
+- **Leitura em Cinnabar** (lava vermelho-alaranjada, sem contorno, e aviso de lava em laranja): todo **aviso é azul de
+  maçarico** (creme nos golpes de tipo Normal: Pisotão, Chifrada, Velocidade Extrema); o fogo do golpe é amarelo-claro
+  com contorno quase preto; a poça que fica no chão é a do Bruno com um **fio azul tracejado** por dentro da borda.
+- **Só desenho, dano 0**: as pistas das cinco investidas e o círculo do Uivo (`CHARGE_KEY`).
+- **O aro que fecha o Inferno** usava a skin do Articuno (família de lendário, tingida). Com a chave nova `RING_KEY`
+  (`@ring`) na tabela do líder ele ganha desenho próprio; quem não tem a chave (Lorelei) segue igual.
+- **Corpo**: o Growlithe se ergue e se joga nas Brasas, gira na Roda de Fogo e estica o pescoço tremendo no Uivo; o
+  Ponyta empina e bate (Pisotão, Redemoinho); o Rapidash dá o coice da Explosão de Fogo e encolhe tremendo antes da
+  Onda de Calor; o Arcanine dá o coice do Lança-Chamas, bate no chão na Erupção e treme e salta aberto no Inferno.
+- `tools/capture_gym_moves.gd`: tempos do Blaine (`ANIM_AT`, `WIDE_AT`).
+
+### Golpe a golpe
+
+| Golpe | Aviso | Golpe | Eco |
+|---|---|---|---|
+| Brasas | chama-piloto azul na boca, rumo pontilhado de cada brasa com seta | carvão aceso com cauda de chama e faíscas | estrela de brasa |
+| Presas de Fogo | mandíbula aberta em volta do pouso, em fantasma azul; travada, vira osso e pisca | fecha no meio, clarão, estrela, chamas em roda | fumaça; depois a poça |
+| Roda de Fogo | três raios de línguas em fantasma azul, cubo tracejado | línguas de fogo correndo para a ponta, cubo girando | chaminhas somem |
+| Uivo | arcos de som sobem da boca; 8 chamas acendem em volta, uma a uma | — | aro de choque e labaredas |
+| Investida de Chamas | ferraduras-fantasma aparecem até a ponta | ferradura em brasa com chama a cada passada | marcas somem; poças |
+| Pisotão | duas pernas com casco sobem dos lados, sombra, rachaduras até a borda | batem com estrela, dois aros de choque, pedras | ferraduras e poeira |
+| Redemoinho de Fogo | espiral e línguas em fantasma azul girando devagar | cata-vento de línguas que escorrem para o meio, labareda no olho | fumaça |
+| Chifrada | chifre-fantasma correndo, divisas | chifre piscando na frente, riscos de velocidade | estrela onde parou |
+| Explosão de Fogo | 大 azul vazado no cruzamento, chaminhas-piloto pelos braços | 大 em clarão, línguas saindo pelos quatro braços | chaminhas somem |
+| Onda de Calor | arcos tracejados azuis por onde passa, divisas na saída | três fios que ondulam e chamas na frente | — |
+| Galope em Chamas | Rapidash-fantasma na entrada, divisas no rumo | Rapidash cruza em 3 quadros com rastro de línguas | ferraduras e chaminhas |
+| Velocidade Extrema | três divisas grandes piscando, pegadas-fantasma | riscos brancos e divisas residuais | pegadas |
+| Lança-Chamas | chama-piloto na boca, traços do lado para onde varre | jato de línguas com miolo claro | fagulhas |
+| Erupção | cone do vulcão brota em fantasma azul (vazado) | coluna de três labaredas, bombas de lava | cone some, fumaça |
+| Inferno | labaredas em fantasma azul nos três setores; depois chamas azuis na borda | campo de labaredas; aro de chamas que fecha, divisas na saída | chaminhas |
+| Rei do Vulcão | os mesmos, com a coroa sobre o cone | pegadas em brasa, coluna com coroa, onda com labaredas grandes | — |
+
+### Números (desempenho)
+
+`--gym=cinnabar_gym --bench=1`, mesma linha de comando da seção B1v, GPU integrada (Mesa Intel RPL-P), carga média
+0,9 a 1,1 (rodadas repetidas diferiram em até 0,03 ms).
+
+| Caso (Intel integrada) | Δ visíveis − escondidos (r1 / r2) | `_draw` médio | perigos máx |
+|---|---|---|---|
+| Growlithe | +0,14 / +0,11 ms | 75 µs | 12 |
+| Ponyta | +0,19 / +0,18 ms | 62–64 µs | 8 |
+| Rapidash | +0,32 / +0,31 ms | 55–66 µs | 5 |
+| Arcanine, tudo junto | +0,85 / +0,87 ms | 64–65 µs | 16 |
+| Arcanine, só Inferno | +0,54 antes; +0,50 / +0,47 depois da saída cedo | 48–52 µs | 4 |
+| Arcanine, só Lança-Chamas / Erupção / Rei do Vulcão | +0,17 / +0,15 / +0,21 ms | 46–61 µs | 1–10 |
+
+O Arcanine com **todos os golpes ao mesmo tempo** passa da meta de 0,6 ms (0,86); cada golpe sozinho fica abaixo. O
+kit lança um por vez, então o caso de jogo é o da linha de cada golpe. O Inferno são três setores que cobrem 3/4 da
+tela: sai antes do ângulo (fora do raio, longe da cunha, eco terminado) e lê o atlas uma vez por pixel; os anéis (Onda
+de Calor, aro do Inferno) saem só com o raio. Na RTX 3050 não foi medido. O bench não lança investida, salto nem canal.
+Nós novos: nenhum. `stress_horde.tscn` não foi rodado (horda não tocada).
+
+### Verificação
+
+- `tools/run_checks.sh gym elite`: 28 verdes, sem refazer em série. O `check_gym_kits` passou a cobrir `cinnabar_gym` (87 golpes).
+- Capturas olhadas: `blaine-animacao.png` (17 golpes × 6 quadros), `blaine-tela.png`, `blaine.png`, `blaine-sinais.png`.
+  Refeitos depois de olhar: o Redemoinho (chaminhas soltas viraram cata-vento de línguas), os arcos do Uivo (ficavam
+  atrás do corpo), o aviso das Brasas (cinco fantasmas sobrepostos viravam uma mancha), a perna do Pisotão, os fios da
+  Onda de Calor (1 px), o Rapidash (girava com a faixa; agora fica de lado) e o 大 e o cone no fim do aviso (o clarão
+  cheio tapava o jogador; ficaram vazados).
+
+### Não verificado e pontos fracos
+
+- Ninguém jogou. A captura não tem a **mecânica da arena** (a lava que sobe, os gêiseres): a distinção do fogo do golpe
+  foi vista só contra o piso de Cinnabar, não ao lado da onda de lava. `blaine-cartao.png` foi gerado e não olhado.
+- Desenhos mais fracos: **Pisotão** (a perna com casco lê como bloco no clarão); **Lança-Chamas** (lê como campo de
+  línguas em fileiras, pouco como jato contínuo); **Roda de Fogo** (são três raios, não uma roda); **Explosão de Fogo**
+  (a área é um X de quatro braços: o 大 fica só no meio); **Galope** (a entrada da faixa fica na borda da arena, e o
+  Rapidash aparece em 3 posições); a poça de fogo é a do Bruno, vermelho-escura, perto das cores da lava (o fio azul
+  é o que a separa).
+- As chamas-fantasma azuis pequenas podem lembrar gotas num quadro parado.
+
+### Propostas (não aplicadas: mexem em `data/gyms.json`)
+
+- **Explosão de Fogo**: um cast de cinco braços (ou um quinto braço para cima) deixaria a área igual ao 大.
+- **Roda de Fogo**: `n` 4 e `len` menor leriam mais como roda.
+- **Galope em Chamas**: `act` 0,26 dá só 3 quadros de travessia; 0,4 deixaria o galope visível.
+- **Pisotão / Fogo Selvagem**: `r` 130–140 com `tele` 0,6 é quase um terço da arena; conferir jogando.

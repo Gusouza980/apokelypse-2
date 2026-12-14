@@ -64,7 +64,10 @@ var buff_max_slots := 0
 var buff_reduction_cap := 0.0
 var buff_def_type_cap := 0.0
 ## Chefes (plano 2026-12-11-chefes-dano-real-e-regen): parte do dano de chefe que é real e pausa da regeneração ao apanhar.
-var boss_true_frac := 0.0
+## A parte real vem da dificuldade da run (data/difficulty.json boss.true_frac).
+var boss_true_frac: float:
+	get:
+		return RunConfig.diff.boss_true_frac
 var regen_pause := 0.0
 var ring_margin_min := 0.0
 var ring_margin_max := 0.0
@@ -395,7 +398,6 @@ func _init() -> void:
 	buff_universal = buffs.get("universal", [])
 	buff_excluded = buffs.get("excluded", [])
 	var boss: Dictionary = parsed.get("boss", {})
-	boss_true_frac = _num(boss, "true_frac")
 	regen_pause = _num(boss, "regen_pause")
 	var loot: Dictionary = parsed.get("loot", {})
 	heal_chance = _num(loot, "heal_chance")

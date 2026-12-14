@@ -9,8 +9,8 @@ extends CanvasLayer
 ## relógio. Pixel art (revisão de 2026-12-11): o Moltres fica sempre em escala 1 na grade de arte, o
 ## tremor anda em px de arte inteiros, véu, clarão e luz da erupção mudam em degraus e o nome é de
 ## blocos (bitmap 5 × 7). No fim devolve câmera, HUD e controle e emite `finished` com o ponto onde o Moltres paira
-## (o rift_system cria ali o chefe de verdade). Tudo é função de `t`: pular a cena (Espaço/Esc/Enter
-## só no debug, como no Mew) cai no estado final.
+## (o rift_system cria ali o chefe de verdade). Tudo é função de `t`: pular a cena (Kit.wants_skip)
+## cai no estado final.
 
 signal finished(at: Vector2)
 
@@ -194,12 +194,7 @@ func seek(to: float) -> void:
 
 
 func _unhandled_input(event: InputEvent) -> void:
-	if not _on or not OS.is_debug_build():
-		return
-	var key := event as InputEventKey
-	if key == null or not key.pressed or key.echo:
-		return
-	if key.keycode == KEY_SPACE or key.keycode == KEY_ESCAPE or key.keycode == KEY_ENTER:
+	if _on and Kit.wants_skip(event, t):
 		skip()
 		get_viewport().set_input_as_handled()
 
@@ -684,8 +679,8 @@ func _draw_view() -> void:
 		_title.position = Vector2.ZERO
 		_title.size = box
 		_title.queue_redraw()
-	if _on and OS.is_debug_build() and t > 1.0 and t < Cue.END - 0.6:
-		Kit.text(_view, "Espaço pula a entrada", Vector2(box.x - 150.0, box.y - 22.0), 14, Color(1, 0.92, 0.8, 0.6))
+	if _on and t > 1.0 and t < Cue.END - 0.6:
+		Kit.text(_view, Kit.SKIP_HINT, Vector2(box.x - 150.0, box.y - 22.0), 14, Color(1, 0.92, 0.8, 0.6))
 
 
 ## Nome MOLTRES em letras de pixel (bitmap 5 × 7, blocos inteiros, como o do Zapdos): cada letra sobe da

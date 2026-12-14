@@ -10,6 +10,7 @@ extends Control
 
 signal finished
 
+const Kit := preload("res://scripts/cine_kit.gd")
 const PORT := 3.5
 const END := 21.2
 const TITLE := Color("#f2e6ff")
@@ -97,12 +98,7 @@ func seek(t: float) -> void:
 
 
 func _unhandled_input(event: InputEvent) -> void:
-	if not _on or not OS.is_debug_build():
-		return
-	var key := event as InputEventKey
-	if key == null or not key.pressed or key.echo:
-		return
-	if key.keycode == KEY_SPACE or key.keycode == KEY_ESCAPE or key.keycode == KEY_ENTER:
+	if _on and Kit.wants_skip(event, _t):
 		skip()
 		get_viewport().set_input_as_handled()
 
@@ -347,8 +343,8 @@ func _draw() -> void:
 			_draw_eyes(eye)
 	if _flash > 0.0:
 		draw_rect(Rect2(Vector2.ZERO, box), Color(_flash_col.r, _flash_col.g, _flash_col.b, _flash))
-	if OS.is_debug_build() and _t > 1.2 and _t < END - 1.0:
-		_text("Espaço pula a entrada", Vector2(box.x - 166.0, box.y - 28.0), 14, Color(0.85, 0.78, 0.94, 0.7), 1.0)
+	if _t > 1.2 and _t < END - 1.0:
+		_text(Kit.SKIP_HINT, Vector2(box.x - 166.0, box.y - 28.0), 14, Color(0.85, 0.78, 0.94, 0.7), 1.0)
 
 
 ## Olhos acesos: fenda branca com halo roxo e um reflexo horizontal (lab-fx.js drawLight).

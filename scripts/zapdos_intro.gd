@@ -9,7 +9,7 @@ extends CanvasLayer
 ## Pixel art: clarões em quadros discretos (2–3 quadros cheios e depois 3–4 degraus), luz da cena em
 ## degraus, o nome em letras de pixel (bitmap 5 × 7) e nada de brilho suave. No fim devolve câmera, HUD
 ## e controle e emite `finished` com o ponto onde o Zapdos paira (o rift_system cria ali o chefe de
-## verdade). Tudo é função de `t`: pular a cena (Espaço/Esc/Enter só no debug) cai no estado final.
+## verdade). Tudo é função de `t`: pular a cena (Kit.wants_skip) cai no estado final.
 
 signal finished(at: Vector2)
 
@@ -139,12 +139,7 @@ func seek(to: float) -> void:
 
 
 func _unhandled_input(event: InputEvent) -> void:
-	if not _on or not OS.is_debug_build():
-		return
-	var key := event as InputEventKey
-	if key == null or not key.pressed or key.echo:
-		return
-	if key.keycode == KEY_SPACE or key.keycode == KEY_ESCAPE or key.keycode == KEY_ENTER:
+	if _on and Kit.wants_skip(event, t):
 		skip()
 		get_viewport().set_input_as_handled()
 
@@ -514,8 +509,8 @@ func _draw_view() -> void:
 		if fl > 0.0:
 			_view.draw_rect(Rect2(Vector2.ZERO, box), Color(C_WHITE.r, C_WHITE.g, C_WHITE.b, fl))
 	_draw_title(box)
-	if _on and OS.is_debug_build() and t > 1.0 and t < Cue.END - 0.6:
-		Kit.text(_view, "Espaço pula a entrada", Vector2(box.x - 150.0, box.y - 22.0), 14, Color(0.91, 0.96, 1.0, 0.6))
+	if _on and t > 1.0 and t < Cue.END - 0.6:
+		Kit.text(_view, Kit.SKIP_HINT, Vector2(box.x - 150.0, box.y - 22.0), 14, Color(0.91, 0.96, 1.0, 0.6))
 
 
 ## Nome ZAPDOS em letras de pixel (bitmap 5 × 7 de cine_kit.gd, blocos inteiros): cada letra cai do alto num quadro

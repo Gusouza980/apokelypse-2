@@ -32,7 +32,7 @@ func _process(_delta: float) -> bool:
 		push_error("facil %s %s" % [speed, hp])
 		quit(1)
 		return true
-	if mode == "normal" and (not is_equal_approx(speed, 104.0) or hp != 31500):
+	if mode == "normal" and (not is_equal_approx(speed, 104.0) or hp != 81900): # 35 × 900 × 2,6
 		push_error("normal %s %s" % [speed, hp])
 		quit(1)
 		return true

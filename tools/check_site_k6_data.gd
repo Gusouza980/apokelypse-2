@@ -2,7 +2,7 @@ extends SceneTree
 
 ## Locais especiais da K6 (plano docs/plans/2026-12-09-kanto.md): Monte Lua, Esconderijo Rocket e Torre Pokémon, parte de
 ## dados (sem cena de jogo). Uso: godot --headless --path . --script res://tools/check_site_k6_data.gd
-## Confere: o tema de cada local (12:00 com o final próprio e o nome dele, evento próprio, chão 10/11/12, peças do mato só
+## Confere: o tema de cada local (10:00 com o final próprio e o nome dele, evento próprio, chão 10/11/12, peças do mato só
 ## dele, ar próprio — escuridão, alarme, névoa e Fantasmas que só aparecem perto —, som próprio com o arquivo, elenco com o
 ## viés de tipos e a espécie do séquito do final fora da sacola); as peças novas pintadas no atlas e as luzes da escuridão
 ## só no tema escuro; o Meowth ladrão e as emboscadas só no Esconderijo; a recompensa da primeira vitória de cada um (MT e
@@ -51,7 +51,7 @@ func _themes() -> void:
 	for id: String in SITES:
 		var e: Dictionary = SITES[id]
 		var f := SiteTheme.of(id)
-		_check(is_equal_approx(f.run_s, 720.0) and f.own_finale() and f.finale == str(e["finale"]) and f.finale_name() == str(e["name"]),
+		_check(is_equal_approx(f.run_s, 600.0) and f.own_finale() and f.finale == str(e["finale"]) and f.finale_name() == str(e["name"]),
 			"%s: duração/final %s %s %s" % [id, f.run_s, f.finale, f.finale_name()])
 		_check(f.event_name() == str(e["event"]) and f.event_id in ["moon_dance", "heist", "marowak"], "%s: evento %s" % [id, f.event_name()])
 		_check(f.ground_style == int(e["style"]) and f.ground_moss.size() == 5 and f.ground_litter.size() == 4, "%s: chão %d" % [id, f.ground_style])
@@ -205,7 +205,7 @@ func _panel_read() -> void:
 		var info := str((_map.get("_p_info") as Label).text)
 		var reward := str((_map.get("_p_reward") as Label).text)
 		var hint := Gyms.types_text(Regions.counter_types(id))
-		_check(info.contains("Duração: 12 min + %s" % str(e["name"])) and info.contains("Evento: %s" % str(e["event"]))
+		_check(info.contains("Duração: 10 min + %s" % str(e["name"])) and info.contains("Evento: %s" % str(e["event"]))
 			and info.contains("Dica: golpes de %s" % hint), "%s: painel %s" % [id, info])
 		_check(reward.contains(Regions.reward_text(id)), "%s: recompensa no painel %s" % [id, reward])
 		_check(str((_map.get("_p_state") as Label).text).begins_with("Bloqueado"), "%s: save novo devia mostrar a trava da Floresta" % id)

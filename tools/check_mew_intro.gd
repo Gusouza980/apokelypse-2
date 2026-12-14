@@ -130,7 +130,14 @@ func _process(_delta: float) -> bool:
 				return _bad("parceiro com dex %d" % sprite.dex)
 		if dex != _full:
 			if t > 1.0 and t < Cue.END - 0.2:
-				intro.call("skip")
+				# Pelo caminho do jogador (Enter), não por skip(): a tecla tem de chegar à cena, não à pausa.
+				var key := InputEventKey.new()
+				key.keycode = KEY_ENTER
+				key.physical_keycode = KEY_ENTER
+				key.pressed = true
+				root.push_input(key)
+				if float(intro.get("_skip_to")) < 0.0:
+					return _bad("Enter nao pulou a entrada")
 			return false
 		# cena inteira: confere alguns marcos do roteiro
 		if t > 2.0 and t < 2.1 and int(actor.get("mode")) != 1:

@@ -2,7 +2,7 @@ extends SceneTree
 
 ## Torre Pokémon, K6 (plano docs/plans/2026-12-09-kanto.md), parte da run (clareira com o local escolhido).
 ## Uso: godot --headless --fixed-fps 60 --path . --script res://tools/check_site_k6_tower.gd
-## Confere: 12:00; o chão do cemitério, a névoa e os fogos-fátuos no ar; os Fantasmas da horda marcados no desenho em lote
+## Confere: 10:00; o chão do cemitério, a névoa e os fogos-fátuos no ar; os Fantasmas da horda marcados no desenho em lote
 ## (só as espécies Fantasma, o centro e os raios no shader); o Marowak fantasma (fora do Combat) flutua até o jogador, atira
 ## ossos e lamentos em lote, conta os toques e com 3 não se acalma (sem nada); sobreviver ao tempo cura e dá a bênção de +15%
 ## em tudo (no Combat); o final é o Gengar com Gastly; vencer dá a MT Fantasma e as moedas.
@@ -150,7 +150,7 @@ func _setup() -> void:
 	if _ev != null:
 		_ev.set("_next", 1.0e9)
 	_check(_run.get_node_or_null("Thief") == null and _run.get_node_or_null("Ambush") == null, "Torre sem ladrão nem emboscada")
-	_check(is_equal_approx(float(_run.get("run_s")), 720.0), "duração: %s" % _run.get("run_s"))
+	_check(is_equal_approx(float(_run.get("run_s")), 600.0), "duração: %s" % _run.get("run_s"))
 	var map := _scene.get_node("ClearingMap")
 	var mat := (map.get_node("TerrainLayer") as Polygon2D).material as ShaderMaterial
 	_check(int(mat.get_shader_parameter("ground_style")) == 12, "chão da Torre no shader")

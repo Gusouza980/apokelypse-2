@@ -52,6 +52,10 @@ const _MARKS: Array[Dictionary] = [
 	{"at": 540, "hp": 5600, "dmg": 48, "xp": 680, "shot": 48},
 	{"at": 720, "hp": 9000, "dmg": 56, "xp": 1000, "shot": 56},
 ]
+## Folga mínima entre o último chefe de marco e o fim do tempo (plano 2026-12-14-runs-10min-e-opacidade-zero): sem ela
+## o chefe dos 9:00 cairia a 60 s do chefe final numa run de 10 min. Na de 10 min ele sai aos 8:00.
+const _MARK_LEAD := 120
+
 var _end_left := 0.0
 var _end_shown := false
 var _hid_for_end := false ## hide_for_end já rodou (os autoloads voltam em _exit_tree)
@@ -223,14 +227,20 @@ func _cross_marks(prev: float, now: float) -> void:
 	if league_stage >= 0:
 		return
 	for slot in _MARKS:
-		var at := int(slot["at"])
+		var key := int(slot["at"])
 		# Marco no fim da run ou depois dele não sai (web enemies.js rollRun: slot.at >= finaleAt).
-		if float(at) >= run_s:
+		if float(key) >= run_s:
 			continue
-		if _mark_done.has(at) or prev >= float(at) or now < float(at):
+		var at := mark_at(key)
+		if _mark_done.has(key) or prev >= at or now < at:
 			continue
-		_mark_done[at] = true
+		_mark_done[key] = true
 		_spawn_milestone(slot)
+
+
+## Segundo em que o marco `key` (o `at` de _MARKS) sai nesta run.
+func mark_at(key: int) -> float:
+	return minf(float(key), run_s - float(_MARK_LEAD))
 
 
 func _spawn_milestone(slot: Dictionary) -> void:
@@ -246,22 +256,28 @@ func _spawn_milestone(slot: Dictionary) -> void:
 			if item is Dictionary and int(item.get("dex", 0)) == 25:
 				info = (item as Dictionary).duplicate(true)
 	info["name"] = "Chefe"
-	info["hp"] = int(slot["hp"])
+	var cfg: Node = get_node_or_null("/root/RunConfig")
+	var diff: Difficulty = cfg.get("diff") if cfg else Difficulty.of("easy")
+	var tough := diff.boss_milestones
+	var dmg_k := diff.boss_dmg if tough else 1.0
+	info["hp"] = int(round(float(slot["hp"]) * (diff.boss_hp if tough else 1.0)))
 	info["spd"] = 66
-	info["dmg"] = int(slot["dmg"])
+	info["dmg"] = int(round(float(slot["dmg"]) * dmg_k))
 	info["xp"] = int(slot["xp"])
 	var body := Node2D.new()
 	body.set_script(load("res://scripts/wild_enemy.gd"))
 	host.add_child(body)
 	body.global_position = player.global_position + Vector2(180, 0)
 	body.setup(info)
+	if tough:
+		body.speed = 66.0 * diff.boss_spd # no lugar do × velocidade dos selvagens do setup
 	body.add_to_group("boss")
 	body.add_to_group("milestone")
 	Sfx.ui(Sfx.BOSS)
 	var brain := Node.new()
 	brain.set_script(load("res://scripts/milestone_boss.gd"))
 	body.add_child(brain)
-	brain.setup(float(slot["shot"]))
+	brain.setup(float(slot["shot"]) * dmg_k, diff.boss_cd if tough else 1.0)
 
 
 ## Segundo do próximo chefe (marco ainda não saído ou o final), para quem não quer atropelar a luta (Colmeia).
@@ -270,7 +286,7 @@ func next_boss_at(t: float) -> float:
 		return t + maxf(0.0, Gyms.league[league_stage].horde_s - league_elapsed)
 	var best := run_s
 	for slot in _MARKS:
-		var at := float(slot["at"])
+		var at := mark_at(int(slot["at"]))
 		if at > t and at < best and not _mark_done.has(int(slot["at"])):
 			best = at
 	return best

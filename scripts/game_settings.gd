@@ -43,7 +43,7 @@ const VISUAL_STYLE_DEFAULT := "classic"
 ## Opacidade dos golpes (plano 2026-12-10-tremor-e-opacidade): % do que os efeitos dos golpes do jogador desenham, para ver o
 ## campo no meio de muito efeito. Vai ao uniforme global de shader `attack_alpha` (todo shader de golpe multiplica o alfa por ele).
 const ATTACK_OPACITY_KEY := "attack_opacity"
-const ATTACK_OPACITIES: Array[int] = [100, 75, 50, 25]
+const ATTACK_OPACITIES: Array[int] = [100, 75, 50, 25, 0]
 const ATTACK_OPACITY_DEFAULT := 100
 signal attack_opacity_changed(percent: int)
 ## Volumes (plano 2026-12-08-som): chave salva → bus do AudioServer, título, explicação e padrão em %. O bus Ambience
@@ -215,7 +215,7 @@ func hud_size_text() -> String:
 	return "< %s >" % HUD_SIZE_LABELS[maxi(HUD_SIZES.find(_hud_size), 0)].to_upper()
 
 
-## Opacidade dos golpes em % (100, 75, 50 ou 25).
+## Opacidade dos golpes em % (100, 75, 50, 25 ou 0; com 0 os golpes do jogador não aparecem).
 func get_attack_opacity() -> int:
 	return _attack_opacity
 
@@ -230,7 +230,7 @@ func set_attack_opacity(percent: int) -> void:
 	attack_opacity_changed.emit(percent)
 
 
-## Passa para o próximo valor (100 → 75 → 50 → 25 → 100).
+## Passa para o próximo valor (100 → 75 → 50 → 25 → 0 → 100).
 func next_attack_opacity() -> void:
 	set_attack_opacity(ATTACK_OPACITIES[posmod(ATTACK_OPACITIES.find(_attack_opacity) + 1, ATTACK_OPACITIES.size())])
 

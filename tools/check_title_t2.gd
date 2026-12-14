@@ -23,7 +23,7 @@ func _check_config(cfg: Node) -> void:
 		quit(1)
 		return
 	cfg.mode = "normal"
-	if cfg.finale_hp() != 31500:
+	if cfg.finale_hp() != 81900: # 35 × 900 × vida de chefe do Normal (2,6)
 		push_error("hp normal %s" % cfg.finale_hp())
 		quit(1)
 		return

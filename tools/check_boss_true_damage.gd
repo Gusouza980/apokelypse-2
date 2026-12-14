@@ -2,8 +2,8 @@ extends SceneTree
 
 ## Dano real dos chefes e pausa da regeneração (plano docs/plans/2026-12-11-chefes-dano-real-e-regen.md).
 ## Uso: godot --headless --fixed-fps 60 --path . --script res://tools/check_boss_true_damage.gd
-## Confere, com o jogador com 80% de redução: golpe comum 100 → 20; golpe de chefe (true_frac de balance.json) 100 →
-## 30 + 70 × 0,2 = 44; os tiros de chefe (EnemyShots com true_frac, BossShot) e o toque de um WildEnemy do grupo "boss"
+## Confere, com o jogador com 80% de redução: golpe comum 100 → 20; golpe de chefe (true_frac do Normal, 0,4) 100 →
+## 40 + 60 × 0,2 = 52; os tiros de chefe (EnemyShots com true_frac, BossShot) e o toque de um WildEnemy do grupo "boss"
 ## passam a parte real; a regeneração para `regen_pause` s depois do dano e volta depois; o roubo de vida (cura direta da
 ## horda) cura mesmo durante a pausa.
 
@@ -59,7 +59,7 @@ func _process(_delta: float) -> bool:
 			_player.set("dmg_reduce", 0.8)
 			var bal: Node = root.get_node("Balance")
 			var tf := float(bal.get("boss_true_frac"))
-			_check(is_equal_approx(tf, 0.3), "boss.true_frac de balance.json = 0,3 (deu %s)" % tf)
+			_check(is_equal_approx(tf, 0.4), "boss.true_frac do Normal = 0,4 (deu %s)" % tf)
 			_check(is_equal_approx(float(bal.get("regen_pause")), 3.0), "boss.regen_pause = 3")
 			_check(is_equal_approx(float(_player.call("reduction_now")), 0.8), "redução de 80%")
 			_reset()
@@ -70,7 +70,7 @@ func _process(_delta: float) -> bool:
 			_reset()
 			_player.call("hurt", 100.0, "chefe", Stats.NONE, -1, -1, tf)
 			var boss := _hp0 - float(_player.get("hp"))
-			_check(is_equal_approx(boss, 44.0), "golpe de chefe: 30 real + 14 = 44 (deu %.2f)" % boss)
+			_check(is_equal_approx(boss, 52.0), "golpe de chefe: 40 real + 12 = 52 (deu %.2f)" % boss)
 			# Tiro de chefe (EnemyShots com true_frac): parte real; tiro comum da horda não.
 			_reset()
 			_horde.shots.add(_player.global_position, Vector2.RIGHT, 100.0, Color.WHITE, Stats.NONE, -1, tf)
@@ -80,7 +80,7 @@ func _process(_delta: float) -> bool:
 			if _wait < 2:
 				return false
 			var shot := _hp0 - float(_player.get("hp"))
-			_check(is_equal_approx(shot, 44.0), "tiro de chefe (EnemyShots): 44 (deu %.2f)" % shot)
+			_check(is_equal_approx(shot, 52.0), "tiro de chefe (EnemyShots): 52 (deu %.2f)" % shot)
 			_reset()
 			_horde.shots.add(_player.global_position, Vector2.RIGHT, 100.0, Color.WHITE, Stats.NONE)
 			_step = 3

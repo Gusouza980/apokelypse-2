@@ -100,6 +100,8 @@ float rays(vec2 v, float n, float sharp, float fall) {
 	return pow(abs(cos(a * n * 0.5)), sharp) * exp(-length(v) * fall);
 }
 
+global uniform float attack_alpha; // opacidade dos golpes
+
 void fragment() {
 	float u = fx.x;
 	float seed = fx.y;
@@ -536,4 +538,5 @@ void fragment() {
 	}
 	if (c.a <= 0.002 && max(c.r, max(c.g, c.b)) <= 0.002) discard;
 	COLOR = c;
+	COLOR *= attack_alpha;
 }

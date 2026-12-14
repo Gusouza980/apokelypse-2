@@ -1,5 +1,5 @@
 {
-	"_doc": "Tudo que a dificuldade (Fácil, Normal, Difícil) muda na run (plano docs/plans/2026-12-10-dificuldades.md). Lido uma vez por scripts/difficulty.gd (class Difficulty); a run lê pelo RunConfig. player: × velocidade, dano e XP do jogador. wild: selvagens da horda (hp/dmg/spd: ×, junto com a ameaça do local; spawn: × ritmo do goteio e das marés; alive_cap: teto de vivos; ramp: vida e dano nascem com hp_start/dmg_start e sobem até 1 em secs, 0 = sem rampa; fan_one: 1 tiro só por rajada; support_mul: × peso dos apoios; support_extra: + papéis de apoio por tramo). boss: chefes de marco, o final e o líder do ginásio (hp, dmg, spd: ×; cd: × tempo de recarga). reward: coins (× moedas da run), tickets (× chance de ticket por abate), run_tickets (tickets por sobreviver mais que balance.json payout.ticket_after_seconds), win_ticket10 (tickets ×10 por vitória), site_gift (a 1ª vitória entrega o prêmio do local, regions.json first_reward). O termômetro de poder por dificuldade fica em data/regions.json power.mode_mul.",
+	"_doc": "Tudo que a dificuldade (Fácil, Normal, Difícil) muda na run (plano docs/plans/2026-12-10-dificuldades.md). Lido uma vez por scripts/difficulty.gd (class Difficulty); a run lê pelo RunConfig. player: × velocidade, dano e XP do jogador. wild: selvagens da horda (hp/dmg/spd: ×, junto com a ameaça do local; spawn: × ritmo do goteio e das marés; alive_cap: teto de vivos; ramp: vida e dano nascem com hp_start/dmg_start e sobem até 1 em secs, 0 = sem rampa; fan_one: 1 tiro só por rajada; support_mul: × peso dos apoios; support_extra: + papéis de apoio por tramo). boss: chefes de marco, o final e o líder do ginásio (hp, dmg, spd: ×; cd: × tempo de recarga; true_frac: parte do dano de chefe que ignora a defesa; milestones: os chefes de marco também levam hp, dmg, spd e cd). reward: coins (× moedas da run), tickets (× chance de ticket por abate), run_tickets (tickets por sobreviver mais que balance.json payout.ticket_after_seconds), win_ticket10 (tickets ×10 por vitória), site_gift (a 1ª vitória entrega o prêmio do local, regions.json first_reward). O termômetro de poder por dificuldade fica em data/regions.json power.mode_mul.",
 	"_src": {
 		"player": "js/data/tiers.js LIST (spdMul 1,20, atkMul 1,15, xpMul 1,25 no Fácil)",
 		"wild.spd": "js/data/tiers.js enemySpdMul (0,85 no Fácil); Difícil 1,10 é desvio do port",
@@ -8,8 +8,8 @@
 		"wild.ramp": "desvio do web (decisão do dono, 2026-12-03, antes em enemies.json easy_ramp): calibrado com tools/sim_run.gd",
 		"wild.fan_one": "js/data/enemies.js:155-160 (fanCap: 1 no Fácil)",
 		"wild.support": "js/data/tiers.js supportMul (0,6 no Fácil) e supportExtra (1 no Difícil)",
-		"boss": "Fácil e Normal como antes (run_config.gd); Difícil subiu de 1,45/1,15/1,08/0,88 (plano dificuldades)",
-		"reward.tickets": "js/data/tiers.js ticketMul (Fácil 0,70, Difícil 1,60); Fácil 0,5 a pedido do dono",
+		"boss": "Fácil como antes (run_config.gd); Normal e Difícil pelo balanceamento do dono de 2026-12-14, com os valores anteriores em docs/plans/2026-12-14-balanceamento-dificuldade.md",
+		"reward.tickets": "js/data/tiers.js ticketMul (Fácil 0,70, Difícil 1,60); Fácil 0,3 a pedido do dono (era 0,5)",
 		"reward.win_ticket10": "js/data/tiers.js blurb do Difícil ('+60% tickets y un ticket ×10')",
 		"reward.coins/run_tickets/site_gift": "desvio do port (pedido do dono: Fácil dá menos e não dá o prêmio do local)"
 	},
@@ -18,21 +18,21 @@
 			"player": {"spd": 1.20, "atk": 1.15, "xp": 1.25},
 			"wild": {"hp": 1.0, "dmg": 1.0, "spd": 0.85, "spawn": 1.0, "alive_cap": 96,
 				"ramp": {"hp_start": 0.5, "dmg_start": 0.25, "secs": 600.0}, "fan_one": true, "support_mul": 0.6, "support_extra": 0},
-			"boss": {"hp": 0.75, "dmg": 0.80, "spd": 0.88, "cd": 1.20},
-			"reward": {"coins": 0.6, "tickets": 0.5, "run_tickets": 0, "win_ticket10": 0, "site_gift": false}
+			"boss": {"hp": 0.75, "dmg": 0.80, "spd": 0.88, "cd": 1.20, "true_frac": 0.3, "milestones": false},
+			"reward": {"coins": 0.6, "tickets": 0.3, "run_tickets": 0, "win_ticket10": 0, "site_gift": false}
 		},
 		"normal": {
 			"player": {"spd": 1.0, "atk": 1.0, "xp": 1.0},
-			"wild": {"hp": 1.25, "dmg": 1.20, "spd": 1.0, "spawn": 1.15, "alive_cap": 110,
+			"wild": {"hp": 1.40, "dmg": 1.20, "spd": 1.0, "spawn": 1.25, "alive_cap": 110,
 				"ramp": {"hp_start": 1.0, "dmg_start": 1.0, "secs": 0.0}, "fan_one": false, "support_mul": 1.0, "support_extra": 0},
-			"boss": {"hp": 1.0, "dmg": 1.0, "spd": 1.0, "cd": 1.0},
+			"boss": {"hp": 2.60, "dmg": 1.0, "spd": 1.0, "cd": 1.0, "true_frac": 0.4, "milestones": true},
 			"reward": {"coins": 1.0, "tickets": 1.0, "run_tickets": 1, "win_ticket10": 0, "site_gift": true}
 		},
 		"hard": {
 			"player": {"spd": 1.0, "atk": 1.0, "xp": 1.0},
-			"wild": {"hp": 1.70, "dmg": 1.50, "spd": 1.10, "spawn": 1.35, "alive_cap": 128,
+			"wild": {"hp": 1.70, "dmg": 1.35, "spd": 1.20, "spawn": 1.45, "alive_cap": 128,
 				"ramp": {"hp_start": 1.0, "dmg_start": 1.0, "secs": 0.0}, "fan_one": false, "support_mul": 1.0, "support_extra": 1},
-			"boss": {"hp": 1.80, "dmg": 1.40, "spd": 1.10, "cd": 0.82},
+			"boss": {"hp": 5.0, "dmg": 2.0, "spd": 1.20, "cd": 0.7143, "true_frac": 0.7, "milestones": true},
 			"reward": {"coins": 1.5, "tickets": 1.6, "run_tickets": 2, "win_ticket10": 1, "site_gift": true}
 		}
 	}

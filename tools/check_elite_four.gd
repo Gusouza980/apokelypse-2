@@ -38,7 +38,7 @@ func _test() -> void:
 	Regions.record_win(_data, "cerulean_cave", "normal", 100)
 	_check(Regions.is_open(_data, SITE) and Regions.region_done(_data, "kanto"), "abre após Mewtwo")
 	var theme := SiteTheme.current()
-	_check(theme.run_s == 720.0 and theme.final_ready() and Gyms.league.size() == 4, "12 min, quatro duelos")
+	_check(theme.run_s == 600.0 and theme.final_ready() and Gyms.league.size() == 4, "10 min, quatro duelos")
 	_scene = (load("res://scenes/slice_clearing.tscn") as PackedScene).instantiate()
 	root.add_child(_scene)
 	_run = _scene.get_node("RunDirector")
@@ -72,7 +72,7 @@ func _test() -> void:
 
 func _chamber(stage: int) -> void:
 	var g := Gyms.league[stage]
-	_check(_run.get("league_stage") == stage and g.horde_s == 180.0, "câmara de " + g.leader)
+	_check(_run.get("league_stage") == stage and g.horde_s == 150.0, "câmara de " + g.leader)
 	_check(not ArenaGrid.active and _run.get_node_or_null("Gym") == null, "arena anterior liberada")
 	_check(not Regions.site_won(_data, SITE) and not _run.get("won"), "sem vitória antecipada")
 	var hall := _run.get_node("LeagueHall")
@@ -87,19 +87,19 @@ func _chamber(stage: int) -> void:
 	_check(hall.get("_quad").visible and not hall.get("_hit"), "aviso antes do impacto")
 	# O relógio de cada sala parte do zero e fica independente do tempo total da run.
 	_run.set("league_elapsed", 0.0)
-	_run.set("time", 950.0 + stage * 180.0)
+	_run.set("time", 950.0 + stage * 150.0)
 	for wave in 3:
 		_check(_run.get("league_wave") == wave, "onda %d" % wave)
 		var rng: RandomNumberGenerator = root.get_node("Rng").get("spawn")
 		for n in 32:
 			var sid := _cast.pick(float(_run.get("time")), rng)
 			_check(g.waves[wave].has(int(_cast.defs[sid].dex)), "espécie da onda")
-		for tick in 3599:
+		for tick in 2999:
 			_run.call("_physics_process", 1.0 / 60.0)
 		_check(_run.get("league_wave") == wave and _run.get_node_or_null("Gym") == null, "sem antecipar onda ou duelo")
 		_run.call("_physics_process", 1.0 / 60.0)
 	var battle := _run.get_node_or_null("Gym")
-	_check(battle != null and paused and battle.get("gym") == g and ArenaGrid.active, "duelo aos 180 s")
+	_check(battle != null and paused and battle.get("gym") == g and ArenaGrid.active, "duelo aos 150 s")
 	if battle == null:
 		return
 	_check(battle.get("arena").get("mechanic").get("_stage") == stage, "evento do duelo")

@@ -147,7 +147,7 @@ func _check_summary() -> void:
 		"resumo do Fácil: %s" % [easy_lines])
 	var hard := Difficulty.of("hard").summary()
 	var hard_lines := _texts(hard)
-	_check(hard_lines.has("+36% vida dos selvagens") and hard_lines.has("+80% vida de chefes e líderes"), "resumo do Difícil: %s" % [hard_lines])
+	_check(hard_lines.has("+21% vida dos selvagens") and hard_lines.has("+92% vida de chefes e líderes"), "resumo do Difícil: %s" % [hard_lines])
 	for line: Array in hard:
 		_check(int(line[1]) == -1, "Difícil só tem efeitos ruins para o jogador: %s" % [line])
 	var er := _texts(Difficulty.of("easy").rewards())

@@ -3,7 +3,7 @@ extends SceneTree
 ## Vitaminas nos atributos do parceiro (plano 2026-12-09-naturezas-e-vitaminas).
 ## Uso: godot --headless --fixed-fps 60 --path . --script res://tools/check_vitamin_stats.gd
 ## Confere: tabela (6 vitaminas, 3 de identidade, teto 10, valores rebalanceados > web); Mais PS +10 de vida máxima e cura
-## 10; Proteína +5% no Ataque do combate (só físico), Cálcio no especial; Ferro/Zinco +10 nas defesas (guard menor);
+## 10; Proteína +5% no Ataque do combate (só físico), Cálcio no especial; Ferro/Zinco +5 nas defesas (guard menor);
 ## Carbos +4% de velocidade; tudo sobrevive ao rebuild_stats (carta, companheiro) e à evolução; teto de 10 doses;
 ## Baga amarga cura 25% e corta o dano 8% (acumula); troca/veto extras somam fichas; sorteio do pular determinístico (mesma
 ## seed, mesmo par), sem repetir e sem vitamina no teto.
@@ -56,12 +56,12 @@ func _run() -> void:
 	player.call("take_vitamin", "calcium")
 	atk = combat.get("_species_atk")
 	_check(is_equal_approx(atk[1], atk0[1] * 1.10), "Cálcio ×2: %s" % atk[1])
-	# Ferro e Zinco: defesa +10 → menos dano.
+	# Ferro e Zinco: defesa +5 → menos dano.
 	var df0 := float((player.call("side_stats") as Dictionary)["df"])
 	player.call("take_vitamin", "iron")
 	player.call("take_vitamin", "zinc")
 	var guard: PackedFloat32Array = player.get("guard")
-	_check(is_equal_approx(guard[0], Stats.guard(df0 + 10.0)) and guard[0] < guard0[0] and guard[1] < guard0[1], "Ferro/Zinco: %s" % guard)
+	_check(is_equal_approx(guard[0], Stats.guard(df0 + 5.0)) and guard[0] < guard0[0] and guard[1] < guard0[1], "Ferro/Zinco: %s" % guard)
 	# Carbos: +4% de velocidade.
 	player.call("take_vitamin", "carbos")
 	_check(is_equal_approx(float(player.get("spd_mul")), spd0 * 1.04), "Carbos: %s" % player.get("spd_mul"))

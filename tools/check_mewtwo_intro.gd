@@ -49,7 +49,15 @@ func _process(_delta: float) -> bool:
 			quit(1)
 			return true
 		_ported = true
-		intro.call("skip")
+		# Pelo controle (A), o caminho do jogador.
+		var pad := InputEventJoypadButton.new()
+		pad.button_index = JOY_BUTTON_A
+		pad.pressed = true
+		root.push_input(pad)
+		if float(intro.get("_skip_to")) < 0.0:
+			push_error("o controle nao pulou a entrada")
+			quit(1)
+			return true
 		return false
 	if str(run.state) == "mewtwo" and _wait < 4000:
 		return false

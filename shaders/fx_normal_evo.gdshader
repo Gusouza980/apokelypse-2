@@ -86,6 +86,8 @@ float star_sd(vec2 p, float n, float k) {
 	return (w.x * e.y - w.y * e.x) < 0.0 ? -d : d;
 }
 
+global uniform float attack_alpha; // opacidade dos golpes
+
 void fragment() {
 	float u = fx.x;
 	float seed = fx.y;
@@ -524,4 +526,5 @@ void fragment() {
 		c = glow_px(mix(vec3(1.0, 0.55, 0.2), vec3(1.0, 0.95, 0.8), front), (front + band * 0.35) * fade, 0.25);
 	}
 	COLOR = c;
+	COLOR *= attack_alpha;
 }

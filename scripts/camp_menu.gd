@@ -1037,7 +1037,7 @@ func _hud_size_row() -> Button:
 	return b
 
 
-## Linha da opacidade dos golpes (plano 2026-12-10-tremor-e-opacidade): Enter/clique alterna 100 → 75 → 50 → 25%.
+## Linha da opacidade dos golpes (plano 2026-12-10-tremor-e-opacidade): Enter/clique alterna 100 → 75 → 50 → 25 → 0%.
 func _attack_opacity_row() -> Button:
 	var b := _option("Opacidade dos golpes", "Menos efeito cobrindo o campo.")
 	b.name = "Ajuste_attack_opacity"

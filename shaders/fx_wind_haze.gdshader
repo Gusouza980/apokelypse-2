@@ -9,6 +9,7 @@ render_mode unshaded;
 
 uniform sampler2D screen_tex : hint_screen_texture, filter_nearest;
 const float STRENGTH = 2.5; // deslocamento máximo, em px de tela
+global uniform float attack_alpha; // opacidade dos golpes
 
 varying vec4 fx;
 
@@ -43,6 +44,7 @@ void fragment() {
 	}
 	float n = hz_noise(UV * vec2(7.0, 9.0) + vec2(fx.x * 2.0, -fx.x * 3.0)) - 0.5;
 	mask *= fx.y;
+	mask *= attack_alpha;
 	if (mask <= 0.02) discard;
 	vec2 off = round((swirl * 0.7 + vec2(n, -n) * 0.6) * STRENGTH * mask);
 	COLOR = vec4(texture(screen_tex, SCREEN_UV + off * SCREEN_PIXEL_SIZE).rgb, 1.0);

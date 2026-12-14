@@ -2,7 +2,7 @@ extends SceneTree
 
 ## Esconderijo Rocket, K6 (plano docs/plans/2026-12-09-kanto.md), parte da run (clareira com o local escolhido).
 ## Uso: godot --headless --fixed-fps 60 --path . --script res://tools/check_site_k6_rocket.gd
-## Confere: 12:00; o chão do esconderijo e as luzes de alerta no ar (pulso de alarme com o recruta no mapa); o Meowth ladrão
+## Confere: 10:00; o chão do esconderijo e as luzes de alerta no ar (pulso de alarme com o recruta no mapa); o Meowth ladrão
 ## (foge, derrubado solta as moedas do web, escapa sem nada); a emboscada (recruta com arte própria, bando da horda em lote dos
 ## tipos do local, solto bola a bola, bando derrubado larga a bolsa e o recruta foge; no tempo, foge sem nada); o Assalto (o
 ## Meowth corre até o jogador sem ferir, rouba 35% das moedas pegas ou o mínimo, devolve o dobro se cair, foge com elas se
@@ -243,7 +243,7 @@ func _setup() -> void:
 	# O calendário fica parado: os começos são chamados à mão (begin); o passo ativo segue.
 	for n: Node in [_ev, _thief, _amb]:
 		n.set("_next", 1.0e9)
-	_check(is_equal_approx(float(_run.get("run_s")), 720.0), "duração: %s" % _run.get("run_s"))
+	_check(is_equal_approx(float(_run.get("run_s")), 600.0), "duração: %s" % _run.get("run_s"))
 	var map := _scene.get_node("ClearingMap")
 	var mat := (map.get_node("TerrainLayer") as Polygon2D).material as ShaderMaterial
 	_check(int(mat.get_shader_parameter("ground_style")) == 11, "chão do esconderijo no shader")

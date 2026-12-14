@@ -11,6 +11,22 @@ extends RefCounted
 ## - letras de pixel (bitmap 5 × 7) do nome do chefe nas entradas em pixel art (Zapdos, Articuno).
 
 
+const SKIP_AFTER := 0.8 ## s de cena antes de aceitar o pulo (a tecla que já vinha sendo usada não pula sem querer)
+const SKIP_HINT := "Espaço pula a entrada"
+
+
+## O jogador pediu para pular a entrada (plano 2026-12-14-pular-entrada-dos-chefes)? Espaço/Enter/Esc ou A/B no controle,
+## com a cena há pelo menos SKIP_AFTER s.
+static func wants_skip(event: InputEvent, clock: float) -> bool:
+	if clock < SKIP_AFTER:
+		return false
+	# Os botões do controle não estão em ui_accept/ui_cancel fora do acampamento (camp_menu os acrescenta).
+	var pad := event as InputEventJoypadButton
+	if pad != null:
+		return pad.pressed and (pad.button_index == JOY_BUTTON_A or pad.button_index == JOY_BUTTON_B)
+	return event.is_action_pressed("ui_accept") or event.is_action_pressed("ui_cancel")
+
+
 static func ease_out(u: float) -> float:
 	return 1.0 - pow(1.0 - clampf(u, 0.0, 1.0), 3.0)
 

@@ -2,7 +2,7 @@ extends SceneTree
 
 ## Monte Lua, K6 (plano docs/plans/2026-12-09-kanto.md), parte da run (clareira com o local escolhido).
 ## Uso: godot --headless --fixed-fps 60 --path . --script res://tools/check_site_k6_moon.gd
-## Confere: 12:00 e o placar; o chão da caverna no shader, as peças que brilham e a escuridão (quad com o jogador e as
+## Confere: 10:00 e o placar; o chão da caverna no shader, as peças que brilham e a escuridão (quad com o jogador e as
 ## luzes das peças à vista; tiros inimigos acima dela); a Dança da Lua espera o chefe de marco, começa na hora com os 5
 ## Clefairy no círculo de luar (luz da escuridão), quem encosta neles fere, os intrusos entram pela roda, terminar com a roda
 ## inteira dá a bênção (+30% em Fada e +10% nos outros no Combat, que acaba no tempo) e perder Clefairy demais acaba sem nada;
@@ -184,10 +184,10 @@ func _setup() -> void:
 	_ev = _run.get_node_or_null("Event")
 	_check(_ev != null and _ev.has_method("dancer_pos"), "RunDirector sem a Dança da Lua")
 	_check(_run.get_node_or_null("Thief") == null and _run.get_node_or_null("Ambush") == null, "Monte Lua sem ladrão nem emboscada")
-	_check(is_equal_approx(float(_run.get("run_s")), 720.0), "duração do local: %s" % _run.get("run_s"))
+	_check(is_equal_approx(float(_run.get("run_s")), 600.0), "duração do local: %s" % _run.get("run_s"))
 	var clock: Control = _scene.get_node("HUD").call("piece", "Clock")
 	clock.call("tick", 0.0)
-	_check(str(clock.get("_limit_text")) == "/12:00", "placar: %s" % str(clock.get("_limit_text")))
+	_check(str(clock.get("_limit_text")) == "/10:00", "placar: %s" % str(clock.get("_limit_text")))
 
 
 func _map_and_air() -> void:

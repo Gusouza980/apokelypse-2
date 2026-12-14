@@ -39,6 +39,8 @@ float column(float x, float y, float hgt, float seed, float u, out float n) {
 	return side * top * step(0.0, y);
 }
 
+global uniform float attack_alpha; // opacidade dos golpes
+
 void fragment() {
 	vec2 uv_px = fp_snap(UV);
 	vec2 fcell = fp_cell();
@@ -250,4 +252,5 @@ void fragment() {
 		c = vec4(0.0, 0.0, 0.0, a);
 	}
 	COLOR = c;
+	COLOR *= attack_alpha;
 }

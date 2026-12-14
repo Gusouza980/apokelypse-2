@@ -5,8 +5,8 @@ extends CanvasLayer
 ## câmera fixa, toca os sons no roteiro (mew_cue.gd) e desenha por cima véu, faixas de cinema e o
 ## nome MEW. A arena (mew_garden.gd) cuida de blocos, folhas, seixos e partículas pelo mesmo
 ## relógio. No fim devolve câmera, HUD e controle e emite `finished` com o ponto onde o Mew flutua
-## (o rift_system cria ali o chefe de verdade). Tudo é função de `t`: pular a cena (Espaço/Esc/Enter
-## só no debug, como no Mewtwo) cai no estado final.
+## (o rift_system cria ali o chefe de verdade). Tudo é função de `t`: pular a cena (Kit.wants_skip)
+## cai no estado final.
 
 signal finished(at: Vector2)
 
@@ -169,12 +169,7 @@ func seek(to: float) -> void:
 
 
 func _unhandled_input(event: InputEvent) -> void:
-	if not _on or not OS.is_debug_build():
-		return
-	var key := event as InputEventKey
-	if key == null or not key.pressed or key.echo:
-		return
-	if key.keycode == KEY_SPACE or key.keycode == KEY_ESCAPE or key.keycode == KEY_ENTER:
+	if _on and Kit.wants_skip(event, t):
 		skip()
 		get_viewport().set_input_as_handled()
 
@@ -585,8 +580,8 @@ func _draw_view() -> void:
 	_title_group.visible = title > 0.0
 	if title > 0.0:
 		_title.queue_redraw()
-	if _on and OS.is_debug_build() and t > 1.0 and t < Cue.END - 0.6:
-		Kit.text(_view, "Espaço pula a entrada", Vector2(box.x - 150.0, box.y - 22.0), 14, Color(1, 0.88, 0.95, 0.6))
+	if _on and t > 1.0 and t < Cue.END - 0.6:
+		Kit.text(_view, Kit.SKIP_HINT, Vector2(box.x - 150.0, box.y - 22.0), 14, Color(1, 0.88, 0.95, 0.6))
 
 
 ## Nome MEW em letras vetoriais (a Silkscreen desenha o M parecido com H): traços grossos com

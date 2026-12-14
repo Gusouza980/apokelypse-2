@@ -2,7 +2,7 @@ extends SceneTree
 
 ## Floresta de Viridian, K2 (plano docs/plans/2026-12-09-kanto.md), parte da run (clareira com o local escolhido).
 ## Uso: godot --headless --fixed-fps 60 --path . --script res://tools/check_viridian_k2_run.gd
-## Confere: a run do local dura o tempo do local (12:00, placar "/12:00") e o marco de 12:00 não sai; o mapa usa o tema
+## Confere: a run do local dura o tempo do local (10:00, placar "/10:00"), o chefe dos 9:00 sai aos 8:00 e o de 12:00 não sai; o mapa usa o tema
 ## (árvores mais densas que no mapa de sempre, peças da mata no mato, chão de mata no shader, neblina e esporos no ar);
 ## a Colmeia espera o chefe de marco, começa na hora, o rei (elite em nó) chama enxames na horda em lote e ferrões em lote,
 ## derrubado solta o baú pequeno, e vivo no fim do tempo vai embora sem nada; no fim do tempo vem o Beedrill-rei (final do
@@ -152,12 +152,13 @@ func _setup() -> void:
 	_scene.get_node("Charmander").set("dev_god", true)
 	_hive = _run.get_node_or_null("Hive")
 	_check(_hive != null, "RunDirector sem a Colmeia")
-	_check(is_equal_approx(float(_run.get("run_s")), 720.0), "duração do local: %s" % _run.get("run_s"))
-	_check(is_equal_approx(float(_run.call("next_boss_at", 200.0)), 240.0) and is_equal_approx(float(_run.call("next_boss_at", 600.0)), 720.0),
+	_check(is_equal_approx(float(_run.get("run_s")), 600.0), "duração do local: %s" % _run.get("run_s"))
+	_check(is_equal_approx(float(_run.call("next_boss_at", 200.0)), 240.0) and is_equal_approx(float(_run.call("next_boss_at", 600.0)), 600.0),
 		"próximo chefe: %s %s" % [_run.call("next_boss_at", 200.0), _run.call("next_boss_at", 600.0)])
+	_check(is_equal_approx(float(_run.call("next_boss_at", 400.0)), 480.0), "chefe dos 9:00 sai aos 8:00: %s" % _run.call("next_boss_at", 400.0))
 	var clock: Control = _scene.get_node("HUD").call("piece", "Clock")
 	clock.call("tick", 0.0)
-	_check(str(clock.get("_limit_text")) == "/12:00", "placar: %s" % str(clock.get("_limit_text")))
+	_check(str(clock.get("_limit_text")) == "/10:00", "placar: %s" % str(clock.get("_limit_text")))
 
 
 func _map_and_air() -> void:

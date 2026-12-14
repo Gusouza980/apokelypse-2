@@ -382,8 +382,6 @@ var _nitro_t := 0.0
 var _loop_p := PackedVector2Array() ## Roda de Fogo evoluída: caminho das poças e quando cada uma nasceu (_clock_fx)
 var _loop_t := PackedFloat32Array()
 var _loop_wait := 0.0
-var _erupt_refs := PackedInt32Array() ## Erupção: os mais próximos e as distâncias ao quadrado
-var _erupt_d := PackedFloat32Array() ## Garra evoluída: o bote só volta a sair depois deste instante (_clock_fx)
 
 
 static func for_owner(tree: SceneTree, owner: Node2D) -> AreaSystem:
@@ -8676,9 +8674,10 @@ func _throw_step(i: int, delta: float) -> bool:
 	return true
 
 
-## Erupção (combat-fire.js eruption): a vida manda na quantidade de rochas e, em parte, no dano. Mira manual: à frente, na
-## mira; automática: num sorteado entre os mais próximos (RNG da run). Cada rocha cai `fall` s depois, `erupt_gap` s após a
-## anterior (METEOR). Evoluída (`giant`), com a vida quase cheia, cai também uma rocha gigante no maior grupo.
+## Erupção (combat-fire.js eruption): a vida manda na quantidade de rochas e, em parte, no dano. Nenhuma rocha mira
+## (plano 2026-12-14-erupcao-aleatoria, desvio do web): cada uma cai num ponto sorteado (RNG da run) até `erupt_range` px
+## de quem lança. Cada rocha cai `fall` s depois, `erupt_gap` s após a anterior (METEOR). Evoluída (`giant`), com a vida
+## quase cheia, cai também uma rocha gigante, sorteada do mesmo jeito.
 func _eruption(s: int, dmg: float) -> void:
 	var e: Dictionary = Balance.evo
 	var origin := _player.global_position
@@ -8691,13 +8690,11 @@ func _eruption(s: int, dmg: float) -> void:
 	var n := maxi(1, int(round(_num(s, "count", 4.0) * frac)) + rain)
 	var fall := _num(s, "fall", 0.7) * (float(Balance.syn["meteor_fall"]) if rain > 0 else 1.0)
 	var rock_r := _rad(s, 48.0)
-	var manual: bool = _player.get("aim_mouse") == true
 	if _num(s, "giant", 0.0) > 0.0 and frac >= float(e["giant_hp"]):
-		_giant_rock(s, rock_r, power_, fall, n, manual)
-	var near := 0 if manual else _nearest_few(origin, float(e["erupt_reach"]), int(e["erupt_near"]))
+		_giant_rock(s, rock_r, power_, fall, n)
 	var gap := float(e["erupt_gap"])
 	for k in n:
-		var spot := _rock_spot(origin, manual, near)
+		var spot := _rock_spot(origin)
 		var i := _add(METEOR, s)
 		if i < 0:
 			return
@@ -8710,53 +8707,18 @@ func _eruption(s: int, dmg: float) -> void:
 		FireTypeFx.rock_throw(get_tree(), origin, spot, rock_r, fall, float(k) * gap)
 
 
-## Deixa em `_erupt_refs` os até `want` inimigos mais próximos de `spot` ao alcance (em ordem) e devolve quantos são.
-func _nearest_few(spot: Vector2, reach_: float, want: int) -> int:
-	if _erupt_refs.size() < want:
-		_erupt_refs.resize(want)
-		_erupt_d.resize(want)
-	var n := Combat.each_in_circle(spot, reach_, _foes)
-	var got := 0
-	for k in n:
-		var ref := _foes[k]
-		var d := spot.distance_squared_to(Combat.pos(ref))
-		if got == want and d >= _erupt_d[got - 1]:
-			continue
-		var j := mini(got, want - 1)
-		while j > 0 and _erupt_d[j - 1] > d:
-			_erupt_d[j] = _erupt_d[j - 1]
-			_erupt_refs[j] = _erupt_refs[j - 1]
-			j -= 1
-		_erupt_d[j] = d
-		_erupt_refs[j] = ref
-		got = mini(got + 1, want)
-	return got
+## Ponto sorteado no círculo de `erupt_range` px em volta de `origin`, uniforme pela área (a raiz evita juntar no centro).
+func _rock_spot(origin: Vector2) -> Vector2:
+	var d := float(Balance.evo["erupt_range"]) * sqrt(Rng.combat.randf())
+	return origin + Vector2.from_angle(Rng.combat.randf() * TAU) * d
 
 
-func _rock_spot(origin: Vector2, manual: bool, near: int) -> Vector2:
-	var e: Dictionary = Balance.evo
-	if manual:
-		var arc := float(e["erupt_manual_arc"])
-		var a := float(_player.get("aim")) + Rng.combat.randf_range(-arc, arc)
-		var d := float(e["erupt_manual_dist"]) + Rng.combat.randf_range(-float(e["erupt_manual_near"]), float(e["erupt_manual_far"]))
-		return origin + Vector2.from_angle(a) * d
-	var spread: Array = e["erupt_jitter"] if near > 0 else e["erupt_spread"]
-	var base := Combat.pos(_erupt_refs[Rng.combat.randi_range(0, near - 1)]) if near > 0 else origin
-	return base + Vector2(Rng.combat.randf_range(-float(spread[0]), float(spread[0])), Rng.combat.randf_range(-float(spread[1]), float(spread[1])))
-
-
-## Rocha gigante: no centro do grupo mais denso à vista (na mira manual, à frente), depois das outras; `_vis` = 1 só muda
-## o desenho da queda.
-func _giant_rock(s: int, radius_: float, dmg: float, fall: float, n: int, manual: bool) -> void:
+## Rocha gigante: num ponto sorteado, depois das outras; `_vis` = 1 só muda o desenho da queda.
+func _giant_rock(s: int, radius_: float, dmg: float, fall: float, n: int) -> void:
 	var e: Dictionary = Balance.evo
 	var origin := _player.global_position
 	var wide := radius_ * float(e["giant_radius"])
-	var m := 0 if manual else Combat.each_in_circle(origin, float(e["giant_sight"]), _foes)
-	var spot := Combat.densest_center(_foes, m, wide)
-	if spot == Vector2.INF:
-		var ahead: Array = e["giant_ahead"]
-		var aim := float(_player.get("aim"))
-		spot = origin + Vector2(cos(aim) * float(ahead[0]), sin(aim) * float(ahead[1]))
+	var spot := _rock_spot(origin)
 	var wait := fall + float(n) * float(e["erupt_gap"]) + float(e["giant_wait"])
 	var i := _add(METEOR, s)
 	if i < 0:

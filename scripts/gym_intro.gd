@@ -2,7 +2,7 @@ class_name GymIntro
 extends Control
 
 ## Cartão de apresentação do líder (plano docs/plans/2026-12-09-kanto.md, fatia K3). O jogo fica parado enquanto ele
-## está na tela (`Gyms.intro_s` s; Enter/A/Esc pula depois de SKIP_AFTER s). Composição em 1280 × 720 escalada para a
+## está na tela (`Gyms.intro_s` s; Enter/A/Esc pula depois de Kit.SKIP_AFTER s). Composição em 1280 × 720 escalada para a
 ## janela: faixa diagonal na cor do tipo que corta a tela, o retrato do líder entrando pela esquerda sobre um brilho da
 ## cor do tipo, e à direita o nome, o título, o chip do tipo, a equipe, a arena e a dica de contra-tipo (chips nas cores
 ## dos tipos que acertam o líder em cheio). Peça única de UI.
@@ -13,7 +13,7 @@ extends Control
 signal finished
 
 const STAGE := Vector2(1280, 720)
-const SKIP_AFTER := 0.8
+const Kit := preload("res://scripts/cine_kit.gd")
 const IN_T := 0.45
 const OUT_T := 0.35
 
@@ -62,9 +62,9 @@ func skip() -> void:
 
 
 func _unhandled_input(event: InputEvent) -> void:
-	if not _on or _t < SKIP_AFTER:
+	if not _on:
 		return
-	if event.is_action_pressed("ui_accept") or event.is_action_pressed("ui_cancel"):
+	if Kit.wants_skip(event, _t):
 		skip()
 		get_viewport().set_input_as_handled()
 
@@ -168,6 +168,8 @@ func _draw() -> void:
 	if _boss:
 		_draw_boss_front(a, tx)
 	draw_set_transform(Vector2.ZERO)
+	if _t > Kit.SKIP_AFTER and _t < _len - OUT_T:
+		Kit.text(self, Kit.SKIP_HINT, Vector2(view.x - 150.0, view.y - 22.0), 14, Color(UiStyle.TEXT, 0.6 * a))
 
 
 ## Líder final, atrás: o canhão de luz em cone caindo sobre o retrato e a poeira que cai pela tela.

@@ -27,6 +27,8 @@ var boss_hp := 1.0
 var boss_dmg := 1.0
 var boss_spd := 1.0
 var boss_cd := 1.0
+var boss_true_frac := 0.3 ## parte do dano de chefe que é real (ignora a defesa)
+var boss_milestones := true ## os chefes de marco levam os multiplicadores de chefe
 var coins := 1.0
 var tickets := 1.0
 var run_tickets := 1
@@ -73,6 +75,8 @@ static func _load() -> void:
 		x.boss_dmg = float(b["dmg"])
 		x.boss_spd = float(b["spd"])
 		x.boss_cd = float(b["cd"])
+		x.boss_true_frac = float(b["true_frac"])
+		x.boss_milestones = bool(b["milestones"])
 		x.coins = float(r["coins"])
 		x.tickets = float(r["tickets"])
 		x.run_tickets = int(r["run_tickets"])

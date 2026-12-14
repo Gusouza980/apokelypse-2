@@ -268,35 +268,29 @@ func _spots() -> Array:
 	return out
 
 
+## Nenhuma rocha mira: com inimigo junto ou não, na mira manual ou automática, o ponto é sorteado em volta do jogador.
 func _targets() -> void:
 	_player.set("hp", float(_player.get("max_hp")))
 	_player.set("aim", 0.0)
-	# O mais distante nasce primeiro: pela ordem da lista, ele seria o primeiro alvo.
-	var far := _put(Vector2(-330, 0))
-	_put(Vector2(900, 0))
-	var close: Array[int] = []
-	for k in 6:
-		close.append(_put(Vector2(0, 40 + k * 30)))
-	var used := {}
-	for p: Vector2 in _spots():
-		var ok := false
-		for h in close:
-			var d := p - _at(h)
-			if absf(d.x) <= 8.01 and absf(d.y) <= 6.01:
-				ok = true
-				used[h] = true
-		_check(ok, "rocha fora dos 6 mais próximos: %s (distante em %s)" % [p, _at(far)])
-	_check(used.size() >= 4, "o sorteio usou só %d alvos" % used.size())
-	_player.set("aim_mouse", true)
-	for p: Vector2 in _spots():
-		_check(p.length() >= 135.9 and p.length() <= 196.1 and absf(p.angle()) <= 0.1801, "mira manual: rocha em %s" % p)
+	var foe := _put(Vector2(0, 60))
+	var reach_ := float(root.get_node("Balance").evo["erupt_range"])
+	for manual: bool in [false, true]:
+		_player.set("aim_mouse", manual)
+		var quads := {}
+		var on_foe := 0
+		var far := 0.0
+		var spots := _spots()
+		for p: Vector2 in spots:
+			_check(p.length() <= reach_ + 0.01, "rocha fora do alcance: %s" % p)
+			quads[Vector2i(signi(int(p.x)), signi(int(p.y)))] = true
+			far = maxf(far, p.length())
+			if p.distance_to(_at(foe)) <= 10.0:
+				on_foe += 1
+		_check(quads.size() >= 4, "mira %s: rochas só de um lado (%s)" % [manual, quads.keys()])
+		_check(far > reach_ * 0.7, "mira %s: rochas juntas no centro (%.0f)" % [manual, far])
+		_check(on_foe < 4, "mira %s: %d de %d rochas em cima do inimigo" % [manual, on_foe, spots.size()])
 	_player.set("aim_mouse", false)
 	_clear()
-	var wide := 0.0
-	for p: Vector2 in _spots():
-		_check(absf(p.x) <= 140.01 and absf(p.y) <= 110.01, "sem alvo: rocha em %s" % p)
-		wide = maxf(wide, p.length())
-	_check(wide > 60.0, "sem alvo: rochas juntas demais")
 
 
 func _rhythm() -> void:

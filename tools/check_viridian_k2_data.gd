@@ -31,7 +31,7 @@ func _process(_delta: float) -> bool:
 
 func _theme() -> void:
 	var f := SiteTheme.of(SITE)
-	_check(is_equal_approx(f.run_s, 720.0) and f.own_finale() and f.finale == "hive_king" and f.finale_name() == "Beedrill-rei",
+	_check(is_equal_approx(f.run_s, 600.0) and f.own_finale() and f.finale == "hive_king" and f.finale_name() == "Beedrill-rei",
 		"Floresta: duração/final %s %s %s" % [f.run_s, f.finale, f.finale_name()])
 	_check(Array(f.cast_types) == ["bug", "normal", "grass"] and is_equal_approx(f.cast_quota, 0.7) and is_equal_approx(f.weight_of(["bug", "poison"]), 2.0)
 		and is_equal_approx(f.weight_of(["normal"]), 1.0), "Floresta: elenco %s %s" % [f.cast_types, f.cast_quota])
@@ -176,7 +176,7 @@ func _panel_read() -> void:
 	_map.call("select_site", SITE)
 	var info := str((_map.get("_p_info") as Label).text)
 	var reward := str((_map.get("_p_reward") as Label).text)
-	_check(info.contains("Duração: 12 min + Beedrill-rei") and info.contains("Evento: Colmeia"), "painel: %s" % info)
+	_check(info.contains("Duração: 10 min + Beedrill-rei") and info.contains("Evento: Colmeia"), "painel: %s" % info)
 	_check(reward.contains(Regions.reward_text(SITE)) and not reward.contains("ainda"), "recompensa no painel: %s" % reward)
 	_map.call("select_site", "cerulean_cave")
 	_check(not str((_map.get("_p_info") as Label).text).contains("15 min"), "Caverna Cerúlea ainda com a prévia de 15 min + Mewtwo (a K7 tirou o aviso de prévia)")

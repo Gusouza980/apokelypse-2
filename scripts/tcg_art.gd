@@ -3,7 +3,7 @@ extends RefCounted
 
 ## Pixel art procedural do Álbum TCG e do Baú de Vitória (plano 2026-12-09-album-tcg).
 ## Todas as texturas geradas por código usam ChestArt.rows_image e ficam em cache estático;
-## as PNGs reais das cartas são carregadas sob demanda (LRU) para nunca inflar a RAM na abertura.
+## as imagens das cartas são carregadas sob demanda (LRU) para nunca inflar a RAM na abertura.
 
 const MAX_CARD_CACHE := 96
 const CHEST_SEAM := 8
@@ -464,10 +464,10 @@ static func load_card_texture(res_path: String) -> Texture2D:
 		return _card_tex_cache[res_path] as Texture2D
 
 	var tex: Texture2D = null
-	var abs_path := ProjectSettings.globalize_path(res_path)
-	if abs_path != "" and FileAccess.file_exists(abs_path):
-		var img := Image.load_from_file(abs_path)
-		if img != null and not img.is_empty():
+	# As cartas ficam em WebP no PCK. Ler via res:// também funciona no editor.
+	if res_path.ends_with(".webp"):
+		var img := Image.new()
+		if img.load_webp_from_buffer(FileAccess.get_file_as_bytes(res_path)) == OK:
 			tex = ImageTexture.create_from_image(img)
 	if tex == null and ResourceLoader.exists(res_path):
 		var loaded: Variant = ResourceLoader.load(res_path)

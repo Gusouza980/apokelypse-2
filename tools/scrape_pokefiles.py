@@ -4,7 +4,7 @@ Scraper oficial do pokefiles.com para o álbum TCG do Apokelypse 2.
 
 Consulta a API pública do pokefiles.com (Supabase REST), normaliza raridades em
 6 tiers padronizados (common, uncommon, rare, holo, ultra, secret), baixa e
-otimiza as imagens das cartas (PNG máx. 245px de largura), símbolos e logos dos
+otimiza as imagens das cartas (WebP qualidade 90, máx. 245px de largura), símbolos e logos dos
 sets para res://assets/tcg/<set_id>/, e consolida tudo em data/tcg_catalog.json.
 
 Uso:
@@ -162,7 +162,7 @@ def fetch_set_cards(set_id: str) -> list[dict[str, Any]]:
     return rows
 
 
-def download_and_save_png(
+def download_and_save_image(
     url: str,
     dest: Path,
     max_width: int,
@@ -204,8 +204,13 @@ def download_and_save_png(
                 nh = max(1, int(round(h * scale)))
                 img = img.resize((nw, nh), Image.Resampling.LANCZOS)
 
-            tmp = dest.with_suffix(".tmp.png")
-            img.save(tmp, format="PNG", optimize=True)
+            tmp = dest.with_suffix(".tmp")
+            if dest.suffix == ".webp":
+                img.save(tmp, format="WEBP", quality=90, method=4)
+                # Manter o WebP original no PCK, sem recompressão pelo Godot.
+                dest.with_suffix(".webp.import").write_text('[remap]\n\nimporter="keep"\n', encoding="utf-8")
+            else:
+                img.save(tmp, format="PNG", optimize=True)
             tmp.replace(dest)
             return True
     except Exception as exc:
@@ -219,9 +224,9 @@ def download_card_task(task: tuple[dict[str, Any], Path, bool]) -> tuple[str, bo
     url_large = str(card.get("image_large") or "").strip()
     ok = False
     if url_small:
-        ok = download_and_save_png(url_small, dest, max_width=245, keep_alpha=False, force=force)
+        ok = download_and_save_image(url_small, dest, max_width=245, keep_alpha=False, force=force)
     if not ok and url_large:
-        ok = download_and_save_png(url_large, dest, max_width=245, keep_alpha=False, force=force)
+        ok = download_and_save_image(url_large, dest, max_width=245, keep_alpha=False, force=force)
     return str(card["id"]), ok
 
 
@@ -255,15 +260,15 @@ def scrape_sets(set_ids: list[str], workers: int, force: bool, force_covers: boo
         cover_force = force or force_covers
         symbol_rel = ""
         symbol_url = str(smeta.get("symbol_url") or "").strip()
-        if symbol_url and download_and_save_png(symbol_url, set_dir / "symbol.png", max_width=32, max_height=32, keep_alpha=True, force=cover_force):
+        if symbol_url and download_and_save_image(symbol_url, set_dir / "symbol.png", max_width=32, max_height=32, keep_alpha=True, force=cover_force):
             symbol_rel = f"res://assets/tcg/{sid}/symbol.png"
 
         logo_rel = ""
         logo_url = str(smeta.get("logo_url") or "").strip()
-        if logo_url and download_and_save_png(logo_url, set_dir / "logo.png", max_width=320, max_height=160, keep_alpha=True, force=cover_force):
+        if logo_url and download_and_save_image(logo_url, set_dir / "logo.png", max_width=320, max_height=160, keep_alpha=True, force=cover_force):
             logo_rel = f"res://assets/tcg/{sid}/logo.png"
 
-        tasks = [(c, set_dir / f"{c['id']}.png", force) for c in cards]
+        tasks = [(c, set_dir / f"{c['id']}.webp", force) for c in cards]
         ok_count = 0
         fail_ids: list[str] = []
         with concurrent.futures.ThreadPoolExecutor(max_workers=max(1, workers)) as pool:
@@ -280,7 +285,7 @@ def scrape_sets(set_ids: list[str], workers: int, force: bool, force_covers: boo
         out_cards: list[dict[str, Any]] = []
         for c in cards:
             cid = str(c["id"])
-            img_path = set_dir / f"{cid}.png"
+            img_path = set_dir / f"{cid}.webp"
             if not img_path.exists():
                 continue
             raw_rarity = c.get("rarity")
@@ -300,7 +305,7 @@ def scrape_sets(set_ids: list[str], workers: int, force: bool, force_covers: boo
                 "artist": str(c.get("artist") or ""),
                 "types": [str(t) for t in types],
                 "hp": str(c.get("hp") or ""),
-                "image": f"res://assets/tcg/{sid}/{cid}.png",
+                "image": f"res://assets/tcg/{sid}/{cid}.webp",
             })
 
         by_set_id[sid] = {

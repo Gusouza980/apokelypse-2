@@ -35,8 +35,8 @@ func _run() -> void:
 func _check_catalog_and_assets() -> void:
 	TcgCollection.reload_cache()
 	var sets := TcgCollection.sets()
-	_assert(sets.size() == 2, "Esperados 2 sets iniciais, veio %d" % sets.size())
-	_assert(TcgCollection.total_cards() == 309, "Esperadas 309 cartas totais (102 + 207), veio %d" % TcgCollection.total_cards())
+	_assert(sets.size() == 177, "Esperados 177 sets, veio %d" % sets.size())
+	_assert(TcgCollection.total_cards() == 20811, "Esperadas 20811 cartas, veio %d" % TcgCollection.total_cards())
 
 	var base_set := TcgCollection.set_by_id("base1")
 	var sv151 := TcgCollection.set_by_id("sv3pt5")
@@ -49,12 +49,12 @@ func _check_catalog_and_assets() -> void:
 		for c: Variant in (sd.get("cards", []) as Array):
 			var cd := c as Dictionary
 			var img_path := str(cd.get("image", ""))
-			if not FileAccess.file_exists(img_path):
+			if not img_path.ends_with(".webp") or not FileAccess.file_exists(img_path):
 				missing_files += 1
-	_assert(missing_files == 0, "Arquivos PNG ausentes: %d" % missing_files)
+	_assert(missing_files == 0, "Arquivos WebP ausentes: %d" % missing_files)
 
-	# Verifica carregamento sob demanda via TcgArt (sem .import ainda)
-	var sample_tex := TcgArt.load_card_texture("res://assets/tcg/base1/base1-4.png")
+	# Verifica carregamento sob demanda via TcgArt
+	var sample_tex := TcgArt.load_card_texture("res://assets/tcg/base1/base1-4.webp")
 	_assert(sample_tex != null and sample_tex.get_width() > 100, "Charizard base1-4 precisa carregar via TcgArt.load_card_texture")
 	_assert(TcgArt.card_back() != null, "TcgArt.card_back não pode ser null")
 	_assert(TcgArt.empty_slot_icon() != null, "TcgArt.empty_slot_icon não pode ser null")
@@ -65,7 +65,7 @@ func _check_catalog_and_assets() -> void:
 	_assert(TcgArt.coin_pile() != null, "TcgArt.coin_pile não pode ser null")
 	for t: String in TcgCollection.TIER_ORDER:
 		_assert(TcgArt.rarity_icon(t) != null, "rarity_icon(%s) não pode ser null" % t)
-	print("  [OK] Catálogo (2 sets, 309 cartas) e TcgArt verificados")
+	print("  [OK] Catálogo (%d sets, %d cartas) e TcgArt verificados" % [sets.size(), TcgCollection.total_cards()])
 
 
 func _check_save_and_migration() -> void:

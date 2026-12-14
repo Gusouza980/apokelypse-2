@@ -21,6 +21,12 @@ class FakeProfile extends "res://scripts/online/profile_service.gd":
 		pass
 
 
+## O chat (etapa 08) também fica sem rede aqui.
+class FakeChat extends "res://scripts/online/chat_service.gd":
+	func _post(_rpc: String, _body: String) -> void:
+		pass
+
+
 var _fails := 0
 var _title: Node
 var _social: Control
@@ -120,6 +126,9 @@ func _run() -> void:
 	var prof := FakeProfile.new()
 	_title.add_child(prof)
 	_social.call("set_service", prof)
+	var chat := FakeChat.new()
+	_title.add_child(chat)
+	_title.call("set_chat_service", chat)
 	_title.call("set_friends_service", _fake)
 	_page.call("set_profile_service", prof)
 	_check(_fake.requests.is_empty(), "sem sessão, abrir o acampamento não envia nada")

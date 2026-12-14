@@ -903,10 +903,13 @@ func _build_collection() -> void:
 
 
 ## Volumes (plano 2026-12-08-som) entram numa linha só, Música e Efeitos lado a lado. Para caber acima do rodapé em
-## 1280 × 720, Ajustes perdeu a linha de explicação, as linhas ficam em SETTING_ROW_H de verdade e o espaço entre elas é 6.
+## 1280 × 720, Ajustes perdeu a linha de explicação e as linhas ficam em SETTING_ROW_H de verdade. Com "Aviso de
+## mensagem" (plano 2026-12-13-online-chat), o espaço entre as linhas caiu de 6 para 5, os volumes para 40 px e
+## "Importar partida do web" e "Sair do jogo" dividem uma linha de 38 px (sem conta conectada aparecem os dois; com
+## conta, só Sair, na largura toda).
 func _build_settings() -> void:
 	var col := _panel_shell("settings", true)
-	col.add_theme_constant_override("separation", 6)
+	col.add_theme_constant_override("separation", 5)
 	for row in SETTING_ROWS:
 		col.add_child(_toggle(str(row[0]), str(row[1]), str(row[2])))
 		if str(row[0]) == "fullscreen":
@@ -915,21 +918,28 @@ func _build_settings() -> void:
 	col.add_child(_visual_style_row())
 	col.add_child(_attack_opacity_row())
 	col.add_child(_volume_pair())
+	var last := HBoxContainer.new()
+	last.name = "AcoesFinais"
+	last.add_theme_constant_override("separation", 8)
+	col.add_child(last)
 	var web := Button.new()
 	web.name = "ImportarWeb"
 	web.visible = get_node("/root/OnlineAuth").user_id.is_empty() # A importação online será feita no vínculo.
-	web.text = "Importar partida do web"
-	web.custom_minimum_size = Vector2(0, 52)
-	_ghost(web, 15)
+	web.text = "Importar do web"
+	web.tooltip_text = "Importar partida do web"
+	web.custom_minimum_size = Vector2(0, 38)
+	web.size_flags_horizontal = SIZE_EXPAND_FILL
+	_ghost(web, 14)
 	web.pressed.connect(func() -> void: web_import_requested.emit())
-	col.add_child(web)
+	last.add_child(web)
 	var leave := Button.new()
 	leave.name = "Sair"
 	leave.text = "Sair do jogo"
-	leave.custom_minimum_size = Vector2(0, 42)
-	_ghost(leave, 15)
+	leave.custom_minimum_size = Vector2(0, 38)
+	leave.size_flags_horizontal = SIZE_EXPAND_FILL
+	_ghost(leave, 14)
 	leave.pressed.connect(func() -> void: quit_requested.emit())
-	col.add_child(leave)
+	last.add_child(leave)
 
 
 ## Linha de ajuste: CheckButton (Enter/A alterna) que lê e grava no autoload GameSettings.
@@ -1046,12 +1056,12 @@ func _volume_pair() -> HBoxContainer:
 		var key := str(row[0])
 		var b := Button.new()
 		b.name = "Ajuste_" + key
-		b.custom_minimum_size = Vector2(0, 42)
+		b.custom_minimum_size = Vector2(0, 40)
 		b.size_flags_horizontal = SIZE_EXPAND_FILL
 		_card_style(b, false)
 		_label_in(b, "Titulo", Vector2(12, 4), Vector2(170, 20), 14, true, INK, false).text = str(row[2])
-		_label_in(b, "Sub", Vector2(12, 24), Vector2(170, 18), 12, false, INK_SOFT, false).text = "Volume"
-		_label_in(b, "Valor", Vector2(0, 14), Vector2(90, 20), 13, true, GOLD, true)
+		_label_in(b, "Sub", Vector2(12, 22), Vector2(170, 18), 12, false, INK_SOFT, false).text = "Volume"
+		_label_in(b, "Valor", Vector2(0, 12), Vector2(90, 20), 13, true, GOLD, true)
 		var settings := _settings()
 		if settings:
 			# método (e não lambda): a ligação some sozinha quando o menu sai da árvore
@@ -1180,14 +1190,19 @@ func set_social_summary(text: String) -> void:
 		lbl.text = text
 
 
-## Selo de pedidos de amizade no botão Social; com pedidos, a linha de baixo diz quantos são.
-func set_social_pending(n: int) -> void:
+## Selo do botão Social: pedidos de amizade mais mensagens não lidas (plano 2026-12-13-online-chat); a linha de baixo
+## diz o que é cada parte.
+func set_social_pending(requests: int, messages := 0) -> void:
 	var btn := (_panels["collection"] as Control).find_child("Social", true, false) as Control
 	if btn == null:
 		return
-	SocialStyle.set_pill(btn.get_node("SeloSocial") as Control, n)
-	(btn.get_node("Sub") as Label).text = SOCIAL_SUB if n <= 0 \
-		else ("1 pedido de amizade esperando." if n == 1 else "%d pedidos de amizade esperando." % n)
+	SocialStyle.set_pill(btn.get_node("SeloSocial") as Control, requests + messages)
+	var parts: Array[String] = []
+	if requests > 0:
+		parts.append("1 pedido de amizade" if requests == 1 else "%d pedidos de amizade" % requests)
+	if messages > 0:
+		parts.append("1 mensagem nova" if messages == 1 else "%d mensagens novas" % messages)
+	(btn.get_node("Sub") as Label).text = SOCIAL_SUB if parts.is_empty() else " e ".join(parts) + "."
 
 
 ## Devolve o foco para a opção que abriu a tela (ou a padrão da aba).

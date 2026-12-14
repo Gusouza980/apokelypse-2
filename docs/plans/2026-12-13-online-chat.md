@@ -1,6 +1,6 @@
 # Online 08 — Chat privado entre amigos
 
-Situação: **planejado, não implementado**. Contrato comum e decisões: `2026-12-13-online-social-roadmap.md`.
+Situação: **implementado; falta o teste real entre duas contas**. Contrato comum e decisões: `2026-12-13-online-social-roadmap.md`.
 
 ## Pedido original
 
@@ -46,11 +46,35 @@ O web **não tem chat** (`js/net/social.js` só tem amigos, presença, convites 
 Denúncias são lidas por você no painel do Supabase (SQL), com a mensagem e as 10 anteriores. O texto fica guardado
 no servidor; o aviso de que o chat é registrado aparece na primeira abertura.
 
+## Implementação (14/12/2026)
+
+- Migração `20261214041307_chat.sql` aplicada; teste `supabase/tests/chat.sql` (contas temporárias, revertido).
+- Cliente: autoload `OnlineChat` (`scripts/online/chat_service.gd`), tela `chat_page.gd`, seletor `card_picker.gd`.
+- Checks: `tools/check_online_chat.gd` e `check_online_chat_ui.gd` (sem rede). Capturas:
+  `tools/capture_online_chat.gd`. Suíte inteira: 326 checks, 0 falhas (1 falhou em paralelo e passou em série).
+- A 08 começou a pedido do dono com o teste de duas contas da 07 (presença) ainda sem confirmação
+  (desvio da regra 2.1 do CLAUDE.md).
+- Denúncias guardam uma cópia da mensagem e das 10 anteriores (a conversa é podada em 200). Limite: 20 por dia.
+- O jogo só consulta não lidas de quem tem pelo menos um amigo.
+- Ajustes: para caber a linha "Aviso de mensagem" no acampamento, o espaçamento e os volumes ficaram um pouco
+  menores e "Importar do web" / "Sair do jogo" dividem uma linha. Na pausa, a linha está na seção "Online".
+- Sem teclado (só controle) não há como digitar; dá para mandar só a carta.
+
+Ler as denúncias (SQL no painel do Supabase):
+
+```sql
+select r.created_at, a.nickname as quem_denunciou, b.nickname as denunciado, r.reason, r.context
+from game.reports r
+join game.profiles a on a.user_id = r.reporter
+join game.profiles b on b.user_id = r.reported
+order by r.created_at desc;
+```
+
 ## Critérios de aceite
 
-- [ ] Não amigo, bloqueado e removido não enviam nem leem.
-- [ ] Reenvio após falha não duplica mensagem; a ordem é a do servidor.
-- [ ] Limites de tamanho e frequência valem no servidor.
-- [ ] BBCode digitado aparece como texto.
+- [x] Não amigo, bloqueado e removido não enviam nem leem. (`chat.sql`)
+- [x] Reenvio após falha não duplica mensagem; a ordem é a do servidor. (`chat.sql`, `check_online_chat`)
+- [x] Limites de tamanho e frequência valem no servidor. (`chat.sql`)
+- [x] BBCode digitado aparece como texto. (`check_online_chat_ui`)
 - [ ] Teste real entre duas contas: mensagem chega em até 5 s com a conversa aberta.
-- [ ] O aviso na partida não rouba entrada nem pausa o jogo.
+- [x] O aviso na partida não rouba entrada nem pausa o jogo. (check com partida simulada; falta ver numa run real)

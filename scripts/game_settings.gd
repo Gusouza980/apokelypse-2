@@ -16,7 +16,8 @@ signal visual_style_changed(style: String)
 signal volume_changed(key: String, percent: int)
 
 const SECTION := "ajustes"
-const DEFAULTS := {"fullscreen": false, "fps": false, "damage_numbers": true, "strong_shake": true}
+const DEFAULTS := {"fullscreen": false, "fps": false, "damage_numbers": true, "strong_shake": true,
+	"chat_notice": true}
 ## Linhas dos painéis de ajustes (chave, título, explicação), na ordem: Ajustes do acampamento e
 ## Configurações do menu de pausa leem daqui.
 const ROWS: Array[Array] = [
@@ -25,6 +26,7 @@ const ROWS: Array[Array] = [
 	["damage_numbers", "Números de dano", "Mostra o dano sobre os inimigos."],
 	# Acessibilidade (plano 2026-12-08-elites, E3): desligado, o tremor e o clarão da chegada dos elites ficam bem mais leves.
 	["strong_shake", "Tremor forte", "Tremor e clarão cheios na chegada dos elites."],
+	["chat_notice", "Aviso de mensagem", "Avisa na partida quando um amigo escreve."],
 ]
 ## Tamanho da HUD da run (plano 2026-12-08-tamanho-da-hud): chave salva, nomes da linha e escala de cada nível.
 ## A única fonte das escalas; Grande (1,0) é a HUD como era antes da opção.

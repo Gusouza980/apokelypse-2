@@ -4,6 +4,8 @@ extends Control
 ## (online primeiro, com avatar e estado), pedidos enviados e bloqueados; abrir um amigo mostra a ficha e a vitrine dele.
 ## Os dados vêm do autoload OnlineSocial (friends_service.gd), entregue por social_ui.gd em `set_service`.
 ## As linhas são reaproveitadas por apelido a cada atualização (consulta de 30 s): o foco e a rolagem não se perdem.
+## "Mensagem" (na linha do amigo e no perfil) abre a conversa (plano 2026-12-13-online-chat, em chat_page.gd), com o
+## autoload OnlineChat entregue em `set_chat_service`; o selo do botão conta as não lidas (silenciados não contam).
 
 ## Esc/B fora das sub-telas, ou "Voltar ao acampamento": a tela Social fecha.
 signal close_requested
@@ -15,6 +17,7 @@ signal changed
 const S := preload("res://scripts/online/social_style.gd")
 const ProfileCard := preload("res://scripts/online/profile_card.gd")
 const FriendsService := preload("res://scripts/online/friends_service.gd")
+const ChatPage := preload("res://scripts/online/chat_page.gd")
 
 const BODY := Rect2(24, 84, 1008, 584)
 const SIDE := Rect2(24, 84, 330, 584)
@@ -24,6 +27,7 @@ const ROW_H := 64.0
 const AVATAR_BOX := 52.0
 const FRIEND_MAX := 100
 const ROW_BTN_W := 104.0
+const MSG_BTN_W := 118.0
 
 var _svc: Node
 var _profile_svc: Node
@@ -42,6 +46,10 @@ var _confirm_kind := ""
 var _confirm_nick := ""
 var _confirm_from := ""
 var _sending := false
+var _chat_svc: Node
+## Conversa aberta ("" = nenhuma); `_view_nick` continua valendo para o Esc voltar ao perfil, se veio de lá.
+var _chat_nick := ""
+var _chat: ChatPage
 
 var _message: Control
 var _msg_title: Label
@@ -72,6 +80,8 @@ var _card: ProfileCard
 var _pv_back: Button
 var _pv_remove: Button
 var _pv_block: Button
+var _pv_message: Button
+var _pv_pill: PanelContainer
 
 var _confirm: Control
 var _confirm_title: Label
@@ -84,6 +94,12 @@ var _confirm_cancel: Button
 func _ready() -> void:
 	_ensure_built()
 	get_viewport().gui_focus_changed.connect(_on_focus_changed)
+
+
+## Sair da cena (ou da tela) com a conversa aberta: o serviço para a consulta de 3 s.
+func _notification(what: int) -> void:
+	if what == NOTIFICATION_EXIT_TREE:
+		leave_chat()
 
 
 ## A rolagem acompanha o foco com folga (o follow_focus do ScrollContainer encosta a linha na borda e corta o anel).
@@ -125,11 +141,36 @@ func set_profile_service(service: Node) -> void:
 	_profile_svc = service
 
 
+## O serviço do chat (autoload OnlineChat, ou um falso nos checks).
+func set_chat_service(service: Node) -> void:
+	if _chat_svc == service:
+		return
+	leave_chat()
+	if _chat_svc != null:
+		_chat_svc.disconnect("updated", _on_chat_updated)
+	_chat_svc = service
+	if _chat_svc != null:
+		_chat_svc.connect("updated", _on_chat_updated)
+	_ensure_built()
+	_chat.set_service(service)
+	repaint()
+
+
+func chat_page() -> ChatPage:
+	return _chat
+
+
+func chatting() -> String:
+	return _chat_nick
+
+
 func set_assets(books: Dictionary, type_colors: Dictionary) -> void:
 	_books = books
 	_type_colors = type_colors
 	if _card != null:
 		_card.set_books(books)
+	if _chat != null:
+		_chat.set_type_colors(type_colors)
 
 
 func service() -> Node:
@@ -140,14 +181,15 @@ func state() -> String:
 	return _state
 
 
-## Com a confirmação aberta, a tela não troca de aba.
+## Com a confirmação (ou uma janela da conversa) aberta, a tela não troca de aba.
 func is_modal() -> bool:
-	return _confirm != null and _confirm.visible
+	return (_confirm != null and _confirm.visible) or (_state == "chat" and _chat.is_modal())
 
 
 ## Ao abrir a aba: sai da confirmação e do perfil aberto, limpa avisos antigos.
 func open() -> void:
 	_ensure_built()
+	leave_chat()
 	_close_confirm()
 	_view_nick = ""
 	_view_profile = {}
@@ -159,6 +201,11 @@ func open() -> void:
 
 ## Esc/B: confirmação -> perfil -> lista -> fecha a tela. Devolve true se tratou aqui.
 func back() -> bool:
+	if _state == "chat":
+		if not _chat.back():
+			Sfx.ui(Sfx.BACK)
+			_leave_chat_to("")
+		return true
 	if is_modal():
 		if not _sending:
 			Sfx.ui(Sfx.BACK)
@@ -182,10 +229,18 @@ func focus_default() -> void:
 		return
 	var target := _default_focus()
 	if target != null:
-		target.grab_focus.call_deferred()
+		_grab.call_deferred(target)
+
+
+## Foco adiado que não reclama se o nó saiu da tela nesse meio-tempo (a lista mudou no mesmo quadro).
+func _grab(c: Control) -> void:
+	if is_instance_valid(c) and c.is_visible_in_tree():
+		c.grab_focus()
 
 
 func hint_text() -> String:
+	if _state == "chat":
+		return _chat.hint_text()
 	if is_modal():
 		return "[Setas] Escolher   [Enter] Confirmar   [Esc] Cancelar"
 	match _state:
@@ -204,6 +259,12 @@ func viewing() -> String:
 
 func _on_updated() -> void:
 	if not _built:
+		return
+	if _state == "chat" and bool(_svc.call("is_loaded")) and _find_friend(_chat_nick).is_empty() and not bool(_svc.get("busy")):
+		# A amizade acabou com a conversa aberta: volta à lista com o aviso.
+		_view_nick = ""
+		_view_profile = {}
+		_leave_chat_to(FriendsService.MESSAGES.not_friend, true)
 		return
 	if _state == "profile" and _view_nick != "" and _confirm_from != "profile" and bool(_svc.call("is_loaded")) \
 			and _find_friend(_view_nick).is_empty() and not bool(_svc.get("busy")):
@@ -301,6 +362,8 @@ func _resolve() -> String:
 	if not bool(_svc.call("is_loaded")):
 		return "error" if _load_error != "" else "loading"
 	_load_error = ""
+	if _chat_nick != "":
+		return "chat"
 	return "profile" if _view_nick != "" else "list"
 
 
@@ -313,9 +376,11 @@ func repaint() -> void:
 		_view_nick = ""
 		_opening = ""
 		_close_confirm()
+		leave_chat()
 	_message.visible = _state in ["offline", "loading", "error"]
 	_list_view.visible = _state == "list"
 	_profile_view.visible = _state == "profile"
+	_chat.visible = _state == "chat"
 	match _state:
 		"offline":
 			_show_message("Sem conta conectada", "Os amigos precisam da sua conta online. Entre com seu e-mail ao abrir o jogo.", false)
@@ -327,6 +392,10 @@ func repaint() -> void:
 			_paint_list()
 		"profile":
 			_paint_profile()
+		"chat":
+			var f := _find_friend(_chat_nick)
+			_chat.update_friend(f, _status_line(f) if not f.is_empty() else "", _status_color(f))
+			_chat.paint()
 	if _state != was and is_visible_in_tree():
 		focus_default()
 	changed.emit()
@@ -342,6 +411,8 @@ func _default_focus() -> Control:
 			return _msg_back
 		"profile":
 			return _pv_back
+		"chat":
+			return _chat.default_focus()
 		"list":
 			var lead := _first_lead()
 			if lead != null:
@@ -368,6 +439,15 @@ func _ensure_built() -> void:
 	_build_list()
 	_build_profile()
 	_build_confirm()
+	_chat = ChatPage.new()
+	_chat.name = "Conversa"
+	_chat.visible = false
+	_chat.set_type_colors(_type_colors)
+	_chat.back_requested.connect(func() -> void:
+		Sfx.ui(Sfx.BACK)
+		_leave_chat_to(""))
+	_chat.changed.connect(func() -> void: changed.emit())
+	add_child(_chat)
 	repaint()
 
 
@@ -594,7 +674,22 @@ func _build_profile() -> void:
 	_pv_back.focus_neighbor_top = _pv_back.get_path_to(_pv_remove)
 	_pv_back.focus_neighbor_bottom = _pv_back.get_path()
 	_pv_back.focus_neighbor_left = _pv_back.get_path()
-	_pv_back.focus_neighbor_right = _pv_back.get_path()
+	# Mensagem (plano 2026-12-13-online-chat) no pé da vitrine, onde a aba Perfil põe "Abrir o Álbum TCG".
+	_card.showcase_hint.size = Vector2(_card.grid_w - 232, 44)
+	_pv_message = S.button("MensagemPerfil", "Mensagem", "gold")
+	_pv_message.position = Vector2(_card.grid_left + _card.grid_w - 218, _card.grid_bottom + 3)
+	_pv_message.size = Vector2(218, 38)
+	_pv_message.pressed.connect(func() -> void: open_chat(_view_nick))
+	_card.showcase_panel.add_child(_pv_message)
+	_pv_pill = S.count_pill("SeloMensagensPerfil")
+	_pv_pill.position = Vector2(218 - 20, -9)
+	_pv_message.add_child(_pv_pill)
+	_pv_back.focus_neighbor_right = _pv_back.get_path_to(_pv_message)
+	_pv_block.focus_neighbor_right = _pv_block.get_path_to(_pv_message)
+	_pv_message.focus_neighbor_left = _pv_message.get_path_to(_pv_back)
+	_pv_message.focus_neighbor_right = _pv_message.get_path()
+	_pv_message.focus_neighbor_top = _pv_message.get_path()
+	_pv_message.focus_neighbor_bottom = _pv_message.get_path()
 
 
 func _build_confirm() -> void:
@@ -771,7 +866,18 @@ func _friend_row(key: String, nick: String) -> Control:
 	pic.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	(row.get_meta("portrait") as Panel).add_child(pic)
 	row.set_meta("sprite", pic)
-	row.set_meta("buttons", [row])
+	var msg := S.button("Mensagem", "Mensagem", "leather", 11)
+	msg.size_flags_horizontal = Control.SIZE_SHRINK_END
+	msg.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	msg.custom_minimum_size = Vector2(MSG_BTN_W, 36)
+	msg.tooltip_text = "Conversar com " + nick
+	msg.pressed.connect(func() -> void: open_chat(nick))
+	var pill := S.count_pill("SeloMensagens")
+	pill.position = Vector2(MSG_BTN_W - 20, -9)
+	msg.add_child(pill)
+	(row.get_meta("actions") as HBoxContainer).add_child(msg)
+	row.set_meta("pill", pill)
+	row.set_meta("buttons", [row, msg])
 	(row as Button).pressed.connect(func() -> void: _open_friend(nick))
 	return row
 
@@ -831,6 +937,7 @@ func _action_row(key: String, nick: String, section: String) -> Control:
 func _fill_friend(row: Control, f: Dictionary) -> void:
 	var nick := str(f.get("nickname", ""))
 	(row.get_meta("nick") as Label).text = nick
+	S.set_pill(row.get_meta("pill") as Control, _unread(nick))
 	var status := row.get_meta("status") as Label
 	status.text = _status_line(f)
 	var color := _status_color(f)
@@ -1107,6 +1214,8 @@ func _paint_profile() -> void:
 		else "Cartas que %s escolheu mostrar. O Pokémon é o parceiro atual." % nick
 	_pv_remove.disabled = false
 	_pv_block.disabled = false
+	_pv_message.disabled = _chat_svc == null
+	S.set_pill(_pv_pill, _unread(_view_nick))
 
 
 # ---------------------------------------------------------------- ações
@@ -1164,6 +1273,77 @@ func _open_friend(nick: String) -> void:
 	_svc.call("open_profile", nick)
 	if _opening != "":
 		repaint()
+
+
+## Abre a conversa com um amigo (da linha ou do perfil). Sem o serviço do chat ou sem sessão, não faz nada.
+func open_chat(nick: String) -> void:
+	if _chat_svc == null or nick == "" or not bool(_chat_svc.call("is_online")) or is_modal():
+		return
+	Sfx.ui(Sfx.CONFIRM)
+	_set_notice("", false)
+	_chat_nick = nick
+	_chat_svc.call("open", nick)
+	var f := _find_friend(nick)
+	_chat.open(nick, f, _status_line(f) if not f.is_empty() else "", _status_color(f))
+	repaint()
+
+
+## Fecha a conversa no serviço (a consulta de 3 s para) ao sair dela, trocar de aba, fechar a tela ou sair da cena.
+func leave_chat() -> void:
+	if _chat_nick == "":
+		return
+	_chat_nick = ""
+	if _chat_svc != null and is_instance_valid(_chat_svc):
+		# Um envio que falhou e ficou para trás não trava a próxima conversa.
+		if bool((_chat_svc.get("pending") as Dictionary).get("failed", false)):
+			_chat_svc.call("discard")
+		_chat_svc.call("close")
+	if _chat != null:
+		_chat.reset()
+
+
+## Volta da conversa para onde veio (perfil do amigo ou lista), com o foco no botão Mensagem.
+func _leave_chat_to(message: String, error := false) -> void:
+	var nick := _chat_nick
+	leave_chat()
+	_set_notice(message, error)
+	repaint()
+	if not is_visible_in_tree():
+		return
+	if _state == "profile":
+		_grab.call_deferred(_pv_message)
+		return
+	var row := _rows.get("fr:" + nick) as Control
+	if row != null and _state == "list":
+		_grab.call_deferred((row.get_meta("buttons") as Array)[1] as Control)
+	else:
+		focus_default()
+
+
+## Não lidas de um amigo para o selo do botão Mensagem; silenciado não conta.
+func _unread(nick: String) -> int:
+	if _chat_svc == null or nick == "" or bool(_chat_svc.call("is_muted", nick)):
+		return 0
+	return int(_chat_svc.call("unread_count", nick))
+
+
+func _on_chat_updated() -> void:
+	if not _built:
+		return
+	if _state == "chat" and str(_chat_svc.get("peer")) != _chat_nick:
+		# O serviço fechou a conversa (a amizade acabou): volta à lista com o aviso.
+		var lost := bool(_chat_svc.call("is_online"))
+		_view_nick = ""
+		_view_profile = {}
+		_leave_chat_to(FriendsService.MESSAGES.not_friend if lost else "", lost)
+		return
+	if _state == "list":
+		for k: String in _rows.keys():
+			if k.begins_with("fr:"):
+				S.set_pill((_rows[k] as Control).get_meta("pill") as Control, _unread(k.substr(3)))
+	elif _state == "profile":
+		S.set_pill(_pv_pill, _unread(_view_nick))
+	changed.emit()
 
 
 func _leave_profile(message: String, error := false) -> void:

@@ -15,6 +15,10 @@ const CONTROLS: Array[Array] = [
 	["Q / E", "Trocam de aba neste menu"],
 ]
 
+## Ajustes de GameSettings.ROWS que moram na coluna da direita (que rola): "Aviso de mensagem" (plano
+## 2026-12-13-online-chat) não cabe mais na da esquerda em 1280 × 720.
+const RIGHT_KEYS: Array[String] = ["chat_notice"]
+
 var _rows: Array[Control] = []
 var _resolution: Button
 var _resolution_value: Label
@@ -42,6 +46,8 @@ func build(_menu: Node) -> void:
 	left.add_child(PauseTabs.body("Ficam neste computador e valem na hora.", 14, PauseTabs.SOFT))
 	var store := _settings()
 	for row: Array in Settings.ROWS:
+		if str(row[0]) in RIGHT_KEYS:
+			continue
 		left.add_child(_toggle(str(row[0]), str(row[1]), str(row[2]), store))
 		if str(row[0]) == "fullscreen":
 			left.add_child(_resolution_row(store))
@@ -68,6 +74,10 @@ func build(_menu: Node) -> void:
 	right.add_child(_attack_opacity_row(store))
 	for row: Array in Settings.VOLUME_ROWS:
 		right.add_child(_volume_row(store, str(row[0]), str(row[2]), str(row[3])))
+	right.add_child(PauseTabs.section("Online", Color("4f6fa8")))
+	for row: Array in Settings.ROWS:
+		if str(row[0]) in RIGHT_KEYS:
+			right.add_child(_toggle(str(row[0]), str(row[1]), str(row[2]), store))
 	right.add_child(PauseTabs.section("Controles", Color("2f7a3c")))
 	for c: Array in CONTROLS:
 		var line := HBoxContainer.new()

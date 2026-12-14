@@ -6,6 +6,8 @@ extends Control
 ## As linhas são reaproveitadas por apelido a cada atualização (consulta de 30 s): o foco e a rolagem não se perdem.
 ## "Mensagem" (na linha do amigo e no perfil) abre a conversa (plano 2026-12-13-online-chat, em chat_page.gd), com o
 ## autoload OnlineChat entregue em `set_chat_service`; o selo do botão conta as não lidas (silenciados não contam).
+## "Trocar" (na linha) e "Propor troca" (no perfil) abrem a proposta de troca (plano 2026-12-13-online-trades, em
+## trade_proposer.gd), com o autoload OnlineTrades entregue em `set_trade_service`.
 
 ## Esc/B fora das sub-telas, ou "Voltar ao acampamento": a tela Social fecha.
 signal close_requested
@@ -18,6 +20,7 @@ const S := preload("res://scripts/online/social_style.gd")
 const ProfileCard := preload("res://scripts/online/profile_card.gd")
 const FriendsService := preload("res://scripts/online/friends_service.gd")
 const ChatPage := preload("res://scripts/online/chat_page.gd")
+const TradeProposer := preload("res://scripts/online/trade_proposer.gd")
 
 const BODY := Rect2(24, 84, 1008, 584)
 const SIDE := Rect2(24, 84, 330, 584)
@@ -28,6 +31,9 @@ const AVATAR_BOX := 52.0
 const FRIEND_MAX := 100
 const ROW_BTN_W := 104.0
 const MSG_BTN_W := 118.0
+const TRADE_BTN_W := 92.0
+## Botões do pé da vitrine no perfil do amigo (Propor troca e Mensagem).
+const PV_BTN_W := 160.0
 
 var _svc: Node
 var _profile_svc: Node
@@ -50,6 +56,10 @@ var _chat_svc: Node
 ## Conversa aberta ("" = nenhuma); `_view_nick` continua valendo para o Esc voltar ao perfil, se veio de lá.
 var _chat_nick := ""
 var _chat: ChatPage
+var _trade_svc: Node
+var _proposer: TradeProposer
+## Botão que abriu a proposta (o foco volta para ele).
+var _trade_from: Control
 
 var _message: Control
 var _msg_title: Label
@@ -82,6 +92,7 @@ var _pv_remove: Button
 var _pv_block: Button
 var _pv_message: Button
 var _pv_pill: PanelContainer
+var _pv_trade: Button
 
 var _confirm: Control
 var _confirm_title: Label
@@ -160,6 +171,21 @@ func chat_page() -> ChatPage:
 	return _chat
 
 
+## O serviço de trocas (autoload OnlineTrades, ou um falso nos checks).
+func set_trade_service(service: Node) -> void:
+	if _trade_svc == service:
+		return
+	_ensure_built()
+	_proposer.close()
+	_trade_svc = service
+	_proposer.set_service(service)
+	repaint()
+
+
+func proposer() -> TradeProposer:
+	return _proposer
+
+
 func chatting() -> String:
 	return _chat_nick
 
@@ -183,7 +209,8 @@ func state() -> String:
 
 ## Com a confirmação (ou uma janela da conversa) aberta, a tela não troca de aba.
 func is_modal() -> bool:
-	return (_confirm != null and _confirm.visible) or (_state == "chat" and _chat.is_modal())
+	return (_confirm != null and _confirm.visible) or (_state == "chat" and _chat.is_modal()) \
+		or (_proposer != null and _proposer.visible)
 
 
 ## Ao abrir a aba: sai da confirmação e do perfil aberto, limpa avisos antigos.
@@ -191,6 +218,7 @@ func open() -> void:
 	_ensure_built()
 	leave_chat()
 	_close_confirm()
+	_proposer.close()
 	_view_nick = ""
 	_view_profile = {}
 	_opening = ""
@@ -201,6 +229,8 @@ func open() -> void:
 
 ## Esc/B: confirmação -> perfil -> lista -> fecha a tela. Devolve true se tratou aqui.
 func back() -> bool:
+	if _proposer.visible:
+		return _proposer.back()
 	if _state == "chat":
 		if not _chat.back():
 			Sfx.ui(Sfx.BACK)
@@ -222,6 +252,7 @@ func back() -> bool:
 func advance(delta: float) -> void:
 	if _state == "profile":
 		_card.advance(delta)
+	_proposer.advance(delta)
 
 
 func focus_default() -> void:
@@ -239,6 +270,8 @@ func _grab(c: Control) -> void:
 
 
 func hint_text() -> String:
+	if _proposer.visible:
+		return _proposer.hint_text()
 	if _state == "chat":
 		return _chat.hint_text()
 	if is_modal():
@@ -377,6 +410,8 @@ func repaint() -> void:
 		_opening = ""
 		_close_confirm()
 		leave_chat()
+	if _state in ["offline", "loading", "error"]:
+		_proposer.close()
 	_message.visible = _state in ["offline", "loading", "error"]
 	_list_view.visible = _state == "list"
 	_profile_view.visible = _state == "profile"
@@ -402,6 +437,8 @@ func repaint() -> void:
 
 
 func _default_focus() -> Control:
+	if _proposer.visible:
+		return _proposer.default_focus()
 	if is_modal():
 		return _confirm_cancel
 	match _state:
@@ -448,6 +485,12 @@ func _ensure_built() -> void:
 		_leave_chat_to(""))
 	_chat.changed.connect(func() -> void: changed.emit())
 	add_child(_chat)
+	_proposer = TradeProposer.new()
+	add_child(_proposer)
+	_proposer.build()
+	_proposer.changed.connect(func() -> void: changed.emit())
+	_proposer.closed.connect(_on_trade_closed)
+	_proposer.sent.connect(_on_trade_sent)
 	repaint()
 
 
@@ -675,21 +718,30 @@ func _build_profile() -> void:
 	_pv_back.focus_neighbor_bottom = _pv_back.get_path()
 	_pv_back.focus_neighbor_left = _pv_back.get_path()
 	# Mensagem (plano 2026-12-13-online-chat) no pé da vitrine, onde a aba Perfil põe "Abrir o Álbum TCG".
-	_card.showcase_hint.size = Vector2(_card.grid_w - 232, 44)
+	# Propor troca (plano 2026-12-13-online-trades) ao lado, à esquerda de Mensagem.
+	_card.showcase_hint.size = Vector2(_card.grid_w - PV_BTN_W * 2.0 - 24.0, 44)
 	_pv_message = S.button("MensagemPerfil", "Mensagem", "gold")
-	_pv_message.position = Vector2(_card.grid_left + _card.grid_w - 218, _card.grid_bottom + 3)
-	_pv_message.size = Vector2(218, 38)
+	_pv_message.position = Vector2(_card.grid_left + _card.grid_w - PV_BTN_W, _card.grid_bottom + 3)
+	_pv_message.size = Vector2(PV_BTN_W, 38)
 	_pv_message.pressed.connect(func() -> void: open_chat(_view_nick))
 	_card.showcase_panel.add_child(_pv_message)
 	_pv_pill = S.count_pill("SeloMensagensPerfil")
-	_pv_pill.position = Vector2(218 - 20, -9)
+	_pv_pill.position = Vector2(PV_BTN_W - 20, -9)
 	_pv_message.add_child(_pv_pill)
-	_pv_back.focus_neighbor_right = _pv_back.get_path_to(_pv_message)
-	_pv_block.focus_neighbor_right = _pv_block.get_path_to(_pv_message)
-	_pv_message.focus_neighbor_left = _pv_message.get_path_to(_pv_back)
+	_pv_trade = S.button("TrocaPerfil", "Propor troca", "gold")
+	_pv_trade.position = Vector2(_card.grid_left + _card.grid_w - PV_BTN_W * 2.0 - 8.0, _card.grid_bottom + 3)
+	_pv_trade.size = Vector2(PV_BTN_W, 38)
+	_pv_trade.pressed.connect(func() -> void: open_trade(_view_nick, _pv_trade))
+	_card.showcase_panel.add_child(_pv_trade)
+	_pv_back.focus_neighbor_right = _pv_back.get_path_to(_pv_trade)
+	_pv_block.focus_neighbor_right = _pv_block.get_path_to(_pv_trade)
+	_pv_trade.focus_neighbor_left = _pv_trade.get_path_to(_pv_back)
+	_pv_trade.focus_neighbor_right = _pv_trade.get_path_to(_pv_message)
+	_pv_message.focus_neighbor_left = _pv_message.get_path_to(_pv_trade)
 	_pv_message.focus_neighbor_right = _pv_message.get_path()
-	_pv_message.focus_neighbor_top = _pv_message.get_path()
-	_pv_message.focus_neighbor_bottom = _pv_message.get_path()
+	for b: Button in [_pv_trade, _pv_message]:
+		b.focus_neighbor_top = b.get_path()
+		b.focus_neighbor_bottom = b.get_path()
 
 
 func _build_confirm() -> void:
@@ -876,8 +928,17 @@ func _friend_row(key: String, nick: String) -> Control:
 	pill.position = Vector2(MSG_BTN_W - 20, -9)
 	msg.add_child(pill)
 	(row.get_meta("actions") as HBoxContainer).add_child(msg)
+	var trade := S.button("Trocar", "Trocar", "leather", 11)
+	trade.size_flags_horizontal = Control.SIZE_SHRINK_END
+	trade.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	trade.custom_minimum_size = Vector2(TRADE_BTN_W, 36)
+	trade.tooltip_text = "Propor uma troca de cartas a " + nick
+	trade.pressed.connect(func() -> void: open_trade(nick, trade))
+	(row.get_meta("actions") as HBoxContainer).add_child(trade)
 	row.set_meta("pill", pill)
-	row.set_meta("buttons", [row, msg])
+	row.set_meta("trade", trade)
+	# Ordem do foco: linha (perfil), Mensagem (índice 1, usado pela volta da conversa) e Trocar.
+	row.set_meta("buttons", [row, msg, trade])
 	(row as Button).pressed.connect(func() -> void: _open_friend(nick))
 	return row
 
@@ -938,6 +999,7 @@ func _fill_friend(row: Control, f: Dictionary) -> void:
 	var nick := str(f.get("nickname", ""))
 	(row.get_meta("nick") as Label).text = nick
 	S.set_pill(row.get_meta("pill") as Control, _unread(nick))
+	(row.get_meta("trade") as Button).disabled = _trade_svc == null
 	var status := row.get_meta("status") as Label
 	status.text = _status_line(f)
 	var color := _status_color(f)
@@ -1215,6 +1277,7 @@ func _paint_profile() -> void:
 	_pv_remove.disabled = false
 	_pv_block.disabled = false
 	_pv_message.disabled = _chat_svc == null
+	_pv_trade.disabled = _trade_svc == null
 	S.set_pill(_pv_pill, _unread(_view_nick))
 
 
@@ -1273,6 +1336,45 @@ func _open_friend(nick: String) -> void:
 	_svc.call("open_profile", nick)
 	if _opening != "":
 		repaint()
+
+
+## Abre a proposta de troca com um amigo (da linha ou do perfil); `from` recebe o foco ao fechar.
+func open_trade(nick: String, from: Control = null) -> void:
+	if _trade_svc == null or nick == "" or not bool(_trade_svc.call("is_online")) or is_modal():
+		return
+	Sfx.ui(Sfx.CONFIRM)
+	_set_notice("", false)
+	_trade_from = from
+	_proposer.open(nick)
+	changed.emit()
+
+
+func _on_trade_closed() -> void:
+	_return_from_trade()
+
+
+func _on_trade_sent(nick: String) -> void:
+	Sfx.ui(Sfx.CONFIRM)
+	var text := "Proposta enviada para %s. Ela vale 24 h; acompanhe na aba Trocas." % nick
+	if _state != "profile":
+		_set_notice(text, false)
+	repaint()
+	if _state == "profile":
+		_card.showcase_hint.text = text
+		_card.showcase_hint.add_theme_color_override("font_color", S.ONLINE)
+	_return_from_trade()
+
+
+func _return_from_trade() -> void:
+	var target := _trade_from
+	_trade_from = null
+	repaint()
+	if not is_visible_in_tree():
+		return
+	if is_instance_valid(target) and target.is_visible_in_tree():
+		_grab.call_deferred(target)
+	else:
+		focus_default()
 
 
 ## Abre a conversa com um amigo (da linha ou do perfil). Sem o serviço do chat ou sem sessão, não faz nada.

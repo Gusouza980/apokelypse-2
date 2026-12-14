@@ -198,6 +198,13 @@ func apply_online(state: Dictionary, cards: Dictionary, revision: int) -> void:
 	sync.start(_data, revision)
 
 
+## Contagem de cartas vinda do servidor depois de uma troca. Não entra na gravação do progresso: a seção "tcg"
+## não é enviada, então a revisão não muda e a sessão não entra em conflito.
+func apply_online_cards(cards: Dictionary) -> void:
+	if sync != null:
+		_data["tcg"]["cards"] = _normalize(cards)
+
+
 func normalize_online(payload: Dictionary) -> Dictionary:
 	return _normalize(payload)
 

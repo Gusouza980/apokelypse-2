@@ -3,6 +3,11 @@ extends SceneTree
 ## Online 07 (interface): aba Amigos da tela Social, perfil do amigo, confirmações e selo do botão Social, com
 ## serviços falsos (sem rede).
 
+class FakeTrades extends "res://scripts/online/trade_service.gd":
+	func _post(_rpc: String, _body: String) -> void:
+		pass
+
+
 class FakeFriends extends "res://scripts/online/friends_service.gd":
 	var requests: Array = []
 
@@ -129,6 +134,10 @@ func _run() -> void:
 	var chat := FakeChat.new()
 	_title.add_child(chat)
 	_title.call("set_chat_service", chat)
+	# Trocas (online 09) sem rede: a lista de amigos chegando pede as propostas.
+	var trades_stub := FakeTrades.new()
+	_title.add_child(trades_stub)
+	_title.call("set_trade_service", trades_stub)
 	_title.call("set_friends_service", _fake)
 	_page.call("set_profile_service", prof)
 	_check(_fake.requests.is_empty(), "sem sessão, abrir o acampamento não envia nada")

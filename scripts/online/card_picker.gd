@@ -4,6 +4,8 @@ extends Control
 ## save (TcgCollection), na ordem do álbum. Uma linha de texto por carta (300 linhas não carregam 300 imagens): só a
 ## carta em foco é desenhada, na prévia ao lado. Busca pelo nome ou número; cima/baixo de linha em linha, Q/E ou
 ## LB/RB (e PageUp/PageDown) pulam JUMP linhas; Enter anexa; Esc cancela (quem fecha é chat_page.gd, em `back`).
+## As trocas (plano 2026-12-13-online-trades, em trade_proposer.gd) usam `open_entries` com uma lista pronta (as
+## repetidas de cada lado, com o exemplar que sai) e textos próprios.
 
 signal picked(card_id: String)
 signal canceled
@@ -31,7 +33,14 @@ var _p_name: Label
 var _p_set: Label
 var _p_tier: Label
 var _p_count: Label
+var _p_serial: Label
+var _p_beta: PanelContainer
+var _p_new: Label
 var _cancel: Button
+var _head: Label
+var _hint: Label
+## Textos do modo atual (`open` usa os do chat; `open_entries` recebe os seus).
+var _texts: Dictionary = {}
 
 
 func _ready() -> void:
@@ -49,9 +58,13 @@ func build() -> void:
 	add_child(dim)
 	var panel := S.panel("SeletorCarta", AREA)
 	add_child(panel)
-	var head := UiStyle.label("COMPARTILHAR CARTA", UiStyle.bold, 16, S.GOLD)
-	head.position = Vector2(22, 16)
-	panel.add_child(head)
+	_head = UiStyle.label("COMPARTILHAR CARTA", UiStyle.bold, 16, S.GOLD)
+	_head.name = "TituloSeletor"
+	_head.position = Vector2(22, 16)
+	_head.size = Vector2(LIST.size.x - 270, 22)
+	_head.clip_text = true
+	_head.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
+	panel.add_child(_head)
 	_count = UiStyle.label("", UiStyle.bold, 12, S.INK)
 	_count.name = "ContagemCartas"
 	_count.position = Vector2(LIST.end.x - 260, 18)
@@ -97,12 +110,12 @@ func build() -> void:
 	_empty.size = Vector2(LIST.size.x - 24, 80)
 	panel.add_child(_empty)
 	_build_preview(panel)
-	var hint := UiStyle.label("A carta vai junto com a próxima mensagem. Ela continua sua: compartilhar só mostra.",
-		UiStyle.regular, 11, S.INK_SOFT, true)
-	hint.position = Vector2(16, 528)
-	hint.size = Vector2(LIST.size.x, 40)
-	hint.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-	panel.add_child(hint)
+	_hint = UiStyle.label("", UiStyle.regular, 11, S.INK_SOFT, true)
+	_hint.name = "DicaSeletor"
+	_hint.position = Vector2(16, 528)
+	_hint.size = Vector2(LIST.size.x, 40)
+	_hint.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	panel.add_child(_hint)
 	_cancel = S.button("CancelarCarta", "Cancelar", "leather", 12)
 	_cancel.position = Vector2(PREVIEW.position.x, 530)
 	_cancel.size = Vector2(PREVIEW.size.x, 38)
@@ -144,6 +157,21 @@ func _build_preview(panel: Control) -> void:
 	_p_set = _preview_line(frame, "SetPrevia", y + 26, 12, UiStyle.regular, S.INK_SOFT)
 	_p_tier = _preview_line(frame, "RaridadePrevia", y + 46, 12, UiStyle.bold, S.INK_SOFT)
 	_p_count = _preview_line(frame, "CopiasPrevia", y + 66, 12, UiStyle.regular, S.INK_SOFT)
+	_p_serial = _preview_line(frame, "SeriePrevia", y + 86, 12, UiStyle.bold, S.INK)
+	_p_beta = S.beta_chip()
+	_p_beta.position = _preview.position + Vector2(PREVIEW_CARD.x - 44, -6)
+	_p_beta.visible = false
+	frame.add_child(_p_beta)
+	# Carta que o jogador ainda não tem (só na escolha do que receber numa troca).
+	_p_new = UiStyle.label("NOVA NO SEU ÁLBUM", UiStyle.bold, 10, Color("0b1d24"))
+	_p_new.name = "NovaPrevia"
+	var nbox := UiStyle.box(S.ONLINE, Color("1d3a17"), 2, 0).duplicate() as StyleBoxFlat
+	nbox.content_margin_left = 6
+	nbox.content_margin_right = 6
+	_p_new.add_theme_stylebox_override("normal", nbox)
+	_p_new.position = _preview.position + Vector2(-6, -6)
+	_p_new.visible = false
+	frame.add_child(_p_new)
 
 
 func _preview_line(frame: Control, node_name: String, y: float, font_size: int, font: Font, color: Color) -> Label:
@@ -190,11 +218,7 @@ static func _style_scrollbar(bar: VScrollBar) -> void:
 
 ## Mostra as cartas possuídas (do save) e põe o foco na primeira (ou na busca, sem cartas).
 func open(save: Dictionary) -> void:
-	for row: Button in _rows:
-		_box.remove_child(row)
-		row.queue_free()
-	_rows.clear()
-	_field.text = ""
+	var entries: Array = []
 	for s: Variant in TcgCollection.sets():
 		var cards: Variant = (s as Dictionary).get("cards", [])
 		if not cards is Array:
@@ -203,13 +227,62 @@ func open(save: Dictionary) -> void:
 			var id := str((c as Dictionary).get("id", ""))
 			var n := TcgCollection.card_count(save, id)
 			if n > 0:
-				_rows.append(_make_row(TcgCollection.card_by_id(id), n))
+				entries.append({"card_id": id, "copies": n})
+	open_entries(entries, {})
+
+
+## Lista pronta: [{card_id, copies, serial_no?, beta?}], na ordem do álbum. `texts` (tudo opcional): title, hint,
+## count ("%d cartas suas"), filtered ("%d de %d cartas"), owner ("Você tem"), empty (sem cartas), no_match (busca
+## sem resultado, com %s), cancel (texto do botão), selected (card_id que recebe o foco), mark_new (marca as cartas
+## que o jogador não tem, por `save`).
+func open_entries(entries: Array, texts: Dictionary, save: Dictionary = {}) -> void:
+	_texts = texts
+	for row: Button in _rows:
+		_box.remove_child(row)
+		row.queue_free()
+	_rows.clear()
+	_field.text = ""
+	_head.text = str(texts.get("title", "COMPARTILHAR CARTA"))
+	_hint.text = str(texts.get("hint", "A carta vai junto com a próxima mensagem. Ela continua sua: compartilhar só mostra."))
+	_cancel.text = str(texts.get("cancel", "Cancelar"))
+	var mark_new := bool(texts.get("mark_new", false))
+	var ordered := entries.duplicate()
+	ordered.sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return _album_order(a) < _album_order(b))
+	for e: Dictionary in ordered:
+		var cd := TcgCollection.card_by_id(str(e.get("card_id", "")))
+		if cd.is_empty():
+			continue
+		var fresh := mark_new and TcgCollection.card_count(save, str(e.card_id)) <= 0
+		_rows.append(_make_row(cd, int(e.get("copies", 1)), int(e.get("serial_no", 0)), bool(e.get("beta", false)), fresh))
 	for row: Button in _rows:
 		_box.add_child(row)
 	visible = true
 	_scroll.scroll_vertical = 0
 	_apply_filter()
-	_grab.call_deferred(default_focus())
+	var target := default_focus()
+	var chosen := str(texts.get("selected", ""))
+	for row: Button in _shown:
+		if str(row.get_meta("card_id")) == chosen:
+			target = row
+	_grab.call_deferred(target)
+	if target is Button:
+		_paint_preview(target as Button)
+
+
+## Posição da carta no álbum (sets na ordem do catálogo, cartas na ordem do set).
+static var _order_cache: Dictionary = {}
+
+
+static func _album_order(e: Dictionary) -> int:
+	if _order_cache.is_empty():
+		var i := 0
+		for s: Variant in TcgCollection.sets():
+			var cards: Variant = (s as Dictionary).get("cards", [])
+			if cards is Array:
+				for c: Variant in cards:
+					_order_cache[str((c as Dictionary).get("id", ""))] = i
+					i += 1
+	return int(_order_cache.get(str(e.get("card_id", "")), 1 << 30))
 
 
 ## Foco adiado que não reclama se o nó saiu da tela nesse meio-tempo.
@@ -230,7 +303,7 @@ func shown_count() -> int:
 	return _shown.size()
 
 
-func _make_row(cd: Dictionary, count: int) -> Button:
+func _make_row(cd: Dictionary, count: int, serial := 0, beta := false, fresh := false) -> Button:
 	var id := str(cd.get("id", ""))
 	var b := Button.new()
 	b.name = "Carta_" + id
@@ -244,6 +317,9 @@ func _make_row(cd: Dictionary, count: int) -> Button:
 	b.add_theme_stylebox_override("focus", S.ring())
 	b.set_meta("card_id", id)
 	b.set_meta("count", count)
+	b.set_meta("serial", serial)
+	b.set_meta("beta", beta)
+	b.set_meta("fresh", fresh)
 	var tier := str(cd.get("tier", "common"))
 	var tcol := Color(str(TcgCollection.tier_info(tier).get("color", "#b4b8c4")))
 	var stripe := ColorRect.new()
@@ -260,8 +336,10 @@ func _make_row(cd: Dictionary, count: int) -> Button:
 	nl.clip_text = true
 	nl.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
 	b.add_child(nl)
-	var info := UiStyle.label("%s · %s/%d · ×%d" % [_set_short(cd), str(cd.get("number", "?")), int(cd.get("set_total", 0)), count],
-		UiStyle.regular, 11, S.INK_SOFT)
+	var info_text := "%s · %s/%d · ×%d" % [_set_short(cd), str(cd.get("number", "?")), int(cd.get("set_total", 0)), count]
+	if serial > 0:
+		info_text += " · nº %s" % UiStyle.thousands(serial)
+	var info := UiStyle.label(info_text, UiStyle.regular, 11, S.INK_SOFT)
 	info.anchor_left = 1.0
 	info.anchor_right = 1.0
 	info.offset_left = -270
@@ -270,6 +348,18 @@ func _make_row(cd: Dictionary, count: int) -> Button:
 	info.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	info.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 	b.add_child(info)
+	if fresh:
+		# Selo verde logo depois do nome: carta que ainda falta no álbum do jogador.
+		var name_w := minf(UiStyle.bold.get_string_size(name.to_upper(), HORIZONTAL_ALIGNMENT_LEFT, -1, 13).x, 230.0)
+		nl.size.x = name_w + 4.0
+		var tag := UiStyle.label("NOVA", UiStyle.bold, 9, Color("0b1d0a"))
+		tag.name = "Nova"
+		var tbox := UiStyle.box(S.ONLINE, Color("1d3a17"), 1, 0).duplicate() as StyleBoxFlat
+		tbox.content_margin_left = 5
+		tbox.content_margin_right = 5
+		tag.add_theme_stylebox_override("normal", tbox)
+		tag.position = Vector2(16 + name_w + 12, 9)
+		b.add_child(tag)
 	b.set_meta("search", (name + " " + str(cd.get("number", "")) + " " + id).to_lower())
 	b.pressed.connect(func() -> void:
 		Sfx.ui(Sfx.CONFIRM)
@@ -292,12 +382,13 @@ func _apply_filter() -> void:
 		row.visible = q.is_empty() or str(row.get_meta("search")).contains(q)
 		if row.visible:
 			_shown.append(row)
-	_count.text = "%d cartas suas" % _rows.size() if q.is_empty() else "%d de %d cartas" % [_shown.size(), _rows.size()]
+	_count.text = str(_texts.get("count", "%d cartas suas")) % _rows.size() if q.is_empty() \
+		else str(_texts.get("filtered", "%d de %d cartas")) % [_shown.size(), _rows.size()]
 	_empty.visible = _shown.is_empty()
 	if _rows.is_empty():
-		_empty.text = "Você ainda não tem cartas. Elas saem do Baú de Vitória, ao vencer uma partida."
+		_empty.text = str(_texts.get("empty", "Você ainda não tem cartas. Elas saem do Baú de Vitória, ao vencer uma partida."))
 	else:
-		_empty.text = "Nenhuma carta sua com \"%s\"." % _field.text.strip_edges()
+		_empty.text = str(_texts.get("no_match", "Nenhuma carta sua com \"%s\".")) % _field.text.strip_edges()
 	for i in _shown.size():
 		var b := _shown[i]
 		b.focus_neighbor_top = b.get_path_to(_shown[i - 1] if i > 0 else _field)
@@ -319,8 +410,10 @@ func _paint_preview(row: Button) -> void:
 	if row == null:
 		_preview.texture = TcgArt.card_back()
 		_preview_mat.set_shader_parameter("tier", 0)
-		for l: Label in [_p_name, _p_set, _p_tier, _p_count]:
+		for l: Label in [_p_name, _p_set, _p_tier, _p_count, _p_serial]:
 			l.text = ""
+		_p_beta.visible = false
+		_p_new.visible = false
 		return
 	var cd := TcgCollection.card_by_id(str(row.get_meta("card_id")))
 	var tier := str(cd.get("tier", "common"))
@@ -332,7 +425,12 @@ func _paint_preview(row: Button) -> void:
 	_p_tier.text = str(TcgCollection.tier_info(tier).get("label", tier))
 	_p_tier.add_theme_color_override("font_color", Color(str(TcgCollection.tier_info(tier).get("color", "#b4b8c4"))))
 	var n := int(row.get_meta("count"))
-	_p_count.text = "Você tem 1 cópia" if n == 1 else "Você tem %d cópias" % n
+	var owner := str(_texts.get("owner", "Você tem"))
+	_p_count.text = "%s 1 cópia" % owner if n == 1 else "%s %d cópias" % [owner, n]
+	var serial := int(row.get_meta("serial", 0))
+	_p_serial.text = "Sai a cópia nº %s" % UiStyle.thousands(serial) if serial > 0 else ""
+	_p_beta.visible = bool(row.get_meta("beta", false))
+	_p_new.visible = bool(row.get_meta("fresh", false))
 
 
 func _focus_row(i: int) -> void:

@@ -5,6 +5,11 @@ extends SceneTree
 ## envio e Ajustes do acampamento com a linha "Aviso de mensagem".
 ## Uso (janela, não headless): godot --path . -s res://tools/capture_online_chat.gd -- --out=/caminho/da/pasta
 
+class FakeTrades extends "res://scripts/online/trade_service.gd":
+	func _post(_rpc: String, _body: String) -> void:
+		pass
+
+
 class FakeFriends extends "res://scripts/online/friends_service.gd":
 	func _post(_rpc: String, _body: String) -> void:
 		pass
@@ -146,6 +151,10 @@ func _run() -> void:
 	auth.access_token = "captura"
 	prof.profile = {"nickname": "Treinador_1", "showcase": []}
 	title.call("set_chat_service", chat)
+	# Trocas (online 09) sem rede: a lista de amigos chegando pede as propostas.
+	var trades_stub := FakeTrades.new()
+	title.add_child(trades_stub)
+	title.call("set_trade_service", trades_stub)
 	title.call("set_friends_service", friends)
 
 	for size: Vector2i in [Vector2i(1280, 720), Vector2i(800, 450)]:

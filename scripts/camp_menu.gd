@@ -44,7 +44,7 @@ const TAB_LABELS := {
 ## Abas internas do Progresso (plano melhorias, T3).
 const BAD := Color("ff8a7a")
 const SocialStyle := preload("res://scripts/online/social_style.gd")
-const SOCIAL_SUB := "Perfil, vitrine de cartas e amigos."
+const SOCIAL_SUB := "Perfil, vitrine de cartas, amigos e trocas."
 const JOURNAL_KINDS: Array[Array] = [["missions", "Missões"], ["achievements", "Conquistas"]]
 ## Medalhas das conquistas (tier 1 bronze, 2 prata, 3 ouro).
 const MEDALS: Array[Color] = [Color("c98a4b"), Color("c9d2dc"), Color("ffd23f")]
@@ -1190,19 +1190,30 @@ func set_social_summary(text: String) -> void:
 		lbl.text = text
 
 
-## Selo do botão Social: pedidos de amizade mais mensagens não lidas (plano 2026-12-13-online-chat); a linha de baixo
-## diz o que é cada parte.
-func set_social_pending(requests: int, messages := 0) -> void:
+## Selo do botão Social: pedidos de amizade, mensagens não lidas (plano 2026-12-13-online-chat) e propostas de troca
+## recebidas (plano 2026-12-13-online-trades); a linha de baixo diz o que é cada parte.
+func set_social_pending(requests: int, messages := 0, trades := 0) -> void:
 	var btn := (_panels["collection"] as Control).find_child("Social", true, false) as Control
 	if btn == null:
 		return
-	SocialStyle.set_pill(btn.get_node("SeloSocial") as Control, requests + messages)
+	SocialStyle.set_pill(btn.get_node("SeloSocial") as Control, requests + messages + trades)
 	var parts: Array[String] = []
+	# Com as três partes, a forma curta (a linha não cabe a longa em 800 × 450).
+	var short := requests > 0 and messages > 0 and trades > 0
 	if requests > 0:
-		parts.append("1 pedido de amizade" if requests == 1 else "%d pedidos de amizade" % requests)
+		var word := "pedido" if short else "pedido de amizade"
+		parts.append("1 %s" % word if requests == 1 else "%d %s" % [requests, word.replace("pedido", "pedidos")])
 	if messages > 0:
-		parts.append("1 mensagem nova" if messages == 1 else "%d mensagens novas" % messages)
-	(btn.get_node("Sub") as Label).text = SOCIAL_SUB if parts.is_empty() else " e ".join(parts) + "."
+		parts.append(("1 mensagem" if short else "1 mensagem nova") if messages == 1
+			else ("%d mensagens" if short else "%d mensagens novas") % messages)
+	if trades > 0:
+		parts.append("1 proposta de troca" if trades == 1 else "%d propostas de troca" % trades)
+	var text := SOCIAL_SUB
+	if parts.size() == 1:
+		text = parts[0] + "."
+	elif parts.size() > 1:
+		text = ", ".join(parts.slice(0, parts.size() - 1)) + " e " + parts[-1] + "."
+	(btn.get_node("Sub") as Label).text = text
 
 
 ## Devolve o foco para a opção que abriu a tela (ou a padrão da aba).

@@ -82,8 +82,9 @@ alternadas. Batida a cada 1 s (60 vezes a real) contra um servidor local, 22 por
 
 Média +0,27 ms (1%) na frequência exagerada; na real (uma por minuto) fica abaixo do ruído.
 
+Capturas (`tools/capture_online_friends.gd`) aprovadas por você em 2026-12-14.
+
 ### Falta conferir
 
 - Duas contas em duas instâncias: pedido, aceite e presença mudando em até 150 s.
-- Aprovação das capturas (`tools/capture_online_friends.gd`).
 - Navegar com controle e digitar no campo com o teclado virtual.

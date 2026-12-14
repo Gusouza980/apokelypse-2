@@ -541,6 +541,24 @@ const ANIM_AT := {
 	"smoke-strike@koga": [0.15, 0.4, 0.56, 0.64, 0.8, 1.1],
 	"explosion@koga": [0.6, 2.0, 2.8, 3.12, 3.25, 3.6],
 	"ninja-art@koga": [0.4, 1.0, 1.28, 2.4, 2.8, 3.1],
+	# Sabrina (fatia Sa1v)
+	"psybeam@sabrina": [0.15, 0.35, 0.5, 0.58, 0.7, 1.0],
+	"teleport@sabrina": [0.1, 0.25, 0.42, 0.52, 0.62, 0.9],
+	"kinesis@sabrina": [0.15, 0.35, 0.55, 0.7, 1.2, 2.0],
+	"future-sight@sabrina": [0.3, 0.7, 0.88, 0.94, 1.4, 1.9],
+	"barrier@sabrina": [0.2, 0.45, 0.6, 1.5, 2.8, 2.95],
+	"confusion@sabrina": [0.15, 0.35, 0.5, 0.6, 0.75, 1.0],
+	"mirror@sabrina": [0.2, 0.5, 0.7, 2.0, 6.1, 6.3],
+	"mime-act@sabrina": [0.3, 0.7, 1.05, 1.3, 1.42, 1.65],
+	"signal-beam@sabrina": [0.2, 0.5, 0.62, 0.9, 1.3, 1.6],
+	"sleep-powder@sabrina": [0.2, 0.5, 0.7, 2.5, 4.9, 5.2],
+	"bug-buzz@sabrina": [0.2, 0.45, 0.6, 1.1, 1.7, 2.4],
+	"quiver-dance@sabrina": [0.3, 1.0, 1.8, 2.15, 2.3, 2.5],
+	"psychic@sabrina": [0.2, 0.5, 0.7, 0.95, 1.3, 1.5],
+	"spoon-volley@sabrina": [0.2, 0.45, 0.55, 0.8, 1.1, 1.4],
+	"recover@sabrina": [0.3, 1.0, 1.8, 2.15, 2.3, 2.5],
+	"trick-room@sabrina": [0.3, 0.65, 0.9, 1.5, 2.5, 6.5],
+	"prophecy@sabrina": [0.5, 0.92, 1.3, 1.42, 2.5, 3.0],
 }
 ## Quadros de tela inteira (--wide=1; <integrante>-tela.png): golpes do tamanho da arena, que não cabem no recorte.
 const WIDE_AT := {
@@ -589,6 +607,17 @@ const WIDE_AT := {
 	"acid-armor@koga": [2.2, 2.6],
 	"explosion@koga": [2.9, 3.2],
 	"ninja-art@koga": [2.4, 2.9],
+	# Sabrina (Sa1v): o que é do tamanho da arena
+	"psybeam@sabrina": [0.4, 0.6],
+	"kinesis@sabrina": [0.5, 1.2],
+	"barrier@sabrina": [0.45, 1.5],
+	"mime-act@sabrina": [1.05, 1.42],
+	"signal-beam@sabrina": [0.5, 0.9],
+	"bug-buzz@sabrina": [0.45, 1.4],
+	"psychic@sabrina": [0.5, 1.0],
+	"spoon-volley@sabrina": [0.45, 0.9],
+	"trick-room@sabrina": [0.65, 2.5],
+	"prophecy@sabrina": [1.3, 3.0],
 }
 
 
@@ -646,6 +675,14 @@ func _league_anim(g: Gyms.Gym, who: String) -> void:
 	print("E4CAP salvo %s" % path)
 
 
+## Índice do golpe Espelho no kit de `m` (-1 sem ele).
+func mirror_of(m: Gyms.Member) -> int:
+	for i in m.kit.size():
+		if m.kit[i].cast == Gyms.C_MIRROR:
+			return i
+	return -1
+
+
 ## Quadros de tela inteira (1280 × 720 cada, 2 por linha) dos golpes de WIDE_AT.
 func _league_wide(g: Gyms.Gym, who: String) -> void:
 	var shots: Array[Image] = []
@@ -657,6 +694,8 @@ func _league_wide(g: Gyms.Gym, who: String) -> void:
 		for i in m.kit.size():
 			# --clone=1: só os golpes de padrão (os que o clone repete)
 			var want_it := WIDE_AT.has(_anim_key(m, m.kit[i].id, who, WIDE_AT)) if not _clone else PATTERNS.has(m.kit[i].pattern)
+			if _clone and mirror_of(m) >= 0: # Espelho no kit: os golpes que as imagens repetem (os de padrão e o combo com passo de padrão)
+				want_it = want_it or m.kit[i].cast == Gyms.C_COMBO
 			if want_it and not m.kit[i].sub and not seen.has(m.kit[i].id):
 				seen[m.kit[i].id] = true
 				todo.append(i)
@@ -666,13 +705,20 @@ func _league_wide(g: Gyms.Gym, who: String) -> void:
 		for i in todo:
 			var tele_c: float = _brain.call("_tele_of", m.kit[i], Gyms.lvl_dmg.size())
 			var times: Array = [tele_c * 0.8, tele_c + 0.17] if _clone else WIDE_AT[_anim_key(m, m.kit[i].id, who, WIDE_AT)]
+			var mir := mirror_of(m) if _clone else -1
+			if mir >= 0 and m.kit[i].cast == Gyms.C_COMBO:
+				var last_at: float = m.kit[i].steps_at[m.kit[i].steps_at.size() - 1] # o último passo (o golpe de padrão)
+				times = [last_at + 0.45, last_at + 0.72]
 			_league_reset()
 			await _frames(6)
 			_brain.set("angry", m.kit[i].rage)
+			if mir >= 0: # o Espelho de verdade: as imagens aparecem e repetem o golpe seguinte
+				_brain.call("_kit_start", mir)
+				await _secs(0.9)
 			if not bool(_brain.call("_kit_start", i)):
 				push_error("%s não saiu" % m.kit[i].id)
 				continue
-			if _clone: # o clone repete de onde está (à direita e acima do jogador), com a cor da fumaça
+			if _clone and mir < 0: # o clone repete de onde está (à direita e acima do jogador), com a cor da fumaça
 				_brain.call("mimic", _hold + Vector2(230.0, -150.0), m.kit[i], 0.5, Color(0.74, 0.62, 0.86))
 			var done := 0
 			for k in times.size():

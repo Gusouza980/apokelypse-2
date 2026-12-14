@@ -611,7 +611,8 @@
      "..........................."
     ]
    },
-   "team": [
+   "rule": {"id": "foresight", "name": "Visão do Futuro", "text": "Ela marca o golpe antes de ele chegar: saia da marca e responda enquanto ela recupera o fôlego."},
+      "team": [
     {
      "dex": 64,
      "hp": 17000,
@@ -619,11 +620,14 @@
      "touch": 16,
      "scale": 1.6,
      "radius_k": 1.5,
-     "moves": {
-      "slots": 3,
-      "every": 1.7,
-      "dmg": 12
-     }
+     "moves": {"every": 1.7, "dmg": 12, "kit_k": 1.0},
+          "phases": 3,
+          "kit": [
+            {"id": "psybeam", "name": "Raio Psíquico", "type": "psychic", "cast": "beam", "phase": 1, "rest": 1.6, "tele": 0.55, "lock": 0.2, "k": 1.2, "len": 440, "width": 34},
+            {"id": "teleport", "name": "Teletransporte", "type": "psychic", "cast": "blink", "phase": 1, "rest": 1.6, "tele": 0.5, "k": 1.4, "dist": 100, "half": 0.6, "len": 150, "lock": 0.15, "recover": 0.9},
+            {"id": "kinesis", "name": "Cinese", "type": "psychic", "cast": "orbit_launch", "phase": 2, "rest": 1.7, "tele": 0.6, "k": 0.8, "n": 5, "orbit": 56, "speed": 240, "spin": 0.8, "r": 12, "life": 3.0},
+            {"id": "future-sight", "name": "Previsão", "type": "psychic", "cast": "marks", "phase": 3, "rest": 1.8, "tele": 0.9, "k": 1.3, "n": 3, "r": 54, "beat": 0.45}
+          ]
     },
     {
      "dex": 122,
@@ -632,11 +636,16 @@
      "touch": 18,
      "scale": 1.6,
      "radius_k": 1.5,
-     "moves": {
-      "slots": 3,
-      "every": 1.7,
-      "dmg": 12
-     }
+     "moves": {"every": 1.7, "dmg": 12, "kit_k": 1.0},
+          "phases": 3,
+          "kit": [
+            {"id": "barrier", "name": "Parede Invisível", "type": "psychic", "cast": "cage", "phase": 1, "rest": 1.6, "tele": 0.55, "k": 0.7, "r": 125, "thick": 28, "gap": 0.8, "act": 2.2},
+            {"id": "confusion", "name": "Confusão", "type": "psychic", "cast": "burst", "phase": 1, "rest": 1.6, "tele": 0.55, "k": 1.2, "n": 2, "r": 50, "onhit": "confuse", "onhit_s": 1.0},
+            {"id": "mirror", "name": "Espelho", "type": "psychic", "cast": "mirror", "phase": 2, "rest": 1.6, "tele": 0.6, "len": 150, "life": 6.0},
+            {"id": "mime-act", "name": "Cena Muda", "type": "psychic", "cast": "combo", "phase": 3, "rest": 1.7, "recover": 1.0, "steps": [{"at": 0.0, "use": "mime-wall"}, {"at": 0.8, "use": "mime-hit"}]},
+            {"id": "mime-wall", "name": "Cena Muda", "type": "psychic", "cast": "cage", "sub": true, "tele": 0.55, "k": 0.6, "r": 135, "thick": 28, "gap": 0.9, "act": 2.0},
+            {"id": "mime-hit", "name": "Cena Muda", "type": "psychic", "cast": "burst", "sub": true, "tele": 0.6, "k": 1.3, "n": 1, "r": 60}
+          ]
     },
     {
      "dex": 49,
@@ -645,11 +654,14 @@
      "touch": 16,
      "scale": 1.6,
      "radius_k": 1.5,
-     "moves": {
-      "slots": 3,
-      "every": 1.7,
-      "dmg": 14
-     }
+     "moves": {"every": 1.7, "dmg": 14, "kit_k": 1.0},
+          "phases": 3,
+          "kit": [
+            {"id": "signal-beam", "name": "Feixe Sinal", "type": "bug", "cast": "beam_sweep", "phase": 1, "rest": 1.7, "tele": 0.6, "lock": 0.2, "k": 1.0, "width": 30, "len": 460, "spin": 1.0, "act": 0.9},
+            {"id": "sleep-powder", "name": "Pó do Sono", "type": "grass", "cast": "drift_zones", "phase": 1, "rest": 1.6, "tele": 0.55, "k": 0.6, "n": 3, "r": 42, "orbit": 140, "speed": 46, "pull": 20, "life": 4.5, "onhit": "slow", "onhit_s": 1.2},
+            {"id": "bug-buzz", "name": "Zumbido", "type": "bug", "cast": "radial_waves", "phase": 2, "rest": 1.7, "tele": 0.5, "k": 0.8, "n": 10, "waves": 3, "speed": 150, "r": 12, "spin": 0.31, "life": 3.0, "recover": 0.9},
+            {"id": "quiver-dance", "name": "Dança Trêmula", "type": "bug", "cast": "channel", "phase": 3, "rest": 1.6, "tele": 0.5, "channel": {"secs": 2.2, "break_pct": 0.04, "done": "buff_dmg", "value": 0.12, "max": 2}}
+          ]
     },
     {
      "dex": 65,
@@ -658,11 +670,18 @@
      "touch": 24,
      "scale": 1.75,
      "radius_k": 1.7,
-     "moves": {
-      "slots": 4,
-      "every": 1.4,
-      "dmg": 12
-     }
+     "moves": {"every": 1.4, "dmg": 17, "kit_k": 1.0},
+          "phases": 3,
+          "kit": [
+            {"id": "psychic", "name": "Onda Mental", "type": "psychic", "cast": "mind_wave", "phase": 1, "rest": 1.5, "tele": 0.65, "k": 1.2, "r1": 400},
+            {"id": "spoon-volley", "name": "Colheres", "type": "psychic", "cast": "volley", "phase": 1, "rest": 1.5, "tele": 0.5, "k": 1.0, "n": 5, "spread": 0.24, "speed": 330, "r": 12, "waves": 2, "n_phase3": 3},
+            {"id": "recover", "name": "Recuperação", "type": "psychic", "cast": "channel", "phase": 2, "rest": 1.5, "tele": 0.5, "channel": {"secs": 2.2, "break_pct": 0.04, "done": "heal", "value": 0.06}},
+            {"id": "trick-room", "name": "Sala dos Truques", "type": "psychic", "cast": "shrink", "phase": 3, "rest": 1.5, "tele": 0.7, "big": true, "k": 1.6, "r": 200, "act": 1.0, "life": 5.0, "recover": 0.9},
+            {"id": "prophecy", "name": "Profecia", "type": "psychic", "cast": "combo", "rage": true, "rest": 1.6, "recover": 1.0, "steps": [{"at": 0.0, "use": "prophecy-marks"}, {"at": 0.9, "use": "prophecy-blink"}, {"at": 2.0, "use": "prophecy-wave"}]},
+            {"id": "prophecy-marks", "name": "Profecia", "type": "psychic", "cast": "marks", "sub": true, "tele": 0.9, "k": 1.2, "n": 3, "r": 54, "beat": 0.45},
+            {"id": "prophecy-blink", "name": "Profecia", "type": "psychic", "cast": "blink", "sub": true, "tele": 0.5, "k": 1.3, "dist": 100, "half": 0.6, "len": 150, "lock": 0.15},
+            {"id": "prophecy-wave", "name": "Profecia", "type": "psychic", "cast": "mind_wave", "sub": true, "tele": 0.65, "k": 1.1, "r1": 400}
+          ]
     }
    ]
   },

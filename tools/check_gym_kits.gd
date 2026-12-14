@@ -1,12 +1,12 @@
 extends SceneTree
 
-## Líderes com kit fixo (plano docs/plans/2026-12-14-lideres-padrao-elite.md): de Brock a Koga. Confere os dados (kit,
+## Líderes com kit fixo (plano docs/plans/2026-12-14-lideres-padrao-elite.md): de Brock a Sabrina. Confere os dados (kit,
 ## aviso mínimo, regra), o dano por nível da ficha, as fases por vida e roda cada golpe de topo numa arena, com a skin
 ## desenhada do líder (o lugar dele em GymMon.LEADER_STAGE) em todo perigo.
 ## Uso: godot --headless --fixed-fps 60 --path . --script res://tools/check_gym_kits.gd
 
 ## Por ginásio com kit: aviso mínimo, fases, golpes de topo (equipe, ás).
-const KITS := {"pewter_gym": [0.6, 2, 3, 4], "cerulean_gym": [0.55, 2, 3, 4], "vermilion_gym": [0.55, 2, 3, 4], "celadon_gym": [0.5, 2, 3, 4], "fuchsia_gym": [0.5, 2, 3, 4]}
+const KITS := {"pewter_gym": [0.6, 2, 3, 4], "cerulean_gym": [0.55, 2, 3, 4], "vermilion_gym": [0.55, 2, 3, 4], "celadon_gym": [0.5, 2, 3, 4], "fuchsia_gym": [0.5, 2, 3, 4], "saffron_gym": [0.45, 3, 4, 5]}
 
 var _fail := 0
 var _host: Node2D
@@ -165,6 +165,27 @@ func _physics_process(_delta: float) -> bool:
 					_check(is_equal_approx(hz.thick[h], hz.thick[twin]) and hz.thick[h] > 0.0, "%s: o desenho do clone não nasce no corpo dele" % mv.id)
 				if mv.id == "sludge":
 					_check(absf(hz.reach[h] - hz.pos[h].distance_to(from + Vector2(0.0, 14.0))) < 0.5, "sludge: o lodo do clone não sai do clone")
+		# Sa1v: o golpe repetido pelas imagens do Espelho (GymMon.mimic) sai com o mesmo desenho do verdadeiro, nascendo na
+		# imagem: mesma skin, mesma altura de onde sai (`thick`) e, nos círculos, a distância até a imagem (`reach`).
+		if int(_mon.call("leader_stage", m)) == int(_mon.get("SABRINA")) and mv.pattern != "" and mv.pattern != "dash":
+			var real := hz.count
+			var from := Vector2(-180.0, 90.0)
+			_brain.call("mimic", from, mv, 0.5, Color.RED)
+			_check(hz.count == real * 2, "%s: a imagem não repetiu (%d de %d)" % [mv.id, hz.count - real, real])
+			for h in range(real, hz.count):
+				var twin := h - real
+				_check(hz.skin[h] == hz.skin[twin] and hz.kind[h] == hz.kind[twin], "%s: a imagem usa outro desenho" % mv.id)
+				_check(is_equal_approx(hz.thick[h], hz.thick[twin]) and hz.thick[h] > 0.0, "%s: o desenho da imagem não nasce no corpo dela" % mv.id)
+				if hz.kind[h] == LegendHazards.CIRCLE:
+					_check(absf(hz.reach[h] - hz.pos[h].distance_to(from)) < 0.5, "%s: o golpe da imagem não sai da imagem" % mv.id)
+		if int(_mon.call("leader_stage", m)) == int(_mon.get("SABRINA")) and (mv.cast == Gyms.C_BLINK or mv.cast == Gyms.C_MIRROR):
+			# o corpo que se desmancha e as molduras do Espelho são só desenho
+			var deco := 0
+			for h in hz.count:
+				if hz.kind[h] == LegendHazards.CIRCLE:
+					deco += 1
+					_check(hz.dmg[h] == 0.0, "%s: o círculo desenhado não pode ferir" % mv.id)
+			_check(deco == (1 if mv.cast == Gyms.C_BLINK else 2), "%s: %d círculos desenhados" % [mv.id, deco])
 	elif _frames == 420:
 		if mv.cast == Gyms.C_CHANNEL:
 			_check(int(_brain.get("channels_done")) == 1, "%s: canal não completou" % mv.id)

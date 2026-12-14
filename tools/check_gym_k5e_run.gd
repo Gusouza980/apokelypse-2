@@ -137,13 +137,16 @@ func _process(_delta: float) -> bool:
 			if _wait < 420:
 				return false
 			var fired: PackedInt32Array = _battle.get("brain").get("fired")
-			_check(int(_battle.get("brain").get("shots")) > 0, "Kadabra: leque e anel %s" % [fired])
+			_check(fired.size() == 4, "Kadabra: golpes %s" % [fired])
 			_hud_checks("KADABRA", "SABRINA 1/4")
 			_kill_gym(_battle.get("body"))
 			_step = 7
 			_wait = 0
 		7:
-			if _wait == 60:
+			# Teletransporte: o corpo some por um instante e não leva dano; bate de novo até cair.
+			if _wait < 60 and _wait % 10 == 0 and _battle.get("phase") == "fight" and _battle.get("index") == 0:
+				_kill_gym(_battle.get("body"))
+			if _wait == 90:
 				_check(_battle.get("phase") == "gap" and int(_horde.get("count")) == 0 and not bool(_run.get("won")), "pausa entre os Pokémon: %s %d" % [_battle.get("phase"), int(_horde.get("count"))])
 			if _battle.get("phase") != "fight" or _battle.get("index") != 1:
 				if _wait > 400:
@@ -213,7 +216,7 @@ func _process(_delta: float) -> bool:
 			_member_checks(3)
 			_hud_checks("ALAKAZAM", "ÁS DE SABRINA")
 			var rage: PackedInt32Array = _battle.get("brain").get("fired")
-			_check(rage[rage.size() - 1] == 0, "o anel da fúria saiu antes: %s" % [rage])
+			_check(rage[4] == 0, "a Profecia saiu antes: %s" % [rage])
 			var b: Variant = _battle.get("body")
 			_hurt_gym_to_rage(b)
 			_step = 12
@@ -232,7 +235,7 @@ func _process(_delta: float) -> bool:
 			_check(int(mech.get("shifts")) >= 1 and int(mech.get("blinks")) >= 2 and int(mech.get("lifts")) >= 8, "salão em fúria: trocas %d, saltos %d, objetos %d"
 				% [int(mech.get("shifts")), int(mech.get("blinks")), int(mech.get("lifts"))])
 			var fired: PackedInt32Array = _battle.get("brain").get("fired")
-			_check(fired.size() == 4 and fired[3] > 0, "o anel da fúria não saiu: %s" % [fired])
+			_check(fired.size() == 8 and fired[4] > 0, "a Profecia não saiu: %s" % [fired])
 			_kill_gym(_battle.get("body"))
 			_step = 14
 			_wait = 0

@@ -36,6 +36,7 @@ const ELITE_SHADERS: Array[Shader] = [
 	preload("res://shaders/gym_hazard_surge.gdshader"), # 6: kits do Lt. Surge
 	preload("res://shaders/gym_hazard_erika.gdshader"), # 7: kits da Erika
 	preload("res://shaders/gym_hazard_koga.gdshader"), # 8: kits do Koga
+	preload("res://shaders/gym_hazard_sabrina.gdshader"), # 9: kits da Sabrina
 ]
 ## Atlas de motivos do integrante (uniform `motifs` do shader dele; null = o shader não usa). Bruno: fatia §17 do plano
 ## 2026-12-12 (tools/make_elite_bruno_motifs.py).
@@ -43,7 +44,7 @@ const ELITE_ATLAS: Array[Texture2D] = [null, preload("res://assets/vfx/elite_bru
 	preload("res://assets/vfx/elite_agatha_motifs.png"), preload("res://assets/vfx/elite_lance_motifs.png"),
 	preload("res://assets/vfx/gym_brock_motifs.png"), preload("res://assets/vfx/gym_misty_motifs.png"),
 	preload("res://assets/vfx/gym_surge_motifs.png"), preload("res://assets/vfx/gym_erika_motifs.png"),
-	preload("res://assets/vfx/gym_koga_motifs.png")]
+	preload("res://assets/vfx/gym_koga_motifs.png"), preload("res://assets/vfx/gym_sabrina_motifs.png")]
 ## Bruno (§17): quanto o quad de cada skin (ordem B_* de shaders/elite_bruno.gdshaderinc) cresce além da forma, para os
 ## desenhos que saem dela (punho armado na borda, pedras que saltam, nuvens de poeira), e quanto sobe (o que cai do alto).
 const BRUNO_PAD: PackedFloat32Array = [26.0, 50.0, 60.0, 30.0, 0.0, 104.0, 104.0, 104.0, 104.0, 0.0, 30.0, 50.0, 50.0, 30.0,
@@ -106,6 +107,17 @@ const KOGA_SKY: PackedFloat32Array = [0.0, 0.0, 0.0, 0.0, 0.0, 96.0, 0.0, 0.0, 1
 	0.0, 70.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0]
 const KOGA_STAGE := 8
 const KOGA_LOB := 0
+## Sabrina (fatia Sa1v): o mesmo, na ordem SB_* de shaders/gym_sabrina.gdshaderinc (a colher que entorta na mão, o corpo
+## que remonta, as colheres que giram em volta do Kadabra antes de sair, a coluna de luz da Previsão, as mãos e os cacos
+## da parede, a moldura do Espelho, a mão gigante, as setas do Feixe Sinal). Na Confusão e na Cena Muda (SABRINA_CONF,
+## SABRINA_SLAP) o quad deita de quem lança (o Mr. Mime ou uma imagem do Espelho) ao alvo.
+const SABRINA_PAD: PackedFloat32Array = [44.0, 40.0, 20.0, 96.0, 8.0, 30.0, 12.0, 30.0, 16.0, 30.0, 10.0, 6.0, 0.0, 20.0,
+	12.0, 0.0, 0.0, 8.0, 40.0, 20.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0]
+const SABRINA_SKY: PackedFloat32Array = [0.0, 0.0, 40.0, 0.0, 70.0, 0.0, 0.0, 60.0, 70.0, 0.0, 30.0, 0.0, 20.0, 0.0,
+	0.0, 30.0, 0.0, 70.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0]
+const SABRINA_STAGE := 9
+const SABRINA_CONF := 6
+const SABRINA_SLAP := 8
 const GYM_FAMILY := 5
 const ELITE_FAMILY := 6
 ## Ordem dos estilos em shaders/gym_hazard.gdshader (TY_*); o índice de Journal.types é convertido por nome.
@@ -401,6 +413,16 @@ func draw(hz: LegendHazards) -> void:
 					y0 = -hy - KOGA_SKY[en]
 					if en == KOGA_LOB:
 						ax = face # o quad deita de quem lança (o Koffing ou o clone) ao alvo
+						x0 -= len
+			elif stage == SABRINA_STAGE:
+				var en := e % LegendHazards.E4_PER_STAGE
+				x0 -= SABRINA_PAD[en]
+				x1 += SABRINA_PAD[en]
+				hy += SABRINA_PAD[en]
+				if k == LegendHazards.CIRCLE:
+					y0 = -hy - SABRINA_SKY[en]
+					if en == SABRINA_CONF or en == SABRINA_SLAP:
+						ax = face # o quad deita de quem lança (o Mr. Mime ou uma imagem do Espelho) ao alvo
 						x0 -= len
 		if y0 == 0.0:
 			y0 = -hy

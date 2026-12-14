@@ -17,6 +17,8 @@ extends SceneTree
 ## próprio Pokémon; folha em docs/elite-four-moves/<integrante>.png, duas linhas por Pokémon (aviso em cima, golpe
 ## embaixo), uma coluna por golpe, e o cartão de apresentação em <integrante>-cartao.png. Com --bench=1: todos os golpes
 ## de ataque do Pokémon ao mesmo tempo (pior caso), visíveis e escondidos.
+## --clone=1 (com --wide=1; fatia K1v): cada golpe também é repetido por GymMon.mimic de um ponto ao lado do jogador, como
+## fazem os clones de fumaça da arena de Veneno; salva <líder>-clone.png (o repetido tem de sair igual ao verdadeiro).
 ## --gym=<local> (ex.: pewter_gym; plano 2026-12-14-lideres-padrao-elite, fatia B1v): o mesmo para um líder de ginásio com
 ## kit fixo (fase 2; o de fúria com o ás enfurecido). Folhas em docs/gym-moves/<líder>.png, <líder>-animacao.png (com
 ## --anim=1), <líder>-sinais.png e <líder>-cartao.png; com --bench=1, o pior caso por Pokémon.
@@ -53,6 +55,7 @@ var _move := "" ## --move=<id>: no --bench da Liga, só este golpe (achar o que 
 var _anim := false ## --anim=1: só a tira de quadros em sequência (<integrante>-animacao.png)
 var _gym_site := "" ## --gym=<local>: os kits de um líder de ginásio no lugar de um integrante da Liga
 var _out_set := false
+var _clone := false ## --clone=1: cada golpe é repetido de um ponto ao lado (GymMon.mimic: o clone de fumaça da arena de Veneno)
 
 
 func _initialize() -> void:
@@ -67,6 +70,8 @@ func _initialize() -> void:
 			_anim = a.substr(7) != "0"
 		elif a.begins_with("--wide="):
 			_wide = a.substr(7) != "0"
+		elif a.begins_with("--clone="):
+			_clone = a.substr(8) != "0"
 		elif a.begins_with("--site="):
 			_site = a.substr(7)
 		elif a.begins_with("--bench="):
@@ -522,6 +527,20 @@ const ANIM_AT := {
 	"stun-spore@erika": [0.3, 0.55, 0.9, 2.5, 4.9, 5.2],
 	"solar-beam@erika": [0.3, 0.8, 1.15, 1.22, 1.4, 1.7],
 	"garden-fury@erika": [0.4, 0.9, 1.6, 1.92, 2.1, 2.95],
+	# Koga (fatia K1v)
+	"sludge@koga": [0.1, 0.3, 0.5, 0.62, 0.8, 1.6],
+	"smog@koga": [0.3, 0.55, 0.9, 2.5, 5.0, 5.3],
+	"gas-burst@koga": [0.3, 0.55, 0.7, 1.0, 1.4, 2.2],
+	"psybeam@koga": [0.3, 0.6, 0.67, 0.75, 0.9, 1.15],
+	"poison-powder@koga": [0.3, 0.55, 0.64, 0.8, 1.0, 1.3],
+	"silver-wind@koga": [0.3, 0.6, 0.67, 0.78, 0.9, 1.15],
+	"sludge-wave@koga": [0.3, 0.6, 0.7, 0.9, 1.1, 1.3],
+	"body-slam@koga": [0.3, 0.55, 0.68, 0.72, 0.85, 1.3],
+	"acid-armor@koga": [0.5, 1.5, 2.2, 2.52, 2.66, 2.95],
+	"toxic-mines@koga": [0.2, 0.45, 0.6, 1.5, 5.2, 5.7],
+	"smoke-strike@koga": [0.15, 0.4, 0.56, 0.64, 0.8, 1.1],
+	"explosion@koga": [0.6, 2.0, 2.8, 3.12, 3.25, 3.6],
+	"ninja-art@koga": [0.4, 1.0, 1.28, 2.4, 2.8, 3.1],
 }
 ## Quadros de tela inteira (--wide=1; <integrante>-tela.png): golpes do tamanho da arena, que não cabem no recorte.
 const WIDE_AT := {
@@ -561,6 +580,15 @@ const WIDE_AT := {
 	"stun-spore@erika": [0.5, 2.2],
 	"solar-beam@erika": [1.1, 1.24],
 	"garden-fury@erika": [1.6, 1.94],
+	# Koga (K1v): o que é do tamanho da arena
+	"smog@koga": [0.5, 2.5],
+	"gas-burst@koga": [0.5, 1.4],
+	"psybeam@koga": [0.6, 0.75],
+	"silver-wind@koga": [0.6, 0.78],
+	"sludge-wave@koga": [0.6, 1.0],
+	"acid-armor@koga": [2.2, 2.6],
+	"explosion@koga": [2.9, 3.2],
+	"ninja-art@koga": [2.4, 2.9],
 }
 
 
@@ -627,20 +655,25 @@ func _league_wide(g: Gyms.Gym, who: String) -> void:
 			continue
 		var todo: PackedInt32Array = []
 		for i in m.kit.size():
-			if WIDE_AT.has(_anim_key(m, m.kit[i].id, who, WIDE_AT)) and not m.kit[i].sub and not seen.has(m.kit[i].id):
+			# --clone=1: só os golpes de padrão (os que o clone repete)
+			var want_it := WIDE_AT.has(_anim_key(m, m.kit[i].id, who, WIDE_AT)) if not _clone else PATTERNS.has(m.kit[i].pattern)
+			if want_it and not m.kit[i].sub and not seen.has(m.kit[i].id):
 				seen[m.kit[i].id] = true
 				todo.append(i)
 		if todo.is_empty():
 			continue
 		await _league_body(m, Gyms.shot_color(g.badge_type))
 		for i in todo:
-			var times: Array = WIDE_AT[_anim_key(m, m.kit[i].id, who, WIDE_AT)]
+			var tele_c: float = _brain.call("_tele_of", m.kit[i], Gyms.lvl_dmg.size())
+			var times: Array = [tele_c * 0.8, tele_c + 0.17] if _clone else WIDE_AT[_anim_key(m, m.kit[i].id, who, WIDE_AT)]
 			_league_reset()
 			await _frames(6)
 			_brain.set("angry", m.kit[i].rage)
 			if not bool(_brain.call("_kit_start", i)):
 				push_error("%s não saiu" % m.kit[i].id)
 				continue
+			if _clone: # o clone repete de onde está (à direita e acima do jogador), com a cor da fumaça
+				_brain.call("mimic", _hold + Vector2(230.0, -150.0), m.kit[i], 0.5, Color(0.74, 0.62, 0.86))
 			var done := 0
 			for k in times.size():
 				var want := int(round(float(times[k]) * 60.0))
@@ -657,7 +690,7 @@ func _league_wide(g: Gyms.Gym, who: String) -> void:
 	var sheet := Image.create_empty(sz.x * 2, sz.y * ceili(float(shots.size()) / 2.0), false, Image.FORMAT_RGBA8)
 	for k in shots.size():
 		sheet.blit_rect(shots[k], Rect2i(Vector2i.ZERO, sz), Vector2i((k % 2) * sz.x, (k / 2) * sz.y))
-	var path := "%s/%s-tela.png" % [_league_out, who]
+	var path := "%s/%s-%s.png" % [_league_out, who, "clone" if _clone else "tela"]
 	sheet.save_png(path)
 	print("E4CAP salvo %s" % path)
 

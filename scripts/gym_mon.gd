@@ -88,6 +88,12 @@ const E4_SKINS: Array[Dictionary] = [
 	# Tangela (CHARGE_KEY) e o Ácido deixa a poça roxa (LEAVE_POISON_KEY). O Jardim Furioso tem a cerca florida e o raio dele.
 	{"vine-whip": 0, "entangle": 1, "@charge": 2, "razor-leaf": 3, "acid": 4, "@poison_pool": 5, "swallow": 6,
 		"petal-dance": 7, "stun-spore": 8, "solar-beam": 9, "garden-cage": 10, "garden-beam": 11},
+	# Koga (KOGA; fatia K1v): ordem KG_* de shaders/gym_koga.gdshaderinc. O Lodo e a Pancada deixam a poça verde
+	# (LEAVE_POISON_KEY); a Armadura Ácida ganha a película em volta do Muk (GUARD_KEY) e a Explosão, o Weezing que pisca
+	# (CHARGE_KEY). A Arte Ninja tem os estrepes com o selo, a shuriken da fumaça e o anel de shurikens.
+	{"sludge": 0, "@poison_pool": 1, "smog": 2, "gas-burst": 3, "psybeam": 4, "poison-powder": 5, "silver-wind": 6,
+		"sludge-wave": 7, "body-slam": 8, "@guard": 9, "armor-burst": 10, "toxic-mines": 11, "smoke-strike": 12,
+		"@charge": 13, "explosion-boom": 14, "ninja-mines": 15, "ninja-strike": 16, "ninja-nova": 17},
 ]
 ## Líderes de ginásio com os golpes desenhados (plano 2026-12-14): o lugar deles nas tabelas da Liga (skins, shader e
 ## atlas em LegendHazardArt.ELITE_SHADERS / ELITE_ATLAS), depois dos quatro integrantes.
@@ -95,8 +101,11 @@ const BROCK := 4
 const MISTY := 5
 const SURGE := 6
 const ERIKA := 7
-const LEADER_STAGE := {"pewter_gym": BROCK, "cerulean_gym": MISTY, "vermilion_gym": SURGE, "celadon_gym": ERIKA}
+const KOGA := 8
+const LEADER_STAGE := {"pewter_gym": BROCK, "cerulean_gym": MISTY, "vermilion_gym": SURGE, "celadon_gym": ERIKA,
+	"fuchsia_gym": KOGA}
 const CHARGE_KEY := "@charge"
+const GUARD_KEY := "@guard" ## película da guarda em volta do corpo (Armadura Ácida do Muk): círculo de dano 0, só desenho
 const CHARGE_R := 84.0 ## raio (px) do círculo das pedras do canal: só desenho
 ## Misty: altura, em pixels de arte do sprite parado (Idle), do ponto de apoio (data/sprites_meta.json: ay) até o meio da
 ## cabeça do Psyduck (a Dor de Cabeça nasce ali) e até a joia do Starmie (que acende na Recuperação).
@@ -113,10 +122,19 @@ const ERIKA_BODY_UP := 9.0
 const ERIKA_BODY_R := 10.0
 const ERIKA_MOUTH_UP := 14.5
 const ERIKA_FLOWER_UP := 12.0
+## Koga: alturas, em pixels de arte do sprite parado, do ponto de apoio até a boca do Koffing (de onde sai o Lodo), os
+## olhos da Venomoth (de onde sai o Raio Psíquico), o meio do Muk (a película da Armadura Ácida; KOGA_MUK_R é o raio do
+## corpo) e o meio do Weezing (que pisca antes da Explosão; KOGA_WEEZ_R é o raio da cabeça grande).
+const KOGA_MOUTH_UP := 9.5
+const KOGA_EYES_UP := 12.0
+const KOGA_MUK_UP := 8.0
+const KOGA_MUK_R := 12.0
+const KOGA_WEEZ_UP := 11.5
+const KOGA_WEEZ_R := 12.0
 ## Integrantes com os golpes desenhados (fatia §17 do plano 2026-12-12: cada golpe tem um desenho reconhecível): os
 ## perigos ganham o eco de E4_ECHO s (poeira, cratera; LegendHazards.echo), os círculos levam de onde vem o golpe
 ## (`_face`) e o corpo faz a pose do golpe (`_pose_*`).
-const E4_DRAWN: Array[bool] = [false, true, true, true, true, true, true, true]
+const E4_DRAWN: Array[bool] = [false, true, true, true, true, true, true, true, true]
 const E4_ECHO := 0.45
 ## Pose do corpo por golpe (§17), feita por transformação do sprite (avanço, achatamento, inclinação) e cópias
 ## residuais: soco (recua o punho e avança), chute (inclina para trás e estica), cauda (ergue e gira), pisão (sobe e
@@ -831,7 +849,13 @@ func _mark(i: int, ty := -1) -> void:
 func mimic(from: Vector2, mv: Gyms.Move, k: float, color: Color) -> void:
 	if mv.pattern == "dash" or _player == null or hazards == null or last_level < 1:
 		return
+	var first := hazards.count
 	_spawn(mv, last_level, from, k, color)
+	if mv.kit: # o clone usa o mesmo desenho do golpe verdadeiro
+		for h in range(first, hazards.count):
+			hazards.skin[h] = _skin_of(mv)
+		if _stage == KOGA:
+			_koga_dress(first, mv, from + Vector2(0.0, MUZZLE)) # o desenho nasce no clone, como nasce no verdadeiro
 	mimic_shots += 1
 
 
@@ -1574,8 +1598,9 @@ func _pose_now(fr: int) -> void:
 		if curl > 0.5 and fr % 2 == 0:
 			_po_off = Vector2(2.0, 0.0)
 		return
-	if op == OP_CHANNEL and _stage == SURGE:
-		# Autodestruição: o Voltorb incha aos poucos e treme cada vez mais (o piscar é do desenho, por cima do corpo)
+	if op == OP_CHANNEL and (_stage == SURGE or _stage == KOGA):
+		# Autodestruição e Explosão: o Voltorb (o Weezing) incha aos poucos e treme cada vez mais (o piscar é do desenho,
+		# por cima do corpo)
 		var secs_s := maxf(_g(_op_mv.channel_secs, _op_mv.tele, true), 0.01)
 		var swell := floorf(clampf(1.0 - _op_t / secs_s, 0.0, 1.0) * 6.0) / 6.0
 		_po_sq = Vector2(1.0 + 0.14 * swell, 1.0 + 0.14 * swell)
@@ -1591,6 +1616,10 @@ func _pose_now(fr: int) -> void:
 		return
 	if op == OP_CHANNEL:
 		_po_sq = Vector2(1.08, 0.96) if fr % 6 < 3 else Vector2(0.97, 1.05) # flexiona
+		return
+	if op == OP_GUARD and _stage == KOGA:
+		# Armadura Ácida: o Muk derrete e se espalha no chão, pulsando devagar
+		_po_sq = Vector2(1.18, 0.8) if fr % 8 < 4 else Vector2(1.12, 0.86)
 		return
 	if op == OP_GUARD:
 		_po_sq = Vector2(1.05, 0.94) # encolhido atrás da guarda
@@ -1790,6 +1819,27 @@ func _pose_of(mv: Gyms.Move) -> int:
 				return PO_SPIN
 			Gyms.C_DRIFT_ZONES:
 				return PO_ACHE
+		return PO_NONE
+	if _stage == KOGA:
+		# O Koffing incha e se joga para cuspir o lodo e soltar a nuvem, e treme e salta aberto na explosão de gás; a
+		# Venomoth dá o coice do raio, treme soltando o pó e gira as asas no vento; o Muk bate no chão para a onda e
+		# estoura a armadura; o Weezing bate no chão para os estrepes e gira com o anel de shurikens. Salto, sumiço,
+		# guarda e canal têm o seu movimento.
+		match mv.cast:
+			Gyms.C_BURST, Gyms.C_DRIFT_ZONES:
+				return PO_LOOM
+			Gyms.C_RADIAL_WAVES, Gyms.C_PULSE:
+				return PO_ACHE
+			Gyms.C_BEAM:
+				return PO_BEAM
+			Gyms.C_RAIN:
+				return PO_ACHE
+			Gyms.C_CONE:
+				return PO_SPIN
+			Gyms.C_NOVA:
+				return PO_SPIN if mv.sub else PO_STOMP
+			Gyms.C_MINES:
+				return PO_STOMP
 		return PO_NONE
 	if _stage == AGATHA:
 		# Fantasmas e cobras não socam: o corpo sobe e incha no aviso (assoma) e se joga para a frente no golpe.
@@ -2442,6 +2492,11 @@ func _kit_cast(i: int) -> float:
 		Gyms.C_GUARD:
 			_begin_op(OP_GUARD, mv, tele)
 			body.set("taken_k", mv.guard_k * _taken_base)
+			if _e4_skin(GUARD_KEY) >= 0:
+				# Película da guarda em volta do corpo (Armadura Ácida): círculo de dano 0, só desenho.
+				var zg := hazards.add_circle(body.global_position, CHARGE_R, 0.0, tele, 0.05, 0.0, _color)
+				if zg >= 0:
+					hazards.skin[zg] = _e4_skin(GUARD_KEY)
 			HazardCasts.hold(_ctx, tele)
 			dur = maxf(tele, _schedule_steps(mv, 0.0))
 		Gyms.C_CHANNEL:
@@ -2529,6 +2584,8 @@ func _kit_cast(i: int) -> float:
 					hazards.thick[j] = ERIKA_MOUTH_UP * _art_px()
 				Gyms.C_BEAM:
 					hazards.thick[j] = ERIKA_FLOWER_UP * _art_px()
+	elif _stage == KOGA:
+		_koga_dress(first, mv, body.global_position)
 	if mv.fakes > 0 and mv.cast < Gyms.GYM_PATTERNS:
 		_deceive(first, mv, p)
 	if mv.shed:
@@ -2546,6 +2603,33 @@ func _kit_cast(i: int) -> float:
 	if _drawn:
 		_pose_push(mv, d, tele)
 	return dur
+
+
+## Koga: o desenho dos perigos novos do golpe `mv` (índices `first`..) nasce no corpo de quem lança, em `at` (o
+## verdadeiro ou um clone de fumaça da arena: os dois saem iguais). Vai em campos que a conta do perigo não usa: no Lodo,
+## de onde ele vem (`dir`, `reach`) e a altura da boca (`thick` do círculo sem puxão); no Raio Psíquico, a altura dos
+## olhos (`thick` da linha sem empurrão); na Armadura Ácida e na Explosão, o meio e o raio do corpo (`reach` e `thick`
+## do círculo preso a ele).
+func _koga_dress(first: int, mv: Gyms.Move, at: Vector2) -> void:
+	var px := _art_px()
+	var lob := _e4_skin("sludge")
+	var body_fx := mv.cast == Gyms.C_GUARD or mv.cast == Gyms.C_CHANNEL or mv.cast == Gyms.C_PULSE
+	var muk := mv.cast == Gyms.C_GUARD or mv.id == "armor-burst"
+	for j in range(first, hazards.count):
+		if hazards.kind[j] == LegendHazards.LINE:
+			hazards.thick[j] = KOGA_EYES_UP * px
+		elif hazards.kind[j] != LegendHazards.CIRCLE:
+			continue
+		elif hazards.skin[j] == lob:
+			var to := hazards.pos[j] - at
+			var dist := to.length()
+			if dist > 1.0:
+				hazards.dir[j] = to / dist
+			hazards.reach[j] = dist
+			hazards.thick[j] = KOGA_MOUTH_UP * px
+		elif body_fx:
+			hazards.reach[j] = (KOGA_MUK_UP if muk else KOGA_WEEZ_UP) * px
+			hazards.thick[j] = (KOGA_MUK_R if muk else KOGA_WEEZ_R) * px
 
 
 ## Px de mundo por pixel de arte do sprite do corpo (sem a pose do golpe).

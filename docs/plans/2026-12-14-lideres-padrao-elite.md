@@ -73,6 +73,7 @@ Ensina a janela de punição no primeiro ginásio.
    **M1v. Misty, visual:** mesmo método; capturas em `docs/gym-moves/misty*.png`. Feito em 2026-12-14 (registro na seção M1v).
    **S1v. Lt. Surge, visual:** mesmo método; capturas em `docs/gym-moves/surge*.png`. Feito em 2026-12-14 (registro na seção S1v).
    **E1v. Erika, visual:** mesmo método; capturas em `docs/gym-moves/erika*.png`. Feito em 2026-12-14 (registro na seção E1v).
+   **K1v. Koga, visual:** mesmo método; capturas em `docs/gym-moves/koga*.png`. Feito em 2026-12-14 (registro na seção K1v).
 4. **Dono joga** e aprova o padrão. Só então os outros 7, um por fatia, na ordem de Kanto.
 
 ## Critérios de aceite (Brock)
@@ -429,3 +430,99 @@ nenhum. `stress_horde.tscn` não foi rodado (horda não tocada).
 - **Folha Navalha**: a folha desenhada tem 26 px de comprimento e o acerto, 22 (`r` 11). `r` 13 iguala.
 - **Pó Paralisante**: sem `orbit`, vale o padrão do `drift_zones` (230 px do centro da arena): as nuvens nascem longe
   do Vileplume. Um `orbit` menor as faria sair de perto da flor.
+
+## K1v. Registro do visual do Koga (2026-12-14)
+
+Regra **Truque Ninja**. Kits e números já estavam em `data/gyms.json` (`leaders.fuchsia_gym`); esta fatia só desenha.
+
+### O que entrou
+
+- **Lugar do líder**: `GymMon.KOGA = 8` em `LEADER_STAGE` (skins na faixa `SK_E4_0 + 32 × 8`, 18 skins `KG_*`). O
+  `LegendHazardArt` ganhou o 9º shader (`shaders/gym_hazard_koga.gdshader`), o atlas e as tabelas `KOGA_PAD` /
+  `KOGA_SKY`. Eco de 0,45 s e poses como nos outros. Elite 4 e os outros líderes não mudam (nenhum arquivo deles foi
+  alterado).
+- **Atlas** `assets/vfx/gym_koga_motifs.png` (`tools/make_gym_koga_motifs.py`): as 42 células da **Agatha** na mesma
+  ordem (o gerador importa o dela; o arquivo dela não é regravado) e 17 novas: caveira pequena, bola de gás em chamas
+  (2 quadros), escama da asa (2 quadros), meia-lua de vento, brilhos, estrepe (makibishi), shuriken (2 giros e a
+  grande), selo ninja (2 tamanhos), estrela de impacto e bola da explosão (2 quadros).
+- **Shader** `shaders/gym_koga.gdshaderinc`, incluído depois de `elite_bruno`, `gym_brock` e `elite_agatha`.
+  Reaproveita sem cópia: da Agatha, a poça (`ag_puddle`, aqui na rampa verde), a sombra (`ag_shadow`), os riscos
+  (`ag_speed`) e as células de lodo, respingo, gota, bolhas e fumaça; do Bruno, as peças sem atlas (divisas, saída do
+  anel); do Brock, o `gb_snap`.
+- **Leitura no dojo** (tatame verde-oliva, gás roxo liso e sem contorno, poças roxas da arena): todo desenho tem
+  contorno quase preto; o aviso é **verde-limão** (rosa no psíquico, prata no vento, laranja no fogo, vermelho na Arte
+  Ninja); o gás do Koffing é **amarelo**, com caveira; a poça que fere é **verde**, com bolhas e contorno tracejado.
+- **Clones da arena** (`GymMon.mimic`): `_koga_dress` põe a origem do desenho no corpo de quem lança (o verdadeiro ou
+  o clone): o Lodo sai da boca do clone e o Raio Psíquico, dos olhos dele. Nenhuma skin usa a tinta do perigo (a do
+  clone é outra): o golpe repetido sai idêntico, quadro a quadro.
+- **Só desenho, dano 0**: a película da Armadura Ácida (`GUARD_KEY`, círculo em volta do Muk durante a guarda) e o
+  Weezing que pisca (`CHARGE_KEY`, como o Voltorb do Surge).
+- **Corpo**: o Koffing incha e se joga (`PO_LOOM`) e treme na explosão de gás (`PO_ACHE`); a Venomoth dá o coice do raio
+  (`PO_BEAM`), treme soltando o pó e gira no vento (`PO_SPIN`); o Muk bate no chão (`PO_STOMP`), **derrete** na
+  guarda e estoura; o Weezing bate no chão, incha tremendo no canal e gira no anel de shurikens.
+- `tools/capture_gym_moves.gd`: tempos do Koga e `--clone=1` (com `--wide=1`: repete cada golpe de padrão por `mimic`
+  de um ponto ao lado; salva `koga-clone.png`). `tools/check_gym_kits.gd` confere a skin, a origem e a altura do
+  desenho do clone. `tools/check_gym_moves.gd` usava o Weezing como exemplo de ás **sem** kit; passou a usar o Rhydon.
+
+### Golpe a golpe
+
+| Golpe | Aviso | Golpe | Eco |
+|---|---|---|---|
+| Lodo | bolhas na boca; a bola de lodo roxo sai dela em arco, pingando, sobre a sombra | clarão, respingo verde, gotas | fumaça; fica a poça verde |
+| Poluição | caveira-fantasma, três tufos amarelos fecham | nuvem amarela de borda em gomos com a caveira, tufos girando | tufos sobem |
+| Explosão de Gás | estrela de bolas-fantasma em volta do Koffing, rumo pontilhado | bolas de gás em chamas com esteira de fumaça | um tufo |
+| Raio Psíquico | aros pulsando nos olhos, aros-fantasma na faixa, colchetes | clarão; aros rosa e ciano correndo, fio branco | aros pontilhados |
+| Pó Venenoso | escamas das asas caem girando, grãos lilás | o pó levanta em tufos lilás, escamas saltam | tufos e brilhos verdes sobem |
+| Vento Prateado | arcos finos, divisas do empurrão em três raios | fileiras de meias-luas de prata, riscos e brilhos | pontilhado |
+| Onda de Lodo | ondas-fantasma até o alcance, divisas na saída | faixa de lodo de crista em gomos (luz verde), bolhas atrás | — |
+| Pancada | sombra que cresce, pingos; travada: riscos da queda | estrela, coroa de lodo, anel de choque | respingo; fica a poça |
+| Armadura Ácida | película verde que gira em volta do Muk, gotas escorrendo, brilho; depois doze fios de ácido | coroas de gotas de ácido, anel verde | bolhas e fumaça |
+| Tóxico | três estrepes caem sobre o contorno | estrepes cravados de ponta verde, brilho, bolha | tufo |
+| Golpe de Fumaça | bomba de fumaça cinza no ponto de chegada, divisas até o círculo | estrela, caveira, riscos, fumaça soprada | fumaça sobe |
+| Explosão | o Weezing pisca cada vez mais rápido, anéis laranja fecham; depois doze traços | estrela, bola de fogo, coroas de labaredas, anel de choque | fumaça em duas coroas |
+| Arte Ninja | estrepes com o selo 忍; shuriken grande na fumaça; selo no chão | shuriken atravessa o círculo; anel de shurikens girando | — |
+
+### Números (desempenho)
+
+`--gym=fuchsia_gym --bench=1`, mesma linha de comando da seção B1v, mesma GPU integrada (Mesa Intel RPL-P), 2 rodadas
+(carga média da máquina perto de 1).
+
+| Caso (Intel integrada) | Δ visíveis − escondidos (r1 / r2) | `_draw` médio | perigos máx |
+|---|---|---|---|
+| Koga, Koffing (Lodo, Poluição e Explosão de Gás) | +0,25 / +0,26 ms | 91–95 µs | 27 |
+| Koga, Venomoth (Raio, Pó e Vento) | +0,42 / +0,44 ms | 62–65 µs | 7 |
+| Koga, Muk (Onda de Lodo) | +0,35 / +0,33 ms | 52–55 µs | 1 |
+| Koga, Weezing (Tóxico e Arte Ninja) | +0,44 / +0,46 ms | 69 µs | 9 |
+
+Abaixo da meta de 0,6 ms. Na RTX 3050 não foi medido. O bench não lança salto, sumiço, guarda nem canal (um círculo
+cada). Nós novos: nenhum. `stress_horde.tscn` não foi rodado (horda não tocada).
+
+### Verificação
+
+- `tools/run_checks.sh gym elite`: 28 verdes, sem refazer em série (o `check_gym_kits` lança 53 golpes, com o Koga e a
+  repetição pelo clone).
+- Capturas olhadas: `docs/gym-moves/koga.png`, `koga-animacao.png` (13 golpes × 6 quadros), `koga-tela.png` (parte) e
+  `koga-clone.png` (Lodo, Raio, Vento e Onda saindo do clone, iguais aos do verdadeiro). Refeitos depois de olhar: o
+  selo (parecia um rosto), o estrepe (escuro e pequeno), a película da guarda (não saía) e o selo grande (tapava o
+  Weezing).
+
+### Não verificado e pontos fracos
+
+- Ninguém jogou. A captura usa o piso do local (tábuas marrons) **sem a mecânica da arena**: o tatame, o gás roxo e as
+  poças não aparecem; a distinção foi escolhida pela cor, não vista lado a lado. O clone foi visto como ponto de
+  origem (`mimic`), não com o corpo de fumaça. `koga-sinais.png` e `koga-cartao.png` foram gerados e não olhados.
+- O que entrega o verdadeiro **não é desenho, é regra**: o clone só repete os golpes de padrão (Lodo, Raio Psíquico,
+  Pó, Vento, Onda de Lodo, Tóxico); Poluição, Explosão de Gás, Pancada, Armadura, Golpe de Fumaça, Explosão e Arte
+  Ninja só o verdadeiro faz, e o lodo do clone não deixa poça (`mimic` não passa pelo `_post`).
+- Desenhos mais fracos: **Tóxico** (os estrepes leem como pirâmides de espinho e tapam o jogador parado em cima);
+  **Armadura Ácida** na guarda (película pequena, do tamanho do Muk); **Onda de Lodo** (faixa fina: lê pela cor e pela
+  crista); **Golpe de Fumaça** (estrela e caveira genéricas; quem lê é a fumaça); a bola de **Lodo** é grande perto do
+  Koffing (célula da Agatha, sem mudança).
+
+### Propostas (não aplicadas: mexem em `data/gyms.json`)
+
+- **Poluição**: `orbit` 150 é medido do centro da arena; as nuvens não saem do Koffing. Um cast que nasça no corpo (ou
+  um campo de origem) ligaria a nuvem a ele.
+- **Lodo do clone**: se o clone também deixasse a poça (com o dano × `dmg_k`), sobraria uma diferença a menos.
+- **Pó Venenoso**: a chuva cai em volta do jogador (170 px), longe da Venomoth; um `ahead`/origem perto dela faria o
+  pó "cair das asas" de verdade.

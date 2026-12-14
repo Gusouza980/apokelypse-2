@@ -46,4 +46,4 @@ Substitui o "não salvar senha ou tokens em arquivo" do plano 2026-12-13-online-
   sem rede, token recusado, desmarcar, sair da conta.
 - [x] Visual da tela de login e do botão (subagente), com capturas (`tools/capture_online_login.gd`).
 - [x] `tools/run_checks.sh online camp title save evo pokedex allies`: 52 checks, 0 falhas.
-- [ ] Login com conta real e reabertura do jogo (só o dono tem a conta).
+- [ ] Login com conta real e reabertura do jogo (só o dono tem a conta). Publicado na v0.1.18 sem esse teste.

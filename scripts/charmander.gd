@@ -795,6 +795,11 @@ func evolve_species(dex: int, mode_spd: float) -> void:
 	_apply_side()
 	rebuild_stats()
 	hp = maxf(1.0, max_hp * frac)
+	# A forma nova entra na Pokédex, como a do companheiro (RunAlly.evolve_to). Só "vista": o servidor não aceita
+	# espécie nova em `owned` por evolução (plano 2026-12-14-evolucao-dex-e-login-salvo).
+	var cfg := get_node_or_null("/root/RunConfig")
+	if cfg:
+		cfg.call("note_seen", dex)
 
 
 ## Ataques e defesas da espécie com as vitaminas (Proteína, Cálcio, Ferro, Zinco) para o combate. Só ao começar e ao

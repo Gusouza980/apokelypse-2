@@ -906,7 +906,7 @@ func _build_collection() -> void:
 ## 1280 × 720, Ajustes perdeu a linha de explicação e as linhas ficam em SETTING_ROW_H de verdade. Com "Aviso de
 ## mensagem" (plano 2026-12-13-online-chat), o espaço entre as linhas caiu de 6 para 5, os volumes para 40 px e
 ## "Importar partida do web" e "Sair do jogo" dividem uma linha de 38 px (sem conta conectada aparecem os dois; com
-## conta, só Sair, na largura toda).
+## conta, "Sair da conta" toma o lugar da importação).
 func _build_settings() -> void:
 	var col := _panel_shell("settings", true)
 	col.add_theme_constant_override("separation", 5)
@@ -932,6 +932,8 @@ func _build_settings() -> void:
 	_ghost(web, 14)
 	web.pressed.connect(func() -> void: web_import_requested.emit())
 	last.add_child(web)
+	if not web.visible:
+		last.add_child(_logout_button())
 	var leave := Button.new()
 	leave.name = "Sair"
 	leave.text = "Sair do jogo"
@@ -940,6 +942,37 @@ func _build_settings() -> void:
 	_ghost(leave, 14)
 	leave.pressed.connect(func() -> void: quit_requested.emit())
 	last.add_child(leave)
+
+
+## "Sair da conta" pede um segundo clique; se a gravação não for confirmada, um terceiro sai mesmo assim.
+func _logout_button() -> Button:
+	var b := Button.new()
+	b.name = "SairConta"
+	b.text = "Sair da conta"
+	b.tooltip_text = "Apaga o login salvo neste computador"
+	b.custom_minimum_size = Vector2(0, 38)
+	b.size_flags_horizontal = SIZE_EXPAND_FILL
+	_ghost(b, 14)
+	# "Salvando..." fica desabilitado: contorno apagado, no mesmo desenho dos outros.
+	b.add_theme_stylebox_override("disabled", _flat(Color(0, 0, 0, 0), Color(1, 1, 1, 0.15), 2, 9))
+	b.add_theme_color_override("font_disabled_color", Color(INK, 0.55))
+	b.pressed.connect(func() -> void:
+		if not b.has_meta("armed"):
+			b.set_meta("armed", false)
+			b.text = "Confirmar saída"
+			return
+		var force: bool = b.get_meta("armed")
+		b.disabled = true
+		b.text = "Salvando..."
+		if not await get_node("/root/OnlineAuth").logout(force):
+			b.disabled = false
+			b.set_meta("armed", true)
+			b.text = "Sair sem salvar")
+	b.focus_exited.connect(func() -> void:
+		if not b.disabled:
+			b.remove_meta("armed")
+			b.text = "Sair da conta")
+	return b
 
 
 ## Linha de ajuste: CheckButton (Enter/A alterna) que lê e grava no autoload GameSettings.

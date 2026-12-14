@@ -25,6 +25,9 @@ func _initialize() -> void:
 
 func _run() -> void:
 	var auth := root.get_node("OnlineAuth")
+	# Nunca o login salvo de verdade.
+	load("res://scripts/online/login_store.gd").path = "user://online_test_login.cfg"
+	load("res://scripts/online/login_store.gd").clear()
 	var login: Node = load("res://scenes/login.tscn").instantiate()
 	login._bootstrap_script = MockBootstrap
 	root.add_child(login)

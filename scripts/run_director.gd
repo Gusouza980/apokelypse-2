@@ -66,6 +66,7 @@ func _ready() -> void:
 	add_to_group("run")
 	process_mode = Node.PROCESS_MODE_ALWAYS
 	Rng.begin_run()
+	_report_presence(true)
 	theme = SiteTheme.current()
 	run_s = theme.run_s
 	_online = get_node("/root/SaveGame").get("sync")
@@ -637,9 +638,18 @@ func _hold_overlays(on: bool) -> void:
 
 
 func _exit_tree() -> void:
+	_report_presence(false)
 	if _hid_for_end:
 		_hid_for_end = false
 		_hold_overlays(false)
+
+
+## Presença para os amigos (plano 2026-12-13-online-friends): só no início e no fim da partida.
+func _report_presence(playing: bool) -> void:
+	var social := get_node_or_null("/root/OnlineSocial")
+	if social:
+		var cfg := get_node_or_null("/root/RunConfig")
+		social.call("set_run", playing, int(cfg.dex) if cfg else 4)
 
 
 func _show_end() -> void:

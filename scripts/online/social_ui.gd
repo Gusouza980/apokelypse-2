@@ -1,61 +1,44 @@
 extends Control
 
-## Tela Social (plano 2026-12-13-online-profile): por enquanto só a aba Perfil, com apelido, avatar, números do álbum e
-## a vitrine de até 6 cartas. As abas Amigos, Chat e Trocas (planos 07 a 09) entram em TABS quando existirem; com uma
-## aba só, a barra fica escondida. Os dados vêm do profile_service.gd que a tela inicial entrega em `set_service`.
+## Tela Social, com abas: Perfil (plano 2026-12-13-online-profile: apelido, avatar, números do álbum e a vitrine de até
+## 6 cartas) e Amigos (plano 2026-12-13-online-friends, em friends_page.gd). As abas Chat e Trocas (planos 08 e 09)
+## entram em TABS quando existirem. Q/E e LB/RB trocam de aba (Q/E não valem com um campo de texto em foco: o campo
+## digita a letra). O perfil vem do profile_service.gd que a tela inicial entrega em `set_service`; os amigos, do
+## autoload OnlineSocial, em `set_friends_service`.
 
 signal closed
 ## "Abrir o Álbum TCG" (a vitrine é montada lá).
 signal album_requested
 
+const S := preload("res://scripts/online/social_style.gd")
 const ProfileService := preload("res://scripts/online/profile_service.gd")
-const CARD_FX := preload("res://shaders/tcg_card_fx.gdshader")
-const ShinyFx := preload("res://scripts/shiny_fx.gd")
+const ProfileCard := preload("res://scripts/online/profile_card.gd")
+const FriendsPage := preload("res://scripts/online/friends_page.gd")
 
 const STAGE_SIZE := Vector2(1056.0, 720.0)
 const BODY := Rect2(24, 84, 1008, 584)
-const SHEET := Rect2(24, 84, 330, 584)
-const SHOWCASE := Rect2(368, 84, 664, 584)
-const SLOT_SIZE := Vector2(196, 230)
-const SLOT_GAP := Vector2(16, 10)
-const SLOTS_TOP := 50.0
-const CARD_SIZE := Vector2(132, 184)
-const AVATAR := Rect2(24, 20, 282, 196)
-const AVATAR_FEET := 170.0
-const CARD_W := 600.0
-## Abas da tela Social. As próximas etapas acrescentam ["friends", "Amigos"], ["chat", "Chat"] e ["trades", "Trocas"].
-const TABS: Array[Array] = [["profile", "Perfil"]]
-
-const BG_TOP := Color("1d1510")
-const BG_BOT := Color("281d14")
-const LEATHER := Color("281d14")
-const LEATHER_DARK := Color("16100c")
-const POCKET_EMPTY := Color("0e0a08")
-const BORDER_WOOD := Color("8a6a3e")
-const BORDER_MUTED := Color("4f3c24")
-const GOLD := Color("ffd23f")
-const INK := Color("f4ecd8")
-const INK_SOFT := Color("c9bfa6")
-const FOCUS_RING := Color("94f3cd")
-const BETA := Color("7fd8e8")
+## Abas da tela Social. As próximas etapas acrescentam ["chat", "Chat"] e ["trades", "Trocas"].
+const TABS: Array[Array] = [["profile", "Perfil"], ["friends", "Amigos"]]
 
 var _service: Node
+var _friends_service: Node
 var _books: Dictionary = {}
 var _type_colors: Dictionary = {}
 var _built := false
 var _tab := "profile"
-## Estado mostrado: offline, loading, error, form, confirm, claiming ou profile.
+## Estado da aba Perfil: offline, loading, error, form, confirm, claiming ou profile.
 var _state := ""
 var _error := ""
 var _confirming := false
 var _claiming := false
-var _time := 0.0
 
 var _stage: Control
 var _tab_bar: HBoxContainer
 var _tab_buttons: Dictionary = {}
+var _tab_pill: PanelContainer
 var _pages: Dictionary = {}
 var _hint: Label
+var _friends: FriendsPage
 
 var _message: Control
 var _msg_title: Label
@@ -77,30 +60,20 @@ var _confirm_ok: Button
 var _confirm_edit: Button
 
 var _profile_view: Control
-var _avatar_frame: Panel
-var _avatar_glow: ColorRect
-var _avatar_holder: Node2D
-var _avatar: PmdSprite
-var _avatar_dex := -1
-var _nick: Label
-var _partner_line: Label
-var _stat_values: Dictionary = {}
-var _note: Label
+var _card: ProfileCard
 var _reload: Button
 var _open_album: Button
-var _showcase_count: Label
-var _showcase_hint: Label
-var _slots: Array[Panel] = []
-var _slot_cards: Array[TextureRect] = []
-var _slot_mats: Array[ShaderMaterial] = []
-var _slot_empty: Array[Control] = []
-var _slot_beta: Array[Control] = []
-var _slot_names: Array[Label] = []
-var _slot_serials: Array[Label] = []
 
 
 func _ready() -> void:
 	_ensure_built()
+
+
+func _notification(what: int) -> void:
+	if what == NOTIFICATION_VISIBILITY_CHANGED:
+		_sync_watching()
+	elif what == NOTIFICATION_EXIT_TREE and _friends_service != null and _friends_service.is_inside_tree():
+		_friends_service.call("set_watching", false)
 
 
 ## O serviço de perfil compartilhado com o álbum (title_screen.gd cria um só).
@@ -111,38 +84,65 @@ func set_service(service: Node) -> void:
 	if _service != null:
 		_service.connect("updated", _on_updated)
 		_service.connect("failed", _on_failed)
+	if _friends != null:
+		_friends.set_profile_service(_service)
+
+
+## O serviço de amigos (autoload OnlineSocial, ou um falso nos checks).
+func set_friends_service(service: Node) -> void:
+	if _friends_service == service:
+		return
+	if _friends_service != null:
+		_friends_service.call("set_watching", false)
+		_friends_service.disconnect("updated", _paint_tabs)
+	_friends_service = service
+	_ensure_built()
+	_friends.set_service(service)
+	if service != null:
+		service.connect("updated", _paint_tabs)
+	_paint_tabs()
+	_sync_watching()
 
 
 ## Folhas dos Pokémon (data/sprites_meta.json), já lidas pela tela inicial.
 func set_books(books: Dictionary) -> void:
 	_books = books
+	if _built:
+		_card.set_books(books)
+		_friends.set_assets(books, _type_colors)
 
 
 func _draw() -> void:
 	var w := size.x
 	var h := size.y
 	draw_polygon(PackedVector2Array([Vector2(0, 0), Vector2(w, 0), Vector2(w, h), Vector2(0, h)]),
-		PackedColorArray([BG_TOP, BG_TOP, BG_BOT, BG_BOT]))
+		PackedColorArray([S.BG_TOP, S.BG_TOP, S.BG_BOT, S.BG_BOT]))
 	var center := Vector2(w * 0.38, h * 0.42)
 	for ring in 5:
-		draw_circle(center, 140.0 + float(ring) * 90.0, Color(GOLD, 0.028 - float(ring) * 0.0045))
+		draw_circle(center, 140.0 + float(ring) * 90.0, Color(S.GOLD, 0.028 - float(ring) * 0.0045))
 
 
 func _process(delta: float) -> void:
-	if not is_visible_in_tree() or _state != "profile":
+	if not is_visible_in_tree():
 		return
-	_time += delta
-	if _avatar != null:
-		_avatar.advance(delta)
-	for i in _slot_mats.size():
-		var mat := _slot_mats[i]
-		mat.set_shader_parameter("time_sec", _time)
-		mat.set_shader_parameter("tilt", Vector2(sin(_time * 0.9 + float(i)) * 0.3, cos(_time * 0.7 + float(i)) * 0.22))
+	if _tab == "profile" and _state == "profile":
+		_card.advance(delta)
+	elif _tab == "friends":
+		_friends.advance(delta)
 
 
-## Foco perdido (clique fora, por exemplo): qualquer tecla de navegação devolve o foco ao botão padrão.
+## Q/E e LB/RB trocam de aba. Foco perdido (clique fora, por exemplo): qualquer tecla de navegação devolve o foco.
 func _unhandled_input(event: InputEvent) -> void:
 	if not is_visible_in_tree():
+		return
+	var prev := event.is_action_pressed("ui_tab_prev") if InputMap.has_action("ui_tab_prev") else false
+	var next := event.is_action_pressed("ui_tab_next") if InputMap.has_action("ui_tab_next") else false
+	if prev or next:
+		# Com um campo de texto em foco, Q e E são letras (o LineEdit já as consome; aqui só por garantia).
+		var typing := event is InputEventKey and get_viewport().gui_get_focus_owner() is LineEdit
+		if not typing:
+			step_tab(-1 if prev else 1)
+			get_viewport().set_input_as_handled()
 		return
 	if get_viewport().gui_get_focus_owner() != null:
 		return
@@ -155,18 +155,25 @@ func _unhandled_input(event: InputEvent) -> void:
 
 # ---------------------------------------------------------------- API pública
 
-## Mostra o estado atual do serviço (quem abre já pediu `refresh`).
+## Mostra o estado atual dos serviços (quem abre já pediu `refresh` do perfil; a aba Amigos pede a lista ao aparecer).
 func open() -> void:
 	_ensure_built()
 	_confirming = false
 	_claiming = false
 	_state = ""
 	_paint()
+	_friends.open()
+	_paint_tabs()
+	_sync_watching()
 
 
-## Esc / B: da confirmação volta ao formulário; fora dela, fecha a tela.
+## Esc / B: da confirmação volta ao formulário; na aba Amigos, fecha a confirmação ou o perfil aberto; senão, fecha a
+## tela.
 func back() -> void:
-	if _state == "confirm":
+	if _tab == "friends" and _friends.back():
+		_hint.text = _hint_text()
+		return
+	if _tab == "profile" and _state == "confirm":
 		_confirming = false
 		Sfx.ui(Sfx.BACK)
 		_paint()
@@ -178,11 +185,15 @@ func back() -> void:
 func focus_default() -> void:
 	if not is_inside_tree():
 		return
+	if _tab == "friends":
+		_friends.focus_default()
+		return
 	var target := _default_focus()
 	if target != null:
 		target.grab_focus.call_deferred()
 
 
+## Estado da aba Perfil.
 func state() -> String:
 	return _state
 
@@ -191,7 +202,43 @@ func current_tab() -> String:
 	return _tab
 
 
+func friends_page() -> FriendsPage:
+	return _friends
+
+
+func select_tab(id: String) -> void:
+	_ensure_built()
+	if not _pages.has(id) or (_tab == "friends" and _friends.is_modal()):
+		return
+	if id != _tab:
+		Sfx.ui(Sfx.SELECT)
+	_tab = id
+	for key: String in _pages.keys():
+		(_pages[key] as Control).visible = key == _tab
+	if _tab == "friends":
+		_friends.open()
+	else:
+		_paint()
+	_paint_tabs()
+	_sync_watching()
+	if is_visible_in_tree():
+		focus_default()
+
+
+func step_tab(dir: int) -> void:
+	var ids: Array[String] = []
+	for pair: Array in TABS:
+		ids.append(str(pair[0]))
+	select_tab(ids[posmod(ids.find(_tab) + dir, ids.size())])
+
+
 # ---------------------------------------------------------------- estado
+
+## A lista de amigos é consultada a cada 30 s só com a aba Amigos à vista.
+func _sync_watching() -> void:
+	if _friends_service != null and is_inside_tree():
+		_friends_service.call("set_watching", is_visible_in_tree() and _tab == "friends")
+
 
 func _on_updated() -> void:
 	_error = ""
@@ -199,6 +246,8 @@ func _on_updated() -> void:
 	_confirming = false
 	if _built:
 		_paint()
+		if _tab == "friends":
+			_friends.repaint()
 
 
 func _on_failed(message: String) -> void:
@@ -233,7 +282,7 @@ func _paint() -> void:
 	match _state:
 		"offline":
 			_show_message("Sem conta conectada",
-				"O perfil, a vitrine e, nas próximas versões, amigos e trocas precisam da sua conta online. Entre com seu e-mail ao abrir o jogo.",
+				"O perfil, a vitrine, os amigos e, nas próximas versões, as trocas precisam da sua conta online. Entre com seu e-mail ao abrir o jogo.",
 				false)
 		"loading":
 			_show_message("Carregando perfil", "Buscando seu perfil no servidor...", false)
@@ -246,8 +295,25 @@ func _paint() -> void:
 		"profile":
 			_paint_profile()
 	_hint.text = _hint_text()
-	if _state != was and is_visible_in_tree():
+	if _state != was and is_visible_in_tree() and _tab == "profile":
 		focus_default()
+
+
+## Aba ativa em dourado; selo com os pedidos de amizade pendentes na aba Amigos.
+func _paint_tabs() -> void:
+	if not _built:
+		return
+	for id: String in _tab_buttons.keys():
+		var b := _tab_buttons[id] as Button
+		if id == _tab:
+			S.gold(b, 12)
+		else:
+			S.leather(b, 12)
+	var n := 0
+	if _friends_service != null and bool(_friends_service.call("is_loaded")):
+		n = int(_friends_service.call("pending_count"))
+	S.set_pill(_tab_pill, n)
+	_hint.text = _hint_text()
 
 
 func _default_focus() -> Control:
@@ -266,14 +332,16 @@ func _default_focus() -> Control:
 
 
 func _hint_text() -> String:
+	if _tab == "friends":
+		return _friends.hint_text()
 	match _state:
 		"form":
-			return "[Enter] Continuar   [Esc] Acampamento"
+			return "[Enter] Continuar   [Esc] Acampamento   [LB/RB] Abas"
 		"confirm":
 			return "[Enter] Escolher   [Esc] Editar"
 		"profile":
-			return "[Setas] Escolher   [Enter] Confirmar   [Esc] Acampamento"
-	return "[Enter] Confirmar   [Esc] Acampamento"
+			return "[Setas] Escolher   [Enter] Confirmar   [Esc] Acampamento   [Q/E · LB/RB] Abas"
+	return "[Enter] Confirmar   [Esc] Acampamento   [Q/E · LB/RB] Abas"
 
 
 # ---------------------------------------------------------------- construção
@@ -298,32 +366,50 @@ func _ensure_built() -> void:
 	_stage.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(_stage)
 	_build_header()
-	var page := Control.new()
-	page.name = "Aba_profile"
-	page.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	page.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	_stage.add_child(page)
-	_pages["profile"] = page
+	var page := _page("profile")
 	_build_message(page)
 	_build_form(page)
 	_build_confirm(page)
 	_build_profile(page)
-	_hint = UiStyle.label("", UiStyle.bold, 12, INK_SOFT)
+	var fpage := _page("friends")
+	_friends = FriendsPage.new()
+	_friends.name = "Amigos"
+	_friends.set_assets(_books, _type_colors)
+	_friends.set_profile_service(_service)
+	_friends.close_requested.connect(back)
+	_friends.profile_tab_requested.connect(select_tab.bind("profile"))
+	fpage.add_child(_friends)
+	for key: String in _pages.keys():
+		(_pages[key] as Control).visible = key == _tab
+	_hint = UiStyle.label("", UiStyle.bold, 12, S.INK_SOFT)
 	_hint.position = Vector2(24, 680)
 	_hint.size = Vector2(1008, 22)
 	_hint.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	_stage.add_child(_hint)
+	_friends.changed.connect(_paint_tabs)
 	_paint()
+	_paint_tabs()
+
+
+func _page(id: String) -> Control:
+	var page := Control.new()
+	page.name = "Aba_" + id
+	page.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	page.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_stage.add_child(page)
+	_pages[id] = page
+	return page
 
 
 func _build_header() -> void:
-	var title := UiStyle.label("SOCIAL", UiStyle.bold, 22, GOLD)
+	var title := UiStyle.label("SOCIAL", UiStyle.bold, 22, S.GOLD)
 	title.position = Vector2(24, 14)
 	_stage.add_child(title)
-	var sub := UiStyle.label("Seu perfil e a vitrine de cartas", UiStyle.regular, 11, INK_SOFT)
+	var sub := UiStyle.label("Seu perfil, a vitrine e os amigos", UiStyle.regular, 11, S.INK_SOFT)
 	sub.position = Vector2(26, 46)
-	sub.size = Vector2(460, 16)
+	sub.size = Vector2(340, 16)
 	_stage.add_child(sub)
+	# Abas no centro, com as teclas nas pontas (Q à esquerda, E à direita), como no acampamento.
 	_tab_bar = HBoxContainer.new()
 	_tab_bar.name = "Abas"
 	_tab_bar.position = Vector2(380, 22)
@@ -331,108 +417,89 @@ func _build_header() -> void:
 	_tab_bar.add_theme_constant_override("separation", 8)
 	_tab_bar.visible = TABS.size() > 1
 	_stage.add_child(_tab_bar)
+	_tab_bar.add_child(_key_hint("Q"))
 	for pair: Array in TABS:
+		var id := str(pair[0])
 		var b := Button.new()
-		b.name = "Aba_" + str(pair[0])
+		b.name = "BotaoAba_" + id
 		b.text = str(pair[1])
-		b.custom_minimum_size = Vector2(110, 34)
+		b.custom_minimum_size = Vector2(124, 34)
 		b.focus_mode = Control.FOCUS_NONE
-		_leather(b, 11)
+		b.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
+		S.leather(b, 12)
+		b.pressed.connect(select_tab.bind(id))
 		_tab_bar.add_child(b)
-		_tab_buttons[str(pair[0])] = b
+		_tab_buttons[id] = b
+	_tab_bar.add_child(_key_hint("E"))
+	_tab_pill = S.count_pill("SeloAmigos")
+	var friends_btn := _tab_buttons["friends"] as Button
+	_tab_pill.position = Vector2(friends_btn.custom_minimum_size.x - 22, -9)
+	friends_btn.add_child(_tab_pill)
 	var back_btn := Button.new()
 	back_btn.name = "Voltar"
 	back_btn.text = "[Esc] Voltar"
 	back_btn.position = Vector2(912, 22)
 	back_btn.size = Vector2(120, 34)
 	back_btn.focus_mode = Control.FOCUS_NONE
-	_leather(back_btn, 11)
+	S.leather(back_btn, 11)
 	back_btn.pressed.connect(back)
 	_stage.add_child(back_btn)
 
 
-## Cartão central (mensagens, formulário e confirmação) sobre o corpo da tela.
-func _card(parent: Control, node_name: String) -> VBoxContainer:
-	var center := CenterContainer.new()
-	center.name = node_name
-	center.position = BODY.position
-	center.size = BODY.size
-	center.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	parent.add_child(center)
-	var panel := PanelContainer.new()
-	panel.custom_minimum_size = Vector2(CARD_W, 0)
-	var box := UiStyle.box(LEATHER, BORDER_WOOD, 2, 0).duplicate() as StyleBoxFlat
-	box.border_width_top = 4
-	box.set_content_margin_all(24)
-	box.shadow_color = Color(0, 0, 0, 0.45)
-	box.shadow_size = 6
-	box.shadow_offset = Vector2(0, 4)
-	panel.add_theme_stylebox_override("panel", box)
-	center.add_child(panel)
-	var col := VBoxContainer.new()
-	col.add_theme_constant_override("separation", 12)
-	panel.add_child(col)
-	return col
+## Tecla de atalho ao lado das abas ("Q"/"E"); no controle, LB/RB (dito no rodapé).
+func _key_hint(key: String) -> PanelContainer:
+	var p := PanelContainer.new()
+	p.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	p.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	var box := UiStyle.box(S.LEATHER_DARK, S.BORDER_MUTED, 2, 0).duplicate() as StyleBoxFlat
+	box.content_margin_left = 7
+	box.content_margin_right = 7
+	box.content_margin_top = 3
+	box.content_margin_bottom = 3
+	p.add_theme_stylebox_override("panel", box)
+	p.add_child(UiStyle.label(key, UiStyle.bold, 12, S.INK_SOFT))
+	return p
 
 
 func _build_message(page: Control) -> void:
-	var col := _card(page, "Mensagem")
+	var col := S.card(page, "Mensagem", BODY)
 	_message = col.get_parent().get_parent() as Control
-	_msg_title = UiStyle.label("", UiStyle.bold, 18, GOLD)
+	_msg_title = UiStyle.label("", UiStyle.bold, 18, S.GOLD)
 	col.add_child(_msg_title)
-	_msg_body = UiStyle.label("", UiStyle.regular, 13, INK, true)
+	_msg_body = UiStyle.label("", UiStyle.regular, 13, S.INK, true)
 	_msg_body.name = "Texto"
 	col.add_child(_msg_body)
 	var row := HBoxContainer.new()
 	row.add_theme_constant_override("separation", 12)
 	col.add_child(row)
-	_retry = _button("TentarDeNovo", "Tentar de novo", true)
+	_retry = S.button("TentarDeNovo", "Tentar de novo", "gold")
 	_retry.pressed.connect(_on_retry)
 	row.add_child(_retry)
-	_msg_back = _button("VoltarAcampamento", "Voltar ao acampamento", false)
+	_msg_back = S.button("VoltarAcampamento", "Voltar ao acampamento")
 	_msg_back.pressed.connect(back)
 	row.add_child(_msg_back)
 
 
 func _build_form(page: Control) -> void:
-	var col := _card(page, "Formulario")
+	var col := S.card(page, "Formulario", BODY)
 	_form = col.get_parent().get_parent() as Control
-	col.add_child(UiStyle.label("Escolha seu apelido", UiStyle.bold, 18, GOLD))
-	col.add_child(UiStyle.label("É o nome que os outros jogadores vão ver no seu perfil e, nas próximas versões, na lista de amigos e nas trocas.",
-		UiStyle.regular, 12, INK, true))
+	col.add_child(UiStyle.label("Escolha seu apelido", UiStyle.bold, 18, S.GOLD))
+	col.add_child(UiStyle.label("É o nome que os outros jogadores vão ver no seu perfil, na lista de amigos e, nas próximas versões, nas trocas.",
+		UiStyle.regular, 12, S.INK, true))
 	var warn := PanelContainer.new()
 	var wbox := UiStyle.box(Color("2c1611"), UiStyle.RED.darkened(0.2), 2, 0).duplicate() as StyleBoxFlat
 	wbox.set_content_margin_all(10)
 	warn.add_theme_stylebox_override("panel", wbox)
-	warn.add_child(UiStyle.label("Atenção: depois de confirmado, o apelido NÃO pode ser trocado.", UiStyle.bold, 12, Color("ffb3a8"), true))
+	warn.add_child(UiStyle.label("Atenção: depois de confirmado, o apelido NÃO pode ser trocado.", UiStyle.bold, 12, S.DANGER_SOFT, true))
 	col.add_child(warn)
-	_field = LineEdit.new()
-	_field.name = "Apelido"
-	_field.max_length = 16
-	_field.placeholder_text = "Seu apelido"
-	_field.custom_minimum_size = Vector2(0, 44)
-	_field.context_menu_enabled = false
-	_field.virtual_keyboard_enabled = true
-	_field.add_theme_font_override("font", _name_font())
-	_field.add_theme_font_size_override("font_size", 20)
-	_field.add_theme_color_override("font_color", INK)
-	_field.add_theme_color_override("font_placeholder_color", Color("6e5a44"))
-	_field.add_theme_color_override("caret_color", GOLD)
-	var fbox := UiStyle.box(LEATHER_DARK, BORDER_WOOD, 2, 0).duplicate() as StyleBoxFlat
-	fbox.content_margin_left = 12
-	fbox.content_margin_right = 12
-	_field.add_theme_stylebox_override("normal", fbox)
-	var ffocus := fbox.duplicate() as StyleBoxFlat
-	ffocus.border_color = FOCUS_RING
-	ffocus.draw_center = false
-	_field.add_theme_stylebox_override("focus", ffocus)
+	_field = S.name_field("Apelido", "Seu apelido")
 	_field.text_changed.connect(func(_t: String) -> void:
 		_error = ""
 		_paint_form())
 	_field.text_submitted.connect(func(_t: String) -> void: _on_continue())
 	_field.gui_input.connect(_on_field_input)
 	col.add_child(_field)
-	_rule = UiStyle.label("", UiStyle.regular, 12, INK_SOFT, true)
+	_rule = UiStyle.label("", UiStyle.regular, 12, S.INK_SOFT, true)
 	_rule.name = "Regra"
 	col.add_child(_rule)
 	_form_error = UiStyle.label("", UiStyle.bold, 12, UiStyle.RED, true)
@@ -441,10 +508,10 @@ func _build_form(page: Control) -> void:
 	var row := HBoxContainer.new()
 	row.add_theme_constant_override("separation", 12)
 	col.add_child(row)
-	_continue = _button("Continuar", "Continuar", true)
+	_continue = S.button("Continuar", "Continuar", "gold")
 	_continue.pressed.connect(_on_continue)
 	row.add_child(_continue)
-	_form_back = _button("VoltarFormulario", "Voltar", false)
+	_form_back = S.button("VoltarFormulario", "Voltar")
 	_form_back.pressed.connect(back)
 	row.add_child(_form_back)
 	# Teclado e controle saem do campo para baixo/para cima; o campo não prende o foco.
@@ -458,27 +525,27 @@ func _build_form(page: Control) -> void:
 
 
 func _build_confirm(page: Control) -> void:
-	var col := _card(page, "Confirmacao")
+	var col := S.card(page, "Confirmacao", BODY)
 	_confirm = col.get_parent().get_parent() as Control
-	col.add_child(UiStyle.label("Confirmar apelido", UiStyle.bold, 18, GOLD))
-	_confirm_name = UiStyle.label("", _name_font(), 30, INK)
+	col.add_child(UiStyle.label("Confirmar apelido", UiStyle.bold, 18, S.GOLD))
+	_confirm_name = UiStyle.label("", S.name_font(), 30, S.INK)
 	_confirm_name.name = "ApelidoEscolhido"
 	_confirm_name.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	var plate := PanelContainer.new()
-	var pbox := UiStyle.box(LEATHER_DARK, GOLD, 2, 0).duplicate() as StyleBoxFlat
+	var pbox := UiStyle.box(S.LEATHER_DARK, S.GOLD, 2, 0).duplicate() as StyleBoxFlat
 	pbox.set_content_margin_all(12)
 	plate.add_theme_stylebox_override("panel", pbox)
 	plate.add_child(_confirm_name)
 	col.add_child(plate)
-	_confirm_note = UiStyle.label("", UiStyle.regular, 12, INK, true)
+	_confirm_note = UiStyle.label("", UiStyle.regular, 12, S.INK, true)
 	col.add_child(_confirm_note)
 	var row := HBoxContainer.new()
 	row.add_theme_constant_override("separation", 12)
 	col.add_child(row)
-	_confirm_ok = _button("Confirmar", "Confirmar apelido", true)
+	_confirm_ok = S.button("Confirmar", "Confirmar apelido", "gold")
 	_confirm_ok.pressed.connect(_on_confirm)
 	row.add_child(_confirm_ok)
-	_confirm_edit = _button("Editar", "Editar", false)
+	_confirm_edit = S.button("Editar", "Editar")
 	_confirm_edit.pressed.connect(func() -> void:
 		_confirming = false
 		Sfx.ui(Sfx.BACK)
@@ -492,290 +559,28 @@ func _build_profile(page: Control) -> void:
 	_profile_view.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	_profile_view.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	page.add_child(_profile_view)
-	_build_sheet()
-	_build_showcase()
+	_card = ProfileCard.new()
+	_card.name = "FichaPropria"
+	_profile_view.add_child(_card)
+	_card.build(_books, _type_colors)
+	_reload = S.button("Atualizar", "Atualizar")
+	_reload.position = Vector2(16, 526)
+	_reload.size = Vector2(_card.inner_w, 38)
+	_reload.pressed.connect(_on_retry)
+	_card.sheet.add_child(_reload)
+	_card.showcase_hint.size = Vector2(_card.grid_w - 232, 44)
+	_open_album = S.button("AbrirAlbum", "Abrir o Álbum TCG", "gold")
+	_open_album.position = Vector2(_card.grid_left + _card.grid_w - 218, _card.grid_bottom + 3)
+	_open_album.size = Vector2(218, 38)
+	_open_album.pressed.connect(func() -> void:
+		Sfx.ui(Sfx.CONFIRM)
+		album_requested.emit())
+	_card.showcase_panel.add_child(_open_album)
 	_reload.focus_neighbor_right = _reload.get_path_to(_open_album)
 	_open_album.focus_neighbor_left = _open_album.get_path_to(_reload)
 	for b: Button in [_reload, _open_album]:
 		b.focus_neighbor_top = b.get_path()
 		b.focus_neighbor_bottom = b.get_path()
-
-
-func _panel(node_name: String, r: Rect2) -> Panel:
-	var p := Panel.new()
-	p.name = node_name
-	p.position = r.position
-	p.size = r.size
-	p.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	var box := UiStyle.box(LEATHER, BORDER_WOOD, 2, 0).duplicate() as StyleBoxFlat
-	box.border_width_top = 4
-	p.add_theme_stylebox_override("panel", box)
-	return p
-
-
-func _build_sheet() -> void:
-	var sheet := _panel("Ficha", SHEET)
-	_profile_view.add_child(sheet)
-	_avatar_frame = Panel.new()
-	_avatar_frame.name = "Avatar"
-	_avatar_frame.position = AVATAR.position
-	_avatar_frame.size = AVATAR.size
-	_avatar_frame.clip_contents = true
-	_avatar_frame.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	_avatar_frame.add_theme_stylebox_override("panel", UiStyle.box(Color("120c09"), BORDER_MUTED, 2, 0).duplicate())
-	sheet.add_child(_avatar_frame)
-	_avatar_glow = ColorRect.new()
-	_avatar_glow.position = Vector2(2, AVATAR.size.y * 0.45)
-	_avatar_glow.size = Vector2(AVATAR.size.x - 4, AVATAR.size.y * 0.55 - 2)
-	_avatar_glow.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	_avatar_frame.add_child(_avatar_glow)
-	var ground := ColorRect.new()
-	ground.color = Color(0, 0, 0, 0.4)
-	ground.position = Vector2(AVATAR.size.x * 0.5 - 34, AVATAR_FEET - 4)
-	ground.size = Vector2(68, 8)
-	ground.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	_avatar_frame.add_child(ground)
-	_avatar_holder = Node2D.new()
-	_avatar_holder.position = Vector2(AVATAR.size.x * 0.5, AVATAR_FEET)
-	_avatar_frame.add_child(_avatar_holder)
-	_avatar = PmdSprite.new()
-	_avatar_holder.add_child(_avatar)
-	var w := SHEET.size.x - 32.0
-	_nick = UiStyle.label("", _name_font(), 24, GOLD)
-	_nick.name = "ApelidoPerfil"
-	_nick.position = Vector2(16, 228)
-	_nick.size = Vector2(w, 28)
-	_nick.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	_nick.clip_text = true
-	_nick.text_overrun_behavior = TextServer.OVERRUN_TRIM_CHAR
-	sheet.add_child(_nick)
-	_partner_line = UiStyle.label("", UiStyle.regular, 12, INK_SOFT)
-	_partner_line.name = "Parceiro"
-	_partner_line.position = Vector2(16, 263)
-	_partner_line.size = Vector2(w, 16)
-	_partner_line.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	_partner_line.clip_text = true
-	_partner_line.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
-	sheet.add_child(_partner_line)
-	var y := 290.0
-	for row: Array in [["album", "Álbum", "cartas diferentes"], ["copies", "Cópias", "cartas no total"], ["runs", "Partidas", "jogadas nesta conta"]]:
-		var cell := Panel.new()
-		cell.position = Vector2(16, y)
-		cell.size = Vector2(w, 50)
-		cell.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		cell.add_theme_stylebox_override("panel", UiStyle.box(LEATHER_DARK, BORDER_MUTED, 1, 0))
-		sheet.add_child(cell)
-		var t := UiStyle.label(str(row[1]), UiStyle.bold, 12, INK)
-		t.position = Vector2(12, 7)
-		cell.add_child(t)
-		var s := UiStyle.label(str(row[2]), UiStyle.regular, 11, INK_SOFT)
-		s.position = Vector2(12, 27)
-		cell.add_child(s)
-		var v := UiStyle.label("", UiStyle.bold, 16, GOLD)
-		v.name = "Valor_" + str(row[0])
-		v.position = Vector2(120, 13)
-		v.size = Vector2(w - 132, 24)
-		v.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
-		cell.add_child(v)
-		_stat_values[str(row[0])] = v
-		y += 58.0
-	_note = UiStyle.label("", UiStyle.bold, 12, INK_SOFT, true)
-	_note.name = "Aviso"
-	_note.position = Vector2(16, 466)
-	_note.size = Vector2(w, 52)
-	_note.vertical_alignment = VERTICAL_ALIGNMENT_BOTTOM
-	sheet.add_child(_note)
-	_reload = _button("Atualizar", "Atualizar", false)
-	_reload.position = Vector2(16, 526)
-	_reload.size = Vector2(w, 38)
-	_reload.pressed.connect(_on_retry)
-	sheet.add_child(_reload)
-
-
-func _build_showcase() -> void:
-	var panel := _panel("Vitrine", SHOWCASE)
-	_profile_view.add_child(panel)
-	var head := UiStyle.label("VITRINE", UiStyle.bold, 16, GOLD)
-	head.position = Vector2(22, 16)
-	panel.add_child(head)
-	_showcase_count = UiStyle.label("", UiStyle.bold, 12, INK)
-	_showcase_count.name = "ContagemVitrine"
-	_showcase_count.position = Vector2(SHOWCASE.size.x - 222, 18)
-	_showcase_count.size = Vector2(200, 20)
-	_showcase_count.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
-	panel.add_child(_showcase_count)
-	var grid_w := SLOT_SIZE.x * 3.0 + SLOT_GAP.x * 2.0
-	var left := (SHOWCASE.size.x - grid_w) * 0.5
-	for i in ProfileService.SHOWCASE_MAX:
-		var at := Vector2(left + float(i % 3) * (SLOT_SIZE.x + SLOT_GAP.x), SLOTS_TOP + float(i / 3) * (SLOT_SIZE.y + SLOT_GAP.y))
-		_build_slot(panel, i, at)
-	var bottom := SLOTS_TOP + SLOT_SIZE.y * 2.0 + SLOT_GAP.y + 8.0
-	_showcase_hint = UiStyle.label("", UiStyle.regular, 12, INK_SOFT, true)
-	_showcase_hint.name = "DicaVitrine"
-	_showcase_hint.position = Vector2(left, bottom)
-	_showcase_hint.size = Vector2(grid_w - 232, 44)
-	_showcase_hint.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-	panel.add_child(_showcase_hint)
-	_open_album = _button("AbrirAlbum", "Abrir o Álbum TCG", true)
-	_open_album.position = Vector2(left + grid_w - 218, bottom + 3)
-	_open_album.size = Vector2(218, 38)
-	_open_album.pressed.connect(func() -> void:
-		Sfx.ui(Sfx.CONFIRM)
-		album_requested.emit())
-	panel.add_child(_open_album)
-
-
-func _build_slot(panel: Panel, i: int, at: Vector2) -> void:
-	var slot := Panel.new()
-	slot.name = "Vitrine%d" % i
-	slot.position = at
-	slot.size = SLOT_SIZE
-	slot.mouse_filter = Control.MOUSE_FILTER_PASS
-	slot.add_theme_stylebox_override("panel", UiStyle.box(POCKET_EMPTY, BORDER_MUTED, 2, 0).duplicate())
-	panel.add_child(slot)
-	_slots.append(slot)
-	var card_at := Vector2((SLOT_SIZE.x - CARD_SIZE.x) * 0.5, 8)
-	var card := TextureRect.new()
-	card.name = "Carta"
-	card.position = card_at
-	card.size = CARD_SIZE
-	card.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-	card.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
-	card.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	var mat := ShaderMaterial.new()
-	mat.shader = CARD_FX
-	mat.set_shader_parameter("pixel_grid", 56.0)
-	card.material = mat
-	slot.add_child(card)
-	_slot_cards.append(card)
-	_slot_mats.append(mat)
-	var empty := Control.new()
-	empty.name = "Vazio"
-	empty.position = card_at
-	empty.size = CARD_SIZE
-	empty.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	slot.add_child(empty)
-	_slot_empty.append(empty)
-	var back_art := TextureRect.new()
-	back_art.texture = TcgArt.card_back()
-	back_art.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-	back_art.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
-	back_art.size = CARD_SIZE
-	back_art.modulate = Color(0.5, 0.42, 0.32, 0.1)
-	back_art.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	empty.add_child(back_art)
-	var free_lbl := UiStyle.label("Espaço livre", UiStyle.bold, 11, INK_SOFT)
-	free_lbl.position = Vector2(0, CARD_SIZE.y * 0.5 + 14)
-	free_lbl.size = Vector2(CARD_SIZE.x, 18)
-	free_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	empty.add_child(free_lbl)
-	var num := UiStyle.label(str(i + 1), UiStyle.bold, 32, Color("6e5a44"))
-	num.position = Vector2(0, CARD_SIZE.y * 0.5 - 30)
-	num.size = Vector2(CARD_SIZE.x, 40)
-	num.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	empty.add_child(num)
-	var beta := _beta_chip()
-	beta.position = card_at + Vector2(CARD_SIZE.x - 40, -4)
-	slot.add_child(beta)
-	_slot_beta.append(beta)
-	var name_lbl := UiStyle.label("", UiStyle.bold, 11, INK)
-	name_lbl.position = Vector2(8, card_at.y + CARD_SIZE.y + 3)
-	name_lbl.size = Vector2(SLOT_SIZE.x - 16, 16)
-	name_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	name_lbl.clip_text = true
-	name_lbl.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
-	slot.add_child(name_lbl)
-	_slot_names.append(name_lbl)
-	var serial := UiStyle.label("", UiStyle.regular, 11, INK_SOFT)
-	serial.position = Vector2(8, card_at.y + CARD_SIZE.y + 19)
-	serial.size = Vector2(SLOT_SIZE.x - 16, 16)
-	serial.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	serial.clip_text = true
-	slot.add_child(serial)
-	_slot_serials.append(serial)
-
-
-## O apelido aparece numa fonte com minúsculas de verdade: a Silkscreen desenha tudo em caixa alta, e quem escolhe um
-## apelido para sempre precisa ver "Ana" e "ANA" diferentes.
-static func _name_font() -> Font:
-	var f := FontVariation.new()
-	f.base_font = ThemeDB.fallback_font
-	f.variation_embolden = 0.6
-	return f
-
-
-## Selo das cartas vindas do vínculo beta (decisão D9): só visual.
-static func _beta_chip() -> PanelContainer:
-	var chip := PanelContainer.new()
-	chip.name = "Beta"
-	chip.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	var box := UiStyle.box(BETA, Color("12303a"), 2, 0).duplicate() as StyleBoxFlat
-	box.content_margin_left = 5
-	box.content_margin_right = 5
-	box.content_margin_top = 1
-	box.content_margin_bottom = 1
-	chip.add_theme_stylebox_override("panel", box)
-	chip.add_child(UiStyle.label("BETA", UiStyle.bold, 9, Color("0b1d24")))
-	return chip
-
-
-func _button(node_name: String, text: String, primary: bool) -> Button:
-	var b := Button.new()
-	b.name = node_name
-	b.text = text
-	b.custom_minimum_size = Vector2(0, 40)
-	b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	b.focus_mode = Control.FOCUS_ALL
-	b.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
-	if primary:
-		_gold(b, 13)
-	else:
-		_leather(b, 12)
-	return b
-
-
-func _leather(b: Button, font_size: int) -> void:
-	b.add_theme_font_override("font", UiStyle.bold)
-	b.add_theme_font_size_override("font_size", font_size)
-	b.add_theme_stylebox_override("normal", UiStyle.box(Color("3a2a16"), BORDER_WOOD, 2, 0))
-	b.add_theme_stylebox_override("pressed", UiStyle.box(Color("2a1e10"), GOLD, 2, 0))
-	b.add_theme_stylebox_override("hover", UiStyle.box(Color("523a1e"), GOLD, 2, 0))
-	b.add_theme_stylebox_override("focus", _ring())
-	b.add_theme_stylebox_override("disabled", UiStyle.box(Color("221810"), BORDER_MUTED, 2, 0))
-	for fc: String in ["font_color", "font_pressed_color", "font_focus_color"]:
-		b.add_theme_color_override(fc, INK)
-	b.add_theme_color_override("font_hover_color", GOLD)
-	b.add_theme_color_override("font_disabled_color", Color("6e5a44"))
-
-
-func _gold(b: Button, font_size: int) -> void:
-	b.add_theme_font_override("font", UiStyle.bold)
-	b.add_theme_font_size_override("font_size", font_size)
-	var box := UiStyle.box(Color("f0a31e"), Color("c47a27"), 2, 0).duplicate() as StyleBoxFlat
-	box.border_width_bottom = 4
-	var hot := UiStyle.box(Color("ffe37a"), Color("c47a27"), 2, 0).duplicate() as StyleBoxFlat
-	hot.border_width_bottom = 4
-	b.add_theme_stylebox_override("normal", box)
-	b.add_theme_stylebox_override("hover", hot)
-	b.add_theme_stylebox_override("pressed", UiStyle.box(Color("d4890f"), Color("c47a27"), 2, 0))
-	b.add_theme_stylebox_override("focus", _ring())
-	b.add_theme_stylebox_override("disabled", UiStyle.box(Color("5a4426"), Color("4f3c24"), 2, 0))
-	for fc: String in ["font_color", "font_hover_color", "font_pressed_color", "font_focus_color"]:
-		b.add_theme_color_override(fc, Color("3a2300"))
-	b.add_theme_color_override("font_disabled_color", Color("9a8462"))
-
-
-## Anel de foco por cima do estilo do botão (o foco fica visível em qualquer estado).
-static func _ring() -> StyleBoxFlat:
-	var ring := StyleBoxFlat.new()
-	ring.draw_center = false
-	ring.border_color = FOCUS_RING
-	ring.set_border_width_all(3)
-	ring.expand_margin_left = 3
-	ring.expand_margin_right = 3
-	ring.expand_margin_top = 3
-	ring.expand_margin_bottom = 3
-	return ring
 
 
 # ---------------------------------------------------------------- pintura
@@ -792,13 +597,13 @@ func _paint_form() -> void:
 	var ok := ProfileService.valid_nickname(name)
 	if name.is_empty():
 		_rule.text = "De 3 a 16 caracteres: letras, números ou _ (sem espaços)."
-		_rule.add_theme_color_override("font_color", INK_SOFT)
+		_rule.add_theme_color_override("font_color", S.INK_SOFT)
 	elif ok:
 		_rule.text = "Formato válido. O servidor confere se ninguém já usa."
 		_rule.add_theme_color_override("font_color", UiStyle.GREEN)
 	else:
 		_rule.text = "Use de 3 a 16 letras, números ou _ (sem espaços nem símbolos)."
-		_rule.add_theme_color_override("font_color", Color("ffb3a8"))
+		_rule.add_theme_color_override("font_color", S.DANGER_SOFT)
 	_form_error.text = _error
 	_form_error.visible = _error != ""
 	_continue.disabled = not ok
@@ -814,97 +619,24 @@ func _paint_confirm() -> void:
 
 
 func _paint_profile() -> void:
-	var p: Dictionary = _service.get("profile")
-	_nick.text = str(p.get("nickname", ""))
-	(_stat_values["album"] as Label).text = "%d / %d" % [int(p.get("unique_cards", 0)), int(p.get("catalog_total", TcgCollection.total_cards()))]
-	(_stat_values["copies"] as Label).text = UiStyle.thousands(int(p.get("total_copies", 0)))
-	(_stat_values["runs"] as Label).text = UiStyle.thousands(int(p.get("runs", 0)))
-	_paint_avatar()
+	var save := get_node_or_null("/root/SaveGame")
+	var dex := int(save.call("partner_dex")) if save != null else 4
+	var shiny := save != null and bool(save.call("partner_shiny"))
+	var skin := str(save.call("partner_skin")) if save != null else ""
 	var shown: Array = _service.call("showcase")
-	_showcase_count.text = "%d / %d cartas" % [shown.size(), ProfileService.SHOWCASE_MAX]
-	for i in _slots.size():
-		_paint_slot(i, shown[i] as Dictionary if i < shown.size() else {})
+	_card.paint(_service.get("profile"), shown, dex, shiny, skin)
 	if shown.size() >= ProfileService.SHOWCASE_MAX:
-		_showcase_hint.text = "Vitrine cheia. Para trocar, tire uma carta no Álbum TCG."
+		_card.showcase_hint.text = "Vitrine cheia. Para trocar, tire uma carta no Álbum TCG."
 	else:
-		_showcase_hint.text = "Para preencher: no Álbum TCG, escolha uma carta sua e use \"Pôr na vitrine\"."
+		_card.showcase_hint.text = "Para preencher: no Álbum TCG, escolha uma carta sua e use \"Pôr na vitrine\"."
 	var busy := bool(_service.get("busy"))
 	_reload.disabled = busy
 	if _error != "":
-		_note.text = _error
-		_note.add_theme_color_override("font_color", UiStyle.RED)
+		_card.set_note(_error, UiStyle.RED)
 	elif busy:
-		_note.text = "Atualizando..."
-		_note.add_theme_color_override("font_color", INK_SOFT)
+		_card.set_note("Atualizando...", S.INK_SOFT)
 	else:
-		_note.text = ""
-
-
-func _paint_slot(i: int, entry: Dictionary) -> void:
-	var box := _slots[i].get_theme_stylebox("panel") as StyleBoxFlat
-	var card := _slot_cards[i]
-	if entry.is_empty():
-		card.visible = false
-		card.texture = null
-		_slot_empty[i].visible = true
-		_slot_beta[i].visible = false
-		_slot_names[i].text = ""
-		_slot_serials[i].text = ""
-		box.border_color = BORDER_MUTED
-		box.bg_color = POCKET_EMPTY
-		return
-	var cd := TcgCollection.card_by_id(str(entry.get("card_id", "")))
-	var tier := str(cd.get("tier", "common"))
-	var tcol := Color(str(TcgCollection.tier_info(tier).get("color", "#b4b8c4")))
-	var tex := TcgArt.load_card_texture(str(cd.get("image", "")))
-	card.texture = tex if tex != null else TcgArt.card_back()
-	card.visible = true
-	_slot_mats[i].set_shader_parameter("tier", TcgCollection.tier_index(tier))
-	_slot_mats[i].set_shader_parameter("reveal", 0.0)
-	_slot_empty[i].visible = false
-	_slot_beta[i].visible = bool(entry.get("beta", false))
-	_slot_names[i].text = str(cd.get("name", entry.get("card_id", "")))
-	_slot_names[i].add_theme_color_override("font_color", GOLD if tier in ["holo", "ultra", "secret"] else INK)
-	_slot_serials[i].text = "Cópia nº %s" % UiStyle.thousands(int(entry.get("serial_no", 0)))
-	box.border_color = tcol.darkened(0.15)
-	box.bg_color = Color("211710")
-
-
-func _paint_avatar() -> void:
-	var save := get_node_or_null("/root/SaveGame")
-	var dex := int(save.call("partner_dex")) if save != null else 4
-	if _books.is_empty():
-		var parsed: Variant = JSON.parse_string(FileAccess.get_file_as_string("res://data/sprites_meta.json"))
-		_books = parsed if parsed is Dictionary else {"_": {}}
-	var book: Dictionary = _books.get(str(dex), {})
-	var mon := Stats.mon_of(dex)
-	var types: Array = mon.get("types", [])
-	var tint := Color(str(_type_colors.get(str(types[0]), "#ff7b3d"))) if not types.is_empty() else GOLD
-	_avatar_glow.color = Color(tint, 0.18)
-	(_avatar_frame.get_theme_stylebox("panel") as StyleBoxFlat).border_color = tint.darkened(0.3)
-	var shiny := save != null and bool(save.call("partner_shiny"))
-	var skin := str(save.call("partner_skin")) if save != null else ""
-	var parts: Array[String] = [str(mon.get("name", "#%d" % dex))]
-	if shiny:
-		parts.append("Brilhante")
-	if skin != "":
-		var sk := Skins.by_id(skin)
-		parts.append(sk.name if sk != null and sk.name != "" else skin)
-	_partner_line.text = "Parceiro: " + " · ".join(parts)
-	var can_draw := (not book.is_empty() or dex == 4) and ResourceLoader.exists("res://assets/pokemon/%d/Idle.png" % dex)
-	_avatar.visible = can_draw
-	if not can_draw:
-		return
-	_avatar.facing = 0
-	_avatar.shiny = shiny
-	_avatar.skin = skin
-	if _avatar_dex != dex:
-		_avatar_dex = dex
-		_avatar.use_line(dex, book)
-	var frame_h := float((book.get("Idle", PmdSprite.SHEETS.get("Idle", {})) as Dictionary).get("h", 40))
-	var k := clampf(floorf(AVATAR_FEET * 1.35 / frame_h), 2.0, 5.0)
-	_avatar_holder.scale = Vector2.ONE * k / PmdSprite.ART
-	ShinyFx.dress_player(_avatar_holder, shiny, Vector2(0, -22))
+		_card.set_note("", S.INK_SOFT)
 
 
 # ---------------------------------------------------------------- ações

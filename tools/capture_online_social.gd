@@ -82,8 +82,11 @@ func _run() -> void:
 	var full := ["base1-4", "base1-2", "sv3pt5-205", "base1-15", "base1-16", "sv3pt5-151"]
 
 	for size: Vector2i in [Vector2i(1280, 720), Vector2i(800, 450)]:
+		# A tela cheia salva nos Ajustes do jogador mudaria o tamanho: janela fixa.
+		if DisplayServer.window_get_mode() != DisplayServer.WINDOW_MODE_WINDOWED:
+			DisplayServer.window_set_mode(DisplayServer.WINDOW_MODE_WINDOWED)
 		DisplayServer.window_set_size(size)
-		await _frames(4)
+		await _frames(10)
 		var tag := "%dx%d" % [size.x, size.y]
 		fake.profile = {}
 		title.call("select_tab", "collection")

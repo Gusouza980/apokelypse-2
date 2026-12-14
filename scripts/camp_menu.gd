@@ -43,6 +43,8 @@ const TAB_LABELS := {
 }
 ## Abas internas do Progresso (plano melhorias, T3).
 const BAD := Color("ff8a7a")
+const SocialStyle := preload("res://scripts/online/social_style.gd")
+const SOCIAL_SUB := "Perfil, vitrine de cartas e amigos."
 const JOURNAL_KINDS: Array[Array] = [["missions", "Missões"], ["achievements", "Conquistas"]]
 ## Medalhas das conquistas (tier 1 bronze, 2 prata, 3 ouro).
 const MEDALS: Array[Color] = [Color("c98a4b"), Color("c9d2dc"), Color("ffd23f")]
@@ -889,8 +891,12 @@ func _build_collection() -> void:
 	tcg.name = "AlbumTCG"
 	tcg.pressed.connect(func() -> void: tcg_requested.emit())
 	col.add_child(tcg)
-	var social := _option("Social", "Seu perfil e a vitrine de cartas.")
+	var social := _option("Social", SOCIAL_SUB)
 	social.add_child(_count_label("ContagemSocial"))
+	# Pedidos de amizade pendentes (plano 2026-12-13-online-friends): selo vermelho ao lado do título.
+	var pill := SocialStyle.count_pill("SeloSocial")
+	pill.position = Vector2(92, 5)
+	social.add_child(pill)
 	social.name = "Social"
 	social.pressed.connect(func() -> void: social_requested.emit())
 	col.add_child(social)
@@ -1172,6 +1178,16 @@ func set_social_summary(text: String) -> void:
 	var lbl := (_panels["collection"] as Control).find_child("ContagemSocial", true, false) as Label
 	if lbl:
 		lbl.text = text
+
+
+## Selo de pedidos de amizade no botão Social; com pedidos, a linha de baixo diz quantos são.
+func set_social_pending(n: int) -> void:
+	var btn := (_panels["collection"] as Control).find_child("Social", true, false) as Control
+	if btn == null:
+		return
+	SocialStyle.set_pill(btn.get_node("SeloSocial") as Control, n)
+	(btn.get_node("Sub") as Label).text = SOCIAL_SUB if n <= 0 \
+		else ("1 pedido de amizade esperando." if n == 1 else "%d pedidos de amizade esperando." % n)
 
 
 ## Devolve o foco para a opção que abriu a tela (ou a padrão da aba).

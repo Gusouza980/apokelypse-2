@@ -29,6 +29,8 @@ var _tcg_album: Control
 ## Perfil e vitrine (plano 2026-12-13-online-profile): um serviço só, para a tela Social e o álbum.
 var _profile: Node
 var _social: Control
+## Amigos e presença (autoload OnlineSocial, plano 2026-12-13-online-friends).
+var _friends: Node
 ## Quem abriu o álbum ("social" = a tela Social, que volta a abrir ao fechar).
 var _tcg_from := ""
 var _map: Control
@@ -140,6 +142,8 @@ func _ready() -> void:
 	_social.connect("closed", back_to_title)
 	_social.connect("album_requested", open_tcg.bind("social"))
 	host.add_child(_social)
+	# Amigos (plano 2026-12-13-online-friends): o autoload OnlineSocial; o selo do botão Social mostra os pedidos.
+	set_friends_service(get_node_or_null("/root/OnlineSocial"))
 	# Mapa-múndi e mapa regional: tela de 1280 px (fora da moldura de 1056), por cima do escurecimento.
 	_map = (load("res://scripts/region_map_ui.gd") as Script).new()
 	_map.name = "Mapa"
@@ -325,6 +329,27 @@ func _refresh_profile() -> void:
 		_profile.call("refresh")
 
 
+## Troca o serviço de amigos (o autoload; os checks entregam um falso) e pede a lista ao abrir o acampamento (sem
+## sessão, `refresh` não envia nada).
+func set_friends_service(service: Node) -> void:
+	if _friends != null and _friends.is_connected("updated", _refresh_friends_badge):
+		_friends.disconnect("updated", _refresh_friends_badge)
+	_friends = service
+	_social.call("set_friends_service", service)
+	if _friends != null:
+		_friends.connect("updated", _refresh_friends_badge)
+		_friends.call("refresh")
+	_refresh_friends_badge()
+
+
+## Selo do botão Social: pedidos de amizade esperando resposta.
+func _refresh_friends_badge() -> void:
+	var n := 0
+	if _friends != null and bool(_friends.call("is_loaded")):
+		n = int(_friends.call("pending_count"))
+	_menu.set_social_pending(n)
+
+
 ## Legenda do botão Social: o apelido quando já existe.
 func _refresh_social() -> void:
 	var text := ""
@@ -338,6 +363,7 @@ func back_to_title() -> void:
 	var was := _open_screen
 	_show_screen("")
 	_refresh_partner()
+	_refresh_friends_badge()
 	_menu.refocus({"dex": "Pokedex", "gacha": "Gacha", "upgrades": "Tenda", "mastery": "Maestria", "shop": "Loja", "traits": "Traits", "tcg": "AlbumTCG", "social": "Social", "map": "Partir", "badges": "Insignias"}.get(was, ""))
 
 

@@ -13,7 +13,7 @@ extends SceneTree
 ## Comedor de Sonhos (só com o jogador confuso no fim da Hipnose; cura 4% no acerto); Pesadelo (escuridão de 5 s depois do
 ## aviso, 2 Socos Sombrios; acaba se ele cai); Desfile Fantasma (5 clones numerados a 220 px, cada linha cruza o jogador,
 ## Exposto 1,5 s); golpe que confunde fora com o jogador confuso; kits e ids (§5.3, sem repetição, ≥ 3 golpes por fase),
-## aviso ≥ 0,45 s sem ferir, fases e fúria, pior caso ≤ 48 perigos e mesma seed = mesma sequência.
+## aviso ≥ 0,3 s sem ferir, fases e fúria, pior caso ≤ 48 perigos e mesma seed = mesma sequência.
 ## Uso: tools/run_checks.sh elite_four_agatha (passo fixo)
 ## O GymMon é carregado em tempo de execução (usa autoloads): `g` fica sem tipo; GymMon.OP_*: 0 parado, 1 salto/cavar,
 ## 2 sumido (blink), 3 guarda, 4 canal, 5 Exposto; DC_FAKE 1, DC_SHED 2, DC_CLONE 3.
@@ -102,6 +102,19 @@ func _live(g: Node) -> int:
 		if g.hazards.t[h] < g.hazards.tele[h] + g.hazards.act[h]:
 			n += 1
 	return n
+
+
+## Quadros do aviso de `mv` (até o 1º passo que pode ferir), lidos dos dados: nesse intervalo nada pode acertar.
+func _warn_frames(g: Node, mv: Gyms.Move) -> int:
+	var lvl := Gyms.lvl_dmg.size()
+	var s: float = g._tele_of(mv, lvl)
+	if mv.cast == Gyms.C_COMBO:
+		s = INF
+		for k in mv.steps_use.size():
+			s = minf(s, mv.steps_at[k] + g._tele_of(g.moves[mv.steps_use[k]], lvl))
+	elif mv.cast == Gyms.C_STRIKES:
+		s *= 0.85 # HazardCasts.OP_STRIKE
+	return floori(s * 60.0) - 1
 
 
 func _tick(g: Node, n: int) -> void:
@@ -221,7 +234,7 @@ func _run() -> void:
 		var rage := 0
 		var per_phase := PackedInt32Array([0, 0, 0])
 		for mv in m.kit:
-			_check(mv.tele >= 0.45 or mv.cast == Gyms.C_COMBO, "%s/%s aviso curto (%.2f)" % [m.name, mv.id, mv.tele])
+			_check(mv.tele >= 0.3 or mv.cast == Gyms.C_COMBO, "%s/%s aviso curto (%.2f)" % [m.name, mv.id, mv.tele])
 			if mv.sub:
 				continue
 			top.append(mv.id)
@@ -466,7 +479,7 @@ func _run() -> void:
 		if hit_f < 0 and _pl.hits > 0:
 			hit_f = f
 	_check(body.position.distance_to(_pl.position) > d_start + 100.0, "Troca de Pele: ele foge (%.0f → %.0f)" % [d_start, body.position.distance_to(_pl.position)])
-	_check(absi(hit_f - 72) <= 1 and _pl.hits == 1, "Troca de Pele: a pele explode aos 1,2 s (quadro %d)" % hit_f)
+	_check(absi(hit_f - 51) <= 1 and _pl.hits == 1, "Troca de Pele: a pele explode aos 0,85 s (quadro %d)" % hit_f)
 	_idle(g)
 	_reset_player(Vector2(0, 0))
 	g._kit_start(_ix(g, "glare"))
@@ -577,7 +590,7 @@ func _run() -> void:
 	g.angry = false
 	_free(g)
 
-	# 8) Aviso ≥ 0,45 s e nada fere no aviso (cada golpe de topo, na fase 3, o ás em fúria).
+	# 8) Aviso ≥ 0,3 s e nada fere no aviso (cada golpe de topo, na fase 3, o ás em fúria).
 	for j in _agatha.team.size():
 		g = _brain(j)
 		_to_phase(g, 3)
@@ -589,7 +602,7 @@ func _run() -> void:
 			g.angry = mv.rage
 			_reset_player(Vector2(30, 20))
 			_check(g._kit_start(i), "%s não saiu" % mv.id)
-			for f in 26:
+			for f in _warn_frames(g, mv):
 				_tick(g, 1)
 				_check(_pl.hits == 0, "%s feriu no aviso (quadro %d)" % [mv.id, f])
 		g.angry = false

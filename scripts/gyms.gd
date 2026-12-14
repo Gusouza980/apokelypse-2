@@ -284,7 +284,7 @@ static var lvl_ace := Vector2i(3, 5)
 ## ids que podem repetir dentro de um integrante (§4.4 do plano).
 static var exposed_k := 1.25
 static var bar_cd_cap := 1.35
-static var league_tele_min := 0.45
+static var league_tele_min := 0.3
 static var repeat_ok := PackedStringArray()
 static var _shot_color: Dictionary = {}
 static var _gyms: Dictionary = {}

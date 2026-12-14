@@ -177,7 +177,7 @@ func _run() -> void:
 	var phase1 := 0
 	for mv in m.kit:
 		_check(mv.cast >= 0 and mv.kit, "%s sem cast" % mv.id)
-		_check(maxf(Gyms.league_tele_min, mv.tele) >= 0.45 and Gyms.league_tele_min >= 0.45, "%s aviso curto" % mv.id)
+		_check(maxf(Gyms.league_tele_min, mv.tele) >= 0.3 and Gyms.league_tele_min >= 0.3, "%s aviso curto" % mv.id)
 		if mv.phase == 1 and not mv.sub and not mv.rage:
 			phase1 += 1
 	_check(phase1 >= 3, "pelo menos 3 golpes na fase 1")
@@ -200,7 +200,7 @@ func _run() -> void:
 		_check(Gyms.kit_repeats(lg).is_empty(), "Liga %s com id repetido" % lg.leader)
 		for mm in lg.team:
 			_check(mm.kit.is_empty() or mm.slots == 0, "kit e sorteio juntos em %s" % mm.name)
-	_check(is_equal_approx(Gyms.exposed_k, 1.25) and is_equal_approx(Gyms.bar_cd_cap, 1.35) and is_equal_approx(Gyms.league_tele_min, 0.45), "raiz da Liga")
+	_check(is_equal_approx(Gyms.exposed_k, 1.25) and is_equal_approx(Gyms.bar_cd_cap, 1.35) and is_equal_approx(Gyms.league_tele_min, 0.3), "raiz da Liga")
 
 	# 3) Nada fere no aviso e o pior caso fica ≤ 48 perigos (cada golpe de topo, 4 s).
 	var worst := 0

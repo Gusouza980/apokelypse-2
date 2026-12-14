@@ -2559,6 +2559,7 @@ func _begin_air(mv: Gyms.Move, p: Vector2, tele: float, dmg: float, sk: int) -> 
 	if i >= 0:
 		hazards.skin[i] = sk
 		hazards.tag[i] = _op_tag
+		hazards.ring0[i] = _g(mv.lock, 0.35, true) # só o desenho (`lock_t`): a mira travada aparece junto com a sombra parada
 		_face(i)
 	_begin_op(OP_AIR, mv, tele)
 	body.set("hold_t", tele + 0.3)

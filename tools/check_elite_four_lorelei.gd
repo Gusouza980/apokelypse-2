@@ -8,7 +8,7 @@ extends SceneTree
 ## chegar a fase 3, depois pausa × 0,7 e dano recebido × 1,25), Espelho Gélido (repete os 2 golpes seguintes com k 0,5),
 ## Dança Gélida (inverte o giro só na fase 3), Bocejo, Hidrobomba (empurra), Chifre de Gelo (duas investidas inteiras),
 ## Pancada (voa e pousa na sombra travada), Onda Mental, troca do golpe que confunde quando o jogador já está confuso,
-## kits e ids (§5.1, sem repetição), aviso ≥ 0,45 s sem ferir, fases e fúria, pior caso ≤ 48 perigos e mesma seed = mesma
+## kits e ids (§5.1, sem repetição), aviso ≥ 0,3 s sem ferir, fases e fúria, pior caso ≤ 48 perigos e mesma seed = mesma
 ## sequência.
 ## Uso: tools/run_checks.sh elite_four_lorelei (passo fixo)
 ## O GymMon é carregado em tempo de execução (usa autoloads): `g` fica sem tipo; GymMon.OP_*: 0 parado, 1 salto,
@@ -155,7 +155,7 @@ func _run() -> void:
 		var later := 0
 		var rage := 0
 		for mv in m.kit:
-			_check(maxf(Gyms.league_tele_min, mv.tele) >= 0.45, "%s/%s aviso curto" % [m.name, mv.id])
+			_check(maxf(Gyms.league_tele_min, mv.tele) >= 0.3, "%s/%s aviso curto" % [m.name, mv.id])
 			_check(mv.cast != Gyms.C_CHANNEL or mv.recover == 0.0, "%s/%s canal com Exposto" % [m.name, mv.id])
 			if mv.sub:
 				continue
@@ -216,13 +216,13 @@ func _run() -> void:
 	_idle(g)
 	_reset_player(Vector2(300, -150))
 	g._kit_start(_ix(g, "icy-slide"))
-	_tick(g, 80)
+	_tick(g, 65)
 	var slide := 0
 	for h in g.hazards.count:
 		if g.hazards.onhit[h] == LegendHazards.ON_SLOW and g.hazards.dmg[h] == 0.0 and is_equal_approx(g.hazards.rad[h], 26.0):
 			slide += 1
 	_check(slide == 5 and g.dashes >= 1, "Deslize Glacial deixa 5 placas (%d)" % slide)
-	_tick(g, 20)
+	_tick(g, 10)
 	_check(g.op == 5 and g.exposed(), "Deslize Glacial termina Exposto")
 	_free(g)
 
@@ -367,7 +367,7 @@ func _run() -> void:
 	_to_phase(g, 3)
 	g._kit_start(_ix(g, "frost-spin"))
 	var spins := PackedFloat32Array([g.hazards.spin[0], g.hazards.spin[1], g.hazards.spin[2]])
-	_tick(g, 100)
+	_tick(g, 88) # inverte aos aviso (0,5 s) + 1,0 s
 	_check(g.hazards.spin[0] == spins[0], "não inverte antes de 1,0 s")
 	_tick(g, 4)
 	_check(g.hazards.spin[0] == -spins[0] and g.hazards.spin[1] == -spins[1] and g.hazards.spin[2] == -spins[2], "Dança Gélida inverte aos 1,0 s na fase 3")
@@ -398,7 +398,7 @@ func _run() -> void:
 	g._kit_start(_ix(g, "surf"))
 	var wall_v: Vector2 = g.hazards.vel[0]
 	_pl.position = g.hazards.pos[0] + g.hazards.dir[0] * 20.0
-	_tick(g, 60)
+	_tick(g, 42) # aviso do Surfar (0,7 s)
 	var moved := 0.0
 	for f in 120:
 		var on := false
@@ -434,7 +434,7 @@ func _run() -> void:
 	g._kit_start(_ix(g, "body-slam"))
 	_check(g.op == 1 and body.visible, "Pancada: salto visível")
 	_pl.position = Vector2(120, 40)
-	_tick(g, 33)
+	_tick(g, 24) # a sombra trava aos 0,4 s
 	var mid := body.position
 	_pl.position = Vector2(-250, 0)
 	_tick(g, 40)
@@ -465,7 +465,7 @@ func _run() -> void:
 	_pl.conf_t = 0.0
 	_free(g)
 
-	# 9) Aviso ≥ 0,45 s e nada fere no aviso (cada golpe de topo, em cada fase em que sai).
+	# 9) Aviso ≥ 0,3 s e nada fere no aviso (cada golpe de topo, em cada fase em que sai).
 	for j in _lorelei.team.size():
 		g = _brain(j)
 		_to_phase(g, 3)

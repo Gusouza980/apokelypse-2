@@ -210,6 +210,7 @@ O que já é temático: o evento de câmara (`arena_league.gd` + `league_halls.j
    comum). Cast novo só quando a mecânica pede.
 6. **Telegrafia mínima de 0,45 s.** Golpes de área grande ficam de 0,8 a 1,4 s. O aviso nunca fere, como já
    acontece em `LegendHazards`.
+   **Substituído em 2026-12-13** (`2026-12-13-elite-four-avisos-curtos.md`): avisos ~30% menores, mínimo 0,3 s.
 
 ### 3.2 Dano e cadência
 

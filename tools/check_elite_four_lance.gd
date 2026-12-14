@@ -10,7 +10,7 @@ extends SceneTree
 ## jogador a 40 px/s); Tornado (2 e 3 zonas); Onda de Trovão (lentidão); Pancada de Cauda (meia-lua que empurra); Cauda
 ## Aquática (salto e anel do pouso); Ultraje (3 e 4 investidas cada vez mais rápidas e o cambaleio `dazed()`); Mergulho
 ## (some e cai na sombra); Poder Ancestral; Ataque de Asa (faixa larga das asas); Trovão (5 raios); Meteoro do Dragão
-## (10, 14 na fase 3); kits e ids (§5.4, Dragonair 2 com kit distinto, P6), aviso ≥ 0,45 s sem ferir, fases e fúria, pior
+## (10, 14 na fase 3); kits e ids (§5.4, Dragonair 2 com kit distinto, P6), aviso ≥ 0,3 s sem ferir, fases e fúria, pior
 ## caso ≤ 48 perigos e mesma seed = mesma sequência.
 ## Uso: tools/run_checks.sh elite_four_lance (passo fixo)
 ## O GymMon é carregado em tempo de execução (usa autoloads): `g` fica sem tipo; GymMon.OP_*: 0 parado, 1 salto/mergulho,
@@ -94,6 +94,19 @@ func _ix(g: Node, id: String) -> int:
 		if g.moves[i].id == id and not g.moves[i].sub:
 			return i
 	return -1
+
+
+## Quadros do aviso de `mv` (até o 1º passo que pode ferir), lidos dos dados: nesse intervalo nada pode acertar.
+func _warn_frames(g: Node, mv: Gyms.Move) -> int:
+	var lvl := Gyms.lvl_dmg.size()
+	var s: float = g._tele_of(mv, lvl)
+	if mv.cast == Gyms.C_COMBO:
+		s = INF
+		for k in mv.steps_use.size():
+			s = minf(s, mv.steps_at[k] + g._tele_of(g.moves[mv.steps_use[k]], lvl))
+	elif mv.cast == Gyms.C_STRIKES:
+		s *= 0.85 # HazardCasts.OP_STRIKE
+	return floori(s * 60.0) - 1
 
 
 func _tick(g: Node, n: int) -> void:
@@ -232,12 +245,12 @@ func _run() -> void:
 		var rage := 0
 		var beams := 0
 		for mv in m.kit:
-			_check(mv.tele >= 0.45 or mv.cast == Gyms.C_COMBO, "%s/%s aviso curto (%.2f)" % [m.name, mv.id, mv.tele])
+			_check(mv.tele >= 0.3 or mv.cast == Gyms.C_COMBO, "%s/%s aviso curto (%.2f)" % [m.name, mv.id, mv.tele])
 			_check(mv.cast != Gyms.C_CHANNEL or mv.recover == 0.0, "%s/%s canal com Exposto" % [m.name, mv.id])
 			if mv.id == "dragon-rage":
 				_check(is_equal_approx(mv.fixed, rule.fixed_dragon_rage), "%s: Fúria do Dragão com o fixo da regra" % m.name)
 			if mv.cast == Gyms.C_STRIKES:
-				_check(mv.tele * 0.85 >= 0.45, "%s/%s: aviso dos raios ≥ 0,45" % [m.name, mv.id])
+				_check(mv.tele * 0.85 >= 0.3, "%s/%s: aviso dos raios ≥ 0,3" % [m.name, mv.id])
 			if mv.sub:
 				continue
 			top.append(mv.id)
@@ -271,7 +284,7 @@ func _run() -> void:
 	_idle(g)
 	_reset_player(Vector2(0, 80))
 	g._kit_start(_ix(g, "hyper-beam"))
-	_check(g.hazards.count == 1 and g.hazards.kind[0] == LegendHazards.LINE and is_equal_approx(g.hazards.reach[0], 760.0) and is_equal_approx(g.hazards.rad[0], 64.0) and (g.hazards.flags[0] & LegendHazards.F_AIM) != 0 and is_equal_approx(g.hazards.ring0[0], 0.4), "Hiper-raio: feixe 760 × 64 que mira até 0,4 s antes")
+	_check(g.hazards.count == 1 and g.hazards.kind[0] == LegendHazards.LINE and is_equal_approx(g.hazards.reach[0], 760.0) and is_equal_approx(g.hazards.rad[0], 64.0) and (g.hazards.flags[0] & LegendHazards.F_AIM) != 0 and is_equal_approx(g.hazards.ring0[0], 0.3), "Hiper-raio: feixe 760 × 64 que mira até 0,3 s antes")
 	_idle(g)
 	_reset_player(Vector2(0, 0))
 	g._kit_start(_ix(g, "dragon-rage"))
@@ -307,9 +320,9 @@ func _run() -> void:
 	g._kit_start(_ix(g, "hurricane"))
 	_check(g.hazards.count == 1 and (g.hazards.flags[0] & LegendHazards.F_HOME) != 0 and (g.hazards.flags[0] & LegendHazards.F_PULL) != 0 and is_equal_approx(g.hazards.rad[0], 90.0), "Furacão: vórtice r 90 que puxa e persegue")
 	_pl.position = Vector2(200, 100)
-	_tick(g, 48)
+	_tick(g, 30) # ainda no aviso (0,55 s)
 	var vx: float = g.hazards.pos[0].x
-	_tick(g, 60)
+	_tick(g, 63) # 1 s depois do aviso
 	_check(absf(vx) < 1.0 and absf(g.hazards.pos[0].x - 40.0) < 2.0 and absf(g.hazards.pos[0].y - 100.0) < 1.0, "Furacão: parado no aviso e depois segue o jogador a 40 px/s (%.1f → %.1f)" % [vx, g.hazards.pos[0].x])
 	_free(g)
 
@@ -528,12 +541,12 @@ func _run() -> void:
 			break
 	_check(lines == 4 and g.rush_lines == 4 and through and edges, "Velocidade Extrema: 4 travessias de borda a borda pelo jogador (%d)" % lines)
 	_check(_pl.hits == 4, "Velocidade Extrema: parado, leva as 4 (%d)" % _pl.hits)
-	_check(absi(hidden - roundi((0.6 + 0.55 * 3.0 + 0.24) * 60.0)) <= 2 and body.visible and body.position == g.blink_to, "Velocidade Extrema: sumido nas travessias e reaparece no fim da última (%d quadros)" % hidden)
+	_check(absi(hidden - roundi((0.4 + 0.55 * 3.0 + 0.24) * 60.0)) <= 2 and body.visible and body.position == g.blink_to, "Velocidade Extrema: sumido nas travessias e reaparece no fim da última (%d quadros)" % hidden)
 	_check(absi(ex - 132) <= 2, "Velocidade Extrema: Exposto 2,2 s (%d)" % ex)
 	g.angry = false
 	_free(g)
 
-	# 8) Aviso ≥ 0,45 s e nada fere no aviso (cada golpe de topo, na fase 3, o ás em fúria).
+	# 8) Aviso ≥ 0,3 s e nada fere no aviso (cada golpe de topo, na fase 3, o ás em fúria).
 	for j in _lance.team.size():
 		g = _brain(j)
 		_to_phase(g, 3)
@@ -545,7 +558,7 @@ func _run() -> void:
 			g.angry = mv.rage
 			_reset_player(Vector2(30, 20))
 			_check(g._kit_start(i), "%s não saiu" % mv.id)
-			for f in 26:
+			for f in _warn_frames(g, mv):
 				_tick(g, 1)
 				_check(_pl.hits == 0, "%s feriu no aviso (quadro %d)" % [mv.id, f])
 		g.angry = false

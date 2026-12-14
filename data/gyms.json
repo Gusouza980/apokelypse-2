@@ -752,7 +752,8 @@
      "..........................."
     ]
    },
-   "team": [
+   "rule": {"id": "burning_ground", "name": "Chão em Brasa", "text": "O fogo fica no chão depois do golpe: guarde caminho livre e ataque quando ele perder o fôlego."},
+      "team": [
     {
      "dex": 58,
      "hp": 18000,
@@ -760,11 +761,14 @@
      "touch": 17,
      "scale": 1.6,
      "radius_k": 1.5,
-     "moves": {
-      "slots": 3,
-      "every": 1.7,
-      "dmg": 12
-     }
+     "moves": {"every": 1.7, "dmg": 12, "kit_k": 1.0},
+          "phases": 3,
+          "kit": [
+            {"id": "ember", "name": "Brasas", "type": "fire", "cast": "volley", "phase": 1, "rest": 1.6, "tele": 0.5, "k": 1.0, "n": 5, "spread": 0.24, "speed": 290, "r": 12, "waves": 2},
+            {"id": "fire-fang", "name": "Presas de Fogo", "type": "fire", "cast": "leap", "phase": 1, "rest": 1.6, "tele": 0.65, "big": true, "lock": 0.25, "k": 1.8, "r": 66, "leave": "fire_pool", "leave_r": 46, "leave_life": 3.0, "leave_k": 0.3, "recover": 1.0},
+            {"id": "flame-wheel", "name": "Roda de Fogo", "type": "fire", "cast": "spin", "phase": 2, "rest": 1.6, "tele": 0.55, "k": 1.0, "n": 3, "len": 220, "width": 24, "act": 1.8, "spin": 1.5},
+            {"id": "howl", "name": "Uivo", "type": "normal", "cast": "channel", "phase": 3, "rest": 1.5, "tele": 0.5, "channel": {"secs": 2.0, "break_pct": 0.04, "done": "buff_cd", "value": 0.85, "spd": 1.1, "max": 2}}
+          ]
     },
     {
      "dex": 77,
@@ -773,11 +777,16 @@
      "touch": 18,
      "scale": 1.6,
      "radius_k": 1.5,
-     "moves": {
-      "slots": 3,
-      "every": 1.7,
-      "dmg": 12
-     }
+     "moves": {"every": 1.7, "dmg": 12, "kit_k": 1.0},
+          "phases": 3,
+          "kit": [
+            {"id": "flame-charge", "name": "Investida de Chamas", "type": "fire", "cast": "dash", "phase": 1, "rest": 1.6, "tele": 0.55, "k": 1.5, "speed": 400, "act": 0.55, "leave": "fire_pool", "leave_n": 5, "leave_r": 26, "leave_life": 3.0, "leave_k": 0.3, "recover": 0.9},
+            {"id": "stomp", "name": "Pisotão", "type": "normal", "cast": "pulse", "phase": 1, "rest": 1.6, "tele": 0.6, "k": 1.3, "r": 130},
+            {"id": "fire-spin", "name": "Redemoinho de Fogo", "type": "fire", "cast": "vortex", "phase": 2, "rest": 1.7, "tele": 0.65, "big": true, "k": 0.9, "r": 130, "pull": 80, "act": 1.4},
+            {"id": "wildfire", "name": "Fogo Selvagem", "type": "fire", "cast": "combo", "phase": 3, "rest": 1.7, "recover": 1.0, "steps": [{"at": 0.0, "use": "wildfire-dash"}, {"at": 1.4, "use": "wildfire-stomp"}]},
+            {"id": "wildfire-dash", "name": "Fogo Selvagem", "type": "fire", "cast": "dash", "sub": true, "tele": 0.55, "k": 1.4, "speed": 420, "act": 0.55, "leave": "fire_pool", "leave_n": 5, "leave_r": 26, "leave_life": 2.5, "leave_k": 0.3},
+            {"id": "wildfire-stomp", "name": "Fogo Selvagem", "type": "fire", "cast": "pulse", "sub": true, "tele": 0.6, "k": 1.3, "r": 140}
+          ]
     },
     {
      "dex": 78,
@@ -786,11 +795,14 @@
      "touch": 18,
      "scale": 1.7,
      "radius_k": 1.55,
-     "moves": {
-      "slots": 3,
-      "every": 1.7,
-      "dmg": 12
-     }
+     "moves": {"every": 1.7, "dmg": 12, "kit_k": 1.0},
+          "phases": 3,
+          "kit": [
+            {"id": "megahorn", "name": "Chifrada", "type": "normal", "cast": "dash", "phase": 1, "rest": 1.5, "tele": 0.5, "k": 1.7, "speed": 480, "act": 0.5, "recover": 0.9},
+            {"id": "fire-blast", "name": "Explosão de Fogo", "type": "fire", "cast": "cross", "phase": 1, "rest": 1.6, "tele": 0.55, "k": 1.4, "len": 300, "width": 40},
+            {"id": "heat-wave", "name": "Onda de Calor", "type": "fire", "cast": "nova", "phase": 2, "rest": 1.6, "tele": 0.55, "k": 1.1, "r0": 24, "r1": 320, "thick": 34, "gap": 0.65},
+            {"id": "gallop", "name": "Galope em Chamas", "type": "fire", "cast": "rush", "phase": 3, "rest": 1.6, "tele": 0.45, "k": 1.4, "n": 3, "beat": 0.6, "width": 52, "act": 0.4, "lead": 0.3, "recover": 1.0}
+          ]
     },
     {
      "dex": 59,
@@ -799,11 +811,18 @@
      "touch": 25,
      "scale": 1.8,
      "radius_k": 1.75,
-     "moves": {
-      "slots": 4,
-      "every": 1.4,
-      "dmg": 12
-     }
+     "moves": {"every": 1.4, "dmg": 17, "kit_k": 1.0},
+          "phases": 3,
+          "kit": [
+            {"id": "extreme-speed", "name": "Velocidade Extrema", "type": "normal", "cast": "dash", "phase": 1, "rest": 1.4, "tele": 0.5, "k": 1.4, "speed": 520, "act": 0.45},
+            {"id": "flamethrower", "name": "Lança-Chamas", "type": "fire", "cast": "rot_cone", "phase": 1, "rest": 1.5, "tele": 0.65, "big": true, "lock": 0.2, "k": 1.3, "half": 0.36, "len": 360, "spin": 1.3, "act": 1.6, "recover": 1.0},
+            {"id": "eruption", "name": "Erupção", "type": "fire", "cast": "strikes", "phase": 2, "rest": 1.5, "tele": 0.55, "k": 1.1, "n": 5, "r": 50, "beat": 0.35},
+            {"id": "inferno", "name": "Inferno", "type": "fire", "cast": "sectors_close", "phase": 3, "rest": 1.5, "tele": 0.9, "k": 1.5, "recover": 1.0},
+            {"id": "volcano-king", "name": "Rei do Vulcão", "type": "fire", "cast": "combo", "rage": true, "rest": 1.5, "recover": 1.0, "steps": [{"at": 0.0, "use": "king-dash"}, {"at": 1.1, "use": "king-strikes"}, {"at": 2.3, "use": "king-nova"}]},
+            {"id": "king-dash", "name": "Rei do Vulcão", "type": "fire", "cast": "dash", "sub": true, "tele": 0.5, "k": 1.4, "speed": 520, "act": 0.45, "leave": "fire_pool", "leave_n": 5, "leave_r": 28, "leave_life": 2.5, "leave_k": 0.3},
+            {"id": "king-strikes", "name": "Rei do Vulcão", "type": "fire", "cast": "strikes", "sub": true, "tele": 0.55, "k": 1.0, "n": 4, "r": 50, "beat": 0.3},
+            {"id": "king-nova", "name": "Rei do Vulcão", "type": "fire", "cast": "nova", "sub": true, "tele": 0.55, "k": 1.2, "r0": 24, "r1": 320, "thick": 34, "gap": 0.65}
+          ]
     }
    ]
   },

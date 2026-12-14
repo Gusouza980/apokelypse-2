@@ -102,6 +102,14 @@ const E4_SKINS: Array[Dictionary] = [
 		"confusion": 6, "@mirror": 7, "mime-hit": 8, "signal-beam": 9, "sleep-powder": 10, "bug-buzz": 11, "@charge": 12,
 		"psychic": 13, "spoon-volley": 14, "recover": 15, "trick-room": 16, "prophecy-marks": 17, "prophecy-blink": 18,
 		"prophecy-wave": 19},
+	# Blaine (BLAINE; fatia Bl1v): ordem BL_* de shaders/gym_blaine.gdshaderinc. As investidas ganham a pista desenhada
+	# (ferraduras, chifre, pegadas), o Uivo, os arcos de som e as chamas em volta do Growlithe (CHARGE_KEY), o fogo que
+	# fica no chão é a poça do Bruno com o fio azul (LEAVE_FIRE_KEY) e o aro que fecha o Inferno tem o desenho dele
+	# (RING_KEY). O Fogo Selvagem repete a investida e o pisotão; o Rei do Vulcão tem a corrida, a erupção e a onda dele.
+	{"ember": 0, "fire-fang": 1, "@fire_pool": 2, "flame-wheel": 3, "@charge": 4, "flame-charge": 5, "wildfire-dash": 5,
+		"stomp": 6, "wildfire-stomp": 6, "fire-spin": 7, "megahorn": 8, "fire-blast": 9, "heat-wave": 10, "gallop": 11,
+		"extreme-speed": 12, "flamethrower": 13, "eruption": 14, "inferno": 15, "@ring": 16, "king-dash": 17,
+		"king-strikes": 18, "king-nova": 19},
 ]
 ## Líderes de ginásio com os golpes desenhados (plano 2026-12-14): o lugar deles nas tabelas da Liga (skins, shader e
 ## atlas em LegendHazardArt.ELITE_SHADERS / ELITE_ATLAS), depois dos quatro integrantes.
@@ -111,12 +119,14 @@ const SURGE := 6
 const ERIKA := 7
 const KOGA := 8
 const SABRINA := 9
+const BLAINE := 10
 const LEADER_STAGE := {"pewter_gym": BROCK, "cerulean_gym": MISTY, "vermilion_gym": SURGE, "celadon_gym": ERIKA,
-	"fuchsia_gym": KOGA, "saffron_gym": SABRINA}
+	"fuchsia_gym": KOGA, "saffron_gym": SABRINA, "cinnabar_gym": BLAINE}
 const CHARGE_KEY := "@charge"
 const GUARD_KEY := "@guard" ## película da guarda em volta do corpo (Armadura Ácida do Muk): círculo de dano 0, só desenho
 const VANISH_KEY := "@vanish" ## o corpo que se desmancha onde estava antes do Teletransporte: círculo de dano 0, só desenho
 const MIRROR_KEY := "@mirror" ## moldura em volta de cada imagem do Espelho: círculo de dano 0, só desenho
+const RING_KEY := "@ring" ## o aro que fecha depois dos setores (Inferno do Arcanine); sem ela, o do Articuno, tingido
 const CHARGE_R := 84.0 ## raio (px) do círculo das pedras do canal: só desenho
 ## Misty: altura, em pixels de arte do sprite parado (Idle), do ponto de apoio (data/sprites_meta.json: ay) até o meio da
 ## cabeça do Psyduck (a Dor de Cabeça nasce ali) e até a joia do Starmie (que acende na Recuperação).
@@ -151,10 +161,14 @@ const SABRINA_MID_UP := 11.0
 const SABRINA_BODY_R := 12.0
 const SABRINA_FX_S := 0.5 ## s que o corpo leva para se desmanchar (só desenho)
 const SABRINA_FRAME_R := 30.0 ## raio (px) do círculo da moldura do Espelho: só desenho
+## Blaine: altura, em pixels de arte do sprite parado, do ponto de apoio até a boca erguida do Growlithe (os arcos do
+## Uivo sobem dela) e o raio do corpo (as chamas acendem em volta dele).
+const BLAINE_HOWL_UP := 22.0
+const BLAINE_BODY_R := 11.0
 ## Integrantes com os golpes desenhados (fatia §17 do plano 2026-12-12: cada golpe tem um desenho reconhecível): os
 ## perigos ganham o eco de E4_ECHO s (poeira, cratera; LegendHazards.echo), os círculos levam de onde vem o golpe
 ## (`_face`) e o corpo faz a pose do golpe (`_pose_*`).
-const E4_DRAWN: Array[bool] = [false, true, true, true, true, true, true, true, true, true]
+const E4_DRAWN: Array[bool] = [false, true, true, true, true, true, true, true, true, true, true]
 const E4_ECHO := 0.45
 ## Pose do corpo por golpe (§17), feita por transformação do sprite (avanço, achatamento, inclinação) e cópias
 ## residuais: soco (recua o punho e avança), chute (inclina para trás e estica), cauda (ergue e gira), pisão (sobe e
@@ -1641,6 +1655,12 @@ func _pose_now(fr: int) -> void:
 		_po_off = Vector2(4.0 if (fr / 2) % 2 == 0 else -4.0, 0.0)
 		_po_sq = Vector2(1.12, 0.94) if fr % 2 == 0 else Vector2(0.9, 1.04)
 		return
+	if op == OP_CHANNEL and _stage == BLAINE:
+		# Uivo: o Growlithe senta, estica o pescoço para o alto e treme a cada uivo
+		_po_sq = Vector2(0.92, 1.14) if fr % 9 < 6 else Vector2(0.98, 1.06)
+		_po_tilt = -0.2 * _la_face
+		_po_off = Vector2(0.0, -2.0 if fr % 9 < 6 else 0.0)
+		return
 	if op == OP_CHANNEL:
 		_po_sq = Vector2(1.08, 0.96) if fr % 6 < 3 else Vector2(0.97, 1.05) # flexiona
 		return
@@ -1890,6 +1910,25 @@ func _pose_of(mv: Gyms.Move) -> int:
 				return PO_ACHE
 			Gyms.C_SHRINK:
 				return PO_STOMP
+		return PO_NONE
+	if _stage == BLAINE:
+		# O Growlithe se ergue e se joga para cuspir as brasas e gira na Roda de Fogo; o Ponyta empina e bate os cascos
+		# (o pisotão, o redemoinho); o Rapidash dá o coice da Explosão de Fogo e encolhe tremendo antes de soltar a Onda
+		# de Calor; o Arcanine ergue a cabeça e dá o coice do Lança-Chamas enquanto varre, bate no chão para a Erupção e
+		# treme e salta aberto no Inferno. Investida, salto, galope e canal têm o seu movimento.
+		match mv.cast:
+			Gyms.C_VOLLEY:
+				return PO_LOOM
+			Gyms.C_SPIN:
+				return PO_SPIN
+			Gyms.C_PULSE, Gyms.C_VORTEX, Gyms.C_STRIKES:
+				return PO_STOMP
+			Gyms.C_CROSS, Gyms.C_ROT_CONE:
+				return PO_BEAM
+			Gyms.C_NOVA:
+				return PO_BURST
+			Gyms.C_SECTORS_CLOSE:
+				return PO_ACHE
 		return PO_NONE
 	if _stage == AGATHA:
 		# Fantasmas e cobras não socam: o corpo sobe e incha no aviso (assoma) e se joga para a frente no golpe.
@@ -2428,7 +2467,8 @@ func _kit_cast(i: int) -> float:
 		Gyms.C_DRIFT_ZONES:
 			HazardCasts.drift_zones(_ctx, maxi(1, mv.n), _g(mv.orbit, 230.0, true), _g(mv.r, 44.0, true), _g(mv.speed, 46.0, true), 0.7, _g(mv.pull, 70.0, true), tele, _g(mv.life, 5.0, true), dmg, _skin_or(mv, LegendHazards.SK_TWISTER))
 		Gyms.C_SECTORS_CLOSE:
-			HazardCasts.sectors_close(_ctx, tele, dmg, true, _skin_or(mv, LegendHazards.SK_SPIKE), LegendHazards.SK_FREEZE)
+			var ring_sk := _e4_skin(RING_KEY) # Blaine: o aro de chamas; os outros, o do Articuno (tingido)
+			HazardCasts.sectors_close(_ctx, tele, dmg, true, _skin_or(mv, LegendHazards.SK_SPIKE), ring_sk if ring_sk >= 0 else LegendHazards.SK_FREEZE)
 			dur = tele * 2.0 + 0.5 + 1.7
 			if mv.leave != Gyms.LEAVE_NONE:
 				# Placas nos setores que feriram (Zero Absoluto): `leave_n` por setor, ao longo do meio dele.
@@ -2640,6 +2680,13 @@ func _kit_cast(i: int) -> float:
 					hazards.thick[j] = ERIKA_FLOWER_UP * _art_px()
 	elif _stage == KOGA:
 		_koga_dress(first, mv, body.global_position)
+	elif _stage == BLAINE and mv.cast == Gyms.C_CHANNEL:
+		# Uivo: os arcos sobem da boca e as chamas acendem em volta do corpo (`reach` e `thick` do círculo preso a ele,
+		# que a conta dele não usa).
+		for j in range(first, hazards.count):
+			if hazards.kind[j] == LegendHazards.CIRCLE:
+				hazards.reach[j] = BLAINE_HOWL_UP * _art_px()
+				hazards.thick[j] = BLAINE_BODY_R * _art_px()
 	elif _stage == SABRINA:
 		_sabrina_dress(first, mv, body.global_position)
 		if mim_a >= 0:

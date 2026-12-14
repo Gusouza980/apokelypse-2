@@ -559,6 +559,24 @@ const ANIM_AT := {
 	"recover@sabrina": [0.3, 1.0, 1.8, 2.15, 2.3, 2.5],
 	"trick-room@sabrina": [0.3, 0.65, 0.9, 1.5, 2.5, 6.5],
 	"prophecy@sabrina": [0.5, 0.92, 1.3, 1.42, 2.5, 3.0],
+	# Blaine (fatia Bl1v)
+	"ember@blaine": [0.15, 0.4, 0.56, 0.75, 1.0, 1.4],
+	"fire-fang@blaine": [0.25, 0.55, 0.68, 0.8, 1.2, 2.2],
+	"flame-wheel@blaine": [0.2, 0.45, 0.6, 1.2, 2.0, 2.5],
+	"howl@blaine": [0.4, 1.0, 1.7, 1.95, 2.1, 2.3],
+	"flame-charge@blaine": [0.2, 0.45, 0.7, 0.95, 1.2, 2.0],
+	"stomp@blaine": [0.2, 0.5, 0.62, 0.75, 0.95, 1.2],
+	"fire-spin@blaine": [0.25, 0.55, 0.7, 1.2, 1.9, 2.2],
+	"wildfire@blaine": [0.4, 0.8, 1.2, 1.8, 2.05, 2.4],
+	"megahorn@blaine": [0.2, 0.4, 0.6, 0.85, 1.05, 1.3],
+	"fire-blast@blaine": [0.2, 0.45, 0.57, 0.7, 0.85, 1.1],
+	"heat-wave@blaine": [0.2, 0.45, 0.6, 0.8, 1.0, 1.2],
+	"gallop@blaine": [0.2, 0.4, 0.5, 0.62, 0.8, 1.15],
+	"extreme-speed@blaine": [0.2, 0.4, 0.6, 0.8, 1.0, 1.3],
+	"flamethrower@blaine": [0.25, 0.55, 0.7, 1.2, 2.0, 2.4],
+	"eruption@blaine": [0.25, 0.5, 0.6, 0.9, 1.5, 2.2],
+	"inferno@blaine": [0.4, 0.8, 0.95, 1.2, 1.9, 3.0],
+	"volcano-king@blaine": [0.4, 0.8, 1.7, 2.3, 2.7, 3.0],
 }
 ## Quadros de tela inteira (--wide=1; <integrante>-tela.png): golpes do tamanho da arena, que não cabem no recorte.
 const WIDE_AT := {
@@ -618,6 +636,13 @@ const WIDE_AT := {
 	"spoon-volley@sabrina": [0.45, 0.9],
 	"trick-room@sabrina": [0.65, 2.5],
 	"prophecy@sabrina": [1.3, 3.0],
+	# Blaine (Bl1v): o que é do tamanho da arena (o Inferno também com o aro que fecha)
+	"flame-wheel@blaine": [0.45, 1.2],
+	"heat-wave@blaine": [0.45, 0.85],
+	"gallop@blaine": [0.4, 0.55],
+	"flamethrower@blaine": [0.55, 1.2],
+	"inferno@blaine": [0.8, 1.0, 2.2, 3.0],
+	"volcano-king@blaine": [2.7, 3.0],
 }
 
 

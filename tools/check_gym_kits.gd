@@ -6,7 +6,7 @@ extends SceneTree
 ## Uso: godot --headless --fixed-fps 60 --path . --script res://tools/check_gym_kits.gd
 
 ## Por ginásio com kit: aviso mínimo, fases, golpes de topo (equipe, ás).
-const KITS := {"pewter_gym": [0.6, 2, 3, 4], "cerulean_gym": [0.55, 2, 3, 4], "vermilion_gym": [0.55, 2, 3, 4], "celadon_gym": [0.5, 2, 3, 4], "fuchsia_gym": [0.5, 2, 3, 4], "saffron_gym": [0.45, 3, 4, 5]}
+const KITS := {"pewter_gym": [0.6, 2, 3, 4], "cerulean_gym": [0.55, 2, 3, 4], "vermilion_gym": [0.55, 2, 3, 4], "celadon_gym": [0.5, 2, 3, 4], "fuchsia_gym": [0.5, 2, 3, 4], "saffron_gym": [0.45, 3, 4, 5], "cinnabar_gym": [0.45, 3, 4, 5]}
 
 var _fail := 0
 var _host: Node2D

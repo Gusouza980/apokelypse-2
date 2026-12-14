@@ -49,7 +49,7 @@ do português (`âêôãõàç` e maiúsculas). O web não tem vitrine.
 - [x] Nenhum acesso direto à tabela por cliente autenticado ou anônimo.
 - [ ] Fechar e abrir o jogo mostra o mesmo perfil e vitrine.
 - [x] Sem apelido, o resto do jogo funciona como hoje.
-- [ ] Captura da tela em 800 × 450 aprovada por você; checks passam.
+- [x] Captura da tela em 800 × 450 aprovada por você; checks passam.
 
 ## Observação sobre confiança
 
@@ -69,8 +69,9 @@ total de cópias são do servidor.
 - Checks: suíte inteira, 322 checks, 0 falhas (um falhou em paralelo e passou sozinho). Sem estresse: não toca
   em sistema de massa nem em VFX de partida.
 
+Capturas em 800 × 450 aprovadas por você em 2026-12-13.
+
 Falta conferir:
 
 - Fechar e abrir o jogo com uma conta real (criar o apelido é permanente, por isso não foi feito aqui).
-- Aprovação das capturas em 800 × 450 (`tools/capture_online_social.gd` gera de novo).
 - Digitar o apelido com teclado real, acentos e teclado virtual do controle.

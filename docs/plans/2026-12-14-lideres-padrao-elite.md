@@ -72,6 +72,7 @@ Ensina a janela de punição no primeiro ginásio.
 3. **B1v. Brock, visual:** subagente Fable 5.2; capturas em `docs/gym-moves/brock*.png`. Feito em 2026-12-14 (registro na seção B1v).
    **M1v. Misty, visual:** mesmo método; capturas em `docs/gym-moves/misty*.png`. Feito em 2026-12-14 (registro na seção M1v).
    **S1v. Lt. Surge, visual:** mesmo método; capturas em `docs/gym-moves/surge*.png`. Feito em 2026-12-14 (registro na seção S1v).
+   **E1v. Erika, visual:** mesmo método; capturas em `docs/gym-moves/erika*.png`. Feito em 2026-12-14 (registro na seção E1v).
 4. **Dono joga** e aprova o padrão. Só então os outros 7, um por fatia, na ordem de Kanto.
 
 ## Critérios de aceite (Brock)
@@ -340,3 +341,91 @@ Nós novos: nenhum. `stress_horde.tscn` não foi rodado (horda não tocada).
   0,51 s, abaixo do mínimo de 0,55 s da curva. `tele` 0,65 dá 0,55 s.
 - **Bola Elétrica**: as duas saem com 0,2 s de diferença e voam coladas (parecem uma só); `spread` maior separaria.
 
+## E1v. Registro do visual da Erika (2026-12-14)
+
+Regra **Florescer**. Kits e números já estavam em `data/gyms.json` (`leaders.celadon_gym`); esta fatia só desenha.
+
+### O que entrou
+
+- **Lugar da líder**: `GymMon.ERIKA = 7` em `LEADER_STAGE` (skins na faixa `SK_E4_0 + 32 × 7`, 12 skins `EK_*`). O
+  `LegendHazardArt` ganhou o 8º shader (`shaders/gym_hazard_erika.gdshader`), o atlas e as tabelas `ERIKA_PAD` /
+  `ERIKA_SKY`. Eco de 0,45 s e poses como nos outros. Elite 4, Brock, Misty, Surge e os outros 4 ginásios não mudam.
+- **Atlas** `assets/vfx/gym_erika_motifs.png` (`tools/make_gym_erika_motifs.py`): as 42 células da **Agatha** na mesma
+  ordem (o gerador importa o dela; o arquivo dela não é regravado) e 17 novas: folha-navalha (2 giros e a pequena),
+  ponta do chicote em caracol, tufo de vinhas, flor e botão, pétala do Vileplume (2 quadros), brilhos, sol (2 tamanhos,
+  2 quadros), a boca do Victreebel e a cruz da cura.
+- **Shader** `shaders/gym_erika.gdshaderinc`, incluído depois de `elite_bruno`, `gym_brock` e `elite_agatha`.
+  Reaproveita sem cópia: da Agatha, a poça (`ag_puddle`, é a poça roxa do Ácido), a sombra (`ag_shadow`) e as células
+  de lodo, respingo, gota, bolhas e fumaça; do Bruno, só as peças sem atlas (divisas, saída do anel, referencial); do
+  Brock, o `gb_snap`. Nenhum arquivo deles foi alterado. A vinha é uma peça só (`er_vine`: onda com luz, sombra e
+  contorno), usada reta (chicote) e em anel trançado (cerca).
+- **Leitura sobre Celadon** (piso verde, trepadeiras verdes e nuvens de pólen amarelas, lisas e sem contorno): todo
+  desenho tem contorno ameixa; o aviso é **rosa** (roxo no veneno); as vinhas são **azuis** (a cor da Tangela); o pó é
+  **laranja**, com borda em gomos; o sol e o raio são brancos e dourados com borda escura.
+- **Corpo**: a Tangela ergue e desce (`PO_CHOP`), bate no chão (`PO_STOMP`) e pulsa cada vez mais rápido na
+  Fotossíntese; o Victreebel dá o coice das folhas (`PO_BEAM`) e se ergue no Ácido e na Sucção (`PO_LOOM`); o Vileplume
+  gira (`PO_SPIN`), treme soltando o pó (`PO_ACHE`) e dá o coice do raio (`PO_BEAM`).
+- O `GymMon` manda, na escala do sprite, o meio e o raio da Tangela (canal), a altura da boca do Victreebel (a Sucção
+  abre nela; o Ácido sai dela) e a da flor do Vileplume (o sol carrega nela): `reach` e `thick` de perigos que não os
+  usam na conta (`ERIKA_BODY_UP`, `ERIKA_BODY_R`, `ERIKA_MOUTH_UP`, `ERIKA_FLOWER_UP`). No Ácido o quad deita do corpo
+  ao alvo, como no Arremesso do Brock.
+- `tools/capture_gym_moves.gd`: tempos da Erika (`ANIM_AT`, `WIDE_AT`).
+
+### Golpe a golpe
+
+| Golpe | Aviso | Golpe | Eco |
+|---|---|---|---|
+| Chicote de Vinha | tufo de vinhas azuis na origem de cada linha; vinha-fantasma cresce com a ponta em caracol | chicote grosso ondulado, clarão, folhas, riscos nas bordas, estrela do estalo na ponta | a vinha recolhe em pontilhado |
+| Enredar | trança-fantasma cresce do fundo até a saída; divisas na saída | duas vinhas trançadas que se mexem, folhas para dentro e para fora, caracol nas pontas | murcha em pontilhado |
+| Fotossíntese | sol em cima da Tangela, três fachos de luz, aro dourado que pulsa, brilhos no corpo, cruzes verdes sobem | — | anel de cruzes verdes (ou brilhos azulados, se quebrado) |
+| Folha Navalha | folha-fantasma girando no lugar, rumo pontilhado | folha que gira (8 passos), duas meias-luas de corte atrás | lascas |
+| Ácido | bolhas na boca; a bola de lodo roxo sai dela em arco, pingando, sobre a sombra que cresce | clarão, respingo, gotas voando | fumaça roxa; fica a poça roxa com bolhas |
+| Sucção | a boca de presas surge em cima do Victreebel; divisas correm para dentro em oito raios | boca treme, três braços de espiral, folhas puxadas em roda | a boca some em fumaça |
+| Dança das Pétalas | pétalas-fantasma do corpo para a ponta; divisas mostram o lado do giro | fileiras de pétalas vermelhas de pintas brancas correndo para fora, brilhos atrás | somem em pontilhado |
+| Pó Paralisante | grãos caem dentro do contorno | nuvem laranja de borda em gomos, tufos, grãos, brilhos que piscam | tufos sobem |
+| Raio Solar | sol nasce na flor e cresce em três tamanhos, brilhos chegam, fio-guia e colchetes | feixe: fio branco, traços que correm, pulsos dourados em divisa, borda na largura que fere | fio pontilhado e brilhos |
+| Jardim Furioso | cerca com botões; depois o sol na flor | a cerca abre em flores rosa; o raio leva pétalas nas bordas | idem |
+
+### Números (desempenho)
+
+`--gym=celadon_gym --bench=1`, mesma linha de comando da seção B1v, mesma GPU integrada (Mesa Intel RPL-P), 2 rodadas
+(carga média da máquina perto de 1).
+
+| Caso (Intel integrada) | Δ visíveis − escondidos (r1 / r2) | `_draw` médio | perigos máx |
+|---|---|---|---|
+| Erika, Tangela (Chicote e Enredar) | +0,12 / +0,13 ms | 42–43 µs | 3 |
+| Erika, Victreebel (Folha, Ácido e Sucção) | +0,20 / +0,22 ms | 53–55 µs | 12 |
+| Erika, Vileplume (Pétalas, Pó, Raio e Jardim juntos) | +0,29 / +0,29 ms | 51–53 µs | 9 |
+
+Abaixo da meta de 0,6 ms e do Brock na mesma GPU. Na RTX 3050 não foi medido. O bench não lança o canal. Nós novos:
+nenhum. `stress_horde.tscn` não foi rodado (horda não tocada).
+
+### Verificação
+
+- `tools/run_checks.sh gym elite`: 28 verdes, sem refazer em série (o `check_gym_kits` lança 40 golpes, com a Erika).
+- Capturas olhadas: `docs/gym-moves/erika.png`, `erika-animacao.png` (10 golpes × 6 quadros), `erika-tela.png`
+  (Enredar, Sucção, Pétalas, Pó, Raio Solar e Jardim em tela inteira), `erika-sinais.png`. Refeitos depois de olhar: o
+  tufo (era um bloco azul), a boca (era um aro vazado), o corte da folha, os tufos do pó e o clarão do raio (enchiam a
+  área).
+- Outros líderes e Elite 4: nenhum arquivo deles foi alterado e os ramos novos do `GymMon` e do `LegendHazardArt` só
+  valem para `ERIKA`; as capturas deles não foram geradas de novo.
+
+### Não verificado e pontos fracos
+
+- Ninguém jogou. A captura usa o piso do local (areia e grama) **sem a mecânica da arena**: as trepadeiras e as nuvens
+  de pólen não aparecem; a distinção (azul, rosa, laranja e contorno ameixa contra verde e amarelo liso) foi escolhida
+  pela cor, não vista lado a lado. `erika-cartao.png` foi gerado e não olhado.
+- A ferramenta desenha o corpo 1,5× menor que o jogo: a boca, a flor e o aro da Tangela usam a escala real, vista só na
+  escala da captura (ali a boca da Sucção tapa a cabeça do Victreebel). O eco do canal quebrado não foi capturado.
+- Desenhos mais fracos: **Sucção** (os braços da espiral são finos; quem lê é a boca e as folhas); **Chicote de Vinha**
+  (as vinhas saem de tufos no começo de cada linha, não da Tangela: ver propostas); **Pó Paralisante** no aviso (só o
+  contorno e grãos caindo); **Jardim Furioso** (o raio difere do Raio Solar só pelas pétalas); **Fotossíntese** (o
+  brilho é aro e brilhos por cima: o sprite não muda de cor).
+
+### Propostas (não aplicadas: mexem em `data/gyms.json`)
+
+- **Chicote de Vinha**: o cast `cross` centra o X no jogador, com as linhas começando a 150 px dele. Para os chicotes
+  saírem da Tangela seria preciso outro cast (duas linhas a partir do corpo) ou um campo de origem no `cross`.
+- **Folha Navalha**: a folha desenhada tem 26 px de comprimento e o acerto, 22 (`r` 11). `r` 13 iguala.
+- **Pó Paralisante**: sem `orbit`, vale o padrão do `drift_zones` (230 px do centro da arena): as nuvens nascem longe
+  do Vileplume. Um `orbit` menor as faria sair de perto da flor.

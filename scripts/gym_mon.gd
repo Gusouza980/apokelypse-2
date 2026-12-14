@@ -84,13 +84,18 @@ const E4_SKINS: Array[Dictionary] = [
 	# desenhada e a Autodestruição, o Voltorb que pisca no canal (CHARGE_KEY). A Tempestade tem o trovão e a descarga dela.
 	{"rollout": 0, "electro-ball": 1, "@charge": 2, "self-destruct-boom": 3, "quick-attack": 4, "thunder": 5, "iron-tail": 6,
 		"thunderbolt": 7, "discharge": 8, "volt-tackle": 9, "storm-strikes": 10, "storm-discharge": 11},
+	# Erika (ERIKA; fatia E1v): ordem EK_* de shaders/gym_erika.gdshaderinc. A Fotossíntese ganha o sol e o aro em volta da
+	# Tangela (CHARGE_KEY) e o Ácido deixa a poça roxa (LEAVE_POISON_KEY). O Jardim Furioso tem a cerca florida e o raio dele.
+	{"vine-whip": 0, "entangle": 1, "@charge": 2, "razor-leaf": 3, "acid": 4, "@poison_pool": 5, "swallow": 6,
+		"petal-dance": 7, "stun-spore": 8, "solar-beam": 9, "garden-cage": 10, "garden-beam": 11},
 ]
 ## Líderes de ginásio com os golpes desenhados (plano 2026-12-14): o lugar deles nas tabelas da Liga (skins, shader e
 ## atlas em LegendHazardArt.ELITE_SHADERS / ELITE_ATLAS), depois dos quatro integrantes.
 const BROCK := 4
 const MISTY := 5
 const SURGE := 6
-const LEADER_STAGE := {"pewter_gym": BROCK, "cerulean_gym": MISTY, "vermilion_gym": SURGE}
+const ERIKA := 7
+const LEADER_STAGE := {"pewter_gym": BROCK, "cerulean_gym": MISTY, "vermilion_gym": SURGE, "celadon_gym": ERIKA}
 const CHARGE_KEY := "@charge"
 const CHARGE_R := 84.0 ## raio (px) do círculo das pedras do canal: só desenho
 ## Misty: altura, em pixels de arte do sprite parado (Idle), do ponto de apoio (data/sprites_meta.json: ay) até o meio da
@@ -101,10 +106,17 @@ const MISTY_GEM_UP := 6.5
 ## parado (a bola ocupa 16 × 16 px, com o meio 6,5 px acima do ponto de apoio).
 const SURGE_BALL_UP := 6.5
 const SURGE_BALL_R := 8.0
+## Erika: alturas, em pixels de arte do sprite parado, do ponto de apoio até o meio do corpo da Tangela (a Fotossíntese
+## brilha em volta dele; ERIKA_BODY_R é o raio do corpo), até a boca do Victreebel (de onde sai o Ácido e onde abre a boca
+## da Sucção) e até o miolo da flor do Vileplume (onde o Raio Solar carrega).
+const ERIKA_BODY_UP := 9.0
+const ERIKA_BODY_R := 10.0
+const ERIKA_MOUTH_UP := 14.5
+const ERIKA_FLOWER_UP := 12.0
 ## Integrantes com os golpes desenhados (fatia §17 do plano 2026-12-12: cada golpe tem um desenho reconhecível): os
 ## perigos ganham o eco de E4_ECHO s (poeira, cratera; LegendHazards.echo), os círculos levam de onde vem o golpe
 ## (`_face`) e o corpo faz a pose do golpe (`_pose_*`).
-const E4_DRAWN: Array[bool] = [false, true, true, true, true, true, true]
+const E4_DRAWN: Array[bool] = [false, true, true, true, true, true, true, true]
 const E4_ECHO := 0.45
 ## Pose do corpo por golpe (§17), feita por transformação do sprite (avanço, achatamento, inclinação) e cópias
 ## residuais: soco (recua o punho e avança), chute (inclina para trás e estica), cauda (ergue e gira), pisão (sobe e
@@ -1570,6 +1582,13 @@ func _pose_now(fr: int) -> void:
 		if fr % 2 == 0:
 			_po_off = Vector2(2.0 * ceilf(swell * 2.0), 0.0)
 		return
+	if op == OP_CHANNEL and _stage == ERIKA:
+		# Fotossíntese: a Tangela se abre para o sol, inchando e voltando em batidas cada vez mais rápidas
+		var secs_e := maxf(_g(_op_mv.channel_secs, _op_mv.tele, true), 0.01)
+		var sun := clampf(1.0 - _op_t / secs_e, 0.0, 1.0)
+		var beat := 6 if sun < 0.5 else (4 if sun < 0.8 else 2)
+		_po_sq = Vector2(1.1, 1.06) if fr % beat < beat / 2 else Vector2.ONE
+		return
 	if op == OP_CHANNEL:
 		_po_sq = Vector2(1.08, 0.96) if fr % 6 < 3 else Vector2(0.97, 1.05) # flexiona
 		return
@@ -1753,6 +1772,24 @@ func _pose_of(mv: Gyms.Move) -> int:
 				return PO_TAIL
 			Gyms.C_BEAM:
 				return PO_BEAM
+		return PO_NONE
+	if _stage == ERIKA:
+		# A Tangela ergue as vinhas e desce o chicote, e bate no chão para a cerca brotar; o Victreebel dá o coice das
+		# folhas, se ergue e se joga para cuspir o ácido e incha abrindo a boca; o Vileplume gira com as pétalas, treme
+		# soltando o pó e dá o coice do Raio Solar. O canal tem o seu movimento.
+		match mv.cast:
+			Gyms.C_CROSS:
+				return PO_CHOP
+			Gyms.C_CAGE:
+				return PO_STOMP
+			Gyms.C_VOLLEY, Gyms.C_BEAM:
+				return PO_BEAM
+			Gyms.C_BURST, Gyms.C_VORTEX:
+				return PO_LOOM
+			Gyms.C_SPIN:
+				return PO_SPIN
+			Gyms.C_DRIFT_ZONES:
+				return PO_ACHE
 		return PO_NONE
 	if _stage == AGATHA:
 		# Fantasmas e cobras não socam: o corpo sobe e incha no aviso (assoma) e se joga para a frente no golpe.
@@ -2474,6 +2511,24 @@ func _kit_cast(i: int) -> float:
 			if hazards.kind[j] == LegendHazards.CIRCLE:
 				hazards.reach[j] = SURGE_BALL_UP * _art_px()
 				hazards.thick[j] = SURGE_BALL_R * _art_px()
+	elif _stage == ERIKA and (mv.cast == Gyms.C_CHANNEL or mv.cast == Gyms.C_VORTEX or mv.cast == Gyms.C_BURST or mv.cast == Gyms.C_BEAM):
+		# O desenho nasce no corpo: o meio e o raio da Tangela (canal), a boca do Victreebel (a Sucção abre nela; o Ácido
+		# sai dela) e a flor do Vileplume (o Raio Solar carrega nela). Vão em campos que a conta do perigo não usa: `reach`
+		# do círculo preso ao corpo, `thick` do círculo sem puxão e da linha sem empurrão.
+		var own := _e4_skin(CHARGE_KEY if mv.cast == Gyms.C_CHANNEL else mv.id)
+		for j in range(first, hazards.count):
+			if hazards.skin[j] != own: # a poça que o Ácido deixa não é dele
+				continue
+			match mv.cast:
+				Gyms.C_CHANNEL:
+					hazards.reach[j] = ERIKA_BODY_UP * _art_px()
+					hazards.thick[j] = ERIKA_BODY_R * _art_px()
+				Gyms.C_VORTEX:
+					hazards.reach[j] = ERIKA_MOUTH_UP * _art_px()
+				Gyms.C_BURST:
+					hazards.thick[j] = ERIKA_MOUTH_UP * _art_px()
+				Gyms.C_BEAM:
+					hazards.thick[j] = ERIKA_FLOWER_UP * _art_px()
 	if mv.fakes > 0 and mv.cast < Gyms.GYM_PATTERNS:
 		_deceive(first, mv, p)
 	if mv.shed:

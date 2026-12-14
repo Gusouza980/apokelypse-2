@@ -382,7 +382,8 @@
      "..........................."
     ]
    },
-   "team": [
+   "rule": {"id": "slow_bloom", "name": "Florescer", "text": "Ela prepara o terreno antes de ferir: saia do cerco com calma e ataque quando a flor descansar."},
+      "team": [
     {
      "dex": 114,
      "hp": 15000,
@@ -390,11 +391,13 @@
      "touch": 16,
      "scale": 1.8,
      "radius_k": 1.5,
-     "moves": {
-      "slots": 3,
-      "every": 1.7,
-      "dmg": 14
-     }
+     "moves": {"every": 1.7, "dmg": 14, "kit_k": 1.0},
+          "phases": 2,
+          "kit": [
+            {"id": "vine-whip", "name": "Chicote de Vinha", "type": "grass", "cast": "cross", "phase": 1, "rest": 1.8, "tele": 0.6, "k": 1.3, "len": 300, "width": 30},
+            {"id": "entangle", "name": "Enredar", "type": "grass", "cast": "cage", "phase": 1, "rest": 1.9, "tele": 0.6, "k": 0.7, "r": 120, "thick": 28, "gap": 0.8, "act": 2.2},
+            {"id": "synthesis", "name": "Fotossíntese", "type": "grass", "cast": "channel", "phase": 2, "rest": 1.6, "tele": 0.5, "channel": {"secs": 2.4, "break_pct": 0.04, "done": "heal", "value": 0.06}}
+          ]
     },
     {
      "dex": 71,
@@ -403,11 +406,13 @@
      "touch": 18,
      "scale": 1.6,
      "radius_k": 1.6,
-     "moves": {
-      "slots": 3,
-      "every": 1.7,
-      "dmg": 12
-     }
+     "moves": {"every": 1.7, "dmg": 12, "kit_k": 1.0},
+          "phases": 2,
+          "kit": [
+            {"id": "razor-leaf", "name": "Folha Navalha", "type": "grass", "cast": "volley", "phase": 1, "rest": 1.7, "tele": 0.55, "k": 1.0, "n": 5, "spread": 0.24, "speed": 300, "r": 11, "waves": 2},
+            {"id": "acid", "name": "Ácido", "type": "poison", "cast": "burst", "phase": 1, "rest": 1.7, "tele": 0.6, "k": 1.2, "n": 1, "r": 60, "leave": "poison_pool", "leave_r": 46, "leave_life": 3.5, "leave_k": 0.3, "recover": 0.9},
+            {"id": "swallow", "name": "Sucção", "type": "grass", "cast": "vortex", "phase": 2, "rest": 1.8, "tele": 0.7, "big": true, "k": 1.0, "r": 150, "pull": 90, "act": 1.4, "on_body": true, "recover": 1.2}
+          ]
     },
     {
      "dex": 45,
@@ -416,11 +421,16 @@
      "touch": 24,
      "scale": 1.8,
      "radius_k": 1.7,
-     "moves": {
-      "slots": 4,
-      "every": 1.4,
-      "dmg": 12
-     }
+     "moves": {"every": 1.4, "dmg": 17, "kit_k": 1.0},
+          "phases": 2,
+          "kit": [
+            {"id": "petal-dance", "name": "Dança das Pétalas", "type": "grass", "cast": "spin", "phase": 1, "rest": 1.6, "tele": 0.6, "k": 1.0, "n": 3, "len": 250, "width": 26, "act": 2.0, "spin": 1.3, "recover": 1.0},
+            {"id": "stun-spore", "name": "Pó Paralisante", "type": "grass", "cast": "drift_zones", "phase": 1, "rest": 1.6, "tele": 0.6, "orbit": 130, "k": 0.7, "n": 3, "r": 44, "speed": 44, "pull": 30, "life": 4.5, "onhit": "slow", "onhit_s": 1.2},
+            {"id": "solar-beam", "name": "Raio Solar", "type": "grass", "cast": "beam", "phase": 2, "rest": 1.8, "tele": 1.2, "big": true, "lock": 0.35, "k": 2.2, "len": 640, "width": 60, "recover": 1.2},
+            {"id": "garden-fury", "name": "Jardim Furioso", "type": "grass", "cast": "combo", "rage": true, "rest": 1.8, "recover": 1.2, "steps": [{"at": 0.0, "use": "garden-cage"}, {"at": 0.8, "use": "garden-beam"}]},
+            {"id": "garden-cage", "name": "Jardim Furioso", "type": "grass", "cast": "cage", "sub": true, "tele": 0.6, "k": 0.6, "r": 140, "thick": 28, "gap": 0.9, "act": 2.2},
+            {"id": "garden-beam", "name": "Jardim Furioso", "type": "grass", "cast": "beam", "sub": true, "tele": 1.1, "lock": 0.3, "k": 1.8, "len": 640, "width": 56}
+          ]
     }
    ]
   },

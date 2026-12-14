@@ -47,7 +47,7 @@ do português (`âêôãõàç` e maiúsculas). O web não tem vitrine.
 - [x] Dois usuários não conseguem o mesmo apelido variando maiúsculas; apelido inválido é recusado no servidor.
 - [x] Não dá para pôr na vitrine carta de outra conta, repetir instância nem passar de 6.
 - [x] Nenhum acesso direto à tabela por cliente autenticado ou anônimo.
-- [ ] Fechar e abrir o jogo mostra o mesmo perfil e vitrine.
+- [x] Fechar e abrir o jogo mostra o mesmo perfil e vitrine.
 - [x] Sem apelido, o resto do jogo funciona como hoje.
 - [x] Captura da tela em 800 × 450 aprovada por você; checks passam.
 
@@ -69,9 +69,8 @@ total de cópias são do servidor.
 - Checks: suíte inteira, 322 checks, 0 falhas (um falhou em paralelo e passou sozinho). Sem estresse: não toca
   em sistema de massa nem em VFX de partida.
 
-Capturas em 800 × 450 aprovadas por você em 2026-12-13.
+Capturas em 800 × 450 aprovadas por você em 2026-12-13. Perfil mantido após reabrir o jogo, conferido por você na sua conta.
 
 Falta conferir:
 
-- Fechar e abrir o jogo com uma conta real (criar o apelido é permanente, por isso não foi feito aqui).
 - Digitar o apelido com teclado real, acentos e teclado virtual do controle.

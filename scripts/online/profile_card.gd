@@ -24,6 +24,9 @@ var showcase_panel: Panel
 var note: Label
 ## Dica abaixo da vitrine.
 var showcase_hint: Label
+## Título e contagem da vitrine (o perfil do amigo põe as abas Vitrine/Procura no lugar da contagem).
+var showcase_head: Label
+var showcase_count: Label
 ## Largura útil da ficha e posição/largura da grade da vitrine, para quem acrescenta botões.
 var inner_w := 0.0
 var grid_left := 0.0
@@ -97,6 +100,12 @@ func set_status(text: String, color: Color) -> void:
 	_status_text.text = text
 	_status_text.add_theme_color_override("font_color", color)
 	_status_dot.color = color
+
+
+## Mostra ou esconde os 6 espaços da vitrine (o perfil do amigo troca pela lista do que ele procura).
+func set_slots_visible(on: bool) -> void:
+	for slot: Panel in _slots:
+		slot.visible = on
 
 
 func set_note(text: String, color: Color) -> void:
@@ -213,10 +222,12 @@ func _build_status() -> void:
 func _build_showcase() -> void:
 	showcase_panel = S.panel("Vitrine", SHOWCASE)
 	add_child(showcase_panel)
-	var head := UiStyle.label("VITRINE", UiStyle.bold, 16, S.GOLD)
-	head.position = Vector2(22, 16)
-	showcase_panel.add_child(head)
+	showcase_head = UiStyle.label("VITRINE", UiStyle.bold, 16, S.GOLD)
+	showcase_head.name = "TituloVitrine"
+	showcase_head.position = Vector2(22, 16)
+	showcase_panel.add_child(showcase_head)
 	_showcase_count = UiStyle.label("", UiStyle.bold, 12, S.INK)
+	showcase_count = _showcase_count
 	_showcase_count.name = "ContagemVitrine"
 	_showcase_count.position = Vector2(SHOWCASE.size.x - 222, 18)
 	_showcase_count.size = Vector2(200, 20)

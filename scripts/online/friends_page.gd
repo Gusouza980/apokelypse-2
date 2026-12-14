@@ -8,6 +8,8 @@ extends Control
 ## autoload OnlineChat entregue em `set_chat_service`; o selo do botão conta as não lidas (silenciados não contam).
 ## "Trocar" (na linha) e "Propor troca" (no perfil) abrem a proposta de troca (plano 2026-12-13-online-trades, em
 ## trade_proposer.gd), com o autoload OnlineTrades entregue em `set_trade_service`.
+## No perfil do amigo, as abas Vitrine/Procura (plano 2026-12-13-online-wishlist) trocam a vitrine pela lista de desejos
+## dele, com as cartas que eu tenho repetidas (e livres) em dourado.
 
 ## Esc/B fora das sub-telas, ou "Voltar ao acampamento": a tela Social fecha.
 signal close_requested
@@ -34,6 +36,11 @@ const MSG_BTN_W := 118.0
 const TRADE_BTN_W := 92.0
 ## Botões do pé da vitrine no perfil do amigo (Propor troca e Mensagem).
 const PV_BTN_W := 160.0
+## Abas Vitrine/Procura no alto do painel da vitrine e a grade do que o amigo procura (até 20 cartas, 5 por linha).
+const PV_TAB_W := Vector2(104, 128)
+const WISH_COLS := 5
+const WISH_CELL := Vector2(116, 112)
+const WISH_THUMB := Vector2(62, 86)
 
 var _svc: Node
 var _profile_svc: Node
@@ -93,6 +100,18 @@ var _pv_block: Button
 var _pv_message: Button
 var _pv_pill: PanelContainer
 var _pv_trade: Button
+var _pv_tab_show: Button
+var _pv_tab_wish: Button
+var _pv_wish_pill: PanelContainer
+var _wish_view: Control
+var _wish_grid: GridContainer
+var _wish_note: Label
+## Aba do perfil do amigo: showcase ou wishes. Lista de desejos dele: de quem, estado (loading, ready ou error), cartas.
+var _pv_mode := "showcase"
+var _wish_nick := ""
+var _wish_state := ""
+var _wish_error := ""
+var _wish_cards: Array = []
 
 var _confirm: Control
 var _confirm_title: Label
@@ -177,8 +196,14 @@ func set_trade_service(service: Node) -> void:
 		return
 	_ensure_built()
 	_proposer.close()
+	if _trade_svc != null:
+		_trade_svc.disconnect("friend_wishes_ready", _on_friend_wishes)
+		_trade_svc.disconnect("failed", _on_trade_failed)
 	_trade_svc = service
 	_proposer.set_service(service)
+	if _trade_svc != null:
+		_trade_svc.connect("friend_wishes_ready", _on_friend_wishes)
+		_trade_svc.connect("failed", _on_trade_failed)
 	repaint()
 
 
@@ -383,6 +408,8 @@ func _on_profile_ready(profile: Dictionary) -> void:
 	_view_nick = _opening
 	_opening = ""
 	_view_profile = profile
+	_pv_mode = "showcase"
+	_request_wishes()
 	_set_notice("", false)
 	repaint()
 	if is_visible_in_tree():
@@ -742,6 +769,59 @@ func _build_profile() -> void:
 	for b: Button in [_pv_trade, _pv_message]:
 		b.focus_neighbor_top = b.get_path()
 		b.focus_neighbor_bottom = b.get_path()
+	_build_wish_view()
+
+
+## Abas Vitrine/Procura (só com o serviço de trocas e sessão) e a grade do que o amigo procura.
+func _build_wish_view() -> void:
+	var panel := _card.showcase_panel
+	var right := ProfileCard.SHOWCASE.size.x - 16.0
+	_pv_tab_wish = S.button("AbaProcura", "Procura", "leather", 11)
+	_pv_tab_wish.position = Vector2(right - PV_TAB_W.y, 10)
+	_pv_tab_wish.size = Vector2(PV_TAB_W.y, 30)
+	_pv_tab_wish.custom_minimum_size = Vector2(0, 30)
+	_pv_tab_wish.tooltip_text = "Cartas que o amigo marcou como desejadas"
+	_pv_tab_wish.pressed.connect(set_profile_mode.bind("wishes"))
+	panel.add_child(_pv_tab_wish)
+	_pv_wish_pill = S.count_pill("SeloProcura")
+	_pv_wish_pill.position = Vector2(PV_TAB_W.y - 20, -9)
+	_pv_tab_wish.add_child(_pv_wish_pill)
+	_pv_tab_show = S.button("AbaVitrine", "Vitrine", "leather", 11)
+	_pv_tab_show.position = Vector2(right - PV_TAB_W.y - 8.0 - PV_TAB_W.x, 10)
+	_pv_tab_show.size = Vector2(PV_TAB_W.x, 30)
+	_pv_tab_show.custom_minimum_size = Vector2(0, 30)
+	_pv_tab_show.pressed.connect(set_profile_mode.bind("showcase"))
+	panel.add_child(_pv_tab_show)
+	_wish_view = Control.new()
+	_wish_view.name = "Procura"
+	_wish_view.position = Vector2(_card.grid_left, ProfileCard.SLOTS_TOP)
+	_wish_view.size = Vector2(_card.grid_w, _card.grid_bottom - ProfileCard.SLOTS_TOP - 6.0)
+	_wish_view.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_wish_view.visible = false
+	panel.add_child(_wish_view)
+	_wish_grid = GridContainer.new()
+	_wish_grid.name = "GradeProcura"
+	_wish_grid.columns = WISH_COLS
+	_wish_grid.add_theme_constant_override("h_separation", int((_card.grid_w - WISH_CELL.x * WISH_COLS) / (WISH_COLS - 1)))
+	_wish_grid.add_theme_constant_override("v_separation", 8)
+	_wish_grid.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_wish_view.add_child(_wish_grid)
+	_wish_note = UiStyle.label("", UiStyle.regular, 12, S.INK_SOFT, true)
+	_wish_note.name = "AvisoProcura"
+	_wish_note.position = Vector2(40, 150)
+	_wish_note.size = Vector2(_card.grid_w - 80.0, 90)
+	_wish_note.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_wish_note.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	_wish_view.add_child(_wish_note)
+	# Foco: as abas ficam acima dos botões do pé (Propor troca sob Vitrine, Mensagem sob Procura).
+	_pv_tab_show.focus_neighbor_left = _pv_tab_show.get_path_to(_pv_block)
+	_pv_tab_show.focus_neighbor_right = _pv_tab_show.get_path_to(_pv_tab_wish)
+	_pv_tab_wish.focus_neighbor_left = _pv_tab_wish.get_path_to(_pv_tab_show)
+	_pv_tab_wish.focus_neighbor_right = _pv_tab_wish.get_path()
+	_pv_tab_show.focus_neighbor_bottom = _pv_tab_show.get_path_to(_pv_trade)
+	_pv_tab_wish.focus_neighbor_bottom = _pv_tab_wish.get_path_to(_pv_message)
+	for b: Button in [_pv_tab_show, _pv_tab_wish]:
+		b.focus_neighbor_top = b.get_path()
 
 
 func _build_confirm() -> void:
@@ -1279,6 +1359,177 @@ func _paint_profile() -> void:
 	_pv_message.disabled = _chat_svc == null
 	_pv_trade.disabled = _trade_svc == null
 	S.set_pill(_pv_pill, _unread(_view_nick))
+	_paint_wishes()
+
+
+# ---------------------------------------------------------------- o que o amigo procura
+
+func profile_mode() -> String:
+	return _pv_mode
+
+
+func _wishes_available() -> bool:
+	return _trade_svc != null and bool(_trade_svc.call("is_online"))
+
+
+## Pede a lista de desejos do amigo aberto (de novo a cada abertura do perfil, ou ao tentar de novo).
+func _request_wishes() -> void:
+	_wish_cards = []
+	_wish_error = ""
+	if not _wishes_available() or _view_nick == "":
+		_wish_nick = ""
+		_wish_state = ""
+		return
+	_wish_nick = _view_nick
+	_wish_state = "loading"
+	_trade_svc.call("request_friend_wishes", _view_nick)
+
+
+## Vitrine ou Procura (pela aba, pelo teclado ou pelo controle). Procura com falha pede a lista de novo.
+func set_profile_mode(mode: String) -> void:
+	if _state != "profile" or (mode == "wishes" and not _wishes_available()):
+		return
+	if mode != _pv_mode:
+		Sfx.ui(Sfx.SELECT)
+	_pv_mode = mode
+	if mode == "wishes" and (_wish_state == "error" or _wish_nick != _view_nick):
+		_request_wishes()
+	_paint_profile()
+
+
+func _on_friend_wishes(nick: String, cards: Array) -> void:
+	if nick != _wish_nick:
+		return
+	_wish_state = "ready"
+	_wish_cards = cards.filter(func(c: Variant) -> bool: return c is String)
+	if _state == "profile":
+		_paint_profile()
+
+
+func _on_trade_failed(message: String) -> void:
+	if _wish_state != "loading" or _proposer.visible:
+		return
+	_wish_state = "error"
+	_wish_error = message
+	if _state == "profile":
+		_paint_profile()
+
+
+## Cópias que posso dar de uma carta: tenho 2 ou mais e não estão reservadas numa proposta aberta.
+func _spare_copies(card_id: String) -> int:
+	var save := get_node_or_null("/root/SaveGame")
+	var data: Variant = save.call("data") if save != null else {}
+	if not data is Dictionary:
+		return 0
+	var count := TcgCollection.card_count(data, card_id)
+	var locked := int(_trade_svc.call("locked_count", card_id)) if _trade_svc != null else 0
+	return count if count - locked >= 2 else 0
+
+
+func _paint_wishes() -> void:
+	var on := _wishes_available()
+	_pv_tab_show.visible = on
+	_pv_tab_wish.visible = on
+	_card.showcase_count.visible = not on
+	_pv_trade.focus_neighbor_top = _pv_trade.get_path_to(_pv_tab_show) if on else _pv_trade.get_path()
+	_pv_message.focus_neighbor_top = _pv_message.get_path_to(_pv_tab_wish) if on else _pv_message.get_path()
+	if not on:
+		_pv_mode = "showcase"
+	var wishes := _pv_mode == "wishes"
+	_card.set_slots_visible(not wishes)
+	_wish_view.visible = wishes
+	_card.showcase_head.text = "PROCURA" if wishes else "VITRINE"
+	if wishes:
+		S.gold(_pv_tab_wish, 11)
+		S.leather(_pv_tab_show, 11)
+	else:
+		S.gold(_pv_tab_show, 11)
+		S.leather(_pv_tab_wish, 11)
+	var spares: Array = []
+	var others: Array = []
+	for cid: String in _wish_cards:
+		(spares if _spare_copies(cid) > 0 else others).append(cid)
+	var ready := _wish_state == "ready" and _wish_nick == _view_nick
+	_pv_tab_wish.text = "Procura · %d" % _wish_cards.size() if ready else "Procura"
+	S.set_pill(_pv_wish_pill, spares.size() if ready else 0)
+	if not wishes:
+		return
+	var nick := str(_view_profile.get("nickname", _view_nick))
+	var key := "%s|%s|%s" % [_wish_state, ",".join(spares), ",".join(others)]
+	if str(_wish_grid.get_meta("key", "")) != key:
+		_wish_grid.set_meta("key", key)
+		for c: Node in _wish_grid.get_children():
+			_wish_grid.remove_child(c)
+			c.queue_free()
+		if ready:
+			for cid: String in spares + others:
+				_wish_grid.add_child(_wish_cell(cid))
+	var hint := _card.showcase_hint
+	match _wish_state:
+		"loading":
+			_wish_note.text = "Buscando o que %s procura..." % nick
+		"error":
+			_wish_note.text = "%s\nEscolha Procura de novo para tentar outra vez." % _wish_error
+		_:
+			_wish_note.text = "%s ainda não marcou cartas como desejadas." % nick if _wish_cards.is_empty() else ""
+	_wish_note.visible = _wish_note.text != ""
+	_wish_note.add_theme_color_override("font_color", S.DANGER if _wish_state == "error" else S.INK_SOFT)
+	hint.add_theme_color_override("font_color", S.INK_SOFT)
+	if not ready or _wish_cards.is_empty():
+		hint.text = "Cartas que %s marcou como desejadas." % nick
+	elif spares.size() == 1:
+		hint.text = "Em dourado: 1 que você tem repetida para trocar."
+		hint.add_theme_color_override("font_color", S.GOLD)
+	elif spares.size() > 1:
+		hint.text = "Em dourado: %d que você tem repetidas para trocar." % spares.size()
+		hint.add_theme_color_override("font_color", S.GOLD)
+	else:
+		hint.text = "Nenhuma delas está repetida e livre no seu álbum."
+
+
+## Uma carta procurada: miniatura e nome; em dourado, com "xN", se eu tenho repetidas livres dela.
+func _wish_cell(card_id: String) -> Control:
+	var cd := TcgCollection.card_by_id(card_id)
+	var spare := _spare_copies(card_id)
+	var cell := Panel.new()
+	cell.name = "Procura_" + card_id
+	cell.custom_minimum_size = WISH_CELL
+	cell.mouse_filter = Control.MOUSE_FILTER_PASS
+	cell.tooltip_text = str(cd.get("name", card_id)) + (" · você tem %d" % spare if spare > 0 else "")
+	cell.add_theme_stylebox_override("panel", UiStyle.box(Color("2a1f0f") if spare > 0 else S.POCKET_EMPTY,
+		S.GOLD if spare > 0 else S.BORDER_MUTED, 2, 0))
+	var pic := TextureRect.new()
+	pic.position = Vector2((WISH_CELL.x - WISH_THUMB.x) * 0.5, 5)
+	pic.size = WISH_THUMB
+	pic.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	pic.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	pic.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
+	pic.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var tex := TcgArt.load_card_texture(str(cd.get("image", ""))) if not cd.is_empty() else null
+	pic.texture = tex if tex != null else TcgArt.card_back()
+	cell.add_child(pic)
+	var name_lbl := UiStyle.label(str(cd.get("name", card_id)), UiStyle.bold, 9, S.GOLD if spare > 0 else S.INK_SOFT)
+	name_lbl.name = "Nome"
+	name_lbl.position = Vector2(4, WISH_THUMB.y + 8)
+	name_lbl.size = Vector2(WISH_CELL.x - 8, 14)
+	name_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	name_lbl.clip_text = true
+	name_lbl.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
+	cell.add_child(name_lbl)
+	if spare > 0:
+		var badge := PanelContainer.new()
+		badge.name = "Repetida"
+		badge.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		var box := UiStyle.box(S.LEATHER_DARK, S.GOLD, 1, 0).duplicate() as StyleBoxFlat
+		box.content_margin_left = 4
+		box.content_margin_right = 4
+		box.content_margin_top = 1
+		box.content_margin_bottom = 1
+		badge.add_theme_stylebox_override("panel", box)
+		badge.add_child(UiStyle.label("x%d" % spare, UiStyle.bold, 9, S.GOLD))
+		badge.position = Vector2(WISH_CELL.x - 30, 4)
+		cell.add_child(badge)
+	return cell
 
 
 # ---------------------------------------------------------------- ações
@@ -1452,6 +1703,9 @@ func _leave_profile(message: String, error := false) -> void:
 	var nick := _view_nick
 	_view_nick = ""
 	_view_profile = {}
+	_pv_mode = "showcase"
+	_wish_nick = ""
+	_wish_state = ""
 	_set_notice(message, error)
 	repaint()
 	# O foco volta para a linha do amigo, se ela ainda existe.

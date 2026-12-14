@@ -82,6 +82,12 @@ func _last() -> String:
 	return str(_trades.requests[-1][0]) if not _trades.requests.is_empty() else ""
 
 
+## Responde vazio aos pedidos da lista de desejos (etapa 10) que entram na fila ao abrir a aba, o perfil ou o álbum.
+func _answer_extras() -> void:
+	while _last() in ["trade_suggestions", "wish_list"] and _trades.busy():
+		_trades.reply(200, {"suggestions": []} if _last() == "trade_suggestions" else {"wishes": []})
+
+
 func _friend(nick: String) -> Dictionary:
 	return {"nickname": nick, "online": true, "playing": false, "dex": 25, "shiny": false, "skin": "", "seen_ago": 0.0}
 
@@ -196,6 +202,7 @@ func _run() -> void:
 	_title.call("open_social")
 	_check(_last() == "trades_list" and bool(_trades.get("_watching")), "reabre na aba Trocas e pede a lista")
 	_trades.reply(200, _doc(_trades.trades, 1, {"base1-4": 1}))
+	_answer_extras()
 	_social.call("select_tab", "friends")
 	await _frames(2)
 	_check(not bool(_trades.get("_watching")) and not _trades.busy(), "aba Amigos: trocas sem acompanhar")
@@ -315,6 +322,7 @@ func _run() -> void:
 	friends.reply(200, {"nickname": "Ana", "showcase": [], "unique_cards": 3.0, "total_copies": 5.0, "catalog_total": 309.0,
 		"runs": 2.0, "online": true, "playing": false, "dex": 25.0, "shiny": false, "skin": "", "seen_ago": 0.0})
 	await _frames(2)
+	_answer_extras()
 	var pv_trade := _node(_page, "TrocaPerfil") as Button
 	_check(_page.call("state") == "profile" and pv_trade.is_visible_in_tree() and not pv_trade.disabled, "Propor troca no perfil")
 	_check(pv_trade.focus_neighbor_right == pv_trade.get_path_to(_node(_page, "MensagemPerfil")), "do Propor troca, direita vai a Mensagem")
@@ -335,6 +343,7 @@ func _run() -> void:
 	await _frames(2)
 	_check(bool(_trades.get("_watching")) and _last() == "trades_list", "aba Trocas acompanha e pede a lista")
 	_trades.reply(200, _doc(_trades.trades, 1, {"base1-4": 2}))
+	_answer_extras()
 	await _frames(2)
 	_check(_tpage.call("state") == "list", "lista de trocas")
 	_check((_node(_tpage, "Resumo_today") as Label).text == "1 / 5" and (_node(_tpage, "Resumo_sent") as Label).text == "2 / 5"
@@ -356,14 +365,14 @@ func _run() -> void:
 	(_node(inc, "Aceitar") as Button).pressed.emit()
 	await _frames(2)
 	var accept: Control = _tpage.call("review")
-	_check(accept.visible and _focus() == accept.get("cancel_button") and _last() == "trades_list", "aceite pede confirmação, foco em Cancelar")
+	_check(accept.visible and _focus() == accept.get("cancel_button") and _last() == "trade_suggestions", "aceite pede confirmação, foco em Cancelar")
 	_check(str(accept.call("warning_text")).contains("raridades diferentes"), "aviso de raridade no aceite")
 	_key(KEY_Q)
 	await _frames(1)
 	_check(_social.call("current_tab") == "trades", "com a confirmação aberta, Q não troca de aba")
 	_key(KEY_ESCAPE)
 	await _frames(2)
-	_check(not accept.visible and _trades.requests[-1][0] == "trades_list", "Esc cancela o aceite")
+	_check(not accept.visible and _trades.requests[-1][0] == "trade_suggestions", "Esc cancela o aceite")
 	(_node(inc, "Aceitar") as Button).pressed.emit()
 	await _frames(1)
 	(accept.get("ok_button") as Button).pressed.emit()
@@ -435,6 +444,7 @@ func _run() -> void:
 	_trades.refresh()
 	_trades.reply(200, _doc(_trades.trades, 3, {"base1-4": 1}))
 	_title.call("open_tcg")
+	_answer_extras()
 	await _frames(1)
 	album.call("open_set", "base1")
 	album.call("select_slot", 3)

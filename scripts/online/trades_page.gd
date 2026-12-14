@@ -4,6 +4,8 @@ extends Control
 ## recusar), enviadas (cancelar, com o prazo restante) e o histórico; ao lado, o contador do dia e as regras. Os dados
 ## vêm do autoload OnlineTrades (trade_service.gd), entregue por social_ui.gd em `set_service`. As linhas são
 ## reaproveitadas por chave a cada atualização (consulta de 30 s com a aba aberta): o foco e a rolagem não se perdem.
+## Sugestões (plano 2026-12-13-online-wishlist): depois das recebidas, um bloco por amigo com o que cada lado tem para
+## o outro; "Propor" abre a proposta (trade_proposer.gd, por cima desta aba) já com as cartas sugeridas.
 
 ## Esc/B fora da confirmação, ou "Voltar ao acampamento": a tela Social fecha.
 signal close_requested
@@ -15,12 +17,14 @@ signal changed
 const S := preload("res://scripts/online/social_style.gd")
 const Review := preload("res://scripts/online/trade_review.gd")
 const ChatPage := preload("res://scripts/online/chat_page.gd")
+const TradeProposer := preload("res://scripts/online/trade_proposer.gd")
 
 const BODY := Rect2(24, 84, 1008, 584)
 const SIDE := Rect2(24, 84, 330, 584)
 const LIST := Rect2(368, 84, 664, 584)
 const SCROLL := Rect2(16, 88, 632, 482)
 const ROW_H := 80.0
+const SUGGEST_H := 96.0
 const THUMB := Vector2(46, 64)
 const ROW_BTN_W := 98.0
 
@@ -50,6 +54,9 @@ var _rows_box: VBoxContainer
 var _rows: Dictionary = {}
 var _order: Array[String] = []
 var _review: Review
+var _proposer: TradeProposer
+## Botão "Propor" que abriu a proposta (o foco volta para ele).
+var _trade_from: Control
 
 
 func _ready() -> void:
@@ -70,6 +77,8 @@ func set_service(service: Node) -> void:
 		_svc.connect("failed", _on_failed)
 		_svc.connect("completed", _on_completed)
 	if _built:
+		_proposer.close()
+		_proposer.set_service(service)
 		repaint()
 
 
@@ -82,23 +91,36 @@ func state() -> String:
 
 
 func is_modal() -> bool:
-	return _review != null and _review.visible
+	return (_review != null and _review.visible) or (_proposer != null and _proposer.visible)
 
 
 func review() -> Review:
 	return _review
 
 
+func proposer() -> TradeProposer:
+	return _proposer
+
+
+## Pede as sugestões de troca (a tela Social chama ao mostrar a aba; Atualizar também).
+func request_suggestions() -> void:
+	if _svc != null and bool(_svc.call("is_online")):
+		_svc.call("request_suggestions")
+
+
 ## Ao abrir a aba: fecha a confirmação e limpa avisos antigos.
 func open() -> void:
 	_ensure_built()
 	_close_review()
+	_proposer.close()
 	_set_notice("", false)
 	repaint()
 
 
 ## Esc/B: fecha a confirmação; senão a tela Social fecha. Devolve true se tratou aqui.
 func back() -> bool:
+	if _proposer.visible:
+		return _proposer.back()
 	if is_modal():
 		if not _sending:
 			Sfx.ui(Sfx.BACK)
@@ -110,6 +132,7 @@ func back() -> bool:
 
 func advance(delta: float) -> void:
 	_review.advance(delta)
+	_proposer.advance(delta)
 	_clock += delta
 	if _clock >= 1.0:
 		_clock = 0.0
@@ -131,6 +154,8 @@ func _grab(c: Control) -> void:
 
 
 func hint_text() -> String:
+	if _proposer.visible:
+		return _proposer.hint_text()
 	if is_modal():
 		return "[Setas] Escolher   [Enter] Confirmar   [Esc] Cancelar"
 	if _state == "list":
@@ -171,6 +196,7 @@ func repaint() -> void:
 	_state = _resolve()
 	if _state != "list":
 		_close_review()
+		_proposer.close()
 	_message.visible = _state != "list"
 	_list_view.visible = _state == "list"
 	match _state:
@@ -188,6 +214,8 @@ func repaint() -> void:
 
 
 func _default_focus() -> Control:
+	if _proposer.visible:
+		return _proposer.default_focus()
 	if is_modal():
 		return _review.cancel_button
 	match _state:
@@ -273,6 +301,13 @@ func _ensure_built() -> void:
 	_review.canceled.connect(func() -> void:
 		_close_review()
 		focus_default())
+	_proposer = TradeProposer.new()
+	add_child(_proposer)
+	_proposer.build()
+	_proposer.set_service(_svc)
+	_proposer.changed.connect(func() -> void: changed.emit())
+	_proposer.closed.connect(_on_proposer_closed)
+	_proposer.sent.connect(_on_proposer_sent)
 	repaint()
 
 
@@ -372,11 +407,11 @@ func _build_list() -> void:
 	nbox.content_margin_right = 12
 	nbox_panel.add_theme_stylebox_override("panel", nbox)
 	panel.add_child(nbox_panel)
-	_notice = UiStyle.label("", UiStyle.bold, 12, S.INK_SOFT)
+	# Duas linhas de 11 px cabem na caixa: o aviso quebra a linha em vez de ser cortado com "...".
+	_notice = UiStyle.label("", UiStyle.bold, 11, S.INK_SOFT, true)
 	_notice.name = "TextoAvisoTrocas"
 	_notice.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-	_notice.clip_text = true
-	_notice.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
+	_notice.max_lines_visible = 2
 	nbox_panel.add_child(_notice)
 	_scroll = ScrollContainer.new()
 	_scroll.name = "RolagemTrocas"
@@ -425,6 +460,7 @@ func _empty_note(text: String) -> PanelContainer:
 	var l := UiStyle.label(text, UiStyle.regular, 12, S.INK_SOFT, true)
 	l.custom_minimum_size = Vector2(560, 0)
 	p.add_child(l)
+	p.set_meta("label", l)
 	return p
 
 
@@ -591,6 +627,196 @@ func _paint_deadlines() -> void:
 			((row.get_meta("buttons") as Array)[0] as Button).disabled = _locked() or int(t.expires_at) <= now
 
 
+# ---------------------------------------------------------------- sugestões
+
+func _suggestions() -> Array:
+	if _svc == null or not bool(_svc.get("suggestions_loaded")):
+		return []
+	return (_svc.get("suggestions") as Array).filter(func(sg: Variant) -> bool: return sg is Dictionary)
+
+
+## Carregando, sem sugestões (explica como marcar desejos) ou sem resposta do servidor.
+func _suggestion_note() -> String:
+	if _svc != null and not bool(_svc.get("suggestions_loaded")):
+		if bool(_svc.call("busy")):
+			return "Buscando trocas possíveis com seus amigos..."
+		return "Não foi possível buscar as sugestões agora. Use Atualizar para tentar de novo."
+	return "Nenhuma troca sugerida agora. No Álbum TCG, escolha uma carta que você não tem e use Desejar [H]: quando um " \
+		+ "amigo tiver uma repetida dela, ou quiser uma das suas, a troca aparece aqui."
+
+
+## "Ana tem 4 cartas que você deseja; você tem 7 repetidas que faltam para ele." (com singular e lados vazios).
+static func suggestion_text(sg: Dictionary) -> String:
+	var nick := str(sg.get("nickname", ""))
+	var n_get := (sg.get("get", []) as Array).size()
+	var n_give := (sg.get("give", []) as Array).size()
+	var first := "%s não tem repetidas que você deseja" % nick
+	if n_get == 1:
+		first = "%s tem 1 carta que você deseja" % nick
+	elif n_get > 1:
+		first = "%s tem %d cartas que você deseja" % [nick, n_get]
+	var second := "você não tem repetidas que faltam para ele"
+	if n_give == 1:
+		second = "você tem 1 repetida que falta para ele"
+	elif n_give > 1:
+		second = "você tem %d repetidas que faltam para ele" % n_give
+	return "%s; %s." % [first, second]
+
+
+## Quantas das minhas repetidas estão na lista de desejos do amigo.
+static func wished_text(sg: Dictionary) -> String:
+	var n := 0
+	for g: Variant in sg.get("give", []):
+		if g is Dictionary and bool(g.get("wished", false)):
+			n += 1
+	if n == 0:
+		return ""
+	return "Uma delas está na lista de desejos dele." if n == 1 else "%d delas estão na lista de desejos dele." % n
+
+
+static func _first_give(sg: Dictionary) -> String:
+	var give: Array = sg.get("give", [])
+	return str((give[0] as Dictionary).get("card_id", "")) if not give.is_empty() and give[0] is Dictionary else ""
+
+
+static func _first_get(sg: Dictionary) -> String:
+	var got: Array = sg.get("get", [])
+	return str(got[0]) if not got.is_empty() else ""
+
+
+## Linha de uma sugestão: a carta que sai (a minha) e a que chega, o texto e "Propor".
+func _suggestion_row(key: String) -> Control:
+	var nick := key.substr(3)
+	var row := Panel.new()
+	row.name = "Sugestao_" + nick
+	row.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	row.add_theme_stylebox_override("panel", UiStyle.box(Color("1c1710"), S.BORDER_WOOD, 2, 0))
+	row.custom_minimum_size = Vector2(0, SUGGEST_H)
+	row.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	row.set_meta("key", key)
+	var m := MarginContainer.new()
+	m.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	m.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	for side: String in ["margin_left", "margin_right", "margin_top", "margin_bottom"]:
+		m.add_theme_constant_override(side, 8)
+	row.add_child(m)
+	var h := HBoxContainer.new()
+	h.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	h.add_theme_constant_override("separation", 12)
+	m.add_child(h)
+	var pair := HBoxContainer.new()
+	pair.name = "Par"
+	pair.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	pair.add_theme_constant_override("separation", 2)
+	pair.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	h.add_child(pair)
+	row.set_meta("pair", pair)
+	var texts := VBoxContainer.new()
+	texts.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	texts.alignment = BoxContainer.ALIGNMENT_CENTER
+	texts.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	texts.add_theme_constant_override("separation", 3)
+	h.add_child(texts)
+	var top := HBoxContainer.new()
+	top.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	top.add_theme_constant_override("separation", 8)
+	texts.add_child(top)
+	# Apelido do servidor: Label comum, nunca BBCode.
+	var name_lbl := UiStyle.label(nick, S.name_font(), 15, S.INK)
+	name_lbl.name = "Apelido"
+	name_lbl.clip_text = true
+	name_lbl.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
+	name_lbl.custom_minimum_size = Vector2(60, 0)
+	name_lbl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	name_lbl.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	top.add_child(name_lbl)
+	var go := S.button("Propor", "Propor", "gold", 11)
+	go.size_flags_horizontal = Control.SIZE_SHRINK_END
+	go.custom_minimum_size = Vector2(ROW_BTN_W, 30)
+	go.tooltip_text = "Abrir a proposta para " + nick + " já com as cartas sugeridas"
+	go.pressed.connect(func() -> void: _open_suggestion(nick, go))
+	top.add_child(go)
+	var body := UiStyle.label("", UiStyle.regular, 10, S.INK, true)
+	body.name = "Resumo"
+	body.custom_minimum_size = Vector2(120, 0)
+	texts.add_child(body)
+	var extra := UiStyle.label("", UiStyle.bold, 10, S.GOLD)
+	extra.name = "Desejadas"
+	extra.clip_text = true
+	extra.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
+	extra.custom_minimum_size = Vector2(60, 0)
+	texts.add_child(extra)
+	row.set_meta("body", body)
+	row.set_meta("extra", extra)
+	row.set_meta("buttons", [go])
+	return row
+
+
+func _fill_suggestion(row: Control, sg: Dictionary) -> void:
+	row.set_meta("suggestion", sg)
+	(row.get_meta("body") as Label).text = suggestion_text(sg)
+	var extra := row.get_meta("extra") as Label
+	extra.text = wished_text(sg)
+	extra.visible = extra.text != ""
+	var cards := "%s>%s" % [_first_give(sg), _first_get(sg)]
+	if str(row.get_meta("cards", "")) == cards:
+		return
+	row.set_meta("cards", cards)
+	var pair := row.get_meta("pair") as HBoxContainer
+	for c: Node in pair.get_children():
+		pair.remove_child(c)
+		c.queue_free()
+	pair.add_child(_thumb(_first_give(sg)))
+	var arrow := Review.Arrows.new()
+	arrow.custom_minimum_size = Vector2(22, THUMB.y)
+	pair.add_child(arrow)
+	pair.add_child(_thumb(_first_get(sg)))
+
+
+func _find_suggestion(nick: String) -> Dictionary:
+	for sg: Dictionary in _suggestions():
+		if str(sg.nickname) == nick:
+			return sg
+	return {}
+
+
+## Abre a proposta já com a primeira carta de cada lado (o lado sem sugestão fica para o jogador escolher).
+func _open_suggestion(nick: String, from: Control) -> void:
+	var sg := _find_suggestion(nick)
+	if sg.is_empty() or _svc == null or not bool(_svc.call("is_online")) or is_modal():
+		return
+	Sfx.ui(Sfx.CONFIRM)
+	_set_notice("", false)
+	_trade_from = from
+	_proposer.open(nick, _first_give(sg), _first_get(sg))
+	changed.emit()
+
+
+func _on_proposer_closed() -> void:
+	_return_from_trade()
+
+
+func _on_proposer_sent(nick: String) -> void:
+	Sfx.ui(Sfx.CONFIRM)
+	_set_notice("Proposta enviada para %s. Ela vale 24 h e aparece em Enviadas." % nick, false)
+	# A carta oferecida ficou reservada: as sugestões mudam.
+	request_suggestions()
+	_return_from_trade()
+
+
+func _return_from_trade() -> void:
+	var target := _trade_from
+	_trade_from = null
+	repaint()
+	changed.emit()
+	if not is_visible_in_tree():
+		return
+	if is_instance_valid(target) and target.is_visible_in_tree():
+		_grab.call_deferred(target)
+	else:
+		focus_default()
+
+
 # ---------------------------------------------------------------- pintura
 
 func _show_message(title: String, body: String, can_retry: bool) -> void:
@@ -671,6 +897,14 @@ func _sync_rows(incoming: Array, outgoing: Array, history: Array) -> void:
 	for t: Dictionary in incoming:
 		order.append("rc:%d" % int(t.id))
 		by_key[order[-1]] = t
+	# Sugestões depois das recebidas: o que pede resposta vem primeiro.
+	order.append("h:sg")
+	var suggestions := _suggestions()
+	if suggestions.is_empty():
+		order.append("e:sg")
+	for sg: Dictionary in suggestions:
+		order.append("sg:" + str(sg.nickname))
+		by_key[order[-1]] = sg
 	order.append("h:sn")
 	if outgoing.is_empty():
 		order.append("e:sn")
@@ -697,11 +931,15 @@ func _sync_rows(incoming: Array, outgoing: Array, history: Array) -> void:
 			_rows[k] = row
 			_rows_box.add_child(row)
 		_rows_box.move_child(row, i)
-		if by_key.has(k):
+		if k.begins_with("sg:"):
+			_fill_suggestion(row, by_key[k])
+		elif by_key.has(k):
 			row.set_meta("trade", by_key[k])
+		elif k == "e:sg":
+			(row.get_meta("label") as Label).text = _suggestion_note()
 		elif k.begins_with("h:"):
 			(row as Label).text = {"h:rc": "RECEBIDAS · %d" % incoming.size(), "h:sn": "ENVIADAS · %d" % outgoing.size(),
-				"h:hi": "HISTÓRICO · %d" % history.size()}[k]
+				"h:hi": "HISTÓRICO · %d" % history.size(), "h:sg": "SUGESTÕES · %d" % suggestions.size()}[k]
 	_order = order
 	_link_focus()
 	if focus_key != "" and not _rows.has(focus_key) and is_visible_in_tree():
@@ -725,8 +963,14 @@ func _make_row(k: String, t: Dictionary) -> Control:
 	match kind:
 		"h":
 			return _section("")
+		"sg":
+			return _suggestion_row(k)
 		"e":
 			match k:
+				"e:sg":
+					var note := _empty_note("")
+					note.name = "SemSugestoes"
+					return note
 				"e:rc":
 					return _empty_note("Nenhuma proposta esperando você.")
 				"e:sn":
@@ -776,6 +1020,7 @@ func _on_refresh() -> void:
 	Sfx.ui(Sfx.CONFIRM)
 	_set_notice("", false)
 	_svc.call("refresh")
+	request_suggestions()
 	repaint()
 
 

@@ -12,7 +12,10 @@ signal proposed
 signal completed(trade: Dictionary)
 ## Cópias da carta pedida em request_history.
 signal history_ready(card_id: String, copies: Array)
+## Lista de desejos de um amigo, pedida em request_friend_wishes (plano 2026-12-13-online-wishlist).
+signal friend_wishes_ready(nickname: String, cards: Array)
 
+const WISH_LIMIT := 20
 const POLL_OPEN := 30.0
 const POLL_MENU := 120.0
 const MESSAGES := {
@@ -28,6 +31,9 @@ const MESSAGES := {
 	"trade_expired": "A proposta expirou.",
 	"trade_closed": "A proposta já foi encerrada.",
 	"trade_not_found": "A proposta não existe mais.",
+	"already_owned": "Você já tem essa carta.",
+	"wish_limit": "A lista de desejos tem no máximo 20 cartas.",
+	"card_unknown": "Essa carta não pode ser desejada.",
 }
 const NETWORK_MESSAGE := "Não foi possível falar com o servidor. Tente de novo."
 
@@ -45,6 +51,12 @@ var options := {}
 ## Código da recusa das opções ("" = nenhuma) e, para friendship_new, quando libera.
 var option_error := ""
 var option_ready_at := 0
+## Cartas que eu desejo (card_id), na ordem em que entraram.
+var wishes: Array = []
+var wishes_loaded := false
+## Trocas possíveis com cada amigo: nickname, get [card_id], give [{card_id, wished}].
+var suggestions: Array = []
+var suggestions_loaded := false
 var _locked := {}
 var _operations := {} ## pedido -> operation, para reenviar sem duplicar
 var _watching := false
@@ -146,6 +158,31 @@ func request_history(card_id: String) -> void:
 	_enqueue("card_history", {"card": card_id})
 
 
+func is_wished(card_id: String) -> bool:
+	return wishes.has(card_id)
+
+
+func request_wishes() -> void:
+	_check_owner()
+	if not _queued("wish_list"):
+		_enqueue("wish_list", {"nickname": null})
+
+
+func set_wish(card_id: String, on: bool) -> void:
+	_enqueue("wish_set", {"card": card_id, "wanted": on})
+	updated.emit()
+
+
+func request_friend_wishes(nickname: String) -> void:
+	_enqueue("wish_list", {"nickname": nickname})
+
+
+func request_suggestions() -> void:
+	_check_owner()
+	if not _queued("trade_suggestions"):
+		_enqueue("trade_suggestions", {})
+
+
 func _close(rpc: String, args: Dictionary) -> void:
 	_check_owner()
 	if busy() or not is_online():
@@ -198,6 +235,10 @@ func _check_owner() -> void:
 	option_peer = ""
 	options = {}
 	option_error = ""
+	wishes = []
+	wishes_loaded = false
+	suggestions = []
+	suggestions_loaded = false
 	_queue = []
 	_current = []
 	if _http != null:
@@ -205,7 +246,8 @@ func _check_owner() -> void:
 
 
 func _queued(rpc: String) -> bool:
-	return (not _current.is_empty() and _current[0] == rpc) or _queue.any(func(job: Array) -> bool: return job[0] == rpc)
+	var same := func(job: Array) -> bool: return job[0] == rpc and job[1].get("nickname") == null
+	return (not _current.is_empty() and same.call(_current)) or _queue.any(same)
 
 
 func _enqueue(rpc: String, args: Dictionary) -> void:
@@ -243,7 +285,7 @@ func _received(result: int, status: int, _headers: PackedStringArray, body: Pack
 		data = JSON.parse_string(body.get_string_from_utf8())
 	if status != 200 or not data is Dictionary:
 		# Consultas periódicas falham em silêncio; ações avisam e o reenvio usa o mesmo operation.
-		if rpc != "trades_list":
+		if not rpc in ["trades_list", "trade_suggestions"] and not (rpc == "wish_list" and args.nickname == null):
 			failed.emit(NETWORK_MESSAGE)
 		updated.emit()
 	elif data.has("error"):
@@ -280,11 +322,29 @@ func _apply(rpc: String, args: Dictionary, data: Dictionary) -> void:
 					copy[key] = int(copy.get(key, 0))
 			history_ready.emit(args.card, copies)
 			updated.emit()
+		"wish_list":
+			if args.nickname == null:
+				_apply_wishes(data)
+			else:
+				friend_wishes_ready.emit(args.nickname, data.get("wishes", []))
+				updated.emit()
+		"wish_set":
+			_apply_wishes(data)
+		"trade_suggestions":
+			suggestions = data.get("suggestions", [])
+			suggestions_loaded = true
+			updated.emit()
 		_:
 			_apply_list(data)
 			if rpc == "trade_propose":
 				_operations.clear()
 				proposed.emit()
+
+
+func _apply_wishes(data: Dictionary) -> void:
+	wishes = data.get("wishes", [])
+	wishes_loaded = true
+	updated.emit()
 
 
 func _cards(rows: Array) -> Array:

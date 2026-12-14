@@ -932,7 +932,8 @@
      "..........................."
     ]
    },
-   "team": [
+   "rule": {"id": "his_ground", "name": "Chão Dele", "text": "Até o chão obedece: leia onde a terra vai abrir, saia e castigue o fim de cada sequência."},
+      "team": [
     {
      "dex": 111,
      "hp": 19000,
@@ -940,11 +941,17 @@
      "touch": 20,
      "scale": 1.6,
      "radius_k": 1.5,
-     "moves": {
-      "slots": 3,
-      "every": 1.7,
-      "dmg": 12
-     }
+     "moves": {"every": 1.7, "dmg": 12, "kit_k": 1.0},
+          "phases": 3,
+          "kit": [
+            {"id": "horn-charge", "name": "Investida de Chifre", "type": "ground", "cast": "dash", "phase": 1, "rest": 1.4, "tele": 0.45, "k": 1.6, "speed": 420, "act": 0.55, "recover": 0.8},
+            {"id": "bulldoze", "name": "Terraplenar", "type": "ground", "cast": "pulse", "phase": 1, "rest": 1.4, "tele": 0.55, "k": 1.3, "r": 140},
+            {"id": "rock-blast", "name": "Rajada de Pedras", "type": "rock", "cast": "volley", "phase": 2, "rest": 1.4, "tele": 0.45, "k": 1.0, "n": 5, "spread": 0.22, "speed": 320, "r": 12, "waves": 2},
+            {"id": "stampede", "name": "Estouro", "type": "ground", "cast": "combo", "phase": 3, "rest": 1.5, "recover": 0.9, "steps": [{"at": 0.0, "use": "stampede-1"}, {"at": 1.0, "use": "stampede-2"}, {"at": 2.0, "use": "stampede-quake"}]},
+            {"id": "stampede-1", "name": "Estouro", "type": "ground", "cast": "dash", "sub": true, "tele": 0.45, "k": 1.4, "speed": 440, "act": 0.45},
+            {"id": "stampede-2", "name": "Estouro", "type": "ground", "cast": "dash", "sub": true, "tele": 0.4, "k": 1.4, "speed": 440, "act": 0.45},
+            {"id": "stampede-quake", "name": "Estouro", "type": "ground", "cast": "pulse", "sub": true, "tele": 0.55, "k": 1.3, "r": 160}
+          ]
     },
     {
      "dex": 51,
@@ -953,11 +960,16 @@
      "touch": 17,
      "scale": 1.5,
      "radius_k": 1.4,
-     "moves": {
-      "slots": 3,
-      "every": 1.7,
-      "dmg": 11
-     }
+     "moves": {"every": 1.7, "dmg": 11, "kit_k": 1.0},
+          "phases": 3,
+          "kit": [
+            {"id": "dig", "name": "Cavar", "type": "ground", "cast": "burrow", "phase": 1, "rest": 1.4, "tele": 1.5, "sink": 0.45, "lock": 0.35, "k": 1.8, "r": 76, "speed": 190, "recover": 0.8},
+            {"id": "mud-bomb", "name": "Bomba de Lama", "type": "ground", "cast": "rain", "phase": 1, "rest": 1.4, "tele": 0.5, "k": 1.0, "n": 5, "r": 40},
+            {"id": "magnitude", "name": "Magnitude", "type": "ground", "cast": "nova", "phase": 2, "rest": 1.4, "tele": 0.55, "k": 1.2, "r0": 20, "r1": 320, "thick": 32, "gap": 0.65},
+            {"id": "triple-threat", "name": "Ataque Triplo", "type": "ground", "cast": "combo", "phase": 3, "rest": 1.5, "recover": 0.9, "steps": [{"at": 0.0, "use": "triple-strikes"}, {"at": 1.3, "use": "triple-cracks"}]},
+            {"id": "triple-strikes", "name": "Ataque Triplo", "type": "ground", "cast": "strikes", "sub": true, "tele": 0.5, "k": 1.1, "n": 3, "r": 46, "beat": 0.3},
+            {"id": "triple-cracks", "name": "Ataque Triplo", "type": "ground", "cast": "fissures", "sub": true, "tele": 0.5, "k": 1.4, "n": 3, "len": 340, "width": 40, "beat": 0.25}
+          ]
     },
     {
      "dex": 31,
@@ -966,11 +978,16 @@
      "touch": 22,
      "scale": 1.7,
      "radius_k": 1.55,
-     "moves": {
-      "slots": 3,
-      "every": 1.7,
-      "dmg": 12
-     }
+     "moves": {"every": 1.7, "dmg": 12, "kit_k": 1.0},
+          "phases": 3,
+          "kit": [
+            {"id": "body-slam", "name": "Pancada", "type": "normal", "cast": "leap", "phase": 1, "rest": 1.4, "tele": 0.6, "big": true, "lock": 0.25, "k": 2.0, "r": 74, "recover": 0.9},
+            {"id": "poison-sting", "name": "Ferroada Venenosa", "type": "poison", "cast": "radial_waves", "phase": 1, "rest": 1.4, "tele": 0.45, "k": 0.8, "n": 10, "waves": 2, "speed": 160, "r": 11, "spin": 0.31, "life": 3.0},
+            {"id": "earth-power", "name": "Poder da Terra", "type": "ground", "cast": "fissures", "phase": 2, "rest": 1.4, "tele": 0.5, "k": 1.6, "n": 4, "len": 360, "width": 42, "beat": 0.3},
+            {"id": "toxic-cage", "name": "Cerco Tóxico", "type": "poison", "cast": "combo", "phase": 3, "rest": 1.5, "recover": 0.9, "steps": [{"at": 0.0, "use": "cage-wall"}, {"at": 0.8, "use": "cage-slam"}]},
+            {"id": "cage-wall", "name": "Cerco Tóxico", "type": "poison", "cast": "cage", "sub": true, "tele": 0.5, "k": 0.7, "r": 140, "thick": 30, "gap": 0.75, "act": 2.2},
+            {"id": "cage-slam", "name": "Cerco Tóxico", "type": "normal", "cast": "leap", "sub": true, "tele": 0.65, "lock": 0.25, "k": 1.8, "r": 70}
+          ]
     },
     {
      "dex": 34,
@@ -979,11 +996,16 @@
      "touch": 24,
      "scale": 1.7,
      "radius_k": 1.55,
-     "moves": {
-      "slots": 3,
-      "every": 1.7,
-      "dmg": 12
-     }
+     "moves": {"every": 1.7, "dmg": 12, "kit_k": 1.0},
+          "phases": 3,
+          "kit": [
+            {"id": "megahorn", "name": "Megachifre", "type": "bug", "cast": "dash", "phase": 1, "rest": 1.3, "tele": 0.45, "k": 1.7, "speed": 480, "act": 0.5, "recover": 0.8},
+            {"id": "sludge-bomb", "name": "Bomba de Lodo", "type": "poison", "cast": "burst", "phase": 1, "rest": 1.3, "tele": 0.5, "k": 1.2, "n": 3, "r": 44, "leave": "poison_pool", "leave_r": 34, "leave_life": 3.0, "leave_k": 0.3},
+            {"id": "thrash", "name": "Frenesi", "type": "normal", "cast": "spin", "phase": 2, "rest": 1.4, "tele": 0.5, "k": 1.1, "n": 4, "len": 230, "width": 28, "act": 2.0, "spin": 1.5, "flip_at": 1.0, "flip_phase": 3, "recover": 0.9},
+            {"id": "poison-quake", "name": "Tremor Venenoso", "type": "ground", "cast": "combo", "phase": 3, "rest": 1.5, "recover": 0.9, "steps": [{"at": 0.0, "use": "quake-cracks"}, {"at": 1.1, "use": "quake-ring"}]},
+            {"id": "quake-cracks", "name": "Tremor Venenoso", "type": "ground", "cast": "fissures", "sub": true, "tele": 0.5, "k": 1.4, "n": 4, "len": 360, "width": 42, "beat": 0.25},
+            {"id": "quake-ring", "name": "Tremor Venenoso", "type": "poison", "cast": "nova", "sub": true, "tele": 0.5, "k": 1.2, "r0": 24, "r1": 320, "thick": 32, "gap": 0.65}
+          ]
     },
     {
      "dex": 112,
@@ -992,11 +1014,18 @@
      "touch": 28,
      "scale": 1.95,
      "radius_k": 1.8,
-     "moves": {
-      "slots": 4,
-      "every": 1.4,
-      "dmg": 13
-     }
+     "moves": {"every": 1.4, "dmg": 18, "kit_k": 1.0},
+          "phases": 3,
+          "kit": [
+            {"id": "horn-drill", "name": "Broca", "type": "normal", "cast": "beam_sweep", "phase": 1, "rest": 1.3, "tele": 0.55, "lock": 0.2, "k": 1.3, "width": 38, "len": 460, "spin": 1.1, "act": 0.9},
+            {"id": "rock-wrecker", "name": "Demolidor", "type": "rock", "cast": "leap", "phase": 1, "rest": 1.3, "tele": 0.65, "big": true, "lock": 0.25, "k": 2.2, "r": 84, "recover": 0.9},
+            {"id": "stone-edge", "name": "Lâmina de Pedra", "type": "rock", "cast": "fissures", "phase": 2, "rest": 1.3, "tele": 0.5, "k": 1.6, "n": 5, "len": 400, "width": 42, "beat": 0.22},
+            {"id": "fissure-arena", "name": "Abalo", "type": "ground", "cast": "sectors_close", "phase": 3, "rest": 1.3, "tele": 0.85, "k": 1.5, "recover": 0.9},
+            {"id": "scorched-earth", "name": "Terra Arrasada", "type": "ground", "cast": "combo", "rage": true, "rest": 1.3, "recover": 0.9, "steps": [{"at": 0.0, "use": "end-leap"}, {"at": 0.9, "use": "end-cracks"}, {"at": 2.0, "use": "end-ring"}]},
+            {"id": "end-leap", "name": "Terra Arrasada", "type": "rock", "cast": "leap", "sub": true, "tele": 0.65, "lock": 0.25, "k": 2.0, "r": 80},
+            {"id": "end-cracks", "name": "Terra Arrasada", "type": "ground", "cast": "fissures", "sub": true, "tele": 0.5, "k": 1.4, "n": 5, "len": 400, "width": 42, "beat": 0.18},
+            {"id": "end-ring", "name": "Terra Arrasada", "type": "ground", "cast": "nova", "sub": true, "tele": 0.5, "k": 1.2, "r0": 24, "r1": 340, "thick": 34, "gap": 0.6}
+          ]
     }
    ]
   }

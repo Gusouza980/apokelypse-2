@@ -139,7 +139,7 @@ func _process(_delta: float) -> bool:
 			if _wait < 480:
 				return false
 			var fired: PackedInt32Array = _battle.get("brain").get("fired")
-			_check(int(_battle.get("brain").get("shots")) > 0, "Rhyhorn: investida, anel e leque %s" % [fired])
+			_check(fired.size() == 7, "Rhyhorn: golpes %s" % [fired])
 			_mech().call("quiet", 60.0)
 			_kill_gym(_battle.get("body"))
 			_step = 7
@@ -231,7 +231,7 @@ func _process(_delta: float) -> bool:
 			_member_checks(4)
 			_hud_checks("RHYDON", "ÁS DE GIOVANNI")
 			var rage: PackedInt32Array = _battle.get("brain").get("fired")
-			_check(rage[rage.size() - 1] == 0, "o anel da fúria saiu antes: %s" % [rage])
+			_check(rage[4] == 0, "a Terra Arrasada saiu antes: %s" % [rage])
 			var b: Variant = _battle.get("body")
 			_hurt_gym_to_rage(b)
 			_step = 13
@@ -256,7 +256,7 @@ func _process(_delta: float) -> bool:
 				return false
 			_check(int(mech.get("quakes")) >= 1 and _max_open == 2, "salão em fúria: tremores %d, zonas abertas juntas %d" % [int(mech.get("quakes")), _max_open])
 			var fired: PackedInt32Array = _battle.get("brain").get("fired")
-			_check(fired.size() == 4 and fired[3] > 0, "o anel da fúria não saiu: %s" % [fired])
+			_check(fired.size() == 8 and fired[4] > 0, "a Terra Arrasada não saiu: %s" % [fired])
 			_kill_gym(_battle.get("body"))
 			_step = 15
 			_wait = 0

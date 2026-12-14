@@ -38,6 +38,7 @@ const ELITE_SHADERS: Array[Shader] = [
 	preload("res://shaders/gym_hazard_koga.gdshader"), # 8: kits do Koga
 	preload("res://shaders/gym_hazard_sabrina.gdshader"), # 9: kits da Sabrina
 	preload("res://shaders/gym_hazard_blaine.gdshader"), # 10: kits do Blaine
+	preload("res://shaders/gym_hazard_giovanni.gdshader"), # 11: kits do Giovanni
 ]
 ## Atlas de motivos do integrante (uniform `motifs` do shader dele; null = o shader não usa). Bruno: fatia §17 do plano
 ## 2026-12-12 (tools/make_elite_bruno_motifs.py).
@@ -46,7 +47,7 @@ const ELITE_ATLAS: Array[Texture2D] = [null, preload("res://assets/vfx/elite_bru
 	preload("res://assets/vfx/gym_brock_motifs.png"), preload("res://assets/vfx/gym_misty_motifs.png"),
 	preload("res://assets/vfx/gym_surge_motifs.png"), preload("res://assets/vfx/gym_erika_motifs.png"),
 	preload("res://assets/vfx/gym_koga_motifs.png"), preload("res://assets/vfx/gym_sabrina_motifs.png"),
-	preload("res://assets/vfx/gym_blaine_motifs.png")]
+	preload("res://assets/vfx/gym_blaine_motifs.png"), preload("res://assets/vfx/gym_giovanni_motifs.png")]
 ## Bruno (§17): quanto o quad de cada skin (ordem B_* de shaders/elite_bruno.gdshaderinc) cresce além da forma, para os
 ## desenhos que saem dela (punho armado na borda, pedras que saltam, nuvens de poeira), e quanto sobe (o que cai do alto).
 const BRUNO_PAD: PackedFloat32Array = [26.0, 50.0, 60.0, 30.0, 0.0, 104.0, 104.0, 104.0, 104.0, 0.0, 30.0, 50.0, 50.0, 30.0,
@@ -129,6 +130,15 @@ const BLAINE_PAD: PackedFloat32Array = [8.0, 26.0, 0.0, 12.0, 30.0, 14.0, 0.0, 1
 const BLAINE_SKY: PackedFloat32Array = [0.0, 0.0, 0.0, 0.0, 50.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0,
 	110.0, 0.0, 0.0, 0.0, 130.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0]
 const BLAINE_STAGE := 10
+## Giovanni (fatia G1v): o mesmo, na ordem GV_* de shaders/gym_giovanni.gdshaderinc (o chifre na frente da corrida, as
+## patas dos lados do corpo, a bola de lama e o pedregulho que caem do alto, as pedras na frente da onda, o que brota das
+## fendas em pé (as lâminas de pedra são as mais altas), os espinhos da cerca, a garra na ponta, a broca e os traços de
+## lado, as pedras do Abalo).
+const GIOVANNI_PAD: PackedFloat32Array = [44.0, 12.0, 4.0, 16.0, 30.0, 26.0, 16.0, 50.0, 40.0, 14.0, 50.0, 60.0, 68.0, 30.0,
+	0.0, 30.0, 50.0, 26.0, 26.0, 50.0, 90.0, 36.0, 30.0, 50.0, 50.0, 26.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0]
+const GIOVANNI_SKY: PackedFloat32Array = [0.0, 60.0, 0.0, 30.0, 150.0, 0.0, 30.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 150.0,
+	0.0, 0.0, 0.0, 0.0, 0.0, 190.0, 0.0, 0.0, 0.0, 190.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0]
+const GIOVANNI_STAGE := 11
 const GYM_FAMILY := 5
 const ELITE_FAMILY := 6
 ## Ordem dos estilos em shaders/gym_hazard.gdshader (TY_*); o índice de Journal.types é convertido por nome.
@@ -442,6 +452,13 @@ func draw(hz: LegendHazards) -> void:
 				hy += BLAINE_PAD[en]
 				if k == LegendHazards.CIRCLE:
 					y0 = -hy - BLAINE_SKY[en]
+			elif stage == GIOVANNI_STAGE:
+				var en := e % LegendHazards.E4_PER_STAGE
+				x0 -= GIOVANNI_PAD[en]
+				x1 += GIOVANNI_PAD[en]
+				hy += GIOVANNI_PAD[en]
+				if k == LegendHazards.CIRCLE:
+					y0 = -hy - GIOVANNI_SKY[en]
 		if y0 == 0.0:
 			y0 = -hy
 		var c: Color = hz.tint[i]

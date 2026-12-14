@@ -75,6 +75,7 @@ Ensina a janela de punição no primeiro ginásio.
    **E1v. Erika, visual:** mesmo método; capturas em `docs/gym-moves/erika*.png`. Feito em 2026-12-14 (registro na seção E1v).
    **K1v. Koga, visual:** mesmo método; capturas em `docs/gym-moves/koga*.png`. Feito em 2026-12-14 (registro na seção K1v).
    **Bl1v. Blaine, visual:** mesmo método; capturas em `docs/gym-moves/blaine*.png`. Feito em 2026-12-14 (registro na seção Bl1v).
+   **G1v. Giovanni, visual:** mesmo método; capturas em `docs/gym-moves/giovanni*.png`. Feito em 2026-12-14 (registro na seção G1v).
 4. **Dono joga** e aprova o padrão. Só então os outros 7, um por fatia, na ordem de Kanto.
 
 ## Critérios de aceite (Brock)
@@ -726,3 +727,124 @@ Nós novos: nenhum. `stress_horde.tscn` não foi rodado (horda não tocada).
 - **Roda de Fogo**: `n` 4 e `len` menor leriam mais como roda.
 - **Galope em Chamas**: `act` 0,26 dá só 3 quadros de travessia; 0,4 deixaria o galope visível.
 - **Pisotão / Fogo Selvagem**: `r` 130–140 com `tele` 0,6 é quase um terço da arena; conferir jogando.
+
+## G1v. Registro do visual do Giovanni (2026-12-14)
+
+Regra **Chão Dele**. Kits e números já estavam em `data/gyms.json` (`leaders.viridian_gym`); esta fatia só desenha.
+
+### O que entrou
+
+- **Lugar do líder**: `GymMon.GIOVANNI = 11` em `LEADER_STAGE` (skins na faixa `SK_E4_0 + 32 × 11`, 26 skins `GV_*`). O
+  `LegendHazardArt` ganhou o 12º shader (`shaders/gym_hazard_giovanni.gdshader`), o atlas e as tabelas `GIOVANNI_PAD` /
+  `GIOVANNI_SKY`. Eco de 0,45 s e poses como nos outros. Elite 4 e os outros líderes não mudam (nenhum arquivo deles foi
+  alterado). Com ele, os oito ginásios têm desenho próprio; o `check_gym_kits` passou a conferir isso.
+- **Atlas** `assets/vfx/gym_giovanni_motifs.png` (`tools/make_gym_giovanni_motifs.py`): as 35 células do **Bruno** na
+  mesma ordem (o gerador importa o dele; o arquivo dele não é regravado) e 22 novas. Reaproveitadas de outros geradores,
+  sem mudança: bola de lodo, respingo (2), bolhas (3) e gota da Agatha, caveira do Koga, labareda grande do Blaine (2).
+  Desenhadas aqui: chifre e pata do Rhyhorn, cabeça de toupeira e monte de terra, ferrão e espinho da Nidoqueen,
+  megachifre, garra e veia de raiva do Nidoking, broca do Rhydon (2 quadros) e lâmina de pedra.
+- **Shader** `shaders/gym_giovanni.gdshaderinc`, incluído depois de `elite_bruno` e `gym_brock`. Reaproveita sem cópia e
+  sem alterar: pedras, lasca, cratera, estrela, poeira, pedras que saltam, rachaduras em zigue-zague, divisas e a saída
+  do anel do Bruno; `gb_snap` e `gb_front` do Brock. Cinco golpes de fenda usam uma função só (`gv_fiss`), três anéis
+  outra (`gv_nova`) e três saltos outra (`gv_leap`).
+- **Leitura em Viridian** (granito escuro, terra solta marrom com fita amarela e preta, poeira bege, luz quente das
+  lâmpadas, vermelha na fúria): o **aviso de terra e pedra é verde-água**; creme nos golpes de tipo Normal e no
+  Megachifre; magenta nos de veneno. A pedra do golpe é cinza-clara, a terra revolvida é clara, a lama é argila
+  cinzenta; tudo com contorno quase preto e o fio branco tracejado na borda da área. Laranja e amarelo ficam com a
+  arena (aviso do tremor); só a Terra Arrasada usa brasa, no golpe.
+- **Só desenho, dano 0**: as pistas das três investidas (Investida de Chifre, as duas do Estouro, Megachifre).
+- **O aro que fecha o Abalo** usa a chave `RING_KEY` (como o Inferno do Blaine): pedras rolando para dentro.
+- **Corpo**: o Rhyhorn empina e bate (pisada) e se joga para lançar as pedras; o Dugtrio bate no chão e salta aberto na
+  Magnitude; a Nidoqueen gira soltando os ferrões e bate o pé nas fendas e na cerca; o Nidoking se joga para cuspir o
+  lodo, gira no Frenesi e salta aberto na onda de lodo; o Rhydon dá o coice da Broca, bate no chão nas lâminas e treme
+  no Abalo. Investida, salto e cavar têm o movimento deles.
+- `tools/capture_gym_moves.gd`: tempos do Giovanni (`ANIM_AT`, `WIDE_AT`).
+
+### Golpe a golpe
+
+| Golpe | Aviso | Golpe | Eco |
+|---|---|---|---|
+| Investida de Chifre | chifre-fantasma correndo pela pista, divisas | chifre na frente do corpo, poeira, dois sulcos das patas | estrela onde parou, sulcos somem |
+| Terraplenar | duas patas sobem dos lados, sombra, rachaduras até a borda | batem com estrela; roda de montes de terra empurrada para fora, aros de choque | montes na borda, poeira |
+| Rajada de Pedras | pedras-fantasma tremendo na boca, rumo pontilhado com seta | pedras girando com grãos de poeira | estrela de lascas |
+| Estouro | as duas investidas e a pisada acima | — | — |
+| Cavar | monte de terra que anda com rachaduras; travado: três cabeças-fantasma sobem | o Dugtrio sai: pedras, montes em volta, aros | cratera e poeira |
+| Bomba de Lama | bola de lama cai do alto sobre a sombra | respingo em coroa, gotas saltando | bolhas |
+| Magnitude | arcos em zigue-zague de sismógrafo, divisas na saída | crista de terra dentada com pedras pulando na frente | — |
+| Ataque Triplo | cabeça-fantasma de toupeira subindo em cada círculo; depois rachaduras com montes-fantasma | a cabeça salta para fora; fendas com montes em fila e a cabeça na ponta | cabeça afunda; some em pontilhado |
+| Pancada | sombra que cresce, alvo tracejado que fecha; travada: riscos da queda | estrela grande, dois aros, rachaduras, pedras | cratera e poeira |
+| Ferroada Venenosa | ferrões-fantasma em roda no corpo, recuando | ferrões roxos de ponta verde, fio de pingos | bolha que estoura |
+| Poder da Terra | rachadura crescendo, pontas-fantasma | fenda de borda dourada; pedras e estouros de luz dourada brotam em fila | some em pontilhado |
+| Cerco Tóxico | espinhos sobem do chão em fantasma magenta, divisas na saída | cerca de espinhos roxos com gota verde, tremendo; depois a Pancada | espinhos afundam |
+| Megachifre | chifre-fantasma grande correndo, divisas | chifre piscando, três divisas verdes, riscos brancos | estrela |
+| Bomba de Lodo | bola roxa cai sobre a sombra, caveira-fantasma no chão | respingo roxo, gotas | bolhas; fica a poça roxa de fio verde |
+| Frenesi | garras-fantasma nas pontas, riscos pontilhados, veia de raiva | quatro garras girando com três riscos cada, veia de raiva pulando | garras somem |
+| Tremor Venenoso | rachaduras em magenta; arcos em gomos | fendas de fio verde com bolhas e caveiras; onda de lodo em gomos | — |
+| Broca | broca-fantasma girando devagar, rosca pontilhada, traços do lado da varredura | broca de aço girando, rosca correndo pela faixa, faísca na ponta | grãos |
+| Demolidor | pedregulho descendo sobre a sombra | estilhaça em seis pedras que voam, estrela, aros, rachaduras | cratera e poeira |
+| Lâmina de Pedra | rachaduras e pontas de lâmina em fantasma | lâminas de pedra sobem do chão em fila, uma a uma | afundam em pontilhado |
+| Abalo | rachaduras em estrela por todo o setor; depois pedras-fantasma na borda | cada rachadura joga a pedra para cima; aro de pedras que fecha, divisas na saída | buracos somem |
+| Terra Arrasada | os mesmos do Demolidor, das fendas e do anel | pedras em brasa, fendas com labaredas, crista em brasa com chamas | chamas e cratera |
+
+### Números (desempenho)
+
+`--gym=viridian_gym --bench=1`, mesma linha de comando da seção B1v, GPU integrada (Mesa Intel RPL-P), carga média
+0,6 a 1,1 (rodadas repetidas diferiram em até 0,08 ms).
+
+| Caso (Intel integrada) | Δ visíveis − escondidos (r1 / r2) | `_draw` médio | perigos máx |
+|---|---|---|---|
+| Rhyhorn (Terraplenar e Rajada de Pedras) | +0,24 / +0,22 ms | 55–60 µs | 12 |
+| Dugtrio (Lama, Magnitude, Ataque Triplo) | +0,42 / +0,34 ms | 45–49 µs | 9 |
+| Nidoqueen (Ferroada, Poder da Terra, cerca) | +0,53 / +0,52 ms | 86–90 µs | 26 |
+| Nidoking (Lodo, Frenesi, Tremor Venenoso) | +0,56 / +0,56 ms | 56–57 µs | 15 |
+| Rhydon, tudo junto | +1,13 / +1,10 ms | 53–56 µs | 16 |
+| Rhydon, só Broca / Abalo / Terra Arrasada | +0,04 / +0,51 / +0,44 ms | 37–41 µs | 1–6 |
+| Rhydon, só Lâmina de Pedra | +0,58 / +0,55 / +0,60 ms | 41–45 µs | 5 |
+
+O Rhydon com **todos os golpes ao mesmo tempo** passa da meta de 0,6 ms; o kit lança um por vez, então o caso de jogo é
+o de cada golpe. A **Lâmina de Pedra fica no limite** (0,55–0,60): são cinco faixas de 400 px com lâminas de até 90 px
+de altura, e o quad precisa dessa folga dos dois lados. Já sai cedo fora da faixa e do alcance das lâminas e não sorteia
+a rachadura longe do eixo; o que sobra é área de tela. Os anéis (Magnitude, onda de lodo, onda em brasa, aro do Abalo)
+saem só com o raio; os setores do Abalo, fora do raio e longe da cunha, antes do ângulo. Na RTX 3050 não foi medido. O
+bench não lança investida, salto nem cavar. Nós novos: nenhum. `stress_horde.tscn` não foi rodado (horda não tocada).
+
+### Verificação
+
+- `tools/run_checks.sh gym elite`: 28 verdes, sem refazer em série. O `check_gym_kits` cobre `viridian_gym` (108 golpes
+  lançados) e confere que os oito líderes têm lugar, shader, atlas e tabela próprios.
+- Capturas olhadas: `giovanni-animacao.png` (21 golpes × 6 quadros, inteira, duas vezes) e `giovanni-tela.png`
+  (Magnitude, Tremor Venenoso, Lâmina de Pedra, Abalo com o aro, Terra Arrasada). Refeitos depois de olhar: o chifre, as
+  patas, a cabeça de toupeira, o megachifre e a broca (saíam maiores que o Pokémon); o Poder da Terra (colunas de chama
+  dourada liam como fogo: viraram pedras e estouros de luz); o aviso do Abalo (manchas pontilhadas: viraram rachaduras
+  de fio inteiro, em fiadas desencontradas); a lama (marrom sobre a terra marrom: virou argila cinzenta).
+- No salão de verdade (`tools/capture_gym_viridian.gd` com `--out` fora do repositório): a pista verde-água da
+  Investida de Chifre lê sobre o granito e o tapete; foi lá que a lama marrom sumiu na terra solta.
+
+### Não verificado e pontos fracos
+
+- Ninguém jogou. A captura dos golpes usa o piso do local **sem a mecânica da arena**; no salão de verdade só foram
+  vistos dois quadros (a pista do Rhyhorn e o eco da lama antiga). Golpe por golpe sobre a terra solta acesa pela
+  lâmpada, ao lado da poeira do tremor e sob a luz vermelha da fúria, não foi visto. A lama cinzenta e os montes de
+  terra clara foram escolhidos pela cor, não conferidos lá.
+- `giovanni.png`, `giovanni-sinais.png` e `giovanni-cartao.png` foram gerados e não olhados. As poses do corpo foram
+  vistas só de passagem nas tiras. Depois da última mudança do shader (lama, saída cedo da rachadura) as capturas foram
+  refeitas e só as tiras do Dugtrio foram olhadas de novo.
+- Desenhos mais fracos: **Terraplenar** (as patas leem como blocos ou torres, pouco como patas); **Investida de Chifre**
+  (o chifre ficou pequeno: quem lê é a poeira e os sulcos); **Cavar**, o golpe (sem desenho de toupeira: é o próprio
+  corpo que sai; as três cabeças só aparecem em fantasma no fim do aviso); **Ataque Triplo** (a cabeça salta em cima do
+  jogador e o tapa por 0,3 s); **Pancada** (alvo e estrela genéricos: a cara é o corpo da Nidoqueen caindo);
+  **Frenesi** (são quatro faixas com garra na ponta, lê mais como hélice que como fúria; a veia de raiva ajuda);
+  **Tremor Venenoso**, as fendas (bolhas pequenas; as caveiras é que leem); **Poder da Terra** (estouros dourados
+  lembram a estrela de impacto).
+- A Terra Arrasada usa brasa laranja e vermelha, perto do aviso laranja do tremor e da luz de emergência da fúria (é
+  justamente o golpe de fúria). O aviso dela segue verde-água.
+
+### Propostas (não aplicadas: mexem em `data/gyms.json`)
+
+- **Ataque Triplo**: os três círculos caem todos em cima do jogador. Um desvio por golpe (ou `lead` na direção do
+  movimento) deixaria as três cabeças lado a lado, como o Dugtrio, e a cabeça não taparia o jogador.
+- **Ferroada Venenosa**: `r` 9 é pequeno para o ferrão desenhado (40 px de comprimento); `r` 11 aproxima o acerto do
+  desenho.
+- **Estouro**: `stampede-quake` com `r` 160 e `tele` 0,55 logo depois de duas investidas cobre quase um terço da arena;
+  conferir jogando.
+- **Lâmina de Pedra**: `n` 4 no lugar de 5 baixa o custo em um quinto e abre mais os corredores entre as fileiras.

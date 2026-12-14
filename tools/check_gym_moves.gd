@@ -82,7 +82,9 @@ func _run() -> void:
 	root.add_child(player)
 	player.global_position = Vector2(200, 0)
 	await process_frame
-	var member := Gyms.of("viridian_gym").team[4] # Rhydon, o ás de um ginásio ainda sem kit fixo (sorteio): 4 golpes
+	var member := Gyms.of("viridian_gym").team[4] # Rhydon; o kit sai só aqui para exercitar o sorteio dos tipos (4 golpes)
+	member.kit.clear()
+	member.slots = 4
 	var brain: Node = (load("res://scripts/gym_mon.gd") as GDScript).new()
 	body.add_child(brain)
 	brain.call("setup", member, 1.0, 1.0, Color.WHITE, 3)

@@ -7,6 +7,7 @@ extends Node
 
 const CampScene := preload("res://scripts/camp_scene.gd")
 const CampMenu := preload("res://scripts/camp_menu.gd")
+const ProfileService := preload("res://scripts/online/profile_service.gd")
 
 ## Largura em que a Pokédex e o Gacha foram desenhados (antes ao lado da barra lateral).
 const SCREEN_W := 1056.0
@@ -25,6 +26,11 @@ var _mastery: Control
 var _shop: Control
 var _traits: Control
 var _tcg_album: Control
+## Perfil e vitrine (plano 2026-12-13-online-profile): um serviço só, para a tela Social e o álbum.
+var _profile: Node
+var _social: Control
+## Quem abriu o álbum ("social" = a tela Social, que volta a abrir ao fechar).
+var _tcg_from := ""
 var _map: Control
 ## Quem abriu a tela de Traits ("dex" = a ficha da Pokédex, que volta a abrir ao fechar).
 var _traits_from := ""
@@ -62,6 +68,7 @@ func _ready() -> void:
 	_menu.gacha_requested.connect(open_gacha)
 	_menu.traits_requested.connect(open_traits)
 	_menu.tcg_requested.connect(open_tcg)
+	_menu.social_requested.connect(open_social)
 	_menu.upgrades_requested.connect(open_upgrades)
 	_menu.mastery_requested.connect(open_mastery)
 	_menu.shop_requested.connect(open_shop)
@@ -117,9 +124,22 @@ func _ready() -> void:
 	host.add_child(_traits)
 	_dex.connect("traits_requested", func(dex: int) -> void: open_traits(dex, "dex"))
 	# Álbum TCG (plano 2026-12-09-album-tcg): mora na Coleção.
+	_profile = ProfileService.new()
+	_profile.name = "PerfilOnline"
+	add_child(_profile)
+	_profile.connect("updated", _refresh_social)
 	_tcg_album = (load("res://scripts/tcg_album_ui.gd") as Script).new()
-	_tcg_album.closed.connect(back_to_title)
+	_tcg_album.closed.connect(_close_tcg)
+	_tcg_album.call("set_profile_service", _profile)
 	host.add_child(_tcg_album)
+	# Social (plano 2026-12-13-online-profile): mora na Coleção, ao lado do Álbum.
+	_social = (load("res://scripts/online/social_ui.gd") as Script).new()
+	_social.name = "Social"
+	_social.call("set_service", _profile)
+	_social.call("set_books", _meta)
+	_social.connect("closed", back_to_title)
+	_social.connect("album_requested", open_tcg.bind("social"))
+	host.add_child(_social)
 	# Mapa-múndi e mapa regional: tela de 1280 px (fora da moldura de 1056), por cima do escurecimento.
 	_map = (load("res://scripts/region_map_ui.gd") as Script).new()
 	_map.name = "Mapa"
@@ -182,6 +202,8 @@ func _unhandled_input(event: InputEvent) -> void:
 			_map.call("back")
 		elif _open_screen == "tcg":
 			_tcg_album.call("back")
+		elif _open_screen == "social":
+			_social.call("back")
 		else:
 			back_to_title()
 		get_viewport().set_input_as_handled()
@@ -275,9 +297,40 @@ func open_gacha() -> void:
 	_show_screen("gacha")
 
 
-func open_tcg() -> void:
+## `from` "social": fechar o álbum volta para a tela Social.
+func open_tcg(from := "") -> void:
+	_tcg_from = from
 	_menu.select("collection")
+	_refresh_profile()
 	_show_screen("tcg")
+
+
+func _close_tcg() -> void:
+	if _tcg_from == "social":
+		_tcg_from = ""
+		open_social()
+		return
+	back_to_title()
+
+
+func open_social() -> void:
+	_menu.select("collection")
+	_refresh_profile()
+	_show_screen("social")
+
+
+## Pede o perfil ao servidor; sem sessão não pede nada (o álbum segue como offline).
+func _refresh_profile() -> void:
+	if bool(_profile.call("is_online")):
+		_profile.call("refresh")
+
+
+## Legenda do botão Social: o apelido quando já existe.
+func _refresh_social() -> void:
+	var text := ""
+	if bool(_profile.call("has_nickname")):
+		text = str(_profile.get("profile").get("nickname", ""))
+	_menu.set_social_summary(text)
 
 
 ## Fecha Pokédex/Gacha e volta para o acampamento, com o foco no que abriu a tela.
@@ -285,7 +338,7 @@ func back_to_title() -> void:
 	var was := _open_screen
 	_show_screen("")
 	_refresh_partner()
-	_menu.refocus({"dex": "Pokedex", "gacha": "Gacha", "upgrades": "Tenda", "mastery": "Maestria", "shop": "Loja", "traits": "Traits", "tcg": "AlbumTCG", "map": "Partir", "badges": "Insignias"}.get(was, ""))
+	_menu.refocus({"dex": "Pokedex", "gacha": "Gacha", "upgrades": "Tenda", "mastery": "Maestria", "shop": "Loja", "traits": "Traits", "tcg": "AlbumTCG", "social": "Social", "map": "Partir", "badges": "Insignias"}.get(was, ""))
 
 
 ## "Partir": escurece a tela e entra na run. A entrada fica travada durante o fade.
@@ -382,6 +435,7 @@ func _show_screen(which: String) -> void:
 	_shop.visible = which == "shop"
 	_traits.visible = which == "traits"
 	_tcg_album.visible = which == "tcg"
+	_social.visible = which == "social"
 	_map.visible = which == "map"
 	_badges.visible = which == "badges"
 	_picker.visible = false
@@ -390,6 +444,9 @@ func _show_screen(which: String) -> void:
 	if which == "tcg":
 		_tcg_album.call("open")
 		_tcg_album.call("focus_default")
+	elif which == "social":
+		_social.call("open")
+		_social.call("focus_default")
 	# Teclado/controle: a tela aberta já chega com foco.
 	if which == "upgrades":
 		_upgrades.call("open")

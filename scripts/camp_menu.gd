@@ -17,6 +17,8 @@ signal gacha_requested
 signal traits_requested
 ## Abrir a tela de Álbum TCG (plano 2026-12-09-album-tcg).
 signal tcg_requested
+## Abrir a tela Social (plano 2026-12-13-online-profile).
+signal social_requested
 ## Abrir a Tenda de Pesquisa (a tela das melhorias; plano hud-melhorias).
 signal upgrades_requested
 ## Abrir a tela de Maestria (plano maestria).
@@ -887,6 +889,11 @@ func _build_collection() -> void:
 	tcg.name = "AlbumTCG"
 	tcg.pressed.connect(func() -> void: tcg_requested.emit())
 	col.add_child(tcg)
+	var social := _option("Social", "Seu perfil e a vitrine de cartas.")
+	social.add_child(_count_label("ContagemSocial"))
+	social.name = "Social"
+	social.pressed.connect(func() -> void: social_requested.emit())
+	col.add_child(social)
 
 
 ## Volumes (plano 2026-12-08-som) entram numa linha só, Música e Efeitos lado a lado. Para caber acima do rodapé em
@@ -1158,6 +1165,13 @@ func set_tcg_count(owned: int, total: int) -> void:
 	var lbl := panel.find_child("ContagemTcg", true, false) as Label
 	if lbl:
 		lbl.text = "%d / %d" % [owned, total]
+
+
+## Legenda à direita do botão Social: o apelido, ou como entrar.
+func set_social_summary(text: String) -> void:
+	var lbl := (_panels["collection"] as Control).find_child("ContagemSocial", true, false) as Label
+	if lbl:
+		lbl.text = text
 
 
 ## Devolve o foco para a opção que abriu a tela (ou a padrão da aba).

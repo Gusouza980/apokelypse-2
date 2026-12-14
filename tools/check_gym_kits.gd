@@ -1,12 +1,12 @@
 extends SceneTree
 
-## Líderes com kit fixo (plano docs/plans/2026-12-14-lideres-padrao-elite.md): Brock e Misty. Confere os dados (kit,
+## Líderes com kit fixo (plano docs/plans/2026-12-14-lideres-padrao-elite.md): de Brock a Koga. Confere os dados (kit,
 ## aviso mínimo, regra), o dano por nível da ficha, as fases por vida e roda cada golpe de topo numa arena, com a skin
 ## desenhada do líder (o lugar dele em GymMon.LEADER_STAGE) em todo perigo.
 ## Uso: godot --headless --fixed-fps 60 --path . --script res://tools/check_gym_kits.gd
 
 ## Por ginásio com kit: aviso mínimo, fases, golpes de topo (equipe, ás).
-const KITS := {"pewter_gym": [0.6, 2, 3, 4], "cerulean_gym": [0.55, 2, 3, 4], "vermilion_gym": [0.55, 2, 3, 4], "celadon_gym": [0.5, 2, 3, 4]}
+const KITS := {"pewter_gym": [0.6, 2, 3, 4], "cerulean_gym": [0.55, 2, 3, 4], "vermilion_gym": [0.55, 2, 3, 4], "celadon_gym": [0.5, 2, 3, 4], "fuchsia_gym": [0.5, 2, 3, 4]}
 
 var _fail := 0
 var _host: Node2D
@@ -151,6 +151,20 @@ func _physics_process(_delta: float) -> bool:
 			if int(_brain.get("_dash_phase")) != 0 or mv.cast == Gyms.C_CHANNEL:
 				_check(hz.dmg[h] == 0.0, "%s %s: a pista ou o canal desenhado não pode ferir" % [m.name, mv.id])
 		_check(hz.echo > 0.0 and bool(_brain.get("_drawn")), "%s: sem eco nem poses" % m.name)
+		# K1v: o golpe repetido pelo clone de fumaça (GymMon.mimic, arena de Veneno) sai com o mesmo desenho do verdadeiro,
+		# nascendo no clone: mesma skin, mesma altura do corpo (`thick`) e, no Lodo, a distância até o clone (`reach`).
+		if int(_mon.call("leader_stage", m)) == int(_mon.get("KOGA")) and mv.pattern != "" and mv.pattern != "dash":
+			var real := hz.count
+			var from := Vector2(-180.0, 90.0)
+			_brain.call("mimic", from, mv, 0.5, Color.RED)
+			_check(hz.count == real * 2 or mv.leave != Gyms.LEAVE_NONE, "%s: o clone não repetiu (%d de %d)" % [mv.id, hz.count - real, real])
+			for h in range(real, hz.count):
+				var twin := h - real
+				_check(hz.skin[h] == hz.skin[twin] and hz.kind[h] == hz.kind[twin], "%s: o clone usa outro desenho" % mv.id)
+				if hz.kind[h] == LegendHazards.LINE or mv.id == "sludge":
+					_check(is_equal_approx(hz.thick[h], hz.thick[twin]) and hz.thick[h] > 0.0, "%s: o desenho do clone não nasce no corpo dele" % mv.id)
+				if mv.id == "sludge":
+					_check(absf(hz.reach[h] - hz.pos[h].distance_to(from + Vector2(0.0, 14.0))) < 0.5, "sludge: o lodo do clone não sai do clone")
 	elif _frames == 420:
 		if mv.cast == Gyms.C_CHANNEL:
 			_check(int(_brain.get("channels_done")) == 1, "%s: canal não completou" % mv.id)

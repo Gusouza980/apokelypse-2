@@ -35,13 +35,15 @@ const ELITE_SHADERS: Array[Shader] = [
 	preload("res://shaders/gym_hazard_misty.gdshader"), # 5: kits da Misty
 	preload("res://shaders/gym_hazard_surge.gdshader"), # 6: kits do Lt. Surge
 	preload("res://shaders/gym_hazard_erika.gdshader"), # 7: kits da Erika
+	preload("res://shaders/gym_hazard_koga.gdshader"), # 8: kits do Koga
 ]
 ## Atlas de motivos do integrante (uniform `motifs` do shader dele; null = o shader não usa). Bruno: fatia §17 do plano
 ## 2026-12-12 (tools/make_elite_bruno_motifs.py).
 const ELITE_ATLAS: Array[Texture2D] = [null, preload("res://assets/vfx/elite_bruno_motifs.png"),
 	preload("res://assets/vfx/elite_agatha_motifs.png"), preload("res://assets/vfx/elite_lance_motifs.png"),
 	preload("res://assets/vfx/gym_brock_motifs.png"), preload("res://assets/vfx/gym_misty_motifs.png"),
-	preload("res://assets/vfx/gym_surge_motifs.png"), preload("res://assets/vfx/gym_erika_motifs.png")]
+	preload("res://assets/vfx/gym_surge_motifs.png"), preload("res://assets/vfx/gym_erika_motifs.png"),
+	preload("res://assets/vfx/gym_koga_motifs.png")]
 ## Bruno (§17): quanto o quad de cada skin (ordem B_* de shaders/elite_bruno.gdshaderinc) cresce além da forma, para os
 ## desenhos que saem dela (punho armado na borda, pedras que saltam, nuvens de poeira), e quanto sobe (o que cai do alto).
 const BRUNO_PAD: PackedFloat32Array = [26.0, 50.0, 60.0, 30.0, 0.0, 104.0, 104.0, 104.0, 104.0, 0.0, 30.0, 50.0, 50.0, 30.0,
@@ -95,6 +97,15 @@ const ERIKA_SKY: PackedFloat32Array = [0.0, 0.0, 40.0, 0.0, 0.0, 0.0, 0.0, 0.0, 
 	0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0]
 const ERIKA_STAGE := 7
 const ERIKA_ACID := 4
+## Koga (fatia K1v): o mesmo, na ordem KG_* de shaders/gym_koga.gdshaderinc (o arco do Lodo, os gomos da nuvem, os aros
+## nos olhos da Venomoth, as escamas que caem do alto, as meias-luas, os pingos da Pancada, a fumaça de onde sai o Golpe
+## de Fumaça, a fumaça da Explosão, as shurikens do anel). No Lodo (KOGA_LOB) o quad deita de quem lança ao alvo.
+const KOGA_PAD: PackedFloat32Array = [70.0, 8.0, 6.0, 4.0, 44.0, 12.0, 6.0, 8.0, 30.0, 0.0, 30.0, 8.0, 76.0, 16.0,
+	40.0, 8.0, 76.0, 12.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0]
+const KOGA_SKY: PackedFloat32Array = [0.0, 0.0, 0.0, 0.0, 0.0, 96.0, 0.0, 0.0, 130.0, 20.0, 0.0, 70.0, 0.0, 0.0,
+	0.0, 70.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0]
+const KOGA_STAGE := 8
+const KOGA_LOB := 0
 const GYM_FAMILY := 5
 const ELITE_FAMILY := 6
 ## Ordem dos estilos em shaders/gym_hazard.gdshader (TY_*); o índice de Journal.types é convertido por nome.
@@ -380,6 +391,16 @@ func draw(hz: LegendHazards) -> void:
 					y0 = -hy - ERIKA_SKY[en]
 					if en == ERIKA_ACID:
 						ax = face # o quad deita do corpo ao alvo
+						x0 -= len
+			elif stage == KOGA_STAGE:
+				var en := e % LegendHazards.E4_PER_STAGE
+				x0 -= KOGA_PAD[en]
+				x1 += KOGA_PAD[en]
+				hy += KOGA_PAD[en]
+				if k == LegendHazards.CIRCLE:
+					y0 = -hy - KOGA_SKY[en]
+					if en == KOGA_LOB:
+						ax = face # o quad deita de quem lança (o Koffing ou o clone) ao alvo
 						x0 -= len
 		if y0 == 0.0:
 			y0 = -hy

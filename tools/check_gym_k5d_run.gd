@@ -114,7 +114,7 @@ func _process(_delta: float) -> bool:
 			if _wait < 480:
 				return false
 			var fired: PackedInt32Array = _battle.get("brain").get("fired")
-			_check(int(_battle.get("brain").get("shots")) > 0, "Koffing: anel e leque %s" % [fired])
+			_check(fired.size() == 3, "Koffing: golpes %s" % [fired])
 			_hud_checks("KOFFING", "KOGA 1/4")
 			_kill_gym(_battle.get("body"))
 			_step = 6
@@ -134,7 +134,7 @@ func _process(_delta: float) -> bool:
 			if _wait < 600:
 				return false
 			var brain: Node = _battle.get("brain")
-			_check(int(brain.get("shots")) > 0, "Venomoth: tiros %d" % int(brain.get("shots")))
+			_check((brain.get("fired") as PackedInt32Array).size() == 3, "Venomoth: golpes %s" % [brain.get("fired")])
 			_kill_gym(_battle.get("body"))
 			_step = 8
 			_wait = 0
@@ -216,7 +216,7 @@ func _process(_delta: float) -> bool:
 			_member_checks(3)
 			_hud_checks("WEEZING", "ÁS DE KOGA")
 			var rage: PackedInt32Array = _battle.get("brain").get("fired")
-			_check(rage[rage.size() - 1] == 0, "o anel da fúria saiu antes: %s" % [rage])
+			_check(rage[4] == 0, "a Arte Ninja saiu antes: %s" % [rage])
 			var b: Variant = _battle.get("body")
 			_hurt_gym_to_rage(b)
 			_step = 14
@@ -235,7 +235,7 @@ func _process(_delta: float) -> bool:
 			_check(int(mech.get("vents")) > 3 and int(mech.get("pool_vents")) > 0 and int(mech.get("bombs")) >= 2, "dojo em fúria: levas %d, poças %d, bombas %d"
 				% [int(mech.get("vents")), int(mech.get("pool_vents")), int(mech.get("bombs"))])
 			var fired: PackedInt32Array = _battle.get("brain").get("fired")
-			_check(fired.size() == 4 and fired[3] > 0, "o anel da fúria não saiu: %s" % [fired])
+			_check(fired.size() == 8 and fired[4] > 0, "a Arte Ninja não saiu: %s" % [fired])
 			_kill_gym(_battle.get("body"))
 			_step = 16
 			_wait = 0
@@ -344,7 +344,7 @@ func _bomb_checks() -> void:
 		cl.global_position = keep
 	_check(nearest_clone, "a mira automática devia poder escolher o clone")
 	var brain: Node = _battle.get("brain")
-	brain.set("_rest", 0.0) # um golpe já (o de um ponto: os clones repetem)
+	brain.call("_kit_start", 0) # a Onda de Lodo já (golpe de padrão: os clones repetem)
 	_shots0 = int(_horde.get("shots").get("count"))
 
 

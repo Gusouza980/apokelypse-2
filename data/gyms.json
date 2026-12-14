@@ -488,7 +488,8 @@
      "..........................."
     ]
    },
-   "team": [
+   "rule": {"id": "ninja_trick", "name": "Truque Ninja", "text": "A fumaça engana, o aviso não: leia a marca no chão e saia dela antes de atacar."},
+      "team": [
     {
      "dex": 109,
      "hp": 16000,
@@ -496,11 +497,13 @@
      "touch": 16,
      "scale": 1.7,
      "radius_k": 1.5,
-     "moves": {
-      "slots": 3,
-      "every": 1.7,
-      "dmg": 12
-     }
+     "moves": {"every": 1.7, "dmg": 12, "kit_k": 1.0},
+          "phases": 2,
+          "kit": [
+            {"id": "sludge", "name": "Lodo", "type": "poison", "cast": "burst", "phase": 1, "rest": 1.7, "tele": 0.6, "k": 1.2, "n": 2, "r": 50, "leave": "poison_pool", "leave_r": 38, "leave_life": 3.0, "leave_k": 0.3},
+            {"id": "smog", "name": "Poluição", "type": "poison", "cast": "drift_zones", "phase": 1, "rest": 1.7, "tele": 0.6, "k": 0.7, "n": 3, "r": 42, "orbit": 150, "speed": 46, "pull": 20, "life": 4.5},
+            {"id": "gas-burst", "name": "Explosão de Gás", "type": "poison", "cast": "radial_waves", "phase": 2, "rest": 1.8, "tele": 0.6, "k": 0.9, "n": 10, "waves": 2, "speed": 130, "r": 10, "spin": 0.31, "life": 3.0, "recover": 1.0}
+          ]
     },
     {
      "dex": 49,
@@ -509,11 +512,13 @@
      "touch": 16,
      "scale": 1.6,
      "radius_k": 1.5,
-     "moves": {
-      "slots": 3,
-      "every": 1.7,
-      "dmg": 14
-     }
+     "moves": {"every": 1.7, "dmg": 14, "kit_k": 1.0},
+          "phases": 2,
+          "kit": [
+            {"id": "psybeam", "name": "Raio Psíquico", "type": "psychic", "cast": "beam", "phase": 1, "rest": 1.7, "tele": 0.65, "lock": 0.2, "k": 1.2, "len": 440, "width": 34},
+            {"id": "poison-powder", "name": "Pó Venenoso", "type": "poison", "cast": "rain", "phase": 1, "rest": 1.7, "tele": 0.6, "k": 0.9, "n": 5, "r": 40, "recover": 0.9},
+            {"id": "silver-wind", "name": "Vento Prateado", "type": "bug", "cast": "cone", "phase": 2, "rest": 1.8, "tele": 0.65, "lock": 0.15, "k": 1.4, "half": 0.7, "len": 300, "push": 120, "recover": 1.1}
+          ]
     },
     {
      "dex": 89,
@@ -522,11 +527,14 @@
      "touch": 22,
      "scale": 1.8,
      "radius_k": 1.7,
-     "moves": {
-      "slots": 3,
-      "every": 1.7,
-      "dmg": 13
-     }
+     "moves": {"every": 1.7, "dmg": 13, "kit_k": 1.0},
+          "phases": 2,
+          "kit": [
+            {"id": "sludge-wave", "name": "Onda de Lodo", "type": "poison", "cast": "nova", "phase": 1, "rest": 1.7, "tele": 0.65, "k": 1.1, "r0": 24, "r1": 280, "thick": 32, "gap": 0.75},
+            {"id": "body-slam", "name": "Pancada", "type": "normal", "cast": "leap", "phase": 1, "rest": 1.8, "tele": 0.7, "big": true, "lock": 0.25, "k": 2.0, "r": 76, "leave": "poison_pool", "leave_r": 54, "leave_life": 3.5, "leave_k": 0.3, "recover": 1.2},
+            {"id": "acid-armor", "name": "Armadura Ácida", "type": "poison", "cast": "guard", "phase": 2, "rest": 1.7, "tele": 1.8, "guard_k": 0.5, "big": false, "steps": [{"at": 1.8, "use": "armor-burst"}]},
+            {"id": "armor-burst", "name": "Armadura Ácida", "type": "poison", "cast": "pulse", "sub": true, "tele": 0.7, "k": 1.6, "r": 160}
+          ]
     },
     {
      "dex": 110,
@@ -535,11 +543,18 @@
      "touch": 24,
      "scale": 1.9,
      "radius_k": 1.7,
-     "moves": {
-      "slots": 4,
-      "every": 1.4,
-      "dmg": 12
-     }
+     "moves": {"every": 1.4, "dmg": 17, "kit_k": 1.0},
+          "phases": 2,
+          "kit": [
+            {"id": "toxic-mines", "name": "Tóxico", "type": "poison", "cast": "mines", "phase": 1, "rest": 1.5, "tele": 0.55, "k": 0.9, "n": 4, "r": 34, "life": 5.0},
+            {"id": "smoke-strike", "name": "Golpe de Fumaça", "type": "poison", "cast": "blink_behind", "phase": 1, "rest": 1.7, "tele": 0.55, "k": 1.5, "r": 64, "dist": 110, "ahead": 50, "recover": 1.0},
+            {"id": "explosion", "name": "Explosão", "type": "normal", "cast": "channel", "phase": 2, "rest": 1.8, "tele": 0.5, "channel": {"secs": 2.4, "break_pct": 0.04}, "steps": [{"at": 0.0, "use": "explosion-boom"}]},
+            {"id": "explosion-boom", "name": "Explosão", "type": "normal", "cast": "pulse", "sub": true, "tele": 0.7, "big": true, "k": 2.2, "r": 200},
+            {"id": "ninja-art", "name": "Arte Ninja", "type": "poison", "cast": "combo", "rage": true, "rest": 1.8, "recover": 1.2, "steps": [{"at": 0.0, "use": "ninja-mines"}, {"at": 0.7, "use": "ninja-strike"}, {"at": 2.0, "use": "ninja-nova"}]},
+            {"id": "ninja-mines", "name": "Arte Ninja", "type": "poison", "cast": "mines", "sub": true, "tele": 0.55, "k": 0.8, "n": 4, "r": 34, "life": 4.0},
+            {"id": "ninja-strike", "name": "Arte Ninja", "type": "poison", "cast": "blink_behind", "sub": true, "tele": 0.55, "k": 1.4, "r": 64, "dist": 110, "ahead": 50},
+            {"id": "ninja-nova", "name": "Arte Ninja", "type": "poison", "cast": "nova", "sub": true, "tele": 0.65, "k": 1.2, "r0": 24, "r1": 300, "thick": 32, "gap": 0.7}
+          ]
     }
    ]
   },

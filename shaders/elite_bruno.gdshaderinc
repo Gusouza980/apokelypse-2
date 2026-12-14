@@ -90,7 +90,9 @@ const int R_VOLT = 7;
 const int R_DUST = 8;
 const int R_IMPACT = 9;
 const int R_EARTH = 10;
-const vec3 BR_RAMP[33] = vec3[33](
+const int R_WATER = 11; // Brock (shaders/gym_brock.gdshaderinc): água do Jato d'Água
+const int R_SHELL = 12; // e a casca do Kabutops
+const vec3 BR_RAMP[39] = vec3[39](
 	vec3(0.54, 0.11, 0.11), vec3(0.85, 0.23, 0.16), vec3(1.0, 0.48, 0.35), // luva
 	vec3(0.33, 0.31, 0.30), vec3(0.55, 0.52, 0.49), vec3(0.76, 0.74, 0.68), // pedra (Onix)
 	vec3(0.35, 0.39, 0.47), vec3(0.60, 0.65, 0.73), vec3(0.87, 0.91, 0.96), // aço
@@ -101,7 +103,9 @@ const vec3 BR_RAMP[33] = vec3[33](
 	vec3(0.69, 0.54, 0.06), vec3(1.0, 0.91, 0.29), vec3(1.0, 0.97, 0.75), // trovão
 	vec3(0.60, 0.50, 0.36), vec3(0.847, 0.753, 0.604), vec3(0.95, 0.89, 0.77), // poeira
 	vec3(1.0, 0.682, 0.38), vec3(1.0, 0.949, 0.69), vec3(1.0, 1.0, 1.0), // impacto
-	vec3(0.30, 0.21, 0.13), vec3(0.50, 0.36, 0.22), vec3(0.70, 0.55, 0.36)); // terra
+	vec3(0.30, 0.21, 0.13), vec3(0.50, 0.36, 0.22), vec3(0.70, 0.55, 0.36), // terra
+	vec3(0.10, 0.32, 0.62), vec3(0.24, 0.56, 0.90), vec3(0.62, 0.84, 1.0), // água
+	vec3(0.42, 0.30, 0.16), vec3(0.66, 0.50, 0.28), vec3(0.86, 0.72, 0.46)); // casca
 
 const vec2 BR_E = vec2(1.0, 0.0); // desenho em pé (sem giro)
 

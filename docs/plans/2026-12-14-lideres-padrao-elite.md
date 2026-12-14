@@ -60,7 +60,7 @@ Ensina a janela de punição no primeiro ginásio.
 | | Constrição (1) | anel que fecha com a abertura girando | o corpo do Onix em gomos apertando |
 | | Paciência (2) | canal; se não for interrompido, solta um anel forte | Onix encolhe, pedras sobem, explode |
 | Kabutops | Foice Cruzada (1) | duas linhas em X no jogador | dois cortes de foice |
-| | Jato d'Água (1) | investida que deixa poça lenta | foices à frente, rastro de água |
+| | Jato d'Água (1) | investida rápida com rastro de água (a poça lenta ficou de fora) | foices à frente, rastro de água |
 | | Deslize de Pedras (2) | pedras em sequência pela arena | avalanche com sombras |
 | | Dança das Foices (fúria) | combo: jato, cruz e giro; exposto no fim | arcos de foice e estrela de impacto |
 
@@ -69,7 +69,7 @@ Ensina a janela de punição no primeiro ginásio.
 1. **B0. Infraestrutura:** kit em ginásio comum (fase por fração de vida, regra no cartão, skins por líder, família de
    shader); nada muda para quem não tem kit.
 2. **B1. Brock, lógica e dados:** kits em `data/gyms.json`, check novo, ajuste dos checks K3.
-3. **B1v. Brock, visual:** subagente Fable 5.2; capturas em `docs/gym-moves/brock*.png`.
+3. **B1v. Brock, visual:** subagente Fable 5.2; capturas em `docs/gym-moves/brock*.png`. Feito em 2026-12-14 (registro na seção B1v).
 4. **Dono joga** e aprova o padrão. Só então os outros 7, um por fatia, na ordem de Kanto.
 
 ## Critérios de aceite (Brock)
@@ -81,3 +81,89 @@ Ensina a janela de punição no primeiro ginásio.
 - [ ] Cada golpe é reconhecível na captura sem ler o nome.
 - [ ] Desempenho: pior caso com até 48 perigos, custo do desenho < 0,6 ms.
 - [ ] O dono jogou e aprovou.
+
+## B1v. Registro do visual do Brock (2026-12-14)
+
+### O que entrou
+
+- **Lugar do líder nas tabelas da Liga**: `GymMon.BROCK = 4` (`LEADER_STAGE`), depois dos quatro integrantes. As skins
+  ficam na faixa `SK_E4_0 + 32 × 4`; `LegendHazardArt` ganhou o 5º shader (`shaders/gym_hazard_brock.gdshader`), o atlas
+  e as tabelas de folga `BROCK_PAD` / `BROCK_SKY`. O Brock passa a ter eco (0,45 s), direção nos círculos e poses do
+  corpo (`E4_DRAWN[4]`). Quem não está em `LEADER_STAGE` segue com o visual por tipo: os outros 7 ginásios não mudam.
+- **Atlas** `assets/vfx/gym_brock_motifs.png` (`tools/make_gym_brock_motifs.py`): as 35 células do Bruno na mesma ordem
+  (o gerador importa o do Bruno, sem cópia) e 9 novas: braço de pedra do Geodude, cabeça do Onix, foice do Kabutops (2
+  tamanhos), corte em meia-lua, gota, respingo (2 quadros) e proa d'água.
+- **Shader** `shaders/gym_brock.gdshaderinc` (12 skins `GB_*`), incluído depois de `elite_bruno.gdshaderinc`: as peças
+  do Bruno (`br_boulder`, `br_cage`, `br_quake`, poeira, cratera, estrela) são chamadas, não copiadas. Paleta de aviso
+  por tipo do golpe: areia (pedra e terra), azul (água) e verde (inseto). `BR_RAMP` ganhou duas rampas no fim (água e
+  casca); as do Bruno não mudaram.
+- **Pista desenhada das investidas**: uma linha de **dano 0** no lote dos perigos (`_dash_lane`), na mesma faixa por onde
+  o corpo corre; quem fere continua sendo o corpo. O shader desenha aviso, corrida e eco. A pista de pixels antiga
+  (`_draw_lane`) não desenha quando há pista do líder. O canal da Paciência usa um círculo de dano 0 (`@charge`) para
+  as pedras que sobem; se o canal quebra, o círculo expira.
+- **Corpo**: pose nova `PO_BURST`; o Geodude **gira** no Rolamento (passos de 45° em volta do meio do corpo: `set_tilt`
+  passou a receber o pivô); o Onix encolhe durante o canal e salta aberto no estouro.
+- `GymBattle` aquece o shader do líder no cartão de apresentação, como na Liga (`GymMon.skin_stage`).
+- `tools/capture_gym_moves.gd --gym=pewter_gym` (folha, `--anim=1`, `--wide=1`, `--bench=1`).
+
+### Golpe a golpe
+
+| Golpe | Aviso | Golpe | Eco |
+|---|---|---|---|
+| Rolamento | pedra-fantasma rolando pela pista, divisas, Geodude girando no lugar | o corpo gira e abre o sulco; torrões saltam, poeira atrás | o sulco some em pontilhado |
+| Arremesso de Pedra | o braço de trás arma com a pedra na mão, o da frente lança; a pedra voa em arco até a sombra | crava, racha, pedras saltam | cratera e entulho |
+| Magnitude | dois punhos de pedra descem dos lados do corpo; rachaduras até o alcance | punhos cravam com estrelas; onda de entulho | punhos e crateras |
+| Tumba de Rochas | muralha que cai pedra a pedra; pedregulhos descendo dentro | muralha treme; pedregulhos cravam | poeira |
+| Constrição | corpo-fantasma em gomos no raio de fora, com a cabeça e a cauda nas bordas da abertura | os gomos apertam tremendo; a cabeça avança com a abertura | poeira |
+| Paciência | Onix encolhe; 8 pedras saem do chão e giram em volta; no fim chegam perto | estrela grande e anel de pedregulhos rolando para fora | cratera e poeira |
+| Foice Cruzada | duas foices erguidas no começo de cada linha, X no alvo | cortes em meia-lua e talho claro; estrela no cruzamento | talho some |
+| Jato d'Água | foices cruzadas à frente, proa-fantasma correndo, gotas na faixa | foices e proa d'água na frente, esteira em V, gotas | esteira some, respingo no fim |
+| Deslize de Pedras | pedregulhos rolando de lado com riscos, sombras | cravam e racham | cratera e entulho |
+| Dança das Foices | jato, cruz e giro acima | no giro, as duas foices dão a volta com rastro em arco | poeira na borda |
+
+### Números (desempenho)
+
+`__GL_SYNC_TO_VBLANK=0 godot --resolution 1280x720 --fixed-fps 60 --disable-vsync -s tools/capture_gym_moves.gd --
+--gym=pewter_gym --bench=1`, 2 rodadas. **A máquina desta sessão só tinha a GPU integrada (Mesa Intel RPL-P)**; os
+números de referência dos planos anteriores são da RTX 3050. Por isso o Bruno e o visual por tipo foram medidos de novo
+aqui, na mesma GPU, para comparar.
+
+| Caso (Intel integrada) | Δ visíveis − escondidos (r1 / r2) | `_draw` médio | perigos máx |
+|---|---|---|---|
+| Brock, Geodude | +0,52 / +0,54 ms | 45 µs | 6 |
+| Brock, Onix | +0,52 / +0,53 ms | 44–48 µs | 5 |
+| Brock, Kabutops | +0,89 / +0,93 ms | 51–52 µs | 12 |
+| Bruno (Onix, Hitmonchan, Hitmonlee, Onix 2, Machamp) | +0,64 / +0,39 / +0,73 / +0,63 / +1,02 ms | 44–58 µs | 6–18 |
+| Visual por tipo (o de antes; 6 tipos) | +0,26 a +0,33 ms | 58–69 µs | 28–29 |
+
+Leitura: o Brock custa o mesmo que o Bruno nesta GPU (0,5–0,9 contra 0,4–1,0 ms). Na RTX 3050 o Bruno mediu
++0,07 a +0,19 ms (§17.5 do plano da Liga) e o visual por tipo +0,07 ms; pela mesma proporção o Brock ficaria perto de
+0,1–0,2 ms. **A meta de < 0,6 ms na RTX 3050 não pôde ser medida**; na GPU integrada o Kabutops passa dela (0,9 ms),
+puxado pelos 7 pedregulhos do Deslize (peça do Bruno, quads altos). CPU: `_draw` de 44–52 µs. Nós novos: nenhum. O
+bench não lança investida nem canal (uma linha ou um círculo cada). `stress_horde.tscn` não foi rodado (horda não tocada).
+
+### Verificação
+
+- `tools/run_checks.sh gym elite`: 28 verdes (o `check_elite_four_lorelei` falhou em paralelo e passou em série, como
+  nas fatias da Liga). O `check_gym_kits` ganhou: skin do líder em todo perigo do Brock, pista e canal com dano 0, eco
+  ligado, e `skin_stage` −1 nos outros ginásios.
+- Elite 4 sem mudança de desenho: `--league=1 --anim=1 --only=Onix` antes e depois difere só no quadro de animação do
+  jogador (47 × 52 px por célula); os perigos saem idênticos, pixel a pixel.
+- Capturas olhadas: `docs/gym-moves/brock.png`, `brock-animacao.png` (10 golpes × 6 quadros), `brock-tela.png`
+  (Magnitude, Constrição e Paciência em tela inteira), `brock-sinais.png`, `brock-cartao.png`.
+
+### Não verificado e pontos fracos
+
+- Ninguém jogou. Só quadros parados, com um `Sprite2D` simples na ferramenta; o giro do Geodude com o `PmdSprite` real
+  (pivô no meio do corpo) e o raio real do corpo (a pista tem a largura dele) não foram vistos no duelo.
+- Desenhos mais fracos: **Rolamento** (a pista é curta, 150 px, e o sulco é discreto; o que lê é o corpo girando e a
+  poeira); **Jato d'Água** (as foices cruzadas na frente leem menos que a proa e a esteira); o **braço** do Arremesso é
+  grande perto do Geodude.
+- Tumba de Rochas e Deslize de Pedras usam as peças do Bruno sem mudança (só a cor do aviso).
+
+### Propostas (não aplicadas: mexem em `data/gyms.json`)
+
+- **Jato d'Água**: o plano diz "deixa poça lenta", mas o kit não tem `leave`. O desenho mostra a esteira sumindo; se a
+  poça for desejada, falta `leave`/`leave_n`/`leave_r` nos dados.
+- **Rolamento**: `speed` 300 × `act` 0,5 dá 150 px. Uma pista de ~220 px (act 0,7) deixaria o rolar e o sulco mais
+  legíveis; mexe no alcance do golpe.

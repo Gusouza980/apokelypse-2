@@ -76,6 +76,9 @@ func _start() -> void:
 					_queue.append([m, i])
 			_check(top == (4 if m.ace else 3), "%s: %d golpes" % [m.name, top])
 	_check(Gyms.of("cerulean_gym").team[0].kit.is_empty(), "os outros ginásios seguem no sorteio")
+	_check(int(_mon.call("leader_stage", Gyms.of("cerulean_gym").team[0])) == -1 and int(_mon.call("skin_stage", Gyms.of("cerulean_gym"))) == -1
+			and int(_mon.call("skin_stage", Gyms.of("pewter_gym"))) == int(_mon.get("BROCK")), "só o Brock tem golpes desenhados")
+	_check(int(_mon.call("skin_stage", Gyms.league[1])) == 1, "a Liga segue com o shader do integrante")
 	_host = Node2D.new()
 	root.add_child(_host)
 	_player = Target.new()
@@ -118,6 +121,14 @@ func _physics_process(_delta: float) -> bool:
 		_check(int(_brain.get("hazards").get("count")) > 0 or int(_brain.get("_dash_phase")) != 0 or int(_brain.get("op")) != 0 or mv.cast == Gyms.C_COMBO,
 			"%s %s sem efeito" % [m.name, mv.id])
 		_check((_player as Target).hurts == 0, "%s %s feriu no aviso" % [m.name, mv.id])
+		# B1v: todo perigo do Brock tem a skin desenhada dele (faixa do líder) e a pista da investida é só desenho (dano 0)
+		var hz: LegendHazards = _brain.get("hazards")
+		var lo := LegendHazards.SK_E4_0 + LegendHazards.E4_PER_STAGE * int(_mon.get("BROCK"))
+		for h in hz.count:
+			_check(hz.skin[h] >= lo and hz.skin[h] < lo + LegendHazards.E4_PER_STAGE, "%s %s: perigo sem a skin do líder" % [m.name, mv.id])
+			if int(_brain.get("_dash_phase")) != 0 or mv.cast == Gyms.C_CHANNEL:
+				_check(hz.dmg[h] == 0.0, "%s %s: a pista ou o canal desenhado não pode ferir" % [m.name, mv.id])
+		_check(hz.echo > 0.0 and bool(_brain.get("_drawn")), "%s: sem eco nem poses" % m.name)
 	elif _frames == 420:
 		if mv.cast == Gyms.C_CHANNEL:
 			_check(int(_brain.get("channels_done")) == 1, "%s: canal não completou" % mv.id)

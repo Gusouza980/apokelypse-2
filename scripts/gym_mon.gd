@@ -70,16 +70,33 @@ const E4_SKINS: Array[Dictionary] = [
 		"hyper-beam-triple": 4, "dragon-rage": 5, "twister": 6, "bite": 7, "hurricane": 8, "thunder-wave": 9, "tail-slam": 10,
 		"aqua-tail-leap": 11, "aqua-tail-splash": 12, "outrage-4": 13, "sky-dive": 14, "ancient-power": 15, "rock-slide": 16,
 		"thunder": 17, "draco-meteor": 18, "extreme-speed": 19},
+	# Brock (BROCK; plano 2026-12-14-lideres-padrao-elite, fatia B1v): ordem GB_* de shaders/gym_brock.gdshaderinc.
+	# As investidas (Rolamento, Jato d'Água) ganham a pista desenhada (linha de dano 0) e o canal da Paciência, as
+	# pedras que sobem (CHARGE_KEY: círculo de dano 0).
+	{"rock-throw": 0, "magnitude": 1, "rock-tomb-cage": 2, "rock-tomb-rain": 3, "bind": 4, "bide-burst": 5, "x-scissor": 6,
+		"blade-cross": 6, "rock-slide": 7, "blade-spin": 8, "rollout-1": 9, "rollout-2": 9, "aqua-jet": 10, "blade-jet": 10,
+		"@charge": 11},
 ]
+## Líderes de ginásio com os golpes desenhados (plano 2026-12-14): o lugar deles nas tabelas da Liga (skins, shader e
+## atlas em LegendHazardArt.ELITE_SHADERS / ELITE_ATLAS), depois dos quatro integrantes.
+const BROCK := 4
+const LEADER_STAGE := {"pewter_gym": BROCK}
+const CHARGE_KEY := "@charge"
+const CHARGE_R := 84.0 ## raio (px) do círculo das pedras do canal: só desenho
 ## Integrantes com os golpes desenhados (fatia §17 do plano 2026-12-12: cada golpe tem um desenho reconhecível): os
 ## perigos ganham o eco de E4_ECHO s (poeira, cratera; LegendHazards.echo), os círculos levam de onde vem o golpe
 ## (`_face`) e o corpo faz a pose do golpe (`_pose_*`).
-const E4_DRAWN: Array[bool] = [false, true, true, true]
+const E4_DRAWN: Array[bool] = [false, true, true, true, true]
 const E4_ECHO := 0.45
 ## Pose do corpo por golpe (§17), feita por transformação do sprite (avanço, achatamento, inclinação) e cópias
 ## residuais: soco (recua o punho e avança), chute (inclina para trás e estica), cauda (ergue e gira), pisão (sobe e
 ## bate no chão), cutelo (braços ao alto e desce) e giro (o corpo estreita e alarga).
-enum { PO_NONE, PO_PUNCH, PO_KICK, PO_TAIL, PO_STOMP, PO_CHOP, PO_SPIN, PO_LOOM, PO_BEAM }
+enum { PO_NONE, PO_PUNCH, PO_KICK, PO_TAIL, PO_STOMP, PO_CHOP, PO_SPIN, PO_LOOM, PO_BEAM, PO_BURST }
+## Brock: o Geodude rola na investida (o sprite gira em volta do meio do corpo, em passos de 45°): rad/s no começo e no
+## fim do aviso, e na corrida.
+const ROLL_SLOW := 5.0
+const ROLL_FAST := 14.0
+const ROLL_RUN := 20.0
 const POSE_CAP := 6 ## golpes com pose na fila (um combo tem até 4 passos)
 const POSE_HIT := 0.16 ## s do golpe (o avanço)
 const POSE_BACK := 0.2 ## s para voltar ao normal
@@ -286,6 +303,10 @@ var _cage_at := Vector2.ZERO
 var _cage_r := 0.0
 var _opened := PackedInt32Array() ## golpe `reopen`: última fase em que já saiu como abertura
 var _dash_end := 0 ## marca do soco no fim da investida (0 = sem soco)
+var _dash_lane := 0 ## marca da pista desenhada da investida (Brock; 0 = a pista de pixels de _draw_lane)
+var _chan_tag := 0 ## marca do círculo das pedras do canal (Brock)
+var _roll := false ## a investida em curso é um rolamento (o sprite gira)
+var _roll_a := 0.0
 var _dash_reach := 0.0
 var _beat_sfx := -1
 var _drawn := false ## integrante com os golpes desenhados (E4_DRAWN)
@@ -329,6 +350,7 @@ var _la_hide_pos := Vector2.ZERO
 var _signs_on := false
 var _tinted := false
 var _posed := false
+var _pivoted := false ## sprite simples (sem set_tilt) girado em volta de um pivô: precisa voltar ao lugar
 var _fell := false ## sprite deitado (Queda) já posto
 var _sprite_y := 0.0
 
@@ -394,6 +416,8 @@ func setup(m: Gyms.Member, dmg_k: float, cd_k: float, color: Color, type_ix: int
 		for s in Gyms.league.size():
 			if Gyms.league[s].team.has(m):
 				_stage = s
+		if _stage < 0:
+			_stage = leader_stage(m)
 		hazards.league = true
 		hazards.elite_stage = maxi(0, _stage)
 		hazards.warm_families = kit_families(m, _stage)
@@ -624,6 +648,19 @@ func _cast(mv: Gyms.Move, lvl: int) -> bool:
 				if mv.fixed > 0.0:
 					hazards.true_k[z] = 1.0
 			_dash_dmg = 0.0
+		_dash_lane = 0
+		_roll = _stage == BROCK and mv.kit and mv.type == "rock"
+		_roll_a = 0.0
+		if _stage == BROCK and mv.kit and _e4_skin(mv.id) >= 0:
+			# Pista desenhada (Rolamento, Jato d'Água): uma linha de dano 0 na faixa por onde o corpo corre; quem fere é o
+			# corpo. O desenho do aviso, da corrida e do eco fica com o shader do líder, no lote dos perigos.
+			var zl := hazards.add_line(body.global_position, _dash_dir, _dash_speed * _dash_time * (Gyms.rage_spd_k if angry else 1.0),
+					float(body.get("radius")) * 2.0, 0.0, _dash_windup, _dash_time, 0.0, _color)
+			if zl >= 0:
+				_tag_seq += 1
+				_dash_lane = _tag_seq
+				hazards.tag[zl] = _dash_lane
+				hazards.skin[zl] = _e4_skin(mv.id)
 		body.set("hold_t", _dash_windup + maxf(_dash_time, _dash_tmax) + 0.1)
 		_lane.queue_redraw()
 		dashes += 1
@@ -797,6 +834,10 @@ func _dash_tick(delta: float) -> void:
 							hazards.tele[h] = _dash_windup + _dash_time
 				elif _dash_end != 0:
 					_move_tagged(_dash_end, _clamp_arena(body.global_position + _dash_dir * _dash_reach))
+				if _dash_lane != 0:
+					for h in hazards.count: # a pista desenhada vai com a mira
+						if hazards.tag[h] == _dash_lane:
+							hazards.dir[h] = _dash_dir
 		_lane.queue_redraw()
 		if _dash_left <= 0.0:
 			_dash_phase = 2
@@ -853,6 +894,8 @@ func _draw_lane() -> void:
 		return
 	if _dash_mv.flee and _dash_dmg <= 0.0:
 		return # fuga que não fere (Troca de Pele): sem pista, o que se vê é o que fere
+	if _dash_lane != 0:
+		return # a pista é desenhada pelo shader do líder (linha de dano 0 nos perigos)
 	var len := _dash_speed * _dash_time * (Gyms.rage_spd_k if angry else 1.0)
 	var u := clampf(1.0 - _dash_left / maxf(0.01, _dash_windup), 0.0, 1.0)
 	var hw := maxf(float(body.get("radius")), _dash_w) # Ataque de Asa: os trilhos na ponta das asas
@@ -1039,6 +1082,7 @@ func _draw_signs() -> void:
 	var p_off := Vector2.ZERO
 	var p_sq := Vector2.ONE
 	var p_tilt := 0.0
+	var p_pivot := Vector2.ZERO
 	if flying:
 		p_off = Vector2(0.0, -hgt)
 		if _drawn: # voadora: o corpo deita para o lado do pouso
@@ -1051,6 +1095,7 @@ func _draw_signs() -> void:
 		p_off = _po_off
 		p_sq = _po_sq
 		p_tilt = _po_tilt
+		p_pivot = _po_pivot
 	var hover := 0.0
 	if _stage == LANCE:
 		hover = _la_hover(fr)
@@ -1089,9 +1134,13 @@ func _draw_signs() -> void:
 		_tilt_now = p_tilt
 		_fell = fallen
 		if _sprite.has_method("set_tilt"):
-			_sprite.call("set_tilt", p_tilt, Vector2.ZERO)
+			_sprite.call("set_tilt", p_tilt, p_pivot)
 		else:
 			_sprite.rotation = p_tilt
+			if p_pivot != Vector2.ZERO or _pivoted:
+				# gira em volta de `p_pivot` (rolamento); ao voltar, o sprite retoma o lugar
+				_pivoted = p_pivot != Vector2.ZERO
+				_sprite.position = p_pivot + (_sprite_pos + p_off - p_pivot).rotated(p_tilt)
 	if not want:
 		return
 	var ink := _sign_ink()
@@ -1454,6 +1503,7 @@ var _po_off := Vector2.ZERO
 var _po_sq := Vector2.ONE
 var _po_tilt := 0.0
 var _po_glow := 0.0
+var _po_pivot := Vector2.ZERO ## em volta de onde o corpo inclina (px a partir dos pés; o rolamento gira no meio do corpo)
 var _po_glow_at := Vector2.ZERO
 
 func _pose_now(fr: int) -> void:
@@ -1461,7 +1511,17 @@ func _pose_now(fr: int) -> void:
 	_po_sq = Vector2.ONE
 	_po_tilt = 0.0
 	_po_glow = 0.0
+	_po_pivot = Vector2.ZERO
 	var rad := float(body.get("radius")) if body.get("radius") != null else 20.0
+	if _dash_phase != 0 and _roll:
+		# Rolamento: o corpo vira a pedra que rola (gira em volta do meio, em passos de 45°), encolhido
+		_po_pivot = Vector2(0.0, -rad)
+		_po_tilt = (-1.0 if _dash_dir.x < -0.01 else 1.0) * floorf(_roll_a / (PI * 0.25)) * PI * 0.25
+		_po_sq = Vector2(0.94, 0.94)
+		if _dash_phase == 1:
+			var wr := floorf(clampf(1.0 - _dash_left / maxf(_dash_windup, 0.01), 0.0, 1.0) * 4.0) / 4.0
+			_po_off = (-_dash_dir * 6.0 * wr).snapped(Vector2(2.0, 2.0))
+		return
 	if _dash_phase == 1:
 		var w := floorf(clampf(1.0 - _dash_left / maxf(_dash_windup, 0.01), 0.0, 1.0) * 4.0) / 4.0
 		_po_off = (-_dash_dir * 8.0 * w).snapped(Vector2(2.0, 2.0))
@@ -1473,6 +1533,14 @@ func _pose_now(fr: int) -> void:
 	if _dash_phase == 2:
 		_po_sq = Vector2(1.1, 0.92)
 		_po_tilt = 0.3 * signf(_dash_dir.x)
+		return
+	if op == OP_CHANNEL and _stage == BROCK:
+		# Paciência: o Onix encolhe aos poucos, juntando força, e treme no fim
+		var secs := maxf(_g(_op_mv.channel_secs, _op_mv.tele, true), 0.01)
+		var curl := floorf(clampf(1.0 - _op_t / secs, 0.0, 1.0) * 6.0) / 6.0
+		_po_sq = Vector2(1.0 + 0.16 * curl, 1.0 - 0.3 * curl)
+		if curl > 0.5 and fr % 2 == 0:
+			_po_off = Vector2(2.0, 0.0)
 		return
 	if op == OP_CHANNEL:
 		_po_sq = Vector2(1.08, 0.96) if fr % 6 < 3 else Vector2(0.97, 1.05) # flexiona
@@ -1540,12 +1608,16 @@ func _pose_now(fr: int) -> void:
 			PO_LOOM:
 				_po_off = Vector2(0.0, -6.0 * w)
 				_po_sq = Vector2(1.0 + 0.12 * w, 1.0 + 0.12 * w)
+			PO_BURST:
+				# o estouro da Paciência: segue encolhido, tremendo
+				_po_sq = Vector2(1.16, 0.7)
+				_po_off = Vector2(2.0 if fr % 2 == 0 else -2.0, 0.0)
 			PO_BEAM:
 				# Hiper-raio: ergue-se e incha (as asas abrem) enquanto a boca carrega
 				_po_off = -d * 4.0 * w + Vector2(0.0, -4.0 * w)
 				_po_sq = Vector2(1.0 + 0.12 * w, 1.0 + 0.08 * w)
 				_po_tilt = -0.1 * w * sx
-		_po_glow = w if kind != PO_STOMP and kind != PO_SPIN and kind != PO_LOOM and kind != PO_BEAM else 0.0
+		_po_glow = w if kind != PO_STOMP and kind != PO_SPIN and kind != PO_LOOM and kind != PO_BEAM and kind != PO_BURST else 0.0
 	else:
 		match kind:
 			PO_PUNCH:
@@ -1568,6 +1640,10 @@ func _pose_now(fr: int) -> void:
 			PO_LOOM:
 				_po_off = d * 8.0 * k_hit
 				_po_sq = Vector2(1.0 + 0.16 * k_hit, 1.0 - 0.12 * k_hit)
+			PO_BURST:
+				# estoura: o corpo salta aberto e volta
+				_po_off = Vector2(0.0, -6.0 * k_hit)
+				_po_sq = Vector2(1.0 + 0.24 * k_hit, 1.0 + 0.2 * k_hit)
 			PO_BEAM:
 				# o coice do disparo: recua e treme enquanto o feixe sai
 				_po_off = -d * 8.0 * k_hit + (d.orthogonal() * 2.0 if fr % 2 == 0 and back <= 0.0 else Vector2.ZERO)
@@ -1603,6 +1679,21 @@ func _pose_of(mv: Gyms.Move) -> int:
 		if mv.cast == Gyms.C_CONE:
 			return PO_TAIL
 		return PO_NONE if mv.cast in [Gyms.C_DASH, Gyms.C_LEAP, Gyms.C_DIVE, Gyms.C_RUSH, Gyms.C_CHANNEL, Gyms.C_COMBO] else PO_LOOM
+	if _stage == BROCK:
+		# Geodude arremessa (recua e avança) e bate os punhos no chão; o Onix gira o corpo na Constrição e estoura na
+		# Paciência; o Kabutops ergue as foices e gira na Dança.
+		match mv.cast:
+			Gyms.C_BURST:
+				return PO_PUNCH
+			Gyms.C_COIL, Gyms.C_PULSE:
+				return PO_SPIN
+			Gyms.C_NOVA:
+				return PO_BURST if mv.sub else PO_STOMP
+			Gyms.C_CROSS:
+				return PO_CHOP
+			Gyms.C_RAIN, Gyms.C_CAGE:
+				return PO_STOMP
+		return PO_NONE
 	if _stage == AGATHA:
 		# Fantasmas e cobras não socam: o corpo sobe e incha no aviso (assoma) e se joga para a frente no golpe.
 		return PO_NONE if mv.cast in [Gyms.C_DASH, Gyms.C_BLINK, Gyms.C_BLINK_BEHIND, Gyms.C_DECOYS, Gyms.C_DARK, Gyms.C_COMBO] else PO_LOOM
@@ -1640,6 +1731,8 @@ func _pose_push(mv: Gyms.Move, d: Vector2, tele: float) -> void:
 	_pose_at[slot] = _pose_clock + tele
 	_pose_tele[slot] = tele
 	_pose_hit[slot] = _g(mv.act, 1.5, true) if kind == PO_SPIN else (_g(mv.act, 0.5, true) if kind == PO_BEAM else POSE_HIT)
+	if kind == PO_SPIN and mv.cast == Gyms.C_PULSE:
+		_pose_hit[slot] = _g(mv.act, 0.3, true) # o giro das foices dura o golpe (o padrão do `pulse`)
 	if absf(d.x) > 0.01:
 		_la_face = signf(d.x)
 	_pose_dir[slot] = d
@@ -1824,6 +1917,8 @@ func _kit_tick(delta: float) -> void:
 	if _drawn:
 		_pose_clock += delta
 		_ghost_wait -= delta
+		if _roll and _dash_phase != 0:
+			_roll_a += delta * (ROLL_RUN if _dash_phase == 2 else lerpf(ROLL_SLOW, ROLL_FAST, clampf(1.0 - _dash_left / maxf(_dash_windup, 0.01), 0.0, 1.0)))
 		if _dash_phase == 2 and body.visible and not _dash_mv.flee: # a fuga da Troca de Pele não tapa a pele com o rastro
 			_ghost_push(body.global_position)
 	if _ctx.tl.left > 0:
@@ -2254,6 +2349,15 @@ func _kit_cast(i: int) -> float:
 			var secs := _g(mv.channel_secs, tele, true)
 			_begin_op(OP_CHANNEL, mv, secs)
 			_op_hp = float(body.get("hp"))
+			_chan_tag = 0
+			if _e4_skin(CHARGE_KEY) >= 0:
+				# Pedras que sobem em volta do corpo durante o canal: círculo de dano 0, só desenho (some se o canal quebra).
+				var zc := hazards.add_circle(body.global_position, CHARGE_R, 0.0, secs, 0.05, 0.0, _color)
+				if zc >= 0:
+					_tag_seq += 1
+					_chan_tag = _tag_seq
+					hazards.tag[zc] = _chan_tag
+					hazards.skin[zc] = _e4_skin(CHARGE_KEY)
 			HazardCasts.hold(_ctx, secs)
 			dur = secs
 		Gyms.C_MIRROR:
@@ -2407,6 +2511,20 @@ func _e4_skin(id: String) -> int:
 		return -1
 	var n: Variant = E4_SKINS[_stage].get(id)
 	return -1 if n == null else LegendHazards.SK_E4_0 + LegendHazards.E4_PER_STAGE * _stage + int(n)
+
+
+## Lugar do líder de ginásio de `m` nas tabelas dos golpes desenhados (LEADER_STAGE); -1: ginásio com o visual por tipo.
+static func leader_stage(m: Gyms.Member) -> int:
+	for site: String in LEADER_STAGE:
+		var g := Gyms.of(site)
+		if g != null and g.team.has(m):
+			return int(LEADER_STAGE[site])
+	return -1
+
+
+## O mesmo para um ginásio ou câmara da Liga inteiros (aquecimento dos shaders no cartão de apresentação).
+static func skin_stage(g: Gyms.Gym) -> int:
+	return g.league_stage if g.league_stage >= 0 else int(LEADER_STAGE.get(g.site, -1))
 
 
 ## Famílias de shader que o kit de `m` (integrante `stage`) usa: ginásio, elite e as de lendário reaproveitadas. Para o
@@ -2713,6 +2831,8 @@ func _op_tick(delta: float) -> void:
 			var mx := float(body.get("max_hp"))
 			if _op_mv.channel_break > 0.0 and _op_hp - float(body.get("hp")) >= _op_mv.channel_break * mx:
 				channels_broken += 1
+				if _chan_tag != 0:
+					_expire_tag(_chan_tag)
 				body.set("hold_t", 0.0)
 				Parts.burst(get_tree(), Parts.SPARK, body.global_position - Vector2(0, 20), 8, 160.0, -PI * 0.5, TAU, Color(1, 1, 1), 2.0, 0.35)
 				op = OP_IDLE

@@ -462,6 +462,8 @@ func _physics_process(delta: float) -> void:
 		return
 	if member.bars > 1:
 		_update_bars()
+	elif member.phases > 1:
+		_update_phase()
 	if member.ace and not angry and float(body.get("hp")) < float(body.get("max_hp")) * Gyms.rage_at:
 		_enrage()
 	if angry:
@@ -547,6 +549,17 @@ func _update_bars() -> void:
 	bar_factor = factor
 
 
+## Multiplicador do nível no dano: o do nível sorteado; num kit de ginásio, o da ficha (`kit_k`).
+func _level_k(mv: Gyms.Move, lvl: int) -> float:
+	return member.kit_k if mv.kit and member.kit_k > 0.0 else Gyms.lvl_dmg[lvl - 1]
+
+
+## Ginásio com kit: a fase sobe conforme a vida cai (2 fases: abaixo da metade) e nunca volta.
+func _update_phase() -> void:
+	var lost := 1.0 - float(body.get("hp")) / float(body.get("max_hp"))
+	phase = maxi(phase, clampi(1 + int(lost * float(member.phases)), 1, member.phases))
+
+
 func _roll_level() -> int:
 	if member.bars > 1:
 		return Gyms.lvl_dmg.size()
@@ -572,7 +585,7 @@ func _cast(mv: Gyms.Move, lvl: int) -> bool:
 		_dash_left = _dash_windup
 		_dash_time = _g(mv.act, DASH_TIME * Gyms.lvl_size[lvl - 1], mv.kit)
 		_dash_speed = _g(mv.speed, DASH_SPEED, mv.kit)
-		_dash_dmg = member.dmg * mv.k * Gyms.lvl_dmg[lvl - 1] * _dmg_k * _buff_dmg
+		_dash_dmg = member.dmg * mv.k * _level_k(mv, lvl) * _dmg_k * _buff_dmg
 		_dash_true = Balance.boss_true_frac
 		if mv.fixed > 0.0:
 			_dash_dmg = mv.fixed * _fixed_k
@@ -651,7 +664,7 @@ func _spawn(mv: Gyms.Move, lvl: int, from: Vector2, k: float, color: Color) -> v
 	var gs := 1.0 if mv.kit else sz ## escala dos campos de tamanho que vêm do golpe
 	var kt := mv.kit
 	var n := (mv.n_phase3 if phase >= 3 and mv.n_phase3 > 0 else mv.n) if kt else mv.n + Gyms.lvl_n_add[lvl - 1] + (Gyms.rage_extra if angry else 0) # kit: Meteoro do Dragão na fase 3
-	var dmg := member.dmg * mv.k * Gyms.lvl_dmg[lvl - 1] * _dmg_k * k
+	var dmg := member.dmg * mv.k * _level_k(mv, lvl) * _dmg_k * k
 	var first := h.count
 	match mv.pattern:
 		"fan":
@@ -2080,7 +2093,7 @@ func _set_beats(mv: Gyms.Move) -> void:
 
 ## Dano de um golpe do kit: dmg × k × nível 5 × (dificuldade × ameaça × barras) × buff.
 func _kit_dmg(mv: Gyms.Move) -> float:
-	return member.dmg * mv.k * Gyms.lvl_dmg[Gyms.lvl_dmg.size() - 1] * _dmg_k * _buff_dmg
+	return member.dmg * mv.k * _level_k(mv, Gyms.lvl_dmg.size()) * _dmg_k * _buff_dmg
 
 
 ## Lança o golpe `i` do kit (de topo ou passo de combo). Devolve quanto tempo ele ocupa o corpo (−1: fora de alcance).
@@ -2729,6 +2742,9 @@ func _trail_push(at: Vector2) -> void:
 ## Canal que ninguém interrompeu: cura, mais dano ou mais ritmo (até `channel_max` vezes).
 func _channel_done(mv: Gyms.Move) -> void:
 	channels_done += 1
+	if not mv.steps_use.is_empty(): # Paciência (Brock): o canal que ninguém interrompeu solta o golpe `sub`
+		var dur := _kit_cast(mv.steps_use[0])
+		_busy_t = maxf(_busy_t, dur)
 	match mv.channel_done:
 		Gyms.DONE_HEAL:
 			var mx := float(body.get("max_hp"))

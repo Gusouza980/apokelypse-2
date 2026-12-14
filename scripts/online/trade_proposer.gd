@@ -135,13 +135,15 @@ func build() -> void:
 
 # ---------------------------------------------------------------- uso
 
-## Abre para `nick` e pede as repetidas dos dois lados.
-func open(nick: String) -> void:
+## Abre para `nick` e pede as repetidas dos dois lados. `give` e `want` (sugestões de troca, plano
+## 2026-12-13-online-wishlist) já vêm escolhidas: com as duas, abre na revisão; com uma, o jogador escolhe a outra. Uma
+## carta que não estiver mais nas opções quando elas chegarem fica de fora.
+func open(nick: String, give := "", want := "") -> void:
 	build()
 	_nick = nick
-	_give = ""
-	_want = ""
-	_step = "mine"
+	_give = give
+	_want = want
+	_step = "review" if give != "" and want != "" else ("theirs" if give != "" else "mine")
 	_from_review = false
 	_sending = false
 	_load_error = ""
@@ -372,14 +374,18 @@ func _paint_review(fresh: bool) -> void:
 func _on_updated() -> void:
 	if not visible:
 		return
-	# Opções novas depois de "O exemplar mudou": a escolha volta ao passo em que a carta ainda existe.
+	# Opções novas depois de "O exemplar mudou" (ou chegando para uma sugestão): a escolha volta ao passo em que a
+	# carta ainda existe.
 	if _state in ["mine", "theirs", "review", "loading"] and not _options().is_empty():
-		if _give != "" and _option("mine", _give).is_empty():
+		var give_gone := _give != "" and _option("mine", _give).is_empty()
+		var want_gone := _want != "" and _option("theirs", _want).is_empty()
+		if give_gone:
 			_give = ""
 			_step = "mine"
-		elif _want != "" and _option("theirs", _want).is_empty():
+		if want_gone:
 			_want = ""
-			_step = "theirs"
+			if not give_gone:
+				_step = "theirs" if _give != "" else "mine"
 	_paint()
 
 

@@ -8,6 +8,8 @@ extends Control
 ## autoload OnlineChat chega em `set_chat_service`, e o selo da aba soma pedidos e mensagens não lidas.
 ## Trocas (plano 2026-12-13-online-trades, em trades_page.gd): o autoload OnlineTrades chega em `set_trade_service`; o
 ## selo da aba conta as propostas recebidas, e uma troca concluída com a tela aberta toca a animação (trade_fx.gd).
+## Lista de desejos (plano 2026-12-13-online-wishlist): a aba Trocas mostra as sugestões e o perfil do amigo, o que ele
+## procura.
 
 signal closed
 ## "Abrir o Álbum TCG" (a vitrine é montada lá).
@@ -313,6 +315,9 @@ func _sync_watching() -> void:
 		var trades_shown := is_visible_in_tree() and _tab == "trades"
 		if bool(_trade_service.get("_watching")) != trades_shown:
 			_trade_service.call("set_watching", trades_shown)
+			# Sugestões de troca (plano 2026-12-13-online-wishlist): pedidas ao mostrar a aba, depois da lista.
+			if trades_shown:
+				_trades.request_suggestions()
 	if not shown and _friends != null:
 		_friends.leave_chat()
 

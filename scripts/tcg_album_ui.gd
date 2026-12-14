@@ -6,6 +6,8 @@ extends Control
 ## escolhido com argolas metálicas, shader por raridade e painel de inspeção lateral.
 ## Trocas (plano 2026-12-13-online-trades), só com sessão online: cadeado nas cartas oferecidas em propostas abertas e,
 ## no detalhe, "Cópias e trocas" [H] lista cada cópia (número de série, desde quando é sua, quantas vezes foi trocada).
+## Lista de desejos (plano 2026-12-13-online-wishlist), também só online: na carta que falta, [H] vira "Desejar"/"Não
+## desejar" (até 20), com uma estrela no bolso e na carta grande e o contador no estado da carta.
 
 signal closed
 
@@ -35,6 +37,8 @@ const INK_SOFT := Color("c9bfa6")
 
 const CARD_FX := preload("res://shaders/tcg_card_fx.gdshader")
 const LockIcon := preload("res://scripts/online/lock_icon.gd")
+const WishIcon := preload("res://scripts/online/wish_icon.gd")
+const TradeService := preload("res://scripts/online/trade_service.gd")
 const SocialStyle := preload("res://scripts/online/social_style.gd")
 const FILTER_MODES: Array[String] = ["all", "owned", "missing"]
 const FILTER_LABELS := {"all": "TODOS", "owned": "OBTIDAS", "missing": "FALTAM"}
@@ -126,6 +130,19 @@ var _history_close: Button
 ## Carta do histórico aberto ("" = fechado) e se a resposta ainda não chegou.
 var _history_card := ""
 var _history_waiting := false
+## Lista de desejos (plano 2026-12-13-online-wishlist), também só online: estrela no bolso e no detalhe das cartas que
+## faltam, e "Desejar"/"Não desejar" [H] no lugar de "Cópias e trocas".
+var _slot_wish_icons: Array[Control] = []
+var _slot_silhouettes: Array[Control] = []
+var _slot_q_labels: Array[Label] = []
+var _wish_btn: Button
+var _preview_badge_icon: TextureRect
+var _preview_badge_star: Control
+var _preview_badge_label: Label
+## Carta cujo pedido de desejo está em andamento ("" = nenhum) e a recusa do último pedido (vale só para essa carta).
+var _wish_waiting := ""
+var _wish_error := ""
+var _wish_error_card := ""
 ## Altura do estado da carta (58; 44 com o botão da vitrine). Reaplicada no _process: o PanelContainer só aceita
 ## encolher depois que o tamanho mínimo do texto novo é recalculado.
 var _status_h := 58.0
@@ -218,6 +235,10 @@ func _input(event: InputEvent) -> void:
 			return
 		if kc == KEY_H and _history_btn != null and _history_btn.visible:
 			open_history()
+			get_viewport().set_input_as_handled()
+			return
+		if kc == KEY_H and _wish_btn != null and _wish_btn.visible:
+			toggle_wish()
 			get_viewport().set_input_as_handled()
 			return
 		if kc == KEY_F:
@@ -316,6 +337,9 @@ func _unhandled_input(event: InputEvent) -> void:
 		elif pad.button_index == JOY_BUTTON_X and _history_btn != null and _history_btn.visible:
 			open_history()
 			get_viewport().set_input_as_handled()
+		elif pad.button_index == JOY_BUTTON_X and _wish_btn != null and _wish_btn.visible:
+			toggle_wish()
+			get_viewport().set_input_as_handled()
 
 
 # ---------------------------------------------------------------- API pública
@@ -331,6 +355,9 @@ func open() -> void:
 	_sync_views()
 	_paint_set_covers()
 	focus_default()
+	# O servidor já tira da lista as cartas obtidas: a lista é pedida de novo a cada abertura.
+	if trades_enabled():
+		_trades.call("request_wishes")
 
 
 ## Abre diretamente o fichário 3x3 de `set_id` (Tela 2).
@@ -388,10 +415,44 @@ func _locked(cid: String) -> int:
 	return int(_trades.call("locked_count", cid)) if trades_enabled() else 0
 
 
-## As cartas mudaram de dono ou os cadeados mudaram: repinta o que está à vista.
+## As cartas mudaram de dono, os cadeados ou os desejos mudaram: repinta o que está à vista.
 func _on_trades_updated() -> void:
+	if _wish_waiting != "" and (_trades == null or not bool(_trades.call("busy"))):
+		_wish_waiting = ""
 	if _built and is_visible_in_tree() and _view_mode == "binder":
 		refresh()
+
+
+## Há sessão e a lista de desejos chegou? Sem isso, as cartas que faltam ficam como antes.
+func wishes_enabled() -> bool:
+	return trades_enabled() and bool(_trades.get("wishes_loaded"))
+
+
+func _wished(cid: String) -> bool:
+	return wishes_enabled() and bool(_trades.call("is_wished", cid))
+
+
+func _wish_total() -> int:
+	return (_trades.get("wishes") as Array).size() if wishes_enabled() else 0
+
+
+## Deseja (ou deixa de desejar) a carta selecionada, que precisa estar faltando. Acima do limite, só avisa.
+func toggle_wish() -> void:
+	var cid := selected_card_id()
+	if not wishes_enabled() or cid == "" or _wish_waiting != "" or TcgCollection.card_count(_save_data(), cid) > 0:
+		return
+	var on := not _wished(cid)
+	_wish_error_card = cid
+	if on and _wish_total() >= TradeService.WISH_LIMIT:
+		Sfx.ui(Sfx.BACK)
+		_wish_error = str(TradeService.MESSAGES.wish_limit)
+		_paint_inspect()
+		return
+	Sfx.ui(Sfx.CONFIRM)
+	_wish_error = ""
+	_wish_waiting = cid
+	_trades.call("set_wish", cid, on)
+	_paint_inspect()
 
 
 func history_open() -> bool:
@@ -461,6 +522,13 @@ func _on_history_ready(card_id: String, copies: Array) -> void:
 
 
 func _on_trades_failed(message: String) -> void:
+	if _wish_waiting != "":
+		_wish_error_card = _wish_waiting
+		_wish_error = message
+		_wish_waiting = ""
+		if _built:
+			_paint_inspect()
+		return
 	if not history_open() or not _history_waiting:
 		return
 	_history_waiting = false
@@ -1402,6 +1470,14 @@ func _build_pocket(i: int) -> void:
 	q_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	empty_box.add_child(q_lbl)
 
+	# Desejada (online): a estrela toma o lugar da silhueta e o "???" vira "DESEJADA".
+	var star := WishIcon.new()
+	star.name = "Desejo"
+	star.position = Vector2(30, 30)
+	star.size = Vector2(40, 40)
+	star.visible = false
+	empty_box.add_child(star)
+
 	var badge := PanelContainer.new()
 	badge.position = Vector2(124, 8)
 	badge.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -1475,6 +1551,9 @@ func _build_pocket(i: int) -> void:
 	_slot_count_badges.append(badge)
 	_slot_count_labels.append(badge_lbl)
 	_slot_locks.append(lock_box)
+	_slot_wish_icons.append(star)
+	_slot_silhouettes.append(sil)
+	_slot_q_labels.append(q_lbl)
 
 
 func _build_inspect() -> void:
@@ -1557,7 +1636,15 @@ func _build_inspect() -> void:
 	lock_icon.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	lock_icon.texture = TcgArt.empty_slot_icon()
 	lb_row.add_child(lock_icon)
-	lb_row.add_child(UiStyle.label("NÃO OBTIDA", UiStyle.bold, 10, INK_SOFT))
+	_preview_badge_icon = lock_icon
+	_preview_badge_star = WishIcon.new()
+	_preview_badge_star.name = "DesejoGrande"
+	_preview_badge_star.custom_minimum_size = Vector2(20, 20)
+	_preview_badge_star.visible = false
+	lb_row.add_child(_preview_badge_star)
+	_preview_badge_label = UiStyle.label("NÃO OBTIDA", UiStyle.bold, 10, INK_SOFT)
+	_preview_badge_label.name = "SeloCartaVazia"
+	lb_row.add_child(_preview_badge_label)
 
 	var info_x := 20.0
 	var info_w := INSPECT_RECT.size.x - 40.0
@@ -1679,6 +1766,25 @@ func _build_inspect() -> void:
 	_history_btn.visible = false
 	panel.add_child(_history_btn)
 
+	# Desejar (online): na carta que falta, o mesmo lugar e a mesma tecla de "Cópias e trocas".
+	_wish_btn = Button.new()
+	_wish_btn.name = "BotaoDesejo"
+	_wish_btn.position = Vector2(info_x, 548)
+	_wish_btn.size = Vector2(info_w, 30)
+	_wish_btn.focus_mode = Control.FOCUS_NONE
+	_wish_btn.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
+	_wish_btn.add_theme_font_override("font", UiStyle.bold)
+	_wish_btn.add_theme_font_size_override("font_size", 11)
+	_wish_btn.add_theme_stylebox_override("hover", UiStyle.box(Color("523a1e"), GOLD, 2, 0))
+	_wish_btn.add_theme_stylebox_override("disabled", UiStyle.box(Color("221810"), BORDER_MUTED, 2, 0))
+	for fc: String in ["font_color", "font_pressed_color", "font_focus_color"]:
+		_wish_btn.add_theme_color_override(fc, INK)
+	_wish_btn.add_theme_color_override("font_hover_color", GOLD)
+	_wish_btn.add_theme_color_override("font_disabled_color", Color("8a7962"))
+	_wish_btn.pressed.connect(toggle_wish)
+	_wish_btn.visible = false
+	panel.add_child(_wish_btn)
+
 	# Selo das cartas vindas do vínculo beta (decisão D9), colado no canto da carta grande.
 	_beta_badge = PanelContainer.new()
 	_beta_badge.name = "SeloBeta"
@@ -1729,13 +1835,15 @@ func _build_history() -> void:
 	_history.add_child(_history_title)
 	var about := UiStyle.label("Cada cópia tem um número de série único. Numa troca sai a de número mais alto que não esteja na vitrine.",
 		UiStyle.regular, 10, INK_SOFT, true)
+	about.name = "HistoricoExplica"
 	about.position = Vector2(20, 66)
-	about.size = Vector2(w, 40)
+	about.size = Vector2(w, 44)
 	_history.add_child(about)
+	# Folga entre o texto (até 3 linhas) e o primeiro cartão de cópia.
 	_history_scroll = ScrollContainer.new()
 	_history_scroll.name = "RolagemHistorico"
-	_history_scroll.position = Vector2(20, 112)
-	_history_scroll.size = Vector2(w, 432)
+	_history_scroll.position = Vector2(20, 124)
+	_history_scroll.size = Vector2(w, 422)
 	_history_scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
 	_history.add_child(_history_scroll)
 	_history_list = VBoxContainer.new()
@@ -1745,7 +1853,7 @@ func _build_history() -> void:
 	_history_scroll.add_child(_history_list)
 	_history_note = UiStyle.label("", UiStyle.bold, 11, INK_SOFT, true)
 	_history_note.name = "HistoricoAviso"
-	_history_note.position = Vector2(20, 120)
+	_history_note.position = Vector2(20, 128)
 	_history_note.size = Vector2(w, 60)
 	_history.add_child(_history_note)
 	_history_close = Button.new()
@@ -1973,10 +2081,13 @@ func _paint_binder() -> void:
 			var tcol := Color(str(tinfo.get("color", "#b4b8c4")))
 			_slot_cards_wrap[i].add_theme_stylebox_override("panel", UiStyle.box(POCKET_OWNED, tcol.darkened(0.15), 2, 0))
 		else:
+			var wished := _wished(cid)
 			_slot_tex_rects[i].texture = null
 			_slot_name_labels[i].text = "???"
 			_slot_name_labels[i].add_theme_color_override("font_color", INK_SOFT)
-			_slot_cards_wrap[i].add_theme_stylebox_override("panel", UiStyle.box(POCKET_EMPTY, BORDER_MUTED, 1, 0))
+			_slot_cards_wrap[i].add_theme_stylebox_override("panel", UiStyle.box(Color("1a130b") if wished else POCKET_EMPTY,
+				GOLD.darkened(0.3) if wished else BORDER_MUTED, 2 if wished else 1, 0))
+		_paint_wish_marker(i, not owned and _wished(cid))
 
 	if active_n == 0:
 		_empty_label.visible = true
@@ -1995,6 +2106,14 @@ func _paint_binder() -> void:
 	_page_label.text = "Página %d / %d" % [_page + 1, tp]
 	_paint_page_btn(_prev_btn, _page > 0)
 	_paint_page_btn(_next_btn, _page < tp - 1)
+
+
+## Estrela no bolso de uma carta desejada (no lugar da silhueta), com "DESEJADA" no lugar do "???".
+func _paint_wish_marker(i: int, wished: bool) -> void:
+	_slot_wish_icons[i].visible = wished
+	_slot_silhouettes[i].visible = not wished
+	_slot_q_labels[i].text = "DESEJADA" if wished else "???"
+	_slot_q_labels[i].add_theme_color_override("font_color", GOLD if wished else Color("6e5a44"))
 
 
 func _paint_binder_highlights() -> void:
@@ -2038,6 +2157,11 @@ func _paint_page_btn(btn: Button, enabled_btn: bool) -> void:
 func _paint_inspect() -> void:
 	_showcase_btn.visible = false
 	_history_btn.visible = false
+	_wish_btn.visible = false
+	_preview_badge_icon.visible = true
+	_preview_badge_star.visible = false
+	_preview_badge_label.text = "NÃO OBTIDA"
+	_preview_badge_label.add_theme_color_override("font_color", INK_SOFT)
 	_beta_badge.visible = false
 	_status_h = 58.0
 	_status_panel.size.y = _status_h
@@ -2132,6 +2256,59 @@ func _paint_inspect() -> void:
 		_paint_showcase(cid, count)
 	if owned and trades_enabled():
 		_paint_trades(cid, count)
+	elif not owned and trades_enabled():
+		_paint_wish(cid)
+
+
+## "Desejar"/"Não desejar" [H], o contador da lista e a estrela na carta grande (só online e com a carta faltando).
+func _paint_wish(cid: String) -> void:
+	_status_box.content_margin_top = 5
+	_status_box.content_margin_bottom = 5
+	_status_h = 44.0
+	_status_panel.size.y = _status_h
+	_wish_btn.visible = true
+	var loaded := wishes_enabled()
+	var wished := _wished(cid)
+	var total := _wish_total()
+	var full := not wished and total >= TradeService.WISH_LIMIT
+	var waiting := _wish_waiting == cid
+	_wish_btn.disabled = not loaded or _wish_waiting != ""
+	if not loaded:
+		_wish_btn.text = "Carregando os desejos..."
+	elif waiting:
+		_wish_btn.text = "Salvando..."
+	elif wished:
+		_wish_btn.text = "Não desejar   [H]"
+	else:
+		_wish_btn.text = "Desejar   [H]"
+	# Desejar em dourado; "Não desejar" e a lista cheia em couro.
+	var edge := GOLD if loaded and not wished and not full else BORDER_WOOD
+	for st: String in ["normal", "pressed", "focus"]:
+		_wish_btn.add_theme_stylebox_override(st, UiStyle.box(Color("3a2a16"), edge, 2, 0))
+	if wished:
+		_preview_badge_icon.visible = false
+		_preview_badge_star.visible = true
+		_preview_badge_label.text = "DESEJADA"
+		_preview_badge_label.add_theme_color_override("font_color", GOLD)
+		_status_box.bg_color = Color("241b0c")
+		_status_box.border_color = GOLD.darkened(0.35)
+	if _wish_error != "" and _wish_error_card == cid:
+		_status_box.bg_color = Color("2c1611")
+		_status_box.border_color = UiStyle.RED.darkened(0.2)
+		_status_label.text = _wish_error
+		_status_label.add_theme_color_override("font_color", UiStyle.RED)
+		return
+	if not loaded:
+		_status_label.text = "Slot vazio · Vença runs para ganhar no Baú!"
+		return
+	var counter := "Desejos %d/%d" % [total, TradeService.WISH_LIMIT]
+	if wished:
+		_status_label.text = "Desejada · %s\nAparece para os amigos e nas sugestões." % counter
+		_status_label.add_theme_color_override("font_color", GOLD)
+	elif full:
+		_status_label.text = "Lista cheia · %s\nTire uma carta para desejar outra." % counter
+	else:
+		_status_label.text = "Slot vazio · %s\nDeseje para pedir aos amigos." % counter
 
 
 ## Botão "Cópias e trocas" e o aviso de cópias reservadas (só online e com a carta na coleção).

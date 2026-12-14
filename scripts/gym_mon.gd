@@ -94,6 +94,14 @@ const E4_SKINS: Array[Dictionary] = [
 	{"sludge": 0, "@poison_pool": 1, "smog": 2, "gas-burst": 3, "psybeam": 4, "poison-powder": 5, "silver-wind": 6,
 		"sludge-wave": 7, "body-slam": 8, "@guard": 9, "armor-burst": 10, "toxic-mines": 11, "smoke-strike": 12,
 		"@charge": 13, "explosion-boom": 14, "ninja-mines": 15, "ninja-strike": 16, "ninja-nova": 17},
+	# Sabrina (SABRINA; fatia Sa1v): ordem SB_* de shaders/gym_sabrina.gdshaderinc. O Teletransporte deixa o corpo que se
+	# desmancha onde estava (VANISH_KEY), o Espelho ganha a moldura em volta de cada imagem (MIRROR_KEY) e o canal é a
+	# Dança Trêmula da Venomoth (CHARGE_KEY) ou, pelo id do golpe, a Recuperação do Alakazam. A parede da Cena Muda usa o
+	# desenho da Parede Invisível; a Profecia tem as marcas com o olho, o salto e a onda dela.
+	{"psybeam": 0, "teleport": 1, "@vanish": 2, "kinesis": 3, "future-sight": 4, "barrier": 5, "mime-wall": 5,
+		"confusion": 6, "@mirror": 7, "mime-hit": 8, "signal-beam": 9, "sleep-powder": 10, "bug-buzz": 11, "@charge": 12,
+		"psychic": 13, "spoon-volley": 14, "recover": 15, "trick-room": 16, "prophecy-marks": 17, "prophecy-blink": 18,
+		"prophecy-wave": 19},
 ]
 ## Líderes de ginásio com os golpes desenhados (plano 2026-12-14): o lugar deles nas tabelas da Liga (skins, shader e
 ## atlas em LegendHazardArt.ELITE_SHADERS / ELITE_ATLAS), depois dos quatro integrantes.
@@ -102,10 +110,13 @@ const MISTY := 5
 const SURGE := 6
 const ERIKA := 7
 const KOGA := 8
+const SABRINA := 9
 const LEADER_STAGE := {"pewter_gym": BROCK, "cerulean_gym": MISTY, "vermilion_gym": SURGE, "celadon_gym": ERIKA,
-	"fuchsia_gym": KOGA}
+	"fuchsia_gym": KOGA, "saffron_gym": SABRINA}
 const CHARGE_KEY := "@charge"
 const GUARD_KEY := "@guard" ## película da guarda em volta do corpo (Armadura Ácida do Muk): círculo de dano 0, só desenho
+const VANISH_KEY := "@vanish" ## o corpo que se desmancha onde estava antes do Teletransporte: círculo de dano 0, só desenho
+const MIRROR_KEY := "@mirror" ## moldura em volta de cada imagem do Espelho: círculo de dano 0, só desenho
 const CHARGE_R := 84.0 ## raio (px) do círculo das pedras do canal: só desenho
 ## Misty: altura, em pixels de arte do sprite parado (Idle), do ponto de apoio (data/sprites_meta.json: ay) até o meio da
 ## cabeça do Psyduck (a Dor de Cabeça nasce ali) e até a joia do Starmie (que acende na Recuperação).
@@ -131,10 +142,19 @@ const KOGA_MUK_UP := 8.0
 const KOGA_MUK_R := 12.0
 const KOGA_WEEZ_UP := 11.5
 const KOGA_WEEZ_R := 12.0
+## Sabrina: alturas, em pixels de arte do sprite parado, do ponto de apoio até de onde sai o golpe de cada Pokémon (dex:
+## a colher do Kadabra, as mãos do Mr. Mime, as antenas da Venomoth, o meio do Alakazam), o meio do corpo e o raio dele
+## (o corpo que se desmancha e remonta no Teletransporte, a roda da Dança Trêmula e da Recuperação). As colheres do
+## Alakazam ficam a 13 px do meio e 8 px de altura (gym_sabrina.gdshaderinc: sb_wave).
+const SABRINA_SRC_UP := {64: 14.0, 122: 12.0, 49: 11.0, 65: 12.0}
+const SABRINA_MID_UP := 11.0
+const SABRINA_BODY_R := 12.0
+const SABRINA_FX_S := 0.5 ## s que o corpo leva para se desmanchar (só desenho)
+const SABRINA_FRAME_R := 30.0 ## raio (px) do círculo da moldura do Espelho: só desenho
 ## Integrantes com os golpes desenhados (fatia §17 do plano 2026-12-12: cada golpe tem um desenho reconhecível): os
 ## perigos ganham o eco de E4_ECHO s (poeira, cratera; LegendHazards.echo), os círculos levam de onde vem o golpe
 ## (`_face`) e o corpo faz a pose do golpe (`_pose_*`).
-const E4_DRAWN: Array[bool] = [false, true, true, true, true, true, true, true, true]
+const E4_DRAWN: Array[bool] = [false, true, true, true, true, true, true, true, true, true]
 const E4_ECHO := 0.45
 ## Pose do corpo por golpe (§17), feita por transformação do sprite (avanço, achatamento, inclinação) e cópias
 ## residuais: soco (recua o punho e avança), chute (inclina para trás e estica), cauda (ergue e gira), pisão (sobe e
@@ -856,6 +876,8 @@ func mimic(from: Vector2, mv: Gyms.Move, k: float, color: Color) -> void:
 			hazards.skin[h] = _skin_of(mv)
 		if _stage == KOGA:
 			_koga_dress(first, mv, from + Vector2(0.0, MUZZLE)) # o desenho nasce no clone, como nasce no verdadeiro
+		elif _stage == SABRINA:
+			_sabrina_dress(first, mv, from) # o desenho nasce na imagem do Espelho (`from` é o pé dela)
 	mimic_shots += 1
 
 
@@ -1614,6 +1636,11 @@ func _pose_now(fr: int) -> void:
 		var beat := 6 if sun < 0.5 else (4 if sun < 0.8 else 2)
 		_po_sq = Vector2(1.1, 1.06) if fr % beat < beat / 2 else Vector2.ONE
 		return
+	if op == OP_CHANNEL and _stage == SABRINA and _op_mv.channel_done != Gyms.DONE_HEAL:
+		# Dança Trêmula: a Venomoth treme de um lado para o outro e bate as asas (alarga e estreita)
+		_po_off = Vector2(4.0 if (fr / 2) % 2 == 0 else -4.0, 0.0)
+		_po_sq = Vector2(1.12, 0.94) if fr % 2 == 0 else Vector2(0.9, 1.04)
+		return
 	if op == OP_CHANNEL:
 		_po_sq = Vector2(1.08, 0.96) if fr % 6 < 3 else Vector2(0.97, 1.05) # flexiona
 		return
@@ -1839,6 +1866,29 @@ func _pose_of(mv: Gyms.Move) -> int:
 			Gyms.C_NOVA:
 				return PO_SPIN if mv.sub else PO_STOMP
 			Gyms.C_MINES:
+				return PO_STOMP
+		return PO_NONE
+	if _stage == SABRINA:
+		# O Kadabra dá o coice do raio, ergue os braços e desce para soltar as colheres e assoma na Previsão; o Mr. Mime
+		# empurra com as mãos (a parede, a Confusão), desce a mão da Cena Muda e gira no Espelho; a Venomoth dá o coice do
+		# feixe e treme soltando o pó e o zumbido; o Alakazam encolhe tremendo e salta aberto na Onda Mental, arremessa a
+		# salva e bate no chão para fechar a sala. Sumiço e canal têm o seu movimento.
+		match mv.cast:
+			Gyms.C_BEAM, Gyms.C_BEAM_SWEEP:
+				return PO_BEAM
+			Gyms.C_ORBIT_LAUNCH:
+				return PO_CHOP
+			Gyms.C_MARKS:
+				return PO_LOOM
+			Gyms.C_CAGE, Gyms.C_VOLLEY:
+				return PO_PUNCH
+			Gyms.C_BURST:
+				return PO_CHOP if mv.sub else PO_PUNCH
+			Gyms.C_MIRROR:
+				return PO_SPIN
+			Gyms.C_DRIFT_ZONES, Gyms.C_RADIAL_WAVES, Gyms.C_MIND_WAVE:
+				return PO_ACHE
+			Gyms.C_SHRINK:
 				return PO_STOMP
 		return PO_NONE
 	if _stage == AGATHA:
@@ -2354,6 +2404,8 @@ func _kit_cast(i: int) -> float:
 	var sk := _skin_of(mv)
 	var first := hazards.count
 	var dur := tele + act
+	var mim_a := -1 ## 1º perigo repetido pela 1ª imagem do Espelho (e pela 2ª, `mim_b`); -1 sem repetição
+	var mim_b := -1
 	_ctx.tk = tele
 	_ctx.t0 = _ev_t
 	_ctx.tl.src_now = i
@@ -2540,7 +2592,9 @@ func _kit_cast(i: int) -> float:
 							hazards.flags[h] |= LegendHazards.F_HOME
 							hazards.vel[h] = Vector2.RIGHT * mv.chase
 				if _mirror_on and _mirror_t > 0.0 and mv.cast != Gyms.C_DASH:
+					mim_a = hazards.count
 					mimic(_mirror_a, mv, MIRROR_K, _color)
+					mim_b = hazards.count
 					mimic(_mirror_b, mv, MIRROR_K, _color)
 				if mv.flip_at > 0.0 and phase >= mv.flip_phase:
 					# Dança Gélida na fase 3: o giro (do corpo e das imagens) inverte `flip_at` s depois do golpe.
@@ -2586,6 +2640,24 @@ func _kit_cast(i: int) -> float:
 					hazards.thick[j] = ERIKA_FLOWER_UP * _art_px()
 	elif _stage == KOGA:
 		_koga_dress(first, mv, body.global_position)
+	elif _stage == SABRINA:
+		_sabrina_dress(first, mv, body.global_position)
+		if mim_a >= 0:
+			# Os repetidos pelas imagens do Espelho nascem nelas (o `_post` acima apontou todos para o corpo verdadeiro).
+			_sabrina_dress(mim_a, mv, _mirror_a, mim_b)
+			_sabrina_dress(mim_b, mv, _mirror_b)
+		if mv.cast == Gyms.C_BLINK:
+			# O corpo se desmancha onde estava: círculo de dano 0, só desenho.
+			var zv := hazards.add_circle(body.global_position, SABRINA_FRAME_R, 0.0, SABRINA_FX_S, 0.05, 0.0, _color)
+			if zv >= 0:
+				hazards.skin[zv] = _e4_skin(VANISH_KEY)
+				hazards.thick[zv] = SABRINA_MID_UP * _art_px()
+		elif mv.cast == Gyms.C_MIRROR:
+			# A moldura em volta de cada imagem, enquanto ela dura: círculo de dano 0, só desenho.
+			for k in 2:
+				var zm := hazards.add_circle(_mirror_a if k == 0 else _mirror_b, SABRINA_FRAME_R, 0.0, tele, maxf(_mirror_t - tele, 0.1), 0.0, _color)
+				if zm >= 0:
+					hazards.skin[zm] = _e4_skin(MIRROR_KEY)
 	if mv.fakes > 0 and mv.cast < Gyms.GYM_PATTERNS:
 		_deceive(first, mv, p)
 	if mv.shed:
@@ -2630,6 +2702,45 @@ func _koga_dress(first: int, mv: Gyms.Move, at: Vector2) -> void:
 		elif body_fx:
 			hazards.reach[j] = (KOGA_MUK_UP if muk else KOGA_WEEZ_UP) * px
 			hazards.thick[j] = (KOGA_MUK_R if muk else KOGA_WEEZ_R) * px
+
+
+## Sabrina: o desenho dos perigos novos do golpe `mv` (índices `first`..) nasce no corpo de quem lança, com o pé em `at`
+## (o verdadeiro ou uma imagem do Espelho: os dois saem iguais). Vai em campos que a conta do perigo não usa: na linha, a
+## altura de onde sai o feixe (`thick`, sem empurrão); no cone do Teletransporte, a do meio do corpo (`thick`); no anel, os
+## px de mundo por pixel de arte (`rad`: as colheres do Alakazam); na bola da Cinese, o raio da roda (`reach`); na
+## Confusão e na Cena Muda, de onde vem (`dir`, `reach`) e a altura da mão (`thick` do círculo sem puxão); no canal, o
+## desenho do golpe (Recuperação), o meio e o raio do corpo (`reach` e `thick` do círculo preso a ele). `last`: só até
+## este índice (os repetidos por uma imagem).
+func _sabrina_dress(first: int, mv: Gyms.Move, at: Vector2, last := -1) -> void:
+	var px := _art_px()
+	var src_up := float(SABRINA_SRC_UP.get(member.dex, SABRINA_MID_UP)) * px
+	var conf := _e4_skin("confusion")
+	var slap := _e4_skin("mime-hit")
+	for j in range(first, hazards.count if last < 0 else last):
+		match hazards.kind[j]:
+			LegendHazards.LINE:
+				hazards.thick[j] = src_up
+			LegendHazards.CONE:
+				hazards.thick[j] = SABRINA_MID_UP * px
+			LegendHazards.RING:
+				hazards.rad[j] = px
+			LegendHazards.BOLT:
+				if mv.cast == Gyms.C_ORBIT_LAUNCH:
+					hazards.reach[j] = _g(mv.orbit, 60.0, true)
+			LegendHazards.CIRCLE:
+				if hazards.skin[j] == conf or hazards.skin[j] == slap:
+					var to := hazards.pos[j] - at
+					var dist := to.length()
+					if dist > 1.0:
+						hazards.dir[j] = to / dist
+					hazards.reach[j] = dist
+					hazards.thick[j] = src_up
+				elif mv.cast == Gyms.C_CHANNEL:
+					var own := _e4_skin(mv.id)
+					if own >= 0:
+						hazards.skin[j] = own
+					hazards.reach[j] = SABRINA_MID_UP * px
+					hazards.thick[j] = SABRINA_BODY_R * px
 
 
 ## Px de mundo por pixel de arte do sprite do corpo (sem a pose do golpe).

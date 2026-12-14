@@ -526,3 +526,107 @@ cada). Nós novos: nenhum. `stress_horde.tscn` não foi rodado (horda não tocad
 - **Lodo do clone**: se o clone também deixasse a poça (com o dano × `dmg_k`), sobraria uma diferença a menos.
 - **Pó Venenoso**: a chuva cai em volta do jogador (170 px), longe da Venomoth; um `ahead`/origem perto dela faria o
   pó "cair das asas" de verdade.
+
+## Sa1v. Registro do visual da Sabrina (2026-12-14)
+
+Regra **Visão do Futuro**. Kits e números já estavam em `data/gyms.json` (`leaders.saffron_gym`); esta fatia só desenha.
+
+### O que entrou
+
+- **Lugar da líder**: `GymMon.SABRINA = 9` em `LEADER_STAGE` (skins na faixa `SK_E4_0 + 32 × 9`, 20 skins `SB_*`). O
+  `LegendHazardArt` ganhou o 10º shader (`shaders/gym_hazard_sabrina.gdshader`), o atlas e as tabelas `SABRINA_PAD` /
+  `SABRINA_SKY`. Eco de 0,45 s e poses como nos outros. Elite 4 e os outros líderes não mudam (nenhum arquivo deles foi
+  alterado; a Venomoth do Koga segue com o desenho dela).
+- **Atlas** `assets/vfx/gym_sabrina_motifs.png` (`tools/make_gym_sabrina_motifs.py`): as 59 células do **Koga** na mesma
+  ordem (o gerador importa o dele; o arquivo dele não é regravado) e 12 novas: colher voando, colher em pé que entorta
+  (3 quadros), mão espalmada (pequena e grande), relógio, caco de vidro, Z, cruz, moldura do espelho e arco de som.
+- **Shader** `shaders/gym_sabrina.gdshaderinc`, incluído depois de `elite_bruno`, `gym_brock`, `elite_agatha` e
+  `gym_koga`. Reaproveita sem cópia: do Koga, o Raio Psíquico inteiro (`kg_psy`), o aviso, o contorno e a borda em gomos,
+  e as células de escama, meia-lua, brilho e estrela; da Agatha, a sombra (`ag_shadow`) e a espiral; do Bruno, as
+  divisas e a saída do anel. Os desenhos psíquicos da Lorelei (Slowbro, Jynx) não têm atlas e ficaram de fora.
+- **Leitura em Saffron** (salão escuro, portais e linha rosa): todo desenho tem contorno quase preto; o aviso é
+  **dourado** (ciano no Mr. Mime, verde na Venomoth, laranja na Profecia); o rosa só aparece dentro de desenho com
+  contorno (aros do feixe, almofada da luva).
+- **Imagens do Espelho** (`GymMon.mimic`): `_sabrina_dress` põe a origem do desenho em quem lança. Os golpes de padrão
+  do Mr. Mime (Confusão e o tapa da Cena Muda) saem também de cada imagem: a mão e os arcos nascem nela. Foi preciso
+  refazer a origem dos repetidos depois do `_post` (que apontava todos para o corpo verdadeiro).
+- **Só desenho, dano 0**: o corpo que se desmancha onde estava antes do Teletransporte (`VANISH_KEY`), a moldura em
+  volta de cada imagem do Espelho (`MIRROR_KEY`) e a roda do canal (`CHARGE_KEY`: Dança Trêmula; pelo id, Recuperação).
+- **Corpo**: o Kadabra dá o coice do raio, ergue e desce os braços na Cinese e assoma na Previsão; o Mr. Mime empurra
+  com as mãos, desce a mão na Cena Muda e gira no Espelho; a Venomoth treme (pó, zumbido) e, na Dança Trêmula, vai de
+  um lado para o outro batendo as asas; o Alakazam encolhe tremendo e salta aberto na Onda Mental, arremessa a salva e
+  bate no chão na Sala dos Truques.
+- `tools/capture_gym_moves.gd`: tempos da Sabrina; `--clone=1` num kit com Espelho lança o Espelho de verdade antes do
+  golpe (salva `sabrina-clone.png`). `tools/check_gym_kits.gd` confere a skin, a altura e a origem do golpe repetido
+  pela imagem, e o dano 0 dos círculos só de desenho.
+
+### Golpe a golpe
+
+| Golpe | Aviso | Golpe | Eco |
+|---|---|---|---|
+| Raio Psíquico | a colher em pé entorta dentro dos aros que pulsam; aros-fantasma na faixa, colchetes | clarão; aros rosa e ciano correndo, fio branco | aros pontilhados |
+| Teletransporte | o corpo se desmancha em fios que sobem; no ponto de chegada remonta em fios, brilhos fecham; três arcos-fantasma no cone | estrela no corpo, três arcos de força | arcos pontilhados |
+| Cinese | cinco colheres giram em volta do Kadabra e param, rumo pontilhado | saem rodopiando em espiral, risco dourado | brilho |
+| Previsão | relógio no chão, ponteiro que dá a volta, doze traços da borda acendem | coluna de luz do alto, estrela, anel de choque | relógio pontilhado |
+| Parede Invisível | mãos espalmadas batem no vidro uma a uma, divisas na saída | mãos empurram, riscos de reflexo, fio do vidro | cacos |
+| Confusão | mão que empurra, arcos correndo até o alvo, espiral-fantasma | espiral girando, estrelas tontas | estrelas fecham |
+| Espelho | moldura oval sobe em fantasma | moldura dourada em volta de cada imagem, reflexo que passa | cacos |
+| Cena Muda | parede de mãos; a mão sai do Mr. Mime, vira a mão gigante sobre a sombra e desce | tapa espalmado, estrela, anel de choque | marca da mão vazada |
+| Feixe Sinal | brilho nas antenas, ziguezague-fantasma, setas do lado da varredura | duas ondas trançadas verde e rosa, nós brancos | pontilhado |
+| Pó do Sono | escamas caindo sobre o Z | nuvem azulada em gomos, Z que sobem, grãos | Z sobem |
+| Zumbido | arcos de som em roda no corpo | arcos duplos que tremem, dois fios atrás | brilho |
+| Dança Trêmula | escamas em roda que treme, arcos de tremor dos dois lados, brilhos rosa | — | coroa de brilhos |
+| Onda Mental | as duas colheres entortam, uma para cada lado; ondas-fantasma, divisas na saída | anel de três fios que ondulam | — |
+| Colheres | colheres recuam apontadas, rumo pontilhado | salva de colheres retas com risco dourado | brilho |
+| Recuperação | cruzes verdes sobem, aro que fecha | — | coroa de cruzes |
+| Sala dos Truques | parede final tracejada no raio onde a sala para, divisas para dentro | parede de ladrilhos dourados e violeta que trocam de cor; fora, pontilhado ralo | — |
+| Profecia | marcas com o olho que abre; salto e onda em laranja | coluna, arcos, anel | — |
+
+### Números (desempenho)
+
+`--gym=saffron_gym --bench=1`, mesma linha de comando da seção B1v, mesma GPU integrada (Mesa Intel RPL-P). **A máquina
+não estava quieta** (carga média 1,2 a 1,9): entre rodadas iguais a diferença variou até ±0,5 ms, mais que o que se mede.
+
+| Caso (Intel integrada) | Δ visíveis − escondidos (rodadas) | `_draw` médio | perigos máx |
+|---|---|---|---|
+| Kadabra (Raio, Cinese, Previsão) | +0,01 / +0,29 / +0,28 / +0,60 ms | 51–58 µs | 9 |
+| Mr. Mime (Parede, Confusão, Cena Muda) | +0,11 / +0,36 / +0,33 / +0,25 ms | 43–45 µs | 5 |
+| Venomoth (Feixe, Pó, Zumbido) | +0,19 / +0,22 / +0,27 / +0,63 ms | 93–113 µs | 34 |
+| Alakazam, antes da saída cedo dos anéis | +1,22 / +0,95 ms | 56–64 µs | 22 |
+| Alakazam, depois | +0,62 / +0,04 ms | 56 µs | 22 |
+
+O Alakazam passava da meta de 0,6 ms: a Sala dos Truques e a Onda Mental são anéis do tamanho da tela. Agora saem antes
+da conta de ângulo e distância (dentro da sala, no eco e longe da faixa). Sozinha, a Sala mediu +0,72 antes e −0,02 /
++0,49 / +0,25 depois. Com este ruído **não dá para afirmar que todos ficam abaixo de 0,6 ms**; falta medir com a máquina
+quieta. Na RTX 3050 não foi medido. O bench não lança sumiço, canal nem Espelho. Nós novos: nenhum.
+`stress_horde.tscn` não foi rodado (horda não tocada).
+
+### Verificação
+
+- `tools/run_checks.sh gym elite`: 28 verdes, sem refazer em série (o `check_gym_kits` lança 70 golpes).
+- Capturas olhadas: `docs/gym-moves/sabrina-animacao.png` (17 golpes × 6 quadros), `sabrina-clone.png` (Confusão e
+  Cena Muda saindo das imagens), parte de `sabrina-tela.png` e de `sabrina.png`. Refeitos depois de olhar: o olho da
+  Profecia (a célula da Agatha saía escura e ilegível; virou desenho próprio), a mão gigante depois do tapa (cheia,
+  tapava o jogador; ficou vazada) e a origem dos golpes repetidos pelas imagens (saíam do corpo verdadeiro).
+
+### Não verificado e pontos fracos
+
+- Ninguém jogou. A captura usa o piso do local **sem a mecânica da arena**: os portais e a linha rosa não aparecem; a
+  distinção foi escolhida pela cor, não vista lado a lado. `sabrina-sinais.png` e `sabrina-cartao.png` foram gerados e
+  não olhados. As poses do corpo foram vistas só de passagem nas tiras.
+- Depois da última mudança do shader (saída cedo dos anéis) as capturas foram refeitas, mas só a tira da Sala dos
+  Truques foi olhada de novo; os checks não compilam shader.
+- Desenhos mais fracos: **Dança Trêmula** (escamas e arcos pequenos em volta da Venomoth); **Zumbido** (arcos pequenos,
+  do tamanho do acerto); **Onda Mental** (anel fino: lê pelas colheres e pela ondulação); **Sala dos Truques** (lê como
+  parede em xadrez, não como "sala"); **Teletransporte**, a saída (fios claros discretos sobre piso claro); as setas da
+  varredura do **Feixe Sinal** são pequenas; a colher do **Raio Psíquico** cobre a cabeça do Kadabra.
+- A Confusão repetida põe três círculos no mesmo ponto (o verdadeiro e os das duas imagens): os desenhos coincidem.
+
+### Propostas (não aplicadas: mexem em `data/gyms.json`)
+
+- **Confusão / Cena Muda com Espelho**: o `burst` mira o jogador de onde quer que saia, então a repetição cai no mesmo
+  círculo (dano somado, sem área nova). Um `ahead` ou desvio por imagem daria um círculo próprio a cada uma.
+- **Zumbido**: `r` 9 é pequeno para um arco de som legível; `r` 12 deixaria o desenho maior sem passar do acerto.
+- **Pó do Sono**: `orbit` 140 é medido do centro da arena; as nuvens não saem da Venomoth.
+- **Cinese**: as colheres nascem a 56 px do corpo e ficam paradas no aviso (o giro é só desenho); `spin` 0,8 quase não
+  curva em 3 s.

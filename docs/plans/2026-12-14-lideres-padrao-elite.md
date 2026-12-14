@@ -70,6 +70,7 @@ Ensina a janela de punição no primeiro ginásio.
    shader); nada muda para quem não tem kit.
 2. **B1. Brock, lógica e dados:** kits em `data/gyms.json`, check novo, ajuste dos checks K3.
 3. **B1v. Brock, visual:** subagente Fable 5.2; capturas em `docs/gym-moves/brock*.png`. Feito em 2026-12-14 (registro na seção B1v).
+   **M1v. Misty, visual:** mesmo método; capturas em `docs/gym-moves/misty*.png`. Feito em 2026-12-14 (registro na seção M1v).
 4. **Dono joga** e aprova o padrão. Só então os outros 7, um por fatia, na ordem de Kanto.
 
 ## Critérios de aceite (Brock)
@@ -167,3 +168,91 @@ bench não lança investida nem canal (uma linha ou um círculo cada). `stress_h
   poça for desejada, falta `leave`/`leave_n`/`leave_r` nos dados.
 - **Rolamento**: `speed` 300 × `act` 0,5 dá 150 px. Uma pista de ~220 px (act 0,7) deixaria o rolar e o sulco mais
   legíveis; mexe no alcance do golpe.
+
+## M1v. Registro do visual da Misty (2026-12-14)
+
+Regra **Ritmo da Maré**. Kits e números já estavam em `data/gyms.json` (`leaders.cerulean_gym`); esta fatia só desenha.
+
+### O que entrou
+
+- **Lugar da líder**: `GymMon.MISTY = 5` em `LEADER_STAGE` (skins na faixa `SK_E4_0 + 32 × 5`, 11 skins `GM_*`). O
+  `LegendHazardArt` ganhou o 6º shader (`shaders/gym_hazard_misty.gdshader`), o atlas e as tabelas `MISTY_PAD` /
+  `MISTY_SKY`. Eco de 0,45 s e poses como no Brock. Brock, Elite 4 e os outros 6 ginásios não mudam.
+- **Atlas** `assets/vfx/gym_misty_motifs.png` (`tools/make_gym_misty_motifs.py`): as 44 células do Brock na mesma ordem
+  (o gerador importa o dele) e 21 novas: estrela amarela e estrela ninja (2 giros cada), brilhos, orbe d'água, espiral
+  e raio da dor, joia do núcleo, cruz da cura, coroa de respingo (2 quadros), bolhinhas, cabeça do jato (2 tamanhos),
+  onda que enrola (2 quadros) e a divisa dourada do vão.
+- **Shader** `shaders/gym_misty.gdshaderinc`, incluído depois de `elite_bruno`, `elite_lorelei` e `gym_brock`. Reaproveita
+  sem cópia: leitura do atlas, sombra, rastro em meia-lua, divisas, nuvens e estrela de impacto (Bruno); grade, frente da
+  pista e gota (Brock); seta da varrida e rumo pontilhado (Lorelei: `lo_sweep_arrow`, `lo_route`). O Surfar dela
+  (`lo_surf`) não serviu: é ciano claro e some no piso de Cerulean; a muralha da Misty é desenho novo. Nenhum arquivo da
+  Lorelei, do Bruno ou do Brock foi alterado.
+- **Leitura sobre o piso de Cerulean** (claro, azulado, com raias): todo desenho tem contorno azul-marinho; o aviso de
+  água usa azul vivo alternado com branco; estrelas em dourado com contorno marrom; psíquico em rosa; o vão seguro do
+  Surfar em dourado.
+- **Corpo**: pose nova `PO_ACHE` (o Psyduck encolhe e treme cada vez mais, e salta no estouro); o Starmie **gira** no
+  Giro Rápido (o mesmo giro do Rolamento) e gira solto enquanto as Estrelas saem; coice no Jato e na Hidrobomba
+  (`PO_BEAM`); o Gyarados se ergue antes do Surfar (`PO_LOOM`).
+- A cabeça do Psyduck e a joia do Starmie ficam em alturas diferentes conforme a escala do sprite: o `GymMon` manda a
+  altura em px no `reach` do círculo (`MISTY_HEAD_UP`, `MISTY_GEM_UP` × escala; o círculo não usa `reach` na conta).
+- Canal quebrado: o círculo do canal leva `ring0 = 1` antes de expirar, e o desenho mostra a joia apagando em vez do
+  clarão da cura. No Brock nada muda (as pedras dele somem igual).
+- `tools/check_gym_kits.gd`: a skin é conferida no lugar de cada líder (`leader_stage`), dentro da tabela dele, e cada
+  líder com kit precisa de lugar próprio, shader, atlas e tabela. O check também passou a segurar a pausa do kit em
+  todo passo: o golpe sorteado depois deixava o "Exposto não terminou" falhar na Hidrobomba e no Maremoto.
+
+### Golpe a golpe
+
+| Golpe | Aviso | Golpe | Eco |
+|---|---|---|---|
+| Jato de Água | orbe d'água enche no bico, bolhinhas chegam, a cabeça do jato corre em fantasma, colchetes fecham | jato com cabeça arredondada, espuma em gomos, gotas de lado | some em pontilhado, borrifo no fim |
+| Dor de Cabeça | três raios de dor apontam para a cabeça, espirais giram, ondas rosa fecham; o Psyduck treme | estrela na cabeça e três anéis serrilhados que saem, espirais soltas | espirais rodando na cabeça (fica Exposto) |
+| Bolhas | contorno tracejado que cresce, bolhinhas subindo | bolha grande com aro, brilho e reflexo; bolhinhas atrás; pisca antes de acabar | estoura em oito gotas |
+| Giro Rápido | estrela ninja fantasma corre a pista; o Starmie gira no lugar | o corpo gira com duas meias-luas em volta; rastro de estrelas e vento | estrelas viram brilhos |
+| Estrelas | estrelas-fantasma em roda fecham sobre o corpo | estrelas amarelas de 5 pontas girando, com brilhos atrás | brilho |
+| Recuperação | joia vermelha pisca cada vez mais rápido, oito raios crescem, brilhos chegam, cruzes verdes sobem | clarão na joia | anel de cruzes verdes (ou fagulhas escuras, se quebrado) |
+| Surfar | muralha parada na borda com ondas-fantasma e setas para a frente; vão com divisas douradas | fileira de ondas que enrolam sobre a crista de espuma; divisas douradas no vão | some em pontilhado |
+| Bote da Cachoeira | sombra cresce; a cachoeira desce do alto em filetes | coroa de respingo, borrifo, anel de espuma, gotas | ondas no chão |
+| Hidrobomba | orbe grande na boca, cabeça do jato em fantasma, seta dourada do lado da varrida | jato grosso que varre, borrifo do lado de trás, nuvem na ponta | some em pontilhado |
+| Maremoto | os dois acima; muralha com ondas mais juntas e segunda crista; redemoinho de três braços no círculo | idem | idem |
+
+### Números (desempenho)
+
+`--gym=cerulean_gym --bench=1`, mesma linha de comando da seção B1v, mesma GPU integrada (Mesa Intel RPL-P). Cinco
+rodadas: a tabela traz as duas com a máquina quieta. Duas saíram com a máquina ocupada (quadros de 5–8 ms com os
+perigos escondidos, Δ de −1,1 a +0,9 ms) e não contam; a primeira, com ruído só no Gyarados (p95 de 9 ms escondido),
+deu +0,33 / +0,10 / +0,54 ms.
+
+| Caso (Intel integrada) | Δ visíveis − escondidos (r1 / r2) | `_draw` médio | perigos máx |
+|---|---|---|---|
+| Misty, Psyduck | +0,11 / +0,15 ms | 35–45 µs | 5 |
+| Misty, Starmie | +0,08 / +0,12 ms | 67–75 µs | 20 |
+| Misty, Gyarados (Surfar, Hidrobomba e Maremoto juntos) | +0,22 / +0,26 ms | 39–48 µs | 6 |
+
+Fica abaixo do Brock na mesma GPU (0,5–0,9 ms) e da meta de 0,6 ms. Na RTX 3050 não foi medido. O bench não lança a
+investida, o salto solto nem o canal. Nós novos: nenhum. `stress_horde.tscn` não foi rodado (horda não tocada).
+
+### Verificação
+
+- `tools/run_checks.sh gym elite`: 28 verdes, sem refazer em série.
+- Brock sem mudança: `brock.png` e `brock-animacao.png` gerados de novo diferem das folhas guardadas só em manchas de
+  ~10 × 10 px (brilho de ambiente do mapa). Lorelei sem mudança: `--league=0` no código de antes (worktree do HEAD) e no
+  de agora difere só no quadro de animação do jogador (~50 × 45 px por célula).
+- Capturas olhadas: `docs/gym-moves/misty.png`, `misty-animacao.png` (10 golpes × 6 quadros), `misty-tela.png` (Bolhas,
+  Surfar, Hidrobomba e Maremoto em tela inteira), `misty-sinais.png`, `misty-cartao.png`.
+
+### Não verificado e pontos fracos
+
+- Ninguém jogou. A ferramenta desenha o corpo 1,5× menor que o jogo (`Sprite2D` em escala 2; no duelo é
+  `ART × scale` = 3,0 a 3,4): a posição da cabeça e da joia usa a escala real, mas só foi vista na escala da captura.
+- O eco do canal quebrado (joia apagando) não foi capturado.
+- Desenhos mais fracos: **Dor de Cabeça** (o "segurar a cabeça" é o próprio sprite parado do Psyduck mais o tremor; os
+  raios e as espirais se amontoam em cima dele); **Hidrobomba** (é o Jato de Água mais grosso: o que a distingue é a seta
+  e o borrifo de lado); **Bote** (a coroa cobre a parte de baixo do Gyarados); as **divisas do vão** giram com a
+  muralha e serrilham em ângulos quebrados.
+
+### Propostas (não aplicadas: mexem em `data/gyms.json`)
+
+- **Bolhas**: o kit não define `pull`, então vale o padrão do `drift_zones` (70 px/s puxando para a bolha). Se a bolha
+  não deve puxar, falta o campo (e hoje 0 cai no padrão).
+- **Estrelas**: a estrela desenhada tem 11 px de raio e o acerto, 8 (`r`). `r` 10 deixaria o que se vê igual ao que fere.

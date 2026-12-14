@@ -169,7 +169,8 @@
      "..........................."
     ]
    },
-   "team": [
+   "rule": {"id": "tide_rhythm", "name": "Ritmo da Maré", "text": "Os golpes vêm em ondas: passe pela abertura e já procure a próxima."},
+      "team": [
     {
      "dex": 54,
      "hp": 14000,
@@ -177,11 +178,13 @@
      "touch": 15,
      "scale": 1.7,
      "radius_k": 1.5,
-     "moves": {
-      "slots": 3,
-      "every": 1.7,
-      "dmg": 12
-     }
+     "moves": {"every": 1.7, "dmg": 12, "kit_k": 1.0},
+          "phases": 2,
+          "kit": [
+            {"id": "water-gun", "name": "Jato de Água", "type": "water", "cast": "beam", "phase": 1, "rest": 1.8, "tele": 0.65, "lock": 0.15, "k": 1.3, "len": 380, "width": 32},
+            {"id": "headache", "name": "Dor de Cabeça", "type": "psychic", "cast": "pulse", "phase": 1, "rest": 1.9, "tele": 0.9, "big": true, "k": 1.5, "r": 150, "recover": 1.3},
+            {"id": "bubbles", "name": "Bolhas", "type": "water", "cast": "drift_zones", "phase": 2, "rest": 1.8, "tele": 0.7, "k": 0.8, "n": 3, "r": 34, "speed": 50, "pull": 30, "life": 4.0}
+          ]
     },
     {
      "dex": 121,
@@ -190,11 +193,13 @@
      "touch": 18,
      "scale": 1.5,
      "radius_k": 1.5,
-     "moves": {
-      "slots": 3,
-      "every": 1.7,
-      "dmg": 11
-     }
+     "moves": {"every": 1.7, "dmg": 11, "kit_k": 1.0},
+          "phases": 2,
+          "kit": [
+            {"id": "rapid-spin", "name": "Giro Rápido", "type": "normal", "cast": "dash", "phase": 1, "rest": 1.8, "tele": 0.65, "k": 1.6, "speed": 360, "act": 0.55, "recover": 1.0},
+            {"id": "swift", "name": "Estrelas", "type": "normal", "cast": "radial_waves", "phase": 1, "rest": 1.8, "tele": 0.6, "k": 0.9, "n": 10, "waves": 2, "speed": 140, "r": 10, "spin": 0.31, "life": 3.0},
+            {"id": "recover", "name": "Recuperação", "type": "psychic", "cast": "channel", "phase": 2, "rest": 1.6, "tele": 0.6, "channel": {"secs": 2.4, "break_pct": 0.04, "done": "heal", "value": 0.06}}
+          ]
     },
     {
      "dex": 130,
@@ -203,11 +208,16 @@
      "touch": 24,
      "scale": 1.6,
      "radius_k": 1.8,
-     "moves": {
-      "slots": 4,
-      "every": 1.4,
-      "dmg": 12
-     }
+     "moves": {"every": 1.4, "dmg": 17, "kit_k": 1.0},
+          "phases": 2,
+          "kit": [
+            {"id": "surf", "name": "Surfar", "type": "water", "cast": "wave_wall", "phase": 1, "rest": 1.9, "tele": 0.8, "big": true, "k": 1.6, "width": 70, "speed": 220, "gap": 110, "gap_min": 120, "push": 100, "n": 1},
+            {"id": "crunch-leap", "name": "Bote da Cachoeira", "type": "water", "cast": "leap", "phase": 1, "rest": 1.8, "tele": 0.8, "big": true, "lock": 0.3, "k": 2.0, "r": 80, "recover": 1.4},
+            {"id": "hydro-pump", "name": "Hidrobomba", "type": "water", "cast": "beam_sweep", "phase": 2, "rest": 1.9, "tele": 0.75, "big": true, "lock": 0.2, "k": 1.4, "width": 40, "len": 480, "spin": 0.9, "act": 1.0, "recover": 1.0},
+            {"id": "maelstrom", "name": "Maremoto", "type": "water", "cast": "combo", "rage": true, "rest": 1.8, "recover": 1.4, "steps": [{"at": 0.0, "use": "maelstrom-surf"}, {"at": 1.6, "use": "maelstrom-leap"}]},
+            {"id": "maelstrom-surf", "name": "Maremoto", "type": "water", "cast": "wave_wall", "sub": true, "tele": 0.8, "k": 1.4, "width": 70, "speed": 240, "gap": 110, "gap_min": 120, "push": 100, "n": 1},
+            {"id": "maelstrom-leap", "name": "Maremoto", "type": "water", "cast": "leap", "sub": true, "tele": 0.75, "lock": 0.3, "k": 1.8, "r": 80}
+          ]
     }
    ]
   },

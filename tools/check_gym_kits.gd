@@ -1,10 +1,12 @@
 extends SceneTree
 
-## Líderes com kit fixo (plano docs/plans/2026-12-14-lideres-padrao-elite.md), fatia 1: Brock. Confere os dados (kit,
-## aviso mínimo, regra), o dano por nível da ficha, as fases por vida e roda cada golpe de topo numa arena.
+## Líderes com kit fixo (plano docs/plans/2026-12-14-lideres-padrao-elite.md): Brock e Misty. Confere os dados (kit,
+## aviso mínimo, regra), o dano por nível da ficha, as fases por vida e roda cada golpe de topo numa arena, com a skin
+## desenhada do líder (o lugar dele em GymMon.LEADER_STAGE) em todo perigo.
 ## Uso: godot --headless --fixed-fps 60 --path . --script res://tools/check_gym_kits.gd
 
-const TELE_FLOOR := {"pewter_gym": 0.6}
+## Por ginásio com kit: aviso mínimo, fases, golpes de topo (equipe, ás).
+const KITS := {"pewter_gym": [0.6, 2, 3, 4], "cerulean_gym": [0.55, 2, 3, 4]}
 
 var _fail := 0
 var _host: Node2D
@@ -16,6 +18,7 @@ var _mon: GDScript ## gym_mon.gd carregado em tempo de execução (usa autoloads
 var _brain: Node
 var _body: Node2D
 var _casts := 0
+var _skin_count := {} ## 1ª skin da faixa do líder -> quantas skins a tabela dele tem
 
 
 class Target extends Node2D:
@@ -61,23 +64,39 @@ func _start() -> void:
 	Engine.physics_ticks_per_second = 240 # 4× mais rápido, com o mesmo passo de 1/60 s
 	Engine.time_scale = 4.0
 	Engine.max_physics_steps_per_frame = 32
-	for site: String in TELE_FLOOR:
+	for site: String in KITS:
+		var spec: Array = KITS[site]
 		var g := Gyms.of(site)
 		_check(g.rule != null and g.rule.text != "", site + " sem regra")
 		for m in g.team:
-			_check(m.kit.size() > 0 and m.phases == 2 and m.kit_k > 0.0, m.name + " sem kit")
+			_check(m.kit.size() > 0 and m.phases == int(spec[1]) and m.kit_k > 0.0, m.name + " sem kit")
 			var top := 0
 			for i in m.kit.size():
 				var mv := m.kit[i]
 				if mv.cast != Gyms.C_COMBO:
-					_check(mv.tele >= float(TELE_FLOOR[site]) - 0.001, "%s %s: aviso %.2f" % [m.name, mv.id, mv.tele])
+					_check(mv.tele >= float(spec[0]) - 0.001, "%s %s: aviso %.2f" % [m.name, mv.id, mv.tele])
 				if not mv.sub:
 					top += 1
 					_queue.append([m, i])
-			_check(top == (4 if m.ace else 3), "%s: %d golpes" % [m.name, top])
-	_check(Gyms.of("cerulean_gym").team[0].kit.is_empty(), "os outros ginásios seguem no sorteio")
-	_check(int(_mon.call("leader_stage", Gyms.of("cerulean_gym").team[0])) == -1 and int(_mon.call("skin_stage", Gyms.of("cerulean_gym"))) == -1
-			and int(_mon.call("skin_stage", Gyms.of("pewter_gym"))) == int(_mon.get("BROCK")), "só o Brock tem golpes desenhados")
+			_check(top == int(spec[3] if m.ace else spec[2]), "%s: %d golpes" % [m.name, top])
+	_check(Gyms.of("viridian_gym").team[0].kit.is_empty(), "os outros ginásios seguem no sorteio")
+	# Cada líder com kit tem o seu lugar nas tabelas dos golpes desenhados (skins, shader, atlas); os outros, nenhum.
+	var stages: Dictionary = _mon.get("LEADER_STAGE")
+	var used := {}
+	for site: String in KITS:
+		var st := int(_mon.call("skin_stage", Gyms.of(site)))
+		_check(stages.has(site) and st == int(stages[site]) and st >= Gyms.league.size() and not used.has(st), site + " sem lugar próprio de líder")
+		used[st] = true
+		_check(st < LegendHazardArt.ELITE_SHADERS.size() and st < LegendHazardArt.ELITE_ATLAS.size() and st < (_mon.get("E4_SKINS") as Array).size()
+				and st < (_mon.get("E4_DRAWN") as Array).size(), site + " sem shader, atlas ou tabela de skins")
+		for m in Gyms.of(site).team:
+			_check(int(_mon.call("leader_stage", m)) == st, m.name + " fora do lugar do líder")
+		var top_skin := 0
+		for n: int in ((_mon.get("E4_SKINS") as Array)[st] as Dictionary).values():
+			top_skin = maxi(top_skin, n + 1)
+		_skin_count[LegendHazards.SK_E4_0 + LegendHazards.E4_PER_STAGE * st] = top_skin
+	_check(int(_mon.call("leader_stage", Gyms.of("viridian_gym").team[0])) == -1 and int(_mon.call("skin_stage", Gyms.of("viridian_gym"))) == -1,
+			"ginásio sem kit segue com o visual por tipo")
 	_check(int(_mon.call("skin_stage", Gyms.league[1])) == 1, "a Liga segue com o shader do integrante")
 	_host = Node2D.new()
 	root.add_child(_host)
@@ -111,6 +130,7 @@ func _physics_process(_delta: float) -> bool:
 	if _brain == null or _at < 0 or _at >= _queue.size():
 		return false
 	_frames += 1
+	_brain.set("_rest", 999.0) # só o golpe pedido: o fim do golpe repõe a pausa do kit, e o sorteio seguinte mudaria o estado medido
 	var m: Gyms.Member = _queue[_at][0]
 	var mv := m.kit[int(_queue[_at][1])]
 	if _frames == 2:
@@ -121,11 +141,13 @@ func _physics_process(_delta: float) -> bool:
 		_check(int(_brain.get("hazards").get("count")) > 0 or int(_brain.get("_dash_phase")) != 0 or int(_brain.get("op")) != 0 or mv.cast == Gyms.C_COMBO,
 			"%s %s sem efeito" % [m.name, mv.id])
 		_check((_player as Target).hurts == 0, "%s %s feriu no aviso" % [m.name, mv.id])
-		# B1v: todo perigo do Brock tem a skin desenhada dele (faixa do líder) e a pista da investida é só desenho (dano 0)
+		# B1v: todo perigo tem a skin desenhada do líder dele (a faixa do lugar em LEADER_STAGE) e a pista da investida e o
+		# círculo do canal são só desenho (dano 0)
 		var hz: LegendHazards = _brain.get("hazards")
-		var lo := LegendHazards.SK_E4_0 + LegendHazards.E4_PER_STAGE * int(_mon.get("BROCK"))
+		var lo := LegendHazards.SK_E4_0 + LegendHazards.E4_PER_STAGE * int(_mon.call("leader_stage", m))
 		for h in hz.count:
 			_check(hz.skin[h] >= lo and hz.skin[h] < lo + LegendHazards.E4_PER_STAGE, "%s %s: perigo sem a skin do líder" % [m.name, mv.id])
+			_check(hz.skin[h] - lo < int(_skin_count.get(lo, 0)), "%s %s: skin fora da tabela do líder" % [m.name, mv.id])
 			if int(_brain.get("_dash_phase")) != 0 or mv.cast == Gyms.C_CHANNEL:
 				_check(hz.dmg[h] == 0.0, "%s %s: a pista ou o canal desenhado não pode ferir" % [m.name, mv.id])
 		_check(hz.echo > 0.0 and bool(_brain.get("_drawn")), "%s: sem eco nem poses" % m.name)

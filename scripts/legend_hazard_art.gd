@@ -32,12 +32,13 @@ const ELITE_SHADERS: Array[Shader] = [
 	preload("res://shaders/elite_hazard_agatha.gdshader"),
 	preload("res://shaders/elite_hazard_lance.gdshader"),
 	preload("res://shaders/gym_hazard_brock.gdshader"), # 4: kits do Brock (líderes no padrão da Liga, plano 2026-12-14)
+	preload("res://shaders/gym_hazard_misty.gdshader"), # 5: kits da Misty
 ]
 ## Atlas de motivos do integrante (uniform `motifs` do shader dele; null = o shader não usa). Bruno: fatia §17 do plano
 ## 2026-12-12 (tools/make_elite_bruno_motifs.py).
 const ELITE_ATLAS: Array[Texture2D] = [null, preload("res://assets/vfx/elite_bruno_motifs.png"),
 	preload("res://assets/vfx/elite_agatha_motifs.png"), preload("res://assets/vfx/elite_lance_motifs.png"),
-	preload("res://assets/vfx/gym_brock_motifs.png")]
+	preload("res://assets/vfx/gym_brock_motifs.png"), preload("res://assets/vfx/gym_misty_motifs.png")]
 ## Bruno (§17): quanto o quad de cada skin (ordem B_* de shaders/elite_bruno.gdshaderinc) cresce além da forma, para os
 ## desenhos que saem dela (punho armado na borda, pedras que saltam, nuvens de poeira), e quanto sobe (o que cai do alto).
 const BRUNO_PAD: PackedFloat32Array = [26.0, 50.0, 60.0, 30.0, 0.0, 104.0, 104.0, 104.0, 104.0, 0.0, 30.0, 50.0, 50.0, 30.0,
@@ -67,6 +68,13 @@ const BROCK_SKY: PackedFloat32Array = [0.0, 0.0, 0.0, 200.0, 0.0, 0.0, 0.0, 200.
 	0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0]
 const BROCK_STAGE := 4
 const BROCK_THROW := 0
+## Misty (fatia M1v): o mesmo, na ordem GM_* de shaders/gym_misty.gdshaderinc (orbe no bico e respingo no fim do jato,
+## bolhinhas atrás da bolha, meias-luas do giro, divisas do vão, coroa de respingo; a cachoeira do Bote cai do alto).
+const MISTY_PAD: PackedFloat32Array = [34.0, 0.0, 26.0, 40.0, 8.0, 0.0, 26.0, 30.0, 40.0, 26.0, 30.0, 0.0, 0.0, 0.0,
+	0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0]
+const MISTY_SKY: PackedFloat32Array = [0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 200.0, 0.0, 0.0, 200.0, 0.0, 0.0, 0.0,
+	0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0]
+const MISTY_STAGE := 5
 const GYM_FAMILY := 5
 const ELITE_FAMILY := 6
 ## Ordem dos estilos em shaders/gym_hazard.gdshader (TY_*); o índice de Journal.types é convertido por nome.
@@ -329,6 +337,13 @@ func draw(hz: LegendHazards) -> void:
 					if en == BROCK_THROW:
 						ax = face # o quad deita do corpo ao alvo
 						x0 -= len
+			elif stage == MISTY_STAGE:
+				var en := e % LegendHazards.E4_PER_STAGE
+				x0 -= MISTY_PAD[en]
+				x1 += MISTY_PAD[en]
+				hy += MISTY_PAD[en]
+				if k == LegendHazards.CIRCLE:
+					y0 = -hy - MISTY_SKY[en]
 		if y0 == 0.0:
 			y0 = -hy
 		var c: Color = hz.tint[i]

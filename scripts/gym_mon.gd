@@ -76,22 +76,31 @@ const E4_SKINS: Array[Dictionary] = [
 	{"rock-throw": 0, "magnitude": 1, "rock-tomb-cage": 2, "rock-tomb-rain": 3, "bind": 4, "bide-burst": 5, "x-scissor": 6,
 		"blade-cross": 6, "rock-slide": 7, "blade-spin": 8, "rollout-1": 9, "rollout-2": 9, "aqua-jet": 10, "blade-jet": 10,
 		"@charge": 11},
+	# Misty (MISTY; fatia M1v): ordem GM_* de shaders/gym_misty.gdshaderinc. O Giro Rápido ganha a pista desenhada e a
+	# Recuperação, o núcleo que brilha (CHARGE_KEY). O Maremoto tem a muralha e o bote dele (maiores, com redemoinho).
+	{"water-gun": 0, "headache": 1, "bubbles": 2, "rapid-spin": 3, "swift": 4, "@charge": 5, "surf": 6, "crunch-leap": 7,
+		"hydro-pump": 8, "maelstrom-surf": 9, "maelstrom-leap": 10},
 ]
 ## Líderes de ginásio com os golpes desenhados (plano 2026-12-14): o lugar deles nas tabelas da Liga (skins, shader e
 ## atlas em LegendHazardArt.ELITE_SHADERS / ELITE_ATLAS), depois dos quatro integrantes.
 const BROCK := 4
-const LEADER_STAGE := {"pewter_gym": BROCK}
+const MISTY := 5
+const LEADER_STAGE := {"pewter_gym": BROCK, "cerulean_gym": MISTY}
 const CHARGE_KEY := "@charge"
 const CHARGE_R := 84.0 ## raio (px) do círculo das pedras do canal: só desenho
+## Misty: altura, em pixels de arte do sprite parado (Idle), do ponto de apoio (data/sprites_meta.json: ay) até o meio da
+## cabeça do Psyduck (a Dor de Cabeça nasce ali) e até a joia do Starmie (que acende na Recuperação).
+const MISTY_HEAD_UP := 14.5
+const MISTY_GEM_UP := 6.5
 ## Integrantes com os golpes desenhados (fatia §17 do plano 2026-12-12: cada golpe tem um desenho reconhecível): os
 ## perigos ganham o eco de E4_ECHO s (poeira, cratera; LegendHazards.echo), os círculos levam de onde vem o golpe
 ## (`_face`) e o corpo faz a pose do golpe (`_pose_*`).
-const E4_DRAWN: Array[bool] = [false, true, true, true, true]
+const E4_DRAWN: Array[bool] = [false, true, true, true, true, true]
 const E4_ECHO := 0.45
 ## Pose do corpo por golpe (§17), feita por transformação do sprite (avanço, achatamento, inclinação) e cópias
 ## residuais: soco (recua o punho e avança), chute (inclina para trás e estica), cauda (ergue e gira), pisão (sobe e
 ## bate no chão), cutelo (braços ao alto e desce) e giro (o corpo estreita e alarga).
-enum { PO_NONE, PO_PUNCH, PO_KICK, PO_TAIL, PO_STOMP, PO_CHOP, PO_SPIN, PO_LOOM, PO_BEAM, PO_BURST }
+enum { PO_NONE, PO_PUNCH, PO_KICK, PO_TAIL, PO_STOMP, PO_CHOP, PO_SPIN, PO_LOOM, PO_BEAM, PO_BURST, PO_ACHE }
 ## Brock: o Geodude rola na investida (o sprite gira em volta do meio do corpo, em passos de 45°): rad/s no começo e no
 ## fim do aviso, e na corrida.
 const ROLL_SLOW := 5.0
@@ -649,10 +658,11 @@ func _cast(mv: Gyms.Move, lvl: int) -> bool:
 					hazards.true_k[z] = 1.0
 			_dash_dmg = 0.0
 		_dash_lane = 0
-		_roll = _stage == BROCK and mv.kit and mv.type == "rock"
+		# O corpo gira na investida: o Geodude rola (Rolamento) e o Starmie vira estrela ninja (Giro Rápido).
+		_roll = mv.kit and ((_stage == BROCK and mv.type == "rock") or (_stage == MISTY and mv.type == "normal"))
 		_roll_a = 0.0
-		if _stage == BROCK and mv.kit and _e4_skin(mv.id) >= 0:
-			# Pista desenhada (Rolamento, Jato d'Água): uma linha de dano 0 na faixa por onde o corpo corre; quem fere é o
+		if _stage >= BROCK and mv.kit and _e4_skin(mv.id) >= 0:
+			# Pista desenhada (Rolamento, Jato d'Água, Giro Rápido): uma linha de dano 0 na faixa por onde o corpo corre; quem fere é o
 			# corpo. O desenho do aviso, da corrida e do eco fica com o shader do líder, no lote dos perigos.
 			var zl := hazards.add_line(body.global_position, _dash_dir, _dash_speed * _dash_time * (Gyms.rage_spd_k if angry else 1.0),
 					float(body.get("radius")) * 2.0, 0.0, _dash_windup, _dash_time, 0.0, _color)
@@ -1612,12 +1622,16 @@ func _pose_now(fr: int) -> void:
 				# o estouro da Paciência: segue encolhido, tremendo
 				_po_sq = Vector2(1.16, 0.7)
 				_po_off = Vector2(2.0 if fr % 2 == 0 else -2.0, 0.0)
+			PO_ACHE:
+				# Dor de Cabeça: o Psyduck encolhe e treme cada vez mais forte
+				_po_sq = Vector2(1.0 + 0.08 * w, 1.0 - 0.1 * w)
+				_po_off = Vector2((2.0 + 2.0 * floorf(w * 2.0)) * (1.0 if fr % 2 == 0 else -1.0), 0.0)
 			PO_BEAM:
 				# Hiper-raio: ergue-se e incha (as asas abrem) enquanto a boca carrega
 				_po_off = -d * 4.0 * w + Vector2(0.0, -4.0 * w)
 				_po_sq = Vector2(1.0 + 0.12 * w, 1.0 + 0.08 * w)
 				_po_tilt = -0.1 * w * sx
-		_po_glow = w if kind != PO_STOMP and kind != PO_SPIN and kind != PO_LOOM and kind != PO_BEAM and kind != PO_BURST else 0.0
+		_po_glow = w if kind != PO_STOMP and kind != PO_SPIN and kind != PO_LOOM and kind != PO_BEAM and kind != PO_BURST and kind != PO_ACHE else 0.0
 	else:
 		match kind:
 			PO_PUNCH:
@@ -1640,7 +1654,7 @@ func _pose_now(fr: int) -> void:
 			PO_LOOM:
 				_po_off = d * 8.0 * k_hit
 				_po_sq = Vector2(1.0 + 0.16 * k_hit, 1.0 - 0.12 * k_hit)
-			PO_BURST:
+			PO_BURST, PO_ACHE:
 				# estoura: o corpo salta aberto e volta
 				_po_off = Vector2(0.0, -6.0 * k_hit)
 				_po_sq = Vector2(1.0 + 0.24 * k_hit, 1.0 + 0.2 * k_hit)
@@ -1694,6 +1708,19 @@ func _pose_of(mv: Gyms.Move) -> int:
 			Gyms.C_RAIN, Gyms.C_CAGE:
 				return PO_STOMP
 		return PO_NONE
+	if _stage == MISTY:
+		# O Psyduck recua e dá o coice do jato, treme com a dor e assopra as bolhas; o Starmie gira soltando as estrelas;
+		# o Gyarados se ergue antes da onda e dá o coice da Hidrobomba. Investida, salto e canal têm o seu movimento.
+		match mv.cast:
+			Gyms.C_BEAM, Gyms.C_BEAM_SWEEP:
+				return PO_BEAM
+			Gyms.C_PULSE:
+				return PO_ACHE
+			Gyms.C_RADIAL_WAVES:
+				return PO_SPIN
+			Gyms.C_DRIFT_ZONES, Gyms.C_WAVE_WALL:
+				return PO_LOOM
+		return PO_NONE
 	if _stage == AGATHA:
 		# Fantasmas e cobras não socam: o corpo sobe e incha no aviso (assoma) e se joga para a frente no golpe.
 		return PO_NONE if mv.cast in [Gyms.C_DASH, Gyms.C_BLINK, Gyms.C_BLINK_BEHIND, Gyms.C_DECOYS, Gyms.C_DARK, Gyms.C_COMBO] else PO_LOOM
@@ -1733,6 +1760,8 @@ func _pose_push(mv: Gyms.Move, d: Vector2, tele: float) -> void:
 	_pose_hit[slot] = _g(mv.act, 1.5, true) if kind == PO_SPIN else (_g(mv.act, 0.5, true) if kind == PO_BEAM else POSE_HIT)
 	if kind == PO_SPIN and mv.cast == Gyms.C_PULSE:
 		_pose_hit[slot] = _g(mv.act, 0.3, true) # o giro das foices dura o golpe (o padrão do `pulse`)
+	elif kind == PO_SPIN and mv.cast == Gyms.C_RADIAL_WAVES:
+		_pose_hit[slot] = _g(mv.beat, 0.55, true) * float(maxi(1, mv.waves) - 1) + 0.3 # o Starmie gira enquanto as ondas saem
 	if absf(d.x) > 0.01:
 		_la_face = signf(d.x)
 	_pose_dir[slot] = d
@@ -2398,6 +2427,13 @@ func _kit_cast(i: int) -> float:
 		body.call("play_attack", "Shoot", 1.3)
 		HazardCasts.hold(_ctx, tele + 0.35)
 	_post(first, mv)
+	if _stage == MISTY and (mv.cast == Gyms.C_PULSE or mv.cast == Gyms.C_CHANNEL):
+		# O desenho nasce na cabeça do Psyduck e na joia do Starmie: a altura (px) vai no `reach` do círculo preso ao corpo
+		# (a conta do círculo não usa `reach`; `_face` deixou 0, a distância até o corpo).
+		var up := (MISTY_HEAD_UP if mv.cast == Gyms.C_PULSE else MISTY_GEM_UP) * _art_px()
+		for j in range(first, hazards.count):
+			if hazards.kind[j] == LegendHazards.CIRCLE:
+				hazards.reach[j] = up
 	if mv.fakes > 0 and mv.cast < Gyms.GYM_PATTERNS:
 		_deceive(first, mv, p)
 	if mv.shed:
@@ -2415,6 +2451,14 @@ func _kit_cast(i: int) -> float:
 	if _drawn:
 		_pose_push(mv, d, tele)
 	return dur
+
+
+## Px de mundo por pixel de arte do sprite do corpo (sem a pose do golpe).
+func _art_px() -> float:
+	if _sprite == null:
+		return PmdSprite.ART
+	var mul: Variant = _sprite.get("art_mul")
+	return PmdSprite.ART * float(mul) if mul != null else absf(_sprite.scale.y)
 
 
 ## Alfa das cópias-isca (Rule.fake_alpha da Agatha).
@@ -2832,6 +2876,9 @@ func _op_tick(delta: float) -> void:
 			if _op_mv.channel_break > 0.0 and _op_hp - float(body.get("hp")) >= _op_mv.channel_break * mx:
 				channels_broken += 1
 				if _chan_tag != 0:
+					for h in hazards.count: # canal quebrado: o desenho sabe pela trava (`lock_t`), que o círculo não usa
+						if hazards.tag[h] == _chan_tag:
+							hazards.ring0[h] = 1.0
 					_expire_tag(_chan_tag)
 				body.set("hold_t", 0.0)
 				Parts.burst(get_tree(), Parts.SPARK, body.global_position - Vector2(0, 20), 8, 160.0, -PI * 0.5, TAU, Color(1, 1, 1), 2.0, 0.35)

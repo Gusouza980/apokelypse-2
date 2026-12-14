@@ -4,6 +4,8 @@ extends Control
 ## Tela 1 ("sets"): estante de madeira com capas de fichário fechado (logo oficial, símbolo na lombada,
 ## cantoneiras, fecho, progresso e coroa de 100%). Tela 2 ("binder"): fichário 3x3 aberto do set
 ## escolhido com argolas metálicas, shader por raridade e painel de inspeção lateral.
+## Trocas (plano 2026-12-13-online-trades), só com sessão online: cadeado nas cartas oferecidas em propostas abertas e,
+## no detalhe, "Cópias e trocas" [H] lista cada cópia (número de série, desde quando é sua, quantas vezes foi trocada).
 
 signal closed
 
@@ -32,6 +34,8 @@ const INK := Color("f4ecd8")
 const INK_SOFT := Color("c9bfa6")
 
 const CARD_FX := preload("res://shaders/tcg_card_fx.gdshader")
+const LockIcon := preload("res://scripts/online/lock_icon.gd")
+const SocialStyle := preload("res://scripts/online/social_style.gd")
 const FILTER_MODES: Array[String] = ["all", "owned", "missing"]
 const FILTER_LABELS := {"all": "TODOS", "owned": "OBTIDAS", "missing": "FALTAM"}
 const EXTRA_COVER_PALETTES := [
@@ -109,6 +113,19 @@ var _showcase_btn: Button
 var _beta_badge: PanelContainer
 var _showcase_error := ""
 var _showcase_waiting := false
+## Trocas online (autoload OnlineTrades). Sem serviço ou sem sessão, nada disso aparece.
+var _trades: Node
+var _slot_locks: Array[Control] = []
+var _history_btn: Button
+var _history: Panel
+var _history_title: Label
+var _history_scroll: ScrollContainer
+var _history_list: VBoxContainer
+var _history_note: Label
+var _history_close: Button
+## Carta do histórico aberto ("" = fechado) e se a resposta ainda não chegou.
+var _history_card := ""
+var _history_waiting := false
 ## Altura do estado da carta (58; 44 com o botão da vitrine). Reaplicada no _process: o PanelContainer só aceita
 ## encolher depois que o tamanho mínimo do texto novo é recalculado.
 var _status_h := 58.0
@@ -177,6 +194,9 @@ func _process(delta: float) -> void:
 func _input(event: InputEvent) -> void:
 	if not is_visible_in_tree():
 		return
+	if history_open():
+		_history_input(event)
+		return
 	if _view_mode == "sets":
 		_handle_sets_input(event)
 		return
@@ -194,6 +214,10 @@ func _input(event: InputEvent) -> void:
 			return
 		if kc == KEY_V and _showcase_btn != null and _showcase_btn.visible:
 			toggle_showcase()
+			get_viewport().set_input_as_handled()
+			return
+		if kc == KEY_H and _history_btn != null and _history_btn.visible:
+			open_history()
 			get_viewport().set_input_as_handled()
 			return
 		if kc == KEY_F:
@@ -289,6 +313,9 @@ func _unhandled_input(event: InputEvent) -> void:
 		elif pad.button_index == JOY_BUTTON_Y and _showcase_btn != null and _showcase_btn.visible:
 			toggle_showcase()
 			get_viewport().set_input_as_handled()
+		elif pad.button_index == JOY_BUTTON_X and _history_btn != null and _history_btn.visible:
+			open_history()
+			get_viewport().set_input_as_handled()
 
 
 # ---------------------------------------------------------------- API pública
@@ -333,6 +360,178 @@ func set_profile_service(service: Node) -> void:
 	if _profile != null:
 		_profile.connect("updated", _on_profile_updated)
 		_profile.connect("failed", _on_profile_failed)
+
+
+## Serviço de trocas (title_screen.gd): cadeados e histórico das cópias quando há sessão.
+func set_trade_service(service: Node) -> void:
+	if _trades == service:
+		return
+	if _trades != null:
+		_trades.disconnect("updated", _on_trades_updated)
+		_trades.disconnect("history_ready", _on_history_ready)
+		_trades.disconnect("failed", _on_trades_failed)
+	_trades = service
+	if _trades != null:
+		_trades.connect("updated", _on_trades_updated)
+		_trades.connect("history_ready", _on_history_ready)
+		_trades.connect("failed", _on_trades_failed)
+	if _built:
+		close_history()
+		refresh()
+
+
+func trades_enabled() -> bool:
+	return _trades != null and bool(_trades.call("is_online"))
+
+
+func _locked(cid: String) -> int:
+	return int(_trades.call("locked_count", cid)) if trades_enabled() else 0
+
+
+## As cartas mudaram de dono ou os cadeados mudaram: repinta o que está à vista.
+func _on_trades_updated() -> void:
+	if _built and is_visible_in_tree() and _view_mode == "binder":
+		refresh()
+
+
+func history_open() -> bool:
+	return _history != null and _history.visible
+
+
+func history_card() -> String:
+	return _history_card
+
+
+## Abre "Cópias e trocas" da carta selecionada e pede as cópias ao servidor.
+func open_history() -> void:
+	var cid := selected_card_id()
+	if not trades_enabled() or cid == "" or TcgCollection.card_count(_save_data(), cid) <= 0:
+		return
+	Sfx.ui(Sfx.SELECT)
+	_history_card = cid
+	_history_waiting = true
+	_history.visible = true
+	_history_title.text = str(TcgCollection.card_by_id(cid).get("name", cid))
+	_clear_history_rows()
+	_history_note.text = "Buscando as cópias no servidor..."
+	_history_note.add_theme_color_override("font_color", INK_SOFT)
+	_history_note.visible = true
+	_trades.call("request_history", cid)
+	_history_close.grab_focus.call_deferred()
+
+
+func close_history() -> void:
+	if _history == null or not _history.visible:
+		return
+	_history.visible = false
+	_history_card = ""
+	_history_waiting = false
+	focus_default()
+
+
+## Com "Cópias e trocas" aberto: Esc/B, H/X ou Enter fecham; cima/baixo rolam; o resto não chega ao fichário.
+func _history_input(event: InputEvent) -> void:
+	var key := event as InputEventKey
+	var pad := event as InputEventJoypadButton
+	var handled := true
+	if event.is_action_pressed("ui_cancel") or (key != null and key.pressed and not key.echo and key.keycode == KEY_H) \
+			or (pad != null and pad.pressed and pad.button_index == JOY_BUTTON_X) or event.is_action_pressed("ui_accept"):
+		Sfx.ui(Sfx.BACK)
+		close_history()
+	elif event.is_action_pressed("ui_up", true):
+		_history_scroll.scroll_vertical -= 60
+	elif event.is_action_pressed("ui_down", true):
+		_history_scroll.scroll_vertical += 60
+	else:
+		handled = (key != null and key.pressed) or (pad != null and pad.pressed)
+	if handled:
+		get_viewport().set_input_as_handled()
+
+
+func _on_history_ready(card_id: String, copies: Array) -> void:
+	if card_id != _history_card or not history_open():
+		return
+	_history_waiting = false
+	_clear_history_rows()
+	_history_note.visible = copies.is_empty()
+	_history_note.text = "Nenhuma cópia desta carta na sua conta online."
+	for copy: Variant in copies:
+		if copy is Dictionary:
+			_history_list.add_child(_history_row(copy as Dictionary))
+
+
+func _on_trades_failed(message: String) -> void:
+	if not history_open() or not _history_waiting:
+		return
+	_history_waiting = false
+	_history_note.text = message
+	_history_note.add_theme_color_override("font_color", UiStyle.RED)
+	_history_note.visible = true
+
+
+func _clear_history_rows() -> void:
+	for c: Node in _history_list.get_children():
+		_history_list.remove_child(c)
+		c.queue_free()
+
+
+## Data local (dd/mm/aaaa) de um instante Unix.
+static func _date(unix: int) -> String:
+	if unix <= 0:
+		return "?"
+	var bias := int(Time.get_time_zone_from_system().get("bias", 0)) * 60
+	var at := Time.get_datetime_dict_from_unix_time(unix + bias)
+	return "%02d/%02d/%d" % [int(at.day), int(at.month), int(at.year)]
+
+
+func _history_row(copy: Dictionary) -> Control:
+	var p := PanelContainer.new()
+	p.name = "Copia_%d" % int(copy.get("serial_no", 0))
+	p.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var box := UiStyle.box(LEATHER_DARK, BORDER_MUTED, 1, 0).duplicate() as StyleBoxFlat
+	box.set_content_margin_all(8)
+	box.content_margin_left = 10
+	p.add_theme_stylebox_override("panel", box)
+	var h := HBoxContainer.new()
+	h.add_theme_constant_override("separation", 8)
+	h.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	p.add_child(h)
+	var col := VBoxContainer.new()
+	col.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	col.add_theme_constant_override("separation", 3)
+	col.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	h.add_child(col)
+	var top := HBoxContainer.new()
+	top.add_theme_constant_override("separation", 8)
+	top.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	col.add_child(top)
+	var serial := UiStyle.label("Nº %s" % UiStyle.thousands(int(copy.get("serial_no", 0))), UiStyle.bold, 15, GOLD)
+	serial.name = "Serie"
+	top.add_child(serial)
+	if bool(copy.get("beta", false)):
+		var chip := SocialStyle.beta_chip()
+		chip.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+		top.add_child(chip)
+	var since := UiStyle.label("Criada em %s" % _date(int(copy.get("issued_at", 0))), UiStyle.regular, 11, INK)
+	since.name = "Desde"
+	col.add_child(since)
+	var n := int(copy.get("trades", 0))
+	var traded := UiStyle.label("Nunca trocada" if n == 0 else ("Trocada 1 vez" if n == 1 else "Trocada %d vezes" % n),
+		UiStyle.regular, 11, INK_SOFT if n == 0 else Color("7fd8e8"))
+	traded.name = "Trocas"
+	col.add_child(traded)
+	if bool(copy.get("locked", false)):
+		var lock_col := VBoxContainer.new()
+		lock_col.alignment = BoxContainer.ALIGNMENT_CENTER
+		lock_col.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		h.add_child(lock_col)
+		var lock := LockIcon.new()
+		lock.name = "Cadeado"
+		lock.custom_minimum_size = Vector2(18, 22)
+		lock.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+		lock_col.add_child(lock)
+		lock_col.add_child(UiStyle.label("RESERVADA", UiStyle.bold, 9, GOLD))
+	return p
 
 
 ## Há sessão online? Sem ela o álbum é o de sempre (sem botão nem selo).
@@ -384,6 +583,9 @@ func select_set(set_id: String) -> void:
 ## Volta um nível: do fichário retorna para a seleção de sets; dos sets fecha o álbum.
 func back() -> void:
 	_ensure_built()
+	if history_open():
+		close_history()
+		return
 	if _view_mode == "binder":
 		Sfx.ui(Sfx.SELECT)
 		_view_mode = "sets"
@@ -1215,6 +1417,20 @@ func _build_pocket(i: int) -> void:
 	var badge_lbl := UiStyle.label("x1", UiStyle.bold, 9, GOLD)
 	badge.add_child(badge_lbl)
 
+	# Cadeado (trocas online): cópia oferecida numa proposta aberta.
+	var lock_box := PanelContainer.new()
+	lock_box.name = "Cadeado"
+	lock_box.position = Vector2(6, 8)
+	lock_box.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var lock_style := UiStyle.box(LEATHER_DARK, GOLD, 1, 0).duplicate() as StyleBoxFlat
+	lock_style.set_content_margin_all(3)
+	lock_box.add_theme_stylebox_override("panel", lock_style)
+	var lock := LockIcon.new()
+	lock.custom_minimum_size = Vector2(14, 17)
+	lock_box.add_child(lock)
+	lock_box.visible = false
+	btn.add_child(lock_box)
+
 	var num_lbl := UiStyle.label("#001", UiStyle.regular, 9, INK_SOFT)
 	num_lbl.position = Vector2(6, 145)
 	num_lbl.size = Vector2(36, 16)
@@ -1258,6 +1474,7 @@ func _build_pocket(i: int) -> void:
 	_slot_name_labels.append(nm_lbl)
 	_slot_count_badges.append(badge)
 	_slot_count_labels.append(badge_lbl)
+	_slot_locks.append(lock_box)
 
 
 func _build_inspect() -> void:
@@ -1442,6 +1659,26 @@ func _build_inspect() -> void:
 	_showcase_btn.visible = false
 	panel.add_child(_showcase_btn)
 
+	# Cópias e trocas (online): divide a linha com o botão da vitrine.
+	_history_btn = Button.new()
+	_history_btn.name = "BotaoHistorico"
+	_history_btn.text = "Cópias e trocas   [H]"
+	_history_btn.position = Vector2(info_x, 548)
+	_history_btn.size = Vector2(info_w, 30)
+	_history_btn.focus_mode = Control.FOCUS_NONE
+	_history_btn.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
+	_history_btn.add_theme_font_override("font", UiStyle.bold)
+	_history_btn.add_theme_font_size_override("font_size", 11)
+	for st: String in ["normal", "pressed", "focus"]:
+		_history_btn.add_theme_stylebox_override(st, UiStyle.box(Color("3a2a16"), BORDER_WOOD, 2, 0))
+	_history_btn.add_theme_stylebox_override("hover", UiStyle.box(Color("523a1e"), GOLD, 2, 0))
+	for fc: String in ["font_color", "font_pressed_color", "font_focus_color"]:
+		_history_btn.add_theme_color_override(fc, INK)
+	_history_btn.add_theme_color_override("font_hover_color", GOLD)
+	_history_btn.pressed.connect(open_history)
+	_history_btn.visible = false
+	panel.add_child(_history_btn)
+
 	# Selo das cartas vindas do vínculo beta (decisão D9), colado no canto da carta grande.
 	_beta_badge = PanelContainer.new()
 	_beta_badge.name = "SeloBeta"
@@ -1464,6 +1701,72 @@ func _build_inspect() -> void:
 	hint.clip_text = true
 	hint.text_overrun_behavior = TextServer.OVERRUN_TRIM_CHAR
 	panel.add_child(hint)
+	_build_history()
+
+
+## "Cópias e trocas": por cima do painel de inspeção, com a lista das cópias da carta selecionada.
+func _build_history() -> void:
+	_history = Panel.new()
+	_history.name = "HistoricoCopias"
+	_history.position = INSPECT_RECT.position
+	_history.size = INSPECT_RECT.size
+	_history.mouse_filter = Control.MOUSE_FILTER_STOP
+	var box := UiStyle.box(LEATHER, GOLD.darkened(0.35), 2, 0).duplicate() as StyleBoxFlat
+	box.border_width_top = 4
+	_history.add_theme_stylebox_override("panel", box)
+	_history.visible = false
+	_binder_view.add_child(_history)
+	var w := INSPECT_RECT.size.x - 40.0
+	var head := UiStyle.label("CÓPIAS E TROCAS", UiStyle.bold, 16, GOLD)
+	head.position = Vector2(20, 18)
+	_history.add_child(head)
+	_history_title = UiStyle.label("", UiStyle.bold, 12, INK)
+	_history_title.name = "HistoricoCarta"
+	_history_title.position = Vector2(20, 44)
+	_history_title.size = Vector2(w, 18)
+	_history_title.clip_text = true
+	_history_title.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
+	_history.add_child(_history_title)
+	var about := UiStyle.label("Cada cópia tem um número de série único. Numa troca sai a de número mais alto que não esteja na vitrine.",
+		UiStyle.regular, 10, INK_SOFT, true)
+	about.position = Vector2(20, 66)
+	about.size = Vector2(w, 40)
+	_history.add_child(about)
+	_history_scroll = ScrollContainer.new()
+	_history_scroll.name = "RolagemHistorico"
+	_history_scroll.position = Vector2(20, 112)
+	_history_scroll.size = Vector2(w, 432)
+	_history_scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	_history.add_child(_history_scroll)
+	_history_list = VBoxContainer.new()
+	_history_list.name = "ListaCopias"
+	_history_list.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_history_list.add_theme_constant_override("separation", 6)
+	_history_scroll.add_child(_history_list)
+	_history_note = UiStyle.label("", UiStyle.bold, 11, INK_SOFT, true)
+	_history_note.name = "HistoricoAviso"
+	_history_note.position = Vector2(20, 120)
+	_history_note.size = Vector2(w, 60)
+	_history.add_child(_history_note)
+	_history_close = Button.new()
+	_history_close.name = "FecharHistorico"
+	_history_close.text = "Fechar   [H · Esc]"
+	_history_close.position = Vector2(20, 556)
+	_history_close.size = Vector2(w, 34)
+	_history_close.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
+	_history_close.add_theme_font_override("font", UiStyle.bold)
+	_history_close.add_theme_font_size_override("font_size", 11)
+	_history_close.add_theme_stylebox_override("normal", UiStyle.box(Color("3a2a16"), BORDER_WOOD, 2, 0))
+	_history_close.add_theme_stylebox_override("hover", UiStyle.box(Color("523a1e"), GOLD, 2, 0))
+	_history_close.add_theme_stylebox_override("pressed", UiStyle.box(Color("2a1e10"), GOLD, 2, 0))
+	_history_close.add_theme_stylebox_override("focus", SocialStyle.ring())
+	for fc: String in ["font_color", "font_pressed_color", "font_focus_color"]:
+		_history_close.add_theme_color_override(fc, INK)
+	_history_close.add_theme_color_override("font_hover_color", GOLD)
+	_history_close.pressed.connect(func() -> void:
+		Sfx.ui(Sfx.BACK)
+		close_history())
+	_history.add_child(_history_close)
 
 
 # ---------------------------------------------------------------- dados & pintura
@@ -1657,6 +1960,7 @@ func _paint_binder() -> void:
 		_slot_empty_boxes[i].visible = not owned
 		_slot_tex_rects[i].visible = owned
 		_slot_count_badges[i].visible = owned and count > 1
+		_slot_locks[i].visible = owned and _locked(cid) > 0
 		if owned:
 			_slot_count_labels[i].text = "x%d" % count
 			_slot_name_labels[i].text = str(cd.get("name", ""))
@@ -1733,6 +2037,7 @@ func _paint_page_btn(btn: Button, enabled_btn: bool) -> void:
 
 func _paint_inspect() -> void:
 	_showcase_btn.visible = false
+	_history_btn.visible = false
 	_beta_badge.visible = false
 	_status_h = 58.0
 	_status_panel.size.y = _status_h
@@ -1825,6 +2130,36 @@ func _paint_inspect() -> void:
 	_info_set.text = "Set: %s (%s)" % [str(cd.get("set_name", "")), str(s.get("series", ""))]
 	if owned and social_enabled():
 		_paint_showcase(cid, count)
+	if owned and trades_enabled():
+		_paint_trades(cid, count)
+
+
+## Botão "Cópias e trocas" e o aviso de cópias reservadas (só online e com a carta na coleção).
+func _paint_trades(cid: String, count: int) -> void:
+	var info_x := 20.0
+	var info_w := INSPECT_RECT.size.x - 40.0
+	_status_box.content_margin_top = 5
+	_status_box.content_margin_bottom = 5
+	_status_h = 44.0
+	_status_panel.size.y = _status_h
+	_history_btn.visible = true
+	if _showcase_btn.visible:
+		var half := (info_w - 8.0) * 0.5
+		_showcase_btn.size.x = half
+		_history_btn.position.x = info_x + half + 8.0
+		_history_btn.size.x = half
+		_history_btn.text = "Cópias  [H]"
+		# Meia largura: textos curtos ("Carregando a vitrine..." não cabe).
+		_showcase_btn.text = _showcase_btn.text.replace("   [V]", "  [V]").replace(" a vitrine...", "...")
+	else:
+		_history_btn.position.x = info_x
+		_history_btn.size.x = info_w
+		_history_btn.text = "Cópias e trocas   [H]"
+	var locked := _locked(cid)
+	if locked > 0 and _showcase_error == "":
+		_status_label.text = "Na coleção · x%d · %s" % [count,
+			"1 reservada em troca" if locked == 1 else "%d reservadas em troca" % locked]
+		_status_label.add_theme_color_override("font_color", GOLD)
 
 
 ## Botão da vitrine, selo Beta e erro da última tentativa (só online e com a carta na coleção).
@@ -1834,6 +2169,7 @@ func _paint_showcase(cid: String, count: int) -> void:
 	_status_h = 44.0
 	_status_panel.size.y = _status_h
 	_showcase_btn.visible = true
+	_showcase_btn.size.x = INSPECT_RECT.size.x - 40.0
 	_beta_badge.visible = bool(_profile.call("is_beta", cid))
 	var busy := bool(_profile.get("busy"))
 	var shown := bool(_profile.call("in_showcase", cid))

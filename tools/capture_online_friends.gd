@@ -3,6 +3,11 @@ extends SceneTree
 ## Capturas da aba Amigos, do perfil de amigo e do selo do botão Social (plano 2026-12-13-online-friends), com serviços
 ## falsos. Uso (janela, não headless): godot --path . -s res://tools/capture_online_friends.gd -- --out=/caminho/da/pasta
 
+class FakeTrades extends "res://scripts/online/trade_service.gd":
+	func _post(_rpc: String, _body: String) -> void:
+		pass
+
+
 class FakeFriends extends "res://scripts/online/friends_service.gd":
 	func _post(_rpc: String, _body: String) -> void:
 		pass
@@ -113,6 +118,10 @@ func _run() -> void:
 	page.call("set_profile_service", prof)
 	auth.user_id = "captura"
 	auth.access_token = "captura"
+	# Trocas (online 09) sem rede: a lista de amigos chegando pede as propostas.
+	var trades_stub := FakeTrades.new()
+	title.add_child(trades_stub)
+	title.call("set_trade_service", trades_stub)
 	title.call("set_friends_service", fake)
 	prof.profile = {"nickname": "Treinador_1", "showcase": []}
 	var many: Array = []

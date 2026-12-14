@@ -35,6 +35,9 @@ var _friends: Node
 var _chat: Node
 ## As não lidas já foram pedidas depois que a lista de amigos chegou (sem amigo, ninguém escreve).
 var _chat_asked := false
+## Trocas de cartas (autoload OnlineTrades, plano 2026-12-13-online-trades): as propostas recebidas entram no selo.
+var _trades: Node
+var _trades_asked := false
 ## Quem abriu o álbum ("social" = a tela Social, que volta a abrir ao fechar).
 var _tcg_from := ""
 var _map: Control
@@ -149,6 +152,7 @@ func _ready() -> void:
 	# Amigos (plano 2026-12-13-online-friends): o autoload OnlineSocial; o selo do botão Social mostra os pedidos.
 	set_friends_service(get_node_or_null("/root/OnlineSocial"))
 	set_chat_service(get_node_or_null("/root/OnlineChat"))
+	set_trade_service(get_node_or_null("/root/OnlineTrades"))
 	# Mapa-múndi e mapa regional: tela de 1280 px (fora da moldura de 1056), por cima do escurecimento.
 	_map = (load("res://scripts/region_map_ui.gd") as Script).new()
 	_map.name = "Mapa"
@@ -359,17 +363,36 @@ func set_chat_service(service: Node) -> void:
 	_refresh_friends_badge()
 
 
-## Selo do botão Social: pedidos de amizade esperando resposta e mensagens não lidas (silenciados não contam). Na
-## primeira vez que a lista de amigos chega, pede as não lidas (depois, o serviço consulta sozinho a cada 30 s).
+## Troca o serviço de trocas (o autoload; os checks entregam um falso). O álbum mostra os cadeados e o histórico.
+func set_trade_service(service: Node) -> void:
+	if _trades != null and _trades.is_connected("updated", _refresh_friends_badge):
+		_trades.disconnect("updated", _refresh_friends_badge)
+	_trades = service
+	_trades_asked = false
+	_social.call("set_trade_service", service)
+	_tcg_album.call("set_trade_service", service)
+	if _trades != null:
+		_trades.connect("updated", _refresh_friends_badge)
+	_refresh_friends_badge()
+
+
+## Selo do botão Social: pedidos de amizade esperando resposta, mensagens não lidas (silenciados não contam) e
+## propostas de troca recebidas. Na primeira vez que a lista de amigos chega, pede as não lidas e as trocas (depois,
+## os serviços consultam sozinhos).
 func _refresh_friends_badge() -> void:
 	var n := 0
 	if _friends != null and bool(_friends.call("is_loaded")):
 		n = int(_friends.call("pending_count"))
-		if _chat != null and not _chat_asked and not (_friends.call("friends") as Array).is_empty():
+		var has_friends := not (_friends.call("friends") as Array).is_empty()
+		if _chat != null and not _chat_asked and has_friends:
 			_chat_asked = true
 			_chat.call("refresh_unread")
+		if _trades != null and not _trades_asked and has_friends:
+			_trades_asked = true
+			_trades.call("refresh")
 	var unread := int(_chat.call("total_unread")) if _chat != null else 0
-	_menu.set_social_pending(n, unread)
+	var offers := int(_trades.call("incoming_count")) if _trades != null and bool(_trades.get("loaded")) else 0
+	_menu.set_social_pending(n, unread, offers)
 
 
 ## Legenda do botão Social: o apelido quando já existe.

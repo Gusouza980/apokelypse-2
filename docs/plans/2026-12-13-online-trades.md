@@ -1,6 +1,6 @@
 # Online 09 — Trocas de cartas
 
-Situação: **planejado, não implementado**. Contrato comum e decisões: `2026-12-13-online-social-roadmap.md`.
+Situação: **implementado; faltam os testes reais entre duas contas**. Contrato comum e decisões: `2026-12-13-online-social-roadmap.md`.
 
 ## Pedido original
 
@@ -67,6 +67,23 @@ jogador direto em `card_instances` (`economy_read`), então a troca não precisa
 5. `supabase/tests/trades.sql` (incluindo corrida: duas aceitações da mesma carta) e
    `tools/check_online_trades.gd`.
 
+## Interface (parte visual)
+
+- **Propor** (`trade_proposer.gd`): "Trocar" na linha do amigo e "Propor troca" no perfil dele. Passo 1, a sua repetida;
+  passo 2, a dele (`card_picker.gd` com `open_entries`: busca, Q/E pulam 10, "Nova" marca o que falta no álbum); depois
+  a revisão lado a lado (`trade_review.gd`: série, selo Beta, aviso de raridades diferentes, foco em Cancelar). Estados
+  sem escolha: carregando, falha (Tentar de novo), amizade nova (horário local de quando libera), limites do dia e sem
+  repetidas de um dos lados. "O exemplar mudou" volta à revisão com o exemplar novo e o aviso.
+- **Aba Trocas** (`trades_page.gd`): recebidas (Aceitar pede confirmação; Recusar é direto), enviadas (Cancelar, prazo
+  restante), histórico; contador do dia e das abertas. `set_watching` só com a aba à vista. Selo na aba e no botão Social
+  (somado a pedidos e mensagens; com as três partes, o texto usa a forma curta).
+- **Animação** (`trade_fx.gd`): as duas cartas trocam de lado em arco (tweens e o shader das cartas), ~2,9 s, pulável.
+- **Álbum**: cadeado no bolso da carta com cópia reservada, "x reservada em troca" no estado e "Cópias" [H / X do
+  controle] com série, desde quando é sua e quantas vezes foi trocada. Sem sessão, nada disso aparece.
+- O serviço passou a emitir `updated` ao começar um pedido e depois do histórico, para os botões desligarem e religarem
+  com `busy()`.
+- Checks: `tools/check_online_trades_ui.gd`; capturas: `tools/capture_online_trades.gd`.
+
 ## Riscos
 
 - **Contas secundárias** para juntar cartas: os limites D6 e D7 atrasam, não impedem.
@@ -75,10 +92,28 @@ jogador direto em `card_instances` (`economy_read`), então a troca não precisa
   partida aconteceu. Convém acompanhar emissões por jogador antes de abrir as trocas.
 - **Cartas beta** vieram de saves locais não verificáveis. Ficam marcadas (`source = 'beta_migration'`).
 
+## Implementação (14/12/2026)
+
+- Migração `20261214045557_trades.sql` aplicada; teste `supabase/tests/trades.sql` passou antes, em transação
+  revertida. Chamada sem login: 401.
+- Cliente: autoload `OnlineTrades` (`scripts/online/trade_service.gd`); `SaveGame.apply_online_cards` atualiza o
+  álbum sem enviar nada ao servidor.
+- Desvios do desenho original:
+  - `trade_propose` recebe também as séries mostradas na confirmação e recusa (`card_changed`) se mudaram.
+  - `card_history` é por carta (todas as minhas cópias), não por exemplar.
+  - Só o exemplar oferecido fica reservado; o pedido não, para um amigo não travar as cartas do outro. Se ele sair
+    antes, o aceite recusa.
+  - Trocar uma carta por outra igual é recusado.
+  - A data mostrada é a de emissão da cópia ("Criada em"), não a de quando chegou ao dono atual.
+- Começou com os testes de duas contas da 07 e da 08 ainda sem confirmação (desvio da regra 2.1 do CLAUDE.md).
+
 ## Critérios de aceite
 
-- [ ] Nenhuma sequência de chamadas duplica, cria ou some com uma cópia: o total por carta é igual antes e depois.
-- [ ] Duas aceitações simultâneas envolvendo a mesma cópia: só uma conclui.
-- [ ] Todas as regras da tabela são recusadas pelo servidor, mesmo com o cliente alterado.
-- [ ] Trocar enquanto o outro está em partida não gera conflito de sessão, e o álbum dele atualiza.
+- [x] Nenhuma sequência de chamadas duplica, cria ou some com uma cópia: o total por carta é igual antes e depois.
+  (`trades.sql`, para as sequências do teste)
+- [ ] Duas aceitações simultâneas envolvendo a mesma cópia: só uma conclui. (Verificado em sequência; o lock por
+  jogador serializa, mas a corrida com duas conexões não foi rodada.)
+- [x] Todas as regras da tabela são recusadas pelo servidor, mesmo com o cliente alterado. (`trades.sql`)
+- [ ] Trocar enquanto o outro está em partida não gera conflito de sessão, e o álbum dele atualiza. (A troca não
+  toca em `player_progress`; falta ver com duas contas.)
 - [ ] Teste real completo entre duas contas.

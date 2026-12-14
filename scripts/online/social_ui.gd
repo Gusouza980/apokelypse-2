@@ -6,6 +6,8 @@ extends Control
 ## digita a letra). O perfil vem do profile_service.gd que a tela inicial entrega em `set_service`; os amigos, do
 ## autoload OnlineSocial, em `set_friends_service`. A conversa (plano 2026-12-13-online-chat) mora na aba Amigos; o
 ## autoload OnlineChat chega em `set_chat_service`, e o selo da aba soma pedidos e mensagens não lidas.
+## Trocas (plano 2026-12-13-online-trades, em trades_page.gd): o autoload OnlineTrades chega em `set_trade_service`; o
+## selo da aba conta as propostas recebidas, e uma troca concluída com a tela aberta toca a animação (trade_fx.gd).
 
 signal closed
 ## "Abrir o Álbum TCG" (a vitrine é montada lá).
@@ -15,15 +17,18 @@ const S := preload("res://scripts/online/social_style.gd")
 const ProfileService := preload("res://scripts/online/profile_service.gd")
 const ProfileCard := preload("res://scripts/online/profile_card.gd")
 const FriendsPage := preload("res://scripts/online/friends_page.gd")
+const TradesPage := preload("res://scripts/online/trades_page.gd")
+const TradeFx := preload("res://scripts/online/trade_fx.gd")
 
 const STAGE_SIZE := Vector2(1056.0, 720.0)
 const BODY := Rect2(24, 84, 1008, 584)
-## Abas da tela Social. As próximas etapas acrescentam ["chat", "Chat"] e ["trades", "Trocas"].
-const TABS: Array[Array] = [["profile", "Perfil"], ["friends", "Amigos"]]
+## Abas da tela Social (a conversa mora na aba Amigos).
+const TABS: Array[Array] = [["profile", "Perfil"], ["friends", "Amigos"], ["trades", "Trocas"]]
 
 var _service: Node
 var _friends_service: Node
 var _chat_service: Node
+var _trade_service: Node
 var _books: Dictionary = {}
 var _type_colors: Dictionary = {}
 var _built := false
@@ -38,6 +43,9 @@ var _stage: Control
 var _tab_bar: HBoxContainer
 var _tab_buttons: Dictionary = {}
 var _tab_pill: PanelContainer
+var _trade_pill: PanelContainer
+var _trades: TradesPage
+var _fx: TradeFx
 var _pages: Dictionary = {}
 var _hint: Label
 var _friends: FriendsPage
@@ -74,8 +82,11 @@ func _ready() -> void:
 func _notification(what: int) -> void:
 	if what == NOTIFICATION_VISIBILITY_CHANGED:
 		_sync_watching()
-	elif what == NOTIFICATION_EXIT_TREE and _friends_service != null and _friends_service.is_inside_tree():
-		_friends_service.call("set_watching", false)
+	elif what == NOTIFICATION_EXIT_TREE:
+		if _friends_service != null and _friends_service.is_inside_tree():
+			_friends_service.call("set_watching", false)
+		if _trade_service != null and is_instance_valid(_trade_service) and _trade_service.is_inside_tree():
+			_trade_service.call("set_watching", false)
 
 
 ## O serviço de perfil compartilhado com o álbum (title_screen.gd cria um só).
@@ -120,6 +131,34 @@ func set_chat_service(service: Node) -> void:
 	_paint_tabs()
 
 
+## O serviço de trocas (autoload OnlineTrades, ou um falso nos checks).
+func set_trade_service(service: Node) -> void:
+	if _trade_service == service:
+		return
+	if _trade_service != null:
+		if _trade_service.is_inside_tree():
+			_trade_service.call("set_watching", false)
+		_trade_service.disconnect("updated", _paint_tabs)
+		_trade_service.disconnect("completed", _on_trade_completed)
+	_trade_service = service
+	_ensure_built()
+	_trades.set_service(service)
+	_friends.set_trade_service(service)
+	if service != null:
+		service.connect("updated", _paint_tabs)
+		service.connect("completed", _on_trade_completed)
+	_paint_tabs()
+	_sync_watching()
+
+
+func trades_page() -> TradesPage:
+	return _trades
+
+
+func trade_fx() -> TradeFx:
+	return _fx
+
+
 ## Folhas dos Pokémon (data/sprites_meta.json), já lidas pela tela inicial.
 func set_books(books: Dictionary) -> void:
 	_books = books
@@ -145,11 +184,13 @@ func _process(delta: float) -> void:
 		_card.advance(delta)
 	elif _tab == "friends":
 		_friends.advance(delta)
+	elif _tab == "trades":
+		_trades.advance(delta)
 
 
 ## Q/E e LB/RB trocam de aba. Foco perdido (clique fora, por exemplo): qualquer tecla de navegação devolve o foco.
 func _unhandled_input(event: InputEvent) -> void:
-	if not is_visible_in_tree():
+	if not is_visible_in_tree() or _fx.visible:
 		return
 	var prev := event.is_action_pressed("ui_tab_prev") if InputMap.has_action("ui_tab_prev") else false
 	var next := event.is_action_pressed("ui_tab_next") if InputMap.has_action("ui_tab_next") else false
@@ -179,6 +220,7 @@ func open() -> void:
 	_state = ""
 	_paint()
 	_friends.open()
+	_trades.open()
 	_paint_tabs()
 	_sync_watching()
 
@@ -186,7 +228,13 @@ func open() -> void:
 ## Esc / B: da confirmação volta ao formulário; na aba Amigos, fecha a confirmação ou o perfil aberto; senão, fecha a
 ## tela.
 func back() -> void:
+	if _fx.visible:
+		_fx.skip()
+		return
 	if _tab == "friends" and _friends.back():
+		_hint.text = _hint_text()
+		return
+	if _tab == "trades" and _trades.back():
 		_hint.text = _hint_text()
 		return
 	if _tab == "profile" and _state == "confirm":
@@ -203,6 +251,9 @@ func focus_default() -> void:
 		return
 	if _tab == "friends":
 		_friends.focus_default()
+		return
+	if _tab == "trades":
+		_trades.focus_default()
 		return
 	var target := _default_focus()
 	if target != null:
@@ -224,7 +275,7 @@ func friends_page() -> FriendsPage:
 
 func select_tab(id: String) -> void:
 	_ensure_built()
-	if not _pages.has(id) or (_tab == "friends" and _friends.is_modal()):
+	if not _pages.has(id) or (_tab == "friends" and _friends.is_modal()) or (_tab == "trades" and _trades.is_modal()):
 		return
 	if id != _tab:
 		Sfx.ui(Sfx.SELECT)
@@ -233,6 +284,8 @@ func select_tab(id: String) -> void:
 		(_pages[key] as Control).visible = key == _tab
 	if _tab == "friends":
 		_friends.open()
+	elif _tab == "trades":
+		_trades.open()
 	else:
 		_paint()
 	_paint_tabs()
@@ -250,12 +303,16 @@ func step_tab(dir: int) -> void:
 
 # ---------------------------------------------------------------- estado
 
-## A lista de amigos é consultada a cada 30 s só com a aba Amigos à vista; a conversa fecha (no serviço) quando a aba
-## ou a tela sai de vista.
+## A lista de amigos é consultada a cada 30 s só com a aba Amigos à vista, e a de trocas só com a aba Trocas; a conversa
+## fecha (no serviço) quando a aba ou a tela sai de vista.
 func _sync_watching() -> void:
 	var shown := is_inside_tree() and is_visible_in_tree() and _tab == "friends"
 	if _friends_service != null and is_inside_tree():
 		_friends_service.call("set_watching", shown)
+	if _trade_service != null and is_inside_tree():
+		var trades_shown := is_visible_in_tree() and _tab == "trades"
+		if bool(_trade_service.get("_watching")) != trades_shown:
+			_trade_service.call("set_watching", trades_shown)
 	if not shown and _friends != null:
 		_friends.leave_chat()
 
@@ -268,6 +325,12 @@ func _on_updated() -> void:
 		_paint()
 		if _tab == "friends":
 			_friends.repaint()
+
+
+## Troca concluída com a tela aberta (minha aceitação ou a do amigo, na consulta): as cartas trocam de lado.
+func _on_trade_completed(trade: Dictionary) -> void:
+	if _built and is_visible_in_tree():
+		_fx.play(trade)
 
 
 func _on_failed(message: String) -> void:
@@ -302,7 +365,7 @@ func _paint() -> void:
 	match _state:
 		"offline":
 			_show_message("Sem conta conectada",
-				"O perfil, a vitrine, os amigos e, nas próximas versões, as trocas precisam da sua conta online. Entre com seu e-mail ao abrir o jogo.",
+				"O perfil, a vitrine, os amigos e as trocas precisam da sua conta online. Entre com seu e-mail ao abrir o jogo.",
 				false)
 		"loading":
 			_show_message("Carregando perfil", "Buscando seu perfil no servidor...", false)
@@ -336,7 +399,12 @@ func _paint_tabs() -> void:
 	if _chat_service != null:
 		n += int(_chat_service.call("total_unread"))
 	S.set_pill(_tab_pill, n)
-	_hint.text = _hint_text()
+	var incoming := 0
+	if _trade_service != null and bool(_trade_service.get("loaded")):
+		incoming = int(_trade_service.call("incoming_count"))
+	S.set_pill(_trade_pill, incoming)
+	if _hint != null:
+		_hint.text = _hint_text()
 
 
 func _default_focus() -> Control:
@@ -357,6 +425,8 @@ func _default_focus() -> Control:
 func _hint_text() -> String:
 	if _tab == "friends":
 		return _friends.hint_text()
+	if _tab == "trades":
+		return _trades.hint_text()
 	match _state:
 		"form":
 			return "[Enter] Continuar   [Esc] Acampamento   [LB/RB] Abas"
@@ -402,6 +472,13 @@ func _ensure_built() -> void:
 	_friends.close_requested.connect(back)
 	_friends.profile_tab_requested.connect(select_tab.bind("profile"))
 	fpage.add_child(_friends)
+	var tpage := _page("trades")
+	_trades = TradesPage.new()
+	_trades.name = "Trocas"
+	_trades.close_requested.connect(back)
+	_trades.friends_tab_requested.connect(select_tab.bind("friends"))
+	_trades.changed.connect(_paint_tabs)
+	tpage.add_child(_trades)
 	for key: String in _pages.keys():
 		(_pages[key] as Control).visible = key == _tab
 	_hint = UiStyle.label("", UiStyle.bold, 12, S.INK_SOFT)
@@ -410,6 +487,9 @@ func _ensure_built() -> void:
 	_hint.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	_stage.add_child(_hint)
 	_friends.changed.connect(_paint_tabs)
+	# Animação da troca concluída, por cima de tudo (inclusive do rodapé).
+	_fx = TradeFx.new()
+	add_child(_fx)
 	_paint()
 	_paint_tabs()
 
@@ -428,15 +508,15 @@ func _build_header() -> void:
 	var title := UiStyle.label("SOCIAL", UiStyle.bold, 22, S.GOLD)
 	title.position = Vector2(24, 14)
 	_stage.add_child(title)
-	var sub := UiStyle.label("Seu perfil, a vitrine e os amigos", UiStyle.regular, 11, S.INK_SOFT)
+	var sub := UiStyle.label("Seu perfil, os amigos e as trocas", UiStyle.regular, 11, S.INK_SOFT)
 	sub.position = Vector2(26, 46)
 	sub.size = Vector2(340, 16)
 	_stage.add_child(sub)
 	# Abas no centro, com as teclas nas pontas (Q à esquerda, E à direita), como no acampamento.
 	_tab_bar = HBoxContainer.new()
 	_tab_bar.name = "Abas"
-	_tab_bar.position = Vector2(380, 22)
-	_tab_bar.size = Vector2(500, 34)
+	_tab_bar.position = Vector2(372, 22)
+	_tab_bar.size = Vector2(530, 34)
 	_tab_bar.add_theme_constant_override("separation", 8)
 	_tab_bar.visible = TABS.size() > 1
 	_stage.add_child(_tab_bar)
@@ -446,7 +526,7 @@ func _build_header() -> void:
 		var b := Button.new()
 		b.name = "BotaoAba_" + id
 		b.text = str(pair[1])
-		b.custom_minimum_size = Vector2(124, 34)
+		b.custom_minimum_size = Vector2(118, 34)
 		b.focus_mode = Control.FOCUS_NONE
 		b.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
 		S.leather(b, 12)
@@ -458,6 +538,10 @@ func _build_header() -> void:
 	var friends_btn := _tab_buttons["friends"] as Button
 	_tab_pill.position = Vector2(friends_btn.custom_minimum_size.x - 22, -9)
 	friends_btn.add_child(_tab_pill)
+	_trade_pill = S.count_pill("SeloTrocas")
+	var trades_btn := _tab_buttons["trades"] as Button
+	_trade_pill.position = Vector2(trades_btn.custom_minimum_size.x - 22, -9)
+	trades_btn.add_child(_trade_pill)
 	var back_btn := Button.new()
 	back_btn.name = "Voltar"
 	back_btn.text = "[Esc] Voltar"
@@ -507,7 +591,7 @@ func _build_form(page: Control) -> void:
 	var col := S.card(page, "Formulario", BODY)
 	_form = col.get_parent().get_parent() as Control
 	col.add_child(UiStyle.label("Escolha seu apelido", UiStyle.bold, 18, S.GOLD))
-	col.add_child(UiStyle.label("É o nome que os outros jogadores vão ver no seu perfil, na lista de amigos e, nas próximas versões, nas trocas.",
+	col.add_child(UiStyle.label("É o nome que os outros jogadores vão ver no seu perfil, na lista de amigos e nas trocas.",
 		UiStyle.regular, 12, S.INK, true))
 	var warn := PanelContainer.new()
 	var wbox := UiStyle.box(Color("2c1611"), UiStyle.RED.darkened(0.2), 2, 0).duplicate() as StyleBoxFlat

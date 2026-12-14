@@ -4,6 +4,11 @@ extends SceneTree
 ## carta (escolher, mostrar, ampliar), silenciar, denunciar, sair da conversa e o aviso na partida, com serviços
 ## falsos (sem rede).
 
+class FakeTrades extends "res://scripts/online/trade_service.gd":
+	func _post(_rpc: String, _body: String) -> void:
+		pass
+
+
 class FakeFriends extends "res://scripts/online/friends_service.gd":
 	var requests: Array = []
 
@@ -142,6 +147,10 @@ func _run() -> void:
 	_social.call("set_service", prof)
 	_page.call("set_profile_service", prof)
 	_title.call("set_chat_service", _chat)
+	# Trocas (online 09) sem rede: a lista de amigos chegando pede as propostas.
+	var trades_stub := FakeTrades.new()
+	_title.add_child(trades_stub)
+	_title.call("set_trade_service", trades_stub)
 	_title.call("set_friends_service", _friends)
 
 	# Sem sessão: nada abre, nada é pedido.

@@ -23,6 +23,7 @@ buses/default_bus_layout="uid://boq16uaukb2iq"
 [autoload]
 OnlineAuth="*res://scripts/online/auth_service.gd"
 OnlineSocial="*res://scripts/online/friends_service.gd"
+OnlineChat="*res://scripts/online/chat_service.gd"
 
 Balance="*res://scripts/balance.gd"
 RunConfig="*res://scripts/run_config.gd"

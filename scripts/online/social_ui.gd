@@ -4,7 +4,8 @@ extends Control
 ## 6 cartas) e Amigos (plano 2026-12-13-online-friends, em friends_page.gd). As abas Chat e Trocas (planos 08 e 09)
 ## entram em TABS quando existirem. Q/E e LB/RB trocam de aba (Q/E não valem com um campo de texto em foco: o campo
 ## digita a letra). O perfil vem do profile_service.gd que a tela inicial entrega em `set_service`; os amigos, do
-## autoload OnlineSocial, em `set_friends_service`.
+## autoload OnlineSocial, em `set_friends_service`. A conversa (plano 2026-12-13-online-chat) mora na aba Amigos; o
+## autoload OnlineChat chega em `set_chat_service`, e o selo da aba soma pedidos e mensagens não lidas.
 
 signal closed
 ## "Abrir o Álbum TCG" (a vitrine é montada lá).
@@ -22,6 +23,7 @@ const TABS: Array[Array] = [["profile", "Perfil"], ["friends", "Amigos"]]
 
 var _service: Node
 var _friends_service: Node
+var _chat_service: Node
 var _books: Dictionary = {}
 var _type_colors: Dictionary = {}
 var _built := false
@@ -102,6 +104,20 @@ func set_friends_service(service: Node) -> void:
 		service.connect("updated", _paint_tabs)
 	_paint_tabs()
 	_sync_watching()
+
+
+## O serviço do chat (autoload OnlineChat, ou um falso nos checks).
+func set_chat_service(service: Node) -> void:
+	if _chat_service == service:
+		return
+	if _chat_service != null:
+		_chat_service.disconnect("updated", _paint_tabs)
+	_chat_service = service
+	_ensure_built()
+	_friends.set_chat_service(service)
+	if service != null:
+		service.connect("updated", _paint_tabs)
+	_paint_tabs()
 
 
 ## Folhas dos Pokémon (data/sprites_meta.json), já lidas pela tela inicial.
@@ -234,10 +250,14 @@ func step_tab(dir: int) -> void:
 
 # ---------------------------------------------------------------- estado
 
-## A lista de amigos é consultada a cada 30 s só com a aba Amigos à vista.
+## A lista de amigos é consultada a cada 30 s só com a aba Amigos à vista; a conversa fecha (no serviço) quando a aba
+## ou a tela sai de vista.
 func _sync_watching() -> void:
+	var shown := is_inside_tree() and is_visible_in_tree() and _tab == "friends"
 	if _friends_service != null and is_inside_tree():
-		_friends_service.call("set_watching", is_visible_in_tree() and _tab == "friends")
+		_friends_service.call("set_watching", shown)
+	if not shown and _friends != null:
+		_friends.leave_chat()
 
 
 func _on_updated() -> void:
@@ -299,7 +319,8 @@ func _paint() -> void:
 		focus_default()
 
 
-## Aba ativa em dourado; selo com os pedidos de amizade pendentes na aba Amigos.
+## Aba ativa em dourado; selo da aba Amigos: pedidos de amizade pendentes mais mensagens não lidas (silenciados não
+## contam).
 func _paint_tabs() -> void:
 	if not _built:
 		return
@@ -312,6 +333,8 @@ func _paint_tabs() -> void:
 	var n := 0
 	if _friends_service != null and bool(_friends_service.call("is_loaded")):
 		n = int(_friends_service.call("pending_count"))
+	if _chat_service != null:
+		n += int(_chat_service.call("total_unread"))
 	S.set_pill(_tab_pill, n)
 	_hint.text = _hint_text()
 

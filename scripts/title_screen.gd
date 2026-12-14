@@ -31,6 +31,10 @@ var _profile: Node
 var _social: Control
 ## Amigos e presença (autoload OnlineSocial, plano 2026-12-13-online-friends).
 var _friends: Node
+## Chat privado (autoload OnlineChat, plano 2026-12-13-online-chat): as não lidas entram no selo do botão Social.
+var _chat: Node
+## As não lidas já foram pedidas depois que a lista de amigos chegou (sem amigo, ninguém escreve).
+var _chat_asked := false
 ## Quem abriu o álbum ("social" = a tela Social, que volta a abrir ao fechar).
 var _tcg_from := ""
 var _map: Control
@@ -144,6 +148,7 @@ func _ready() -> void:
 	host.add_child(_social)
 	# Amigos (plano 2026-12-13-online-friends): o autoload OnlineSocial; o selo do botão Social mostra os pedidos.
 	set_friends_service(get_node_or_null("/root/OnlineSocial"))
+	set_chat_service(get_node_or_null("/root/OnlineChat"))
 	# Mapa-múndi e mapa regional: tela de 1280 px (fora da moldura de 1056), por cima do escurecimento.
 	_map = (load("res://scripts/region_map_ui.gd") as Script).new()
 	_map.name = "Mapa"
@@ -342,12 +347,29 @@ func set_friends_service(service: Node) -> void:
 	_refresh_friends_badge()
 
 
-## Selo do botão Social: pedidos de amizade esperando resposta.
+## Troca o serviço do chat (o autoload; os checks entregam um falso).
+func set_chat_service(service: Node) -> void:
+	if _chat != null and _chat.is_connected("updated", _refresh_friends_badge):
+		_chat.disconnect("updated", _refresh_friends_badge)
+	_chat = service
+	_chat_asked = false
+	_social.call("set_chat_service", service)
+	if _chat != null:
+		_chat.connect("updated", _refresh_friends_badge)
+	_refresh_friends_badge()
+
+
+## Selo do botão Social: pedidos de amizade esperando resposta e mensagens não lidas (silenciados não contam). Na
+## primeira vez que a lista de amigos chega, pede as não lidas (depois, o serviço consulta sozinho a cada 30 s).
 func _refresh_friends_badge() -> void:
 	var n := 0
 	if _friends != null and bool(_friends.call("is_loaded")):
 		n = int(_friends.call("pending_count"))
-	_menu.set_social_pending(n)
+		if _chat != null and not _chat_asked and not (_friends.call("friends") as Array).is_empty():
+			_chat_asked = true
+			_chat.call("refresh_unread")
+	var unread := int(_chat.call("total_unread")) if _chat != null else 0
+	_menu.set_social_pending(n, unread)
 
 
 ## Legenda do botão Social: o apelido quando já existe.

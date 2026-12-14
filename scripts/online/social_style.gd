@@ -32,6 +32,12 @@ static func name_font() -> Font:
 	return f
 
 
+## Texto livre dos jogadores (mensagens do chat, campos de texto): a mesma fonte com minúsculas, sem o negrito do
+## apelido, para frases longas lerem bem e "oi" não virar "OI".
+static func text_font() -> Font:
+	return ThemeDB.fallback_font
+
+
 ## Selo das cartas vindas do vínculo beta (decisão D9): só visual.
 static func beta_chip() -> PanelContainer:
 	var chip := PanelContainer.new()

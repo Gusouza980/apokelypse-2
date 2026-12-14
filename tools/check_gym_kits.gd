@@ -58,6 +58,9 @@ func _initialize() -> void:
 func _start() -> void:
 	_mon = load("res://scripts/gym_mon.gd")
 	Gyms.ensure()
+	Engine.physics_ticks_per_second = 240 # 4× mais rápido, com o mesmo passo de 1/60 s
+	Engine.time_scale = 4.0
+	Engine.max_physics_steps_per_frame = 32
 	for site: String in TELE_FLOOR:
 		var g := Gyms.of(site)
 		_check(g.rule != null and g.rule.text != "", site + " sem regra")
@@ -108,6 +111,7 @@ func _physics_process(_delta: float) -> bool:
 	var m: Gyms.Member = _queue[_at][0]
 	var mv := m.kit[int(_queue[_at][1])]
 	if _frames == 2:
+		(_player as Target).hurts = 0 # o perigo do golpe anterior já saiu de cena
 		_check(_brain.call("_kit_start", int(_queue[_at][1])), "%s %s não lançou" % [m.name, mv.id])
 		_casts += 1
 	elif _frames == 4:

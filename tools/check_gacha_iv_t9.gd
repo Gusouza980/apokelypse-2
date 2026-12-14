@@ -5,6 +5,7 @@ extends SceneTree
 ## botão, Enter escolhe e o IV vai para o RunConfig; o parceiro com esse IV entra na run com a vida certa
 ## (IV de vida aplicado em Stats.play_stats); depois um ×10 com X: setas e Enter comparam e conservam, e
 ## Continuar volta à máquina. (Com -s o SaveGame fica desligado.)
+## Roda com --fixed-fps 60 (tools/run_checks.sh): as esperas em quadros precisam do mesmo tempo de jogo sempre.
 
 var _scene: Node
 var _ui: Control
@@ -19,7 +20,11 @@ func _initialize() -> void:
 	cfg.dex = 4
 	cfg.tickets = 20
 	cfg.tickets_ten = 0
-	root.get_node("Rng").gacha.seed = 17
+	# Seed de todos os streams, não só do gacha: as traits (Rng.traits) podem dar vida ao parceiro, e a run
+	# chama Rng.begin_run(), que ressemeia o gacha antes do ×10.
+	var rng: Node = root.get_node("Rng")
+	rng.fixed_seed = 17
+	rng.begin_run()
 	_scene = (load("res://scenes/title.tscn") as PackedScene).instantiate()
 	root.add_child(_scene)
 
@@ -100,8 +105,10 @@ func _process(_delta: float) -> bool:
 			var scene: Node = get_meta("run")
 			var player := scene.get_node("Charmander")
 			var want := Stats.play_stats(Stats.mon_of(int(_item["dex"])), _item["iv"] as PackedInt32Array)
-			if int(player.get("species")) != int(_item["dex"]) or not is_equal_approx(float(player.get("max_hp")), float(want["hp"])):
-				return _fail("parceiro na run: vida %s, esperado %s" % [str(player.get("max_hp")), str(want["hp"])])
+			# O Emblema Vital que tiver saído na tirada vai para a linha do sorteado e soma na vida da run.
+			var want_hp := float(want["hp"]) + Traits.hp
+			if int(player.get("species")) != int(_item["dex"]) or not is_equal_approx(float(player.get("max_hp")), want_hp):
+				return _fail("parceiro na run: vida %s, esperado %s" % [str(player.get("max_hp")), str(want_hp)])
 			scene.queue_free()
 			cfg.dex = 4
 			_step = 8
@@ -140,7 +147,8 @@ func _process(_delta: float) -> bool:
 				return false
 			_step = 13
 		13:
-			# Desce até o Continuar com ↓ e confirma com Enter.
+			# Desce até o Continuar com ↓ e confirma com Enter. Se ainda há IV melhor pendente, o ACEITAR IVS
+			# MELHORES fica à esquerda dele e o ↓ pode cair ali: → passa ao Continuar.
 			if root.gui_get_focus_owner() == _ui.get("_cont"):
 				_press(KEY_ENTER)
 				_step = 14
@@ -148,7 +156,7 @@ func _process(_delta: float) -> bool:
 				_tries += 1
 				if _tries > 80:
 					return _fail("↓ não chegou ao Continuar")
-				_press(KEY_DOWN)
+				_press(KEY_RIGHT if root.gui_get_focus_owner() == _ui.get("_accept") else KEY_DOWN)
 		14:
 			if bool(_ui.get("_busy")) or (_ui.get("_grid") as Control).visible:
 				return _fail("Continuar não voltou à máquina")

@@ -247,6 +247,9 @@ func _on_request_completed(result: int, response_code: int, _headers: PackedStri
 
 func _relaunch_and_quit(new_exe: String) -> void:
 	await get_tree().create_timer(0.6).timeout
+	var save := get_node_or_null("/root/SaveGame")
+	if save and save.sync != null and save.sync.pending():
+		await save.sync.drained
 	var pid := OS.create_process(new_exe, PackedStringArray())
 	if pid <= 0:
 		_state = State.IDLE

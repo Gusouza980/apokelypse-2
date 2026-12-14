@@ -257,12 +257,15 @@ func pick_set(defs: Array, n: int, r: WebRng, avoid: Array = []) -> Array:
 
 # ---------------------------------------------------------------- períodos
 
-## ranking.js periodIds: dia "dAAAAMMDD" e semana ISO "wAAAA-SS". Usa o dia local (o web usa Madri).
+## ranking.js periodIds: no online o período segue Brasília, igual à loja e ao servidor.
 func period_ids() -> Dictionary:
 	var date: Dictionary
 	if today_override != "":
 		var p := today_override.split("-")
 		date = {"year": int(p[0]), "month": int(p[1]), "day": int(p[2])}
+	elif get_node("/root/SaveGame").get("sync") != null:
+		KecleonShop.ensure()
+		date = Time.get_date_dict_from_unix_time(int(Time.get_unix_time_from_system()) + KecleonShop.utc_offset_hours * 3600)
 	else:
 		date = Time.get_date_dict_from_system()
 	var y := int(date["year"])
@@ -365,6 +368,7 @@ func claim(m: Dictionary, is_weekly: bool) -> bool:
 	if bool(m["claimed"]) or not is_done(m):
 		return false
 	m["claimed"] = true
+	get_node("/root/SaveGame").call("economy_event", {"kind":"mission","id":m["id"],"weekly":is_weekly})
 	_grant(reward_of(m))
 	var stats: Dictionary = _data()["stats"]
 	stats["missionsDone"] = int(stats.get("missionsDone", 0)) + 1
@@ -457,6 +461,7 @@ func check_achievements() -> int:
 		if (save["ach"] as Dictionary).has(id) or ach_value(a) < ach_goal(a):
 			continue
 		save["ach"][id] = int(Time.get_unix_time_from_system() * 1000.0)
+		get_node("/root/SaveGame").call("economy_event", {"kind":"achievement","id":id})
 		_grant(a["reward"])
 		got += 1
 		var sub := "Novo título: " + str(a["title"]) if a.has("title") else str(a["desc"])

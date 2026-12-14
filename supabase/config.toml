@@ -1,0 +1,3 @@
+[functions.economy]
+# Auth valida o Bearer em /auth/v1/user para suportar as chaves assimétricas do projeto.
+verify_jwt = false

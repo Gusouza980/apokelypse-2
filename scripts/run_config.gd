@@ -1,7 +1,7 @@
 extends Node
 
 ## Modo e espécie escolhidos no título. A run lê os multiplicadores daqui.
-## O progresso daqui vai para o disco pelo SaveGame, que ouve `changed` (plano persistencia, T2).
+## O SaveGame ouve changed para sincronizar o progresso com o servidor.
 
 ## `reason`: "grant", "partner", "ticket", "iv" ou "pulls" (com `amount` = quantas tiradas).
 signal changed(reason: String, amount: int)
@@ -50,7 +50,7 @@ func add_ticket(ten: bool = false) -> void:
 		tickets_ten += 1
 	else:
 		tickets += 1
-	changed.emit("ticket", 1)
+	changed.emit("ticket", 10 if ten else 1)
 
 
 ## O gacha já descontou os tickets: só avisa quantas tiradas foram (stats.pulls do web).

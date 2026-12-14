@@ -291,6 +291,7 @@ func buy(kind: String, id: String, dex: int = 0) -> bool:
 	if not bool(save.call("spend_coins", cost(kind, id, now))):
 		return false
 	_bag(kind, dex, true)[id] = now + 1
+	save.call("economy_event", {"kind":"upgrade","group":kind,"id":id,"dex":dex})
 	save.call("save_file")
 	return true
 

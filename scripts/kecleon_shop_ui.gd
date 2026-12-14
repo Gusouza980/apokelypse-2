@@ -229,7 +229,7 @@ func buy(key: String) -> bool:
 		Sfx.ui(Sfx.ERROR)
 		say(str(r["error"]), true)
 		return false
-	_commit()
+	_commit({"kind":"buy","key":key})
 	Sfx.ui(Sfx.BUY)
 	say(THANKS[_rng.randi() % THANKS.size()])
 	_cheer()
@@ -259,7 +259,7 @@ func use_on(dex: int) -> bool:
 		Sfx.ui(Sfx.ERROR)
 		say("%s não pode aprender esta MT." % _name(dex), true)
 		return false
-	_commit()
+	_commit({"kind":"teach","dex":dex,"id":id})
 	Sfx.ui(Sfx.CONFIRM)
 	say("%s aprendeu %s! Ela já sai nas cartas de nível." % [_name(dex), _move_name(id)])
 	_cheer()
@@ -274,7 +274,7 @@ func use_mint(nature: String) -> bool:
 	if mint_dex <= 0 or not KecleonShop.use_mint(_save(), mint_dex, nature):
 		Sfx.ui(Sfx.ERROR)
 		return false
-	_commit()
+	_commit({"kind":"mint","dex":mint_dex,"nature":nature,"at":_save().pnat[str(Natures.root_of(mint_dex))][1]})
 	Sfx.ui(Sfx.CONFIRM)
 	say("%s agora é %s." % [_name(mint_dex), str(Natures.info(nature)["name"])])
 	_cheer()
@@ -987,9 +987,10 @@ func _save() -> Dictionary:
 	return s.call("data") if s else {}
 
 
-func _commit() -> void:
+func _commit(event: Dictionary) -> void:
 	var s := get_node_or_null("/root/SaveGame")
 	if s:
+		s.call("economy_event", event)
 		s.call("save_file")
 
 

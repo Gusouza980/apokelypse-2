@@ -1,9 +1,7 @@
 extends Node
 
-## Progresso salvo em disco (plano docs/plans/2026-11-29-persistencia.md), no formato do save do
-## web (js/core/db.js, newSave, v 4): mesmas chaves para o que o port já tem. Chaves que o port
-## não usa ficam preservadas como vieram. O jogo continua lendo o RunConfig; este autoload carrega
-## o arquivo nele e grava quando algo muda (só em eventos, nunca por quadro).
+## Online 04: a fila da conta é ativada somente após restaurar o progresso do servidor.
+## O formato v4 e as rotinas de disco permanecem para migração e testes isolados.
 
 signal saved
 
@@ -14,9 +12,10 @@ const STAT_KEYS: Array[String] = ["runs", "bestTime", "bestLevel", "totalKills",
 
 ## Arquivo principal; .tmp, .bak e .bad ficam ao lado. Os testes apontam para outro.
 var path := "user://save.json"
-## Desligado = tudo só na memória: scripts de teste (-s) e a cena de estresse, para não ler nem
-## escrever o progresso de quem joga e para as medições não dependerem dele.
-var enabled := true
+## Apenas checks de persistência ativam arquivos isolados.
+var enabled := false
+var sync: Node
+var _sync_script: Script = preload("res://scripts/online/progress_sync.gd")
 ## O que aconteceu na última carga: "new", "ok", "backup" (usou o .bak) ou "fresh_after_bad".
 var last_load := ""
 
@@ -28,13 +27,7 @@ var writes := 0
 
 
 func _ready() -> void:
-	var args := OS.get_cmdline_args()
-	if args.has("-s") or args.has("--script"):
-		enabled = false
-	if enabled:
-		load_file()
-	else:
-		_data = _memory_save()
+	_data = _memory_save()
 	var cfg := _config()
 	if cfg:
 		cfg.connect("changed", _on_changed)
@@ -43,6 +36,8 @@ func _ready() -> void:
 ## Mudança no RunConfig: anota o que é só do save (pulls) e agenda UMA gravação no fim do quadro,
 ## para uma tirada de 10 (10 grants + pulls) gravar uma vez só.
 func _on_changed(reason: String, amount: int) -> void:
+	if reason == "ticket" and sync:
+		sync.enqueue({"kind":"drop", "id":"t10" if amount == 10 else "t1"})
 	if reason == "pulls":
 		_data["stats"]["pulls"] = stat("pulls") + amount
 	if _queued:
@@ -53,6 +48,8 @@ func _on_changed(reason: String, amount: int) -> void:
 
 ## Hoje só o gacha concede Pokémon, então os novos entram com `from: "gacha"`.
 func _flush() -> void:
+	if not _queued:
+		return
 	_queued = false
 	commit("gacha")
 
@@ -173,6 +170,63 @@ func add_coins(amount: int) -> void:
 
 func stat(key: String) -> int:
 	return int((_data.get("stats", {}) as Dictionary).get(key, 0))
+
+
+## Só consulta os arquivos antigos quando o servidor confirma que a conta está vazia.
+## Não chama migrate aqui: preencher created ou corrigir campos mudaria o recibo.
+func legacy_candidate() -> Dictionary:
+	var found := false
+	for file: String in [path, _side("bak")]:
+		if not FileAccess.file_exists(file):
+			continue
+		found = true
+		var parsed: Variant = _parse(_read(file))
+		if parsed is Dictionary and parsed.get("owned") is Dictionary and not parsed.owned.is_empty():
+			if parsed.get("tcg", {}) is Dictionary and parsed.get("tcg", {}).get("cards", {}) is Dictionary:
+				return {"state": _normalize(parsed), "backup": file != path}
+	return {"unreadable": found}
+
+
+func apply_online(state: Dictionary, cards: Dictionary, revision: int) -> void:
+	enabled = false
+	_data = migrate(_normalize(state))
+	_data["tcg"]["cards"] = _normalize(cards)
+	apply_to_config()
+	sync = _sync_script.new()
+	add_child(sync)
+	sync.confirmed.connect(_confirmed)
+	sync.start(_data, revision)
+
+
+func normalize_online(payload: Dictionary) -> Dictionary:
+	return _normalize(payload)
+
+
+func economy_event(event: Dictionary) -> void:
+	if sync:
+		sync.enqueue(event)
+
+
+func _confirmed() -> void:
+	writes += 1
+	saved.emit()
+
+
+func disconnect_online() -> void:
+	if sync != null:
+		_queued = false
+		sync.stop()
+		sync = null
+		use_memory_defaults()
+
+
+func request_quit() -> void:
+	if sync == null:
+		get_tree().quit()
+		return
+	if _queued:
+		_flush()
+	sync.request_quit()
 
 
 ## Lê o arquivo (ou o .bak, se o principal estiver ilegível) e carrega no RunConfig.
@@ -387,7 +441,7 @@ func appearance(dex: int) -> Dictionary:
 	return {"shiny": plays_shiny(dex), "skin": plays_skin(dex)}
 
 
-## Copia o RunConfig para o save e grava (se `enabled`). Devolve se gravou.
+## Online, true indica inclusão na fila. Só saved confirma a gravação.
 func commit(from: String = "gacha") -> bool:
 	pull_from_config(from)
 	return save_file()
@@ -395,6 +449,9 @@ func commit(from: String = "gacha") -> bool:
 
 func save_file() -> bool:
 	_data["updated"] = _now_ms()
+	if sync != null:
+		sync.mark_dirty()
+		return true
 	if not enabled:
 		return false
 	var text := JSON.stringify(_data, "\t", false, true)

@@ -77,6 +77,7 @@ static func caught(enemy: Node) -> void:
 	else:
 		save.call("add_coins", int(Balance.shiny["repeat_coins"]))
 		_say(enemy.get_tree(), "Outro %s brilhante! (+%d moedas)" % [name, int(Balance.shiny["repeat_coins"])], 4.0)
+	save.call("economy_event", {"kind":"wild","dex":dex})
 	save.call("commit", "wild")
 
 

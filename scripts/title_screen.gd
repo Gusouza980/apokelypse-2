@@ -316,7 +316,7 @@ func _on_site_start(site_id: String, mode: String) -> void:
 
 
 func _quit() -> void:
-	get_tree().quit()
+	get_node("/root/SaveGame").request_quit()
 
 
 ## Importar a partida do web (plano 2026-12-13-importar-partida-web): seletor de arquivo, fusão, aviso e reinício da tela.

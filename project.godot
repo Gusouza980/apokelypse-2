@@ -12,7 +12,7 @@ config_version=5
 
 config/name="Apokelypse2"
 config/version="0.1.13"
-run/main_scene="res://scenes/title.tscn"
+run/main_scene="res://scenes/login.tscn"
 config/features=PackedStringArray("4.7", "GL Compatibility")
 config/icon="res://icon.svg"
 
@@ -21,6 +21,7 @@ config/icon="res://icon.svg"
 buses/default_bus_layout="uid://boq16uaukb2iq"
 
 [autoload]
+OnlineAuth="*res://scripts/online/auth_service.gd"
 
 Balance="*res://scripts/balance.gd"
 RunConfig="*res://scripts/run_config.gd"

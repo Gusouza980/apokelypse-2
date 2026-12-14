@@ -1,0 +1,21 @@
+{
+  "_doc": "Parâmetros de validação iniciais do beta. Limites de plausibilidade, não valores de balanceamento de combate. Ajustar com telemetria antes da distribuição.",
+  "checkpoint_seconds": 30,
+  "max_run_captures": 64,
+  "capture_interval": 5,
+  "network_grace": 20,
+  "max_gap": 150,
+  "max_age": 21600,
+  "kills_per_second": 250,
+  "bosses_per_minute": 15,
+  "pickup_coins_per_second": 250,
+  "extra_multiplier_limit": 10,
+  "ticket_burst": 12,
+  "tickets_per_minute": 24,
+  "ten_burst": 2,
+  "ten_per_minute": 4,
+  "shiny_burst": 2,
+  "shiny_per_minute": 4,
+  "trainer_coin_step": 0.08,
+  "trainer_start_step": 40
+}

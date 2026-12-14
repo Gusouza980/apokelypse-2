@@ -904,6 +904,7 @@ func _build_settings() -> void:
 	col.add_child(_volume_pair())
 	var web := Button.new()
 	web.name = "ImportarWeb"
+	web.visible = get_node("/root/OnlineAuth").user_id.is_empty() # A importação online será feita no vínculo.
 	web.text = "Importar partida do web"
 	web.custom_minimum_size = Vector2(0, 52)
 	_ghost(web, 15)

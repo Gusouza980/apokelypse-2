@@ -30,6 +30,7 @@ var kills := 0
 var bosses := 0
 ## O pagamento do fim da run (SaveGame.record_run) acontece uma vez só.
 var _paid := false
+var _online: Node
 var _payout: Dictionary = {}
 var pickup_coins := 0
 var _mark_done: Dictionary = {}
@@ -67,6 +68,17 @@ func _ready() -> void:
 	Rng.begin_run()
 	theme = SiteTheme.current()
 	run_s = theme.run_s
+	_online = get_node("/root/SaveGame").get("sync")
+	if _online:
+		var config: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://data/online_economy.json"))
+		var settings := get_node("/root/RunConfig")
+		_online.enqueue({"kind":"start","dex":settings.dex,"site":settings.site,"mode":settings.mode})
+		var checkpoint := Timer.new()
+		checkpoint.ignore_time_scale = true
+		checkpoint.wait_time = float(config.checkpoint_seconds)
+		checkpoint.timeout.connect(_checkpoint)
+		add_child(checkpoint)
+		checkpoint.start()
 	Obstacles.clear() # sobrou algo de uma run anterior? (os dois campos abaixo registram os seus)
 	ArenaGrid.close() # e a arena de um ginásio anterior (estado estático)
 	ChestField.spawn.call_deferred(get_parent())
@@ -136,6 +148,11 @@ func _ready() -> void:
 	_pause_menu.name = "PauseMenu"
 	_pause_menu.set_script(PauseMenuScript)
 	add_child(_pause_menu)
+
+
+func _checkpoint() -> void:
+	if state != "over" and is_instance_valid(_online):
+		_online.enqueue({"kind":"tick","seconds":int(time),"kills":kills,"bosses":bosses})
 
 
 func _start_chamber() -> void:
@@ -651,7 +668,7 @@ func _show_end() -> void:
 				cfg.tickets_ten += win_t10
 			_payout = save.call("record_run", time, level, kills, bosses, pickup_coins, _ally_coin_mul(), diff.coins, diff.run_tickets)
 			_payout["mode_t10"] = win_t10
-			if won:
+			if won and _online == null:
 				var chest_rng := RandomNumberGenerator.new()
 				chest_rng.randomize()
 				var chest_mode := str(cfg.mode) if cfg else "easy"
@@ -686,6 +703,17 @@ func _show_end() -> void:
 				if k >= 0:
 					names.append((journal.get("types") as Array)[k])
 			journal.call("run_end", time, level, int(_payout.get("coins", 0)), names)
+		if is_instance_valid(_online):
+			var caught: Array[Dictionary] = []
+			for ally: Dictionary in _payout.get("allies", []):
+				caught.append({"dex":ally.dex,"iv":Array(ally.iv)})
+			var extra := float(up.get("run_held_coin")) * Traits.coin * _ally_coin_mul()
+			var response: Dictionary = await _online.transact({"kind":"finish","seconds":int(time),
+				"kills":kills,"bosses":bosses,"pickup":pickup_coins,"extra":extra,"won":won,
+				"level":level,"earned":_payout.coins,"caught":caught})
+			if response.has("chest"):
+				_payout["tcg_chest"] = response.chest
+				_payout["total_coins"] = int(save.call("coins"))
 	var ui := get_parent().get_node_or_null("RunEnd") if get_parent() else null
 	if ui and ui.has_method("show_result"):
 		ui.call("show_result", won, _clock(), level, kills, _payout)

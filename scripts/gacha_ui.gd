@@ -572,7 +572,21 @@ func _spin(count: int) -> void:
 		_deny(_one if count == 1 else _ten)
 		return
 	_coins_shown = _coins()
-	var got: Array = Roll.pull(count, _gen)
+	var save := get_node("/root/SaveGame")
+	var got: Array = []
+	if save.sync != null:
+		_busy = true
+		var was_paused := get_tree().paused
+		get_tree().paused = true
+		var response: Dictionary = await save.sync.transact({"kind":"pull","count":count,"gen":_gen})
+		get_tree().paused = was_paused
+		_busy = false
+		got = response.get("draws", [])
+		for row: Dictionary in got:
+			row.iv = PackedInt32Array(row.iv)
+			row.ref = PackedInt32Array(row.ref)
+	else:
+		got = Roll.pull(count, _gen)
 	if got.is_empty():
 		return
 	_busy = true

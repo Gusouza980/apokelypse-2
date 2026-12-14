@@ -187,7 +187,11 @@ class Member:
 	var bar_bonus := 0.0
 	var bars_before := 0
 	var types: Array[String] = [] ## tipos do Pokémon (data/pokedex.json)
-	var kit: Array[Move] = [] ## kit fixo da Liga (vazio: sorteio de `slots` golpes dos tipos)
+	var kit: Array[Move] = [] ## kit fixo (Liga e líderes reformados; vazio: sorteio de `slots` golpes dos tipos)
+	## Ginásio com kit (plano 2026-12-14-lideres-padrao-elite): fases por fração de vida e o multiplicador de dano dos
+	## golpes. Na Liga as fases vêm das barras e o multiplicador é o do nível 5 (0 aqui).
+	var phases := 1
+	var kit_k := 0.0
 	var rule: Rule ## regra do integrante (só na Liga com `rule`)
 
 
@@ -414,7 +418,15 @@ static func _gym_from(site_id: String, ld: Dictionary, arenas: Dictionary, stage
 		m.dmg = float(mv["dmg"])
 		for t: Variant in Stats.mon_of(m.dex).get("types", []):
 			m.types.append(str(t))
+		if stage < 0 and md.has("kit"):
+			m.kit = kit_from(md["kit"], m.types, g.leader + "/" + m.name)
+			m.phases = maxi(1, int(md.get("phases", 2)))
+			m.kit_k = float(mv.get("kit_k", 1.0))
 		g.team.append(m)
+	if stage < 0 and ld.has("rule"):
+		g.rule = rule_from(ld["rule"])
+		for m in g.team:
+			m.rule = g.rule
 	return g
 
 

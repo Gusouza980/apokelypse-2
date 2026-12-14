@@ -72,6 +72,7 @@
      "..........................."
     ]
    },
+   "rule": {"id": "stone_guard", "name": "Guarda de Pedra", "text": "Depois de um golpe pesado ele fica exposto: ataque nessa hora."},
    "team": [
     {
      "dex": 74,
@@ -80,11 +81,15 @@
      "touch": 16,
      "scale": 1.7,
      "radius_k": 1.5,
-     "moves": {
-      "slots": 3,
-      "every": 1.7,
-      "dmg": 13
-     }
+     "moves": {"every": 1.7, "dmg": 13, "kit_k": 1.0},
+     "phases": 2,
+     "kit": [
+      {"id": "rollout", "name": "Rolamento", "type": "rock", "cast": "combo", "phase": 1, "rest": 1.9, "recover": 1.4, "steps": [{"at": 0.0, "use": "rollout-1"}, {"at": 1.1, "use": "rollout-2"}]},
+      {"id": "rollout-1", "name": "Rolamento", "type": "rock", "cast": "dash", "sub": true, "tele": 0.75, "k": 1.5, "speed": 300, "act": 0.5},
+      {"id": "rollout-2", "name": "Rolamento", "type": "rock", "cast": "dash", "sub": true, "tele": 0.6, "k": 1.5, "speed": 320, "act": 0.5},
+      {"id": "rock-throw", "name": "Arremesso de Pedra", "type": "rock", "cast": "burst", "phase": 1, "rest": 1.8, "tele": 0.75, "k": 1.0, "n": 3, "r": 40},
+      {"id": "magnitude", "name": "Magnitude", "type": "ground", "cast": "nova", "phase": 2, "rest": 1.9, "recover": 1.2, "tele": 0.9, "k": 1.1, "r0": 20, "r1": 300, "thick": 28, "gap": 0.8}
+     ]
     },
     {
      "dex": 95,
@@ -93,11 +98,16 @@
      "touch": 20,
      "scale": 1.3,
      "radius_k": 1.8,
-     "moves": {
-      "slots": 3,
-      "every": 1.7,
-      "dmg": 13
-     }
+     "moves": {"every": 1.7, "dmg": 13, "kit_k": 1.0},
+     "phases": 2,
+     "kit": [
+      {"id": "rock-tomb", "name": "Tumba de Rochas", "type": "rock", "cast": "combo", "phase": 1, "rest": 2.0, "recover": 1.2, "steps": [{"at": 0.0, "use": "rock-tomb-cage"}, {"at": 0.9, "use": "rock-tomb-rain"}]},
+      {"id": "rock-tomb-cage", "name": "Tumba de Rochas", "type": "rock", "cast": "cage", "sub": true, "tele": 0.8, "k": 0.6, "r": 130, "thick": 30, "gap": 0.75, "act": 2.4},
+      {"id": "rock-tomb-rain", "name": "Tumba de Rochas", "type": "rock", "cast": "rain", "sub": true, "tele": 0.7, "k": 0.9, "n": 3, "r": 40, "in_cage": true},
+      {"id": "bind", "name": "Constrição", "type": "normal", "cast": "coil", "phase": 1, "rest": 1.9, "tele": 0.85, "big": true, "k": 1.2, "r0": 250, "r1": 110, "thick": 36, "gap": 0.7, "gap_spin": 0.6, "act": 2.4},
+      {"id": "bide", "name": "Paciência", "type": "normal", "cast": "channel", "phase": 2, "rest": 1.6, "tele": 0.6, "channel": {"secs": 2.6, "break_pct": 0.04}, "steps": [{"at": 0.0, "use": "bide-burst"}]},
+      {"id": "bide-burst", "name": "Paciência", "type": "normal", "cast": "nova", "sub": true, "tele": 0.6, "k": 1.6, "r0": 20, "r1": 330, "thick": 32, "gap": 0.7}
+     ]
     },
     {
      "dex": 141,
@@ -106,11 +116,17 @@
      "touch": 22,
      "scale": 1.75,
      "radius_k": 1.6,
-     "moves": {
-      "slots": 4,
-      "every": 1.4,
-      "dmg": 12
-     }
+     "moves": {"every": 1.4, "dmg": 17, "kit_k": 1.0},
+     "phases": 2,
+     "kit": [
+      {"id": "x-scissor", "name": "Foice Cruzada", "type": "bug", "cast": "cross", "phase": 1, "rest": 1.5, "tele": 0.65, "k": 1.1, "len": 260, "width": 34},
+      {"id": "aqua-jet", "name": "Jato d'Água", "type": "water", "cast": "dash", "phase": 1, "rest": 1.6, "recover": 1.2, "tele": 0.7, "k": 1.5, "speed": 380, "act": 0.45},
+      {"id": "rock-slide", "name": "Deslize de Pedras", "type": "rock", "cast": "rain", "phase": 2, "rest": 1.6, "tele": 0.75, "k": 0.9, "n": 7, "r": 40},
+      {"id": "blade-dance", "name": "Dança das Foices", "type": "water", "cast": "combo", "rage": true, "rest": 1.6, "recover": 1.6, "steps": [{"at": 0.0, "use": "blade-jet"}, {"at": 0.95, "use": "blade-cross"}, {"at": 1.7, "use": "blade-spin"}]},
+      {"id": "blade-jet", "name": "Dança das Foices", "type": "water", "cast": "dash", "sub": true, "tele": 0.65, "k": 1.3, "speed": 380, "act": 0.45},
+      {"id": "blade-cross", "name": "Dança das Foices", "type": "bug", "cast": "cross", "sub": true, "tele": 0.6, "k": 1.0, "len": 260, "width": 34},
+      {"id": "blade-spin", "name": "Dança das Foices", "type": "rock", "cast": "pulse", "sub": true, "tele": 0.65, "k": 1.2, "r": 120}
+     ]
     }
    ]
   },

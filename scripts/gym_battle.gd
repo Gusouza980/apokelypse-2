@@ -151,19 +151,20 @@ func _start_intro() -> void:
 	_hide_hud(true)
 	get_tree().paused = true
 	_intro.play(gym)
-	if gym.league_stage >= 0:
+	var skin_stage := GymMon.skin_stage(gym)
+	if skin_stage >= 0:
 		# Risco 2 do plano: compilar as famílias do integrante (elite, ginásio e as de lendário dos kits) e os sinais do
 		# corpo agora, com o jogo parado, e não no meio do primeiro aviso.
 		var fams := PackedInt32Array()
 		for m in gym.team:
-			for f in GymMon.kit_families(m, gym.league_stage):
+			for f in GymMon.kit_families(m, skin_stage):
 				if not fams.has(f):
 					fams.append(f)
 		var extra: Array[Material] = []
 		for m in GymMon.sign_materials():
 			extra.append(m)
 		_warm = LegendHazardArt.new()
-		_warm.set_elite_stage(gym.league_stage) # o shader elite deste integrante
+		_warm.set_elite_stage(skin_stage) # o shader elite deste integrante (ou do líder com golpes desenhados)
 		_warm.prewarm(_intro, fams, extra)
 
 

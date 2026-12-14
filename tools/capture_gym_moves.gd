@@ -17,6 +17,9 @@ extends SceneTree
 ## próprio Pokémon; folha em docs/elite-four-moves/<integrante>.png, duas linhas por Pokémon (aviso em cima, golpe
 ## embaixo), uma coluna por golpe, e o cartão de apresentação em <integrante>-cartao.png. Com --bench=1: todos os golpes
 ## de ataque do Pokémon ao mesmo tempo (pior caso), visíveis e escondidos.
+## --gym=<local> (ex.: pewter_gym; plano 2026-12-14-lideres-padrao-elite, fatia B1v): o mesmo para um líder de ginásio com
+## kit fixo (fase 2; o de fúria com o ás enfurecido). Folhas em docs/gym-moves/<líder>.png, <líder>-animacao.png (com
+## --anim=1), <líder>-sinais.png e <líder>-cartao.png; com --bench=1, o pior caso por Pokémon.
 ## Sem --bench, também <integrante>-sinais.png (fatia E1v): os sinais do corpo de cada Pokémon postos à mão (Frio no
 ## jogador, guarda, canal, Exposto, concha rachada, arco do salto, Espelho, pista da investida), um quadro por sinal.
 
@@ -48,6 +51,8 @@ var _league_out := LEAGUE_OUT ## --out troca (testes)
 var _wide := false ## --wide=1: só os quadros de tela inteira (<integrante>-tela.png)
 var _move := "" ## --move=<id>: no --bench da Liga, só este golpe (achar o que pesa)
 var _anim := false ## --anim=1: só a tira de quadros em sequência (<integrante>-animacao.png)
+var _gym_site := "" ## --gym=<local>: os kits de um líder de ginásio no lugar de um integrante da Liga
+var _out_set := false
 
 
 func _initialize() -> void:
@@ -57,6 +62,7 @@ func _initialize() -> void:
 		elif a.begins_with("--out="):
 			_out = a.substr(6)
 			_league_out = _out
+			_out_set = true
 		elif a.begins_with("--anim="):
 			_anim = a.substr(7) != "0"
 		elif a.begins_with("--wide="):
@@ -69,6 +75,9 @@ func _initialize() -> void:
 			_move = a.substr(7)
 		elif a.begins_with("--league="):
 			_league = int(a.substr(9))
+		elif a.begins_with("--gym="):
+			_gym_site = a.substr(6)
+			_site = _gym_site
 	root.get_node("SaveGame").set("enabled", false)
 	var numbers: Variant = load("res://scripts/damage_numbers.gd")
 	numbers.enabled = false
@@ -154,7 +163,7 @@ func _run() -> void:
 	_brain.call("setup", member, 1.0, 1.0, Color.WHITE, 7)
 	_hz = _brain.get("hazards")
 	await _frames(60)
-	if _league >= 0:
+	if _league >= 0 or _gym_site != "":
 		await _run_league()
 		return _end()
 	if _bench:
@@ -302,9 +311,9 @@ func _league_body(m: Gyms.Member, color: Color) -> void:
 	var ctx: Object = _brain.get("_ctx")
 	ctx.set("center", _hold)
 	ctx.set("arena_r", 388.0)
-	# Fase 3 (todos os golpes liberados); o ás fica em fúria para o golpe final.
+	# Fase 3 (todos os golpes liberados; nos ginásios, a última fase); o ás fica em fúria para o golpe final.
 	_body.set("hp", m.hp * 0.3 - 1.0)
-	_brain.call("_update_bars")
+	_brain.call("_update_bars" if m.bars > 1 else "_update_phase")
 	await _frames(10)
 
 
@@ -327,8 +336,10 @@ func _league_reset() -> void:
 
 
 func _run_league() -> void:
-	var g := Gyms.league[_league]
+	var g := Gyms.of(_gym_site) if _gym_site != "" else Gyms.league[_league]
 	var who := g.leader.to_lower()
+	if _gym_site != "" and not _out_set:
+		_league_out = _out # os líderes de ginásio ficam com as folhas por tipo (docs/gym-moves)
 	_pin_body = false
 	if _bench:
 		await _league_bench(g)
@@ -466,6 +477,17 @@ const ANIM_AT := {
 	"thunder": [0.3, 0.56, 0.64, 0.75, 1.1, 1.3],
 	"draco-meteor": [0.4, 0.8, 0.92, 1.05, 1.4, 2.4],
 	"extreme-speed": [0.3, 0.58, 0.64, 0.72, 0.9, 1.25],
+	# Brock (plano 2026-12-14, B1v); "<id>@<líder>": o mesmo id com outros tempos no kit do líder
+	"rollout": [0.35, 0.7, 0.85, 1.05, 1.22, 1.45],
+	"rock-throw": [0.2, 0.42, 0.58, 0.72, 0.8, 1.05],
+	"magnitude": [0.4, 0.8, 0.93, 1.1, 1.35, 1.6],
+	"rock-tomb@brock": [0.4, 0.75, 1.2, 1.55, 1.68, 2.2],
+	"bind@brock": [0.4, 0.8, 1.2, 2.0, 3.0, 3.4],
+	"bide": [0.8, 2.3, 3.0, 3.25, 3.5, 3.9],
+	"x-scissor": [0.3, 0.6, 0.67, 0.75, 0.84, 1.1],
+	"aqua-jet": [0.3, 0.65, 0.78, 0.95, 1.12, 1.35],
+	"rock-slide@brock": [0.3, 0.65, 0.8, 0.95, 1.2, 1.6],
+	"blade-dance": [0.5, 0.9, 1.5, 1.6, 2.2, 2.45],
 }
 ## Quadros de tela inteira (--wide=1; <integrante>-tela.png): golpes do tamanho da arena, que não cabem no recorte.
 const WIDE_AT := {
@@ -484,7 +506,18 @@ const WIDE_AT := {
 	"thunder": [0.5, 0.7, 1.2, 2.3],
 	"draco-meteor": [0.6, 0.95, 1.3, 1.9],
 	"extreme-speed": [0.5, 0.66, 1.2, 1.78],
+	# Brock (B1v): os anéis em volta do corpo não cabem no recorte
+	"magnitude": [0.6, 0.95, 1.15, 1.35],
+	"bind@brock": [0.6, 1.2, 2.2, 3.1],
+	"bide": [2.2, 3.0, 3.35, 3.6],
 }
+
+
+## Chave de ANIM_AT (ou WIDE_AT) do golpe `id` de `m`: a do líder ("<id>@<líder>"), a do ás ("<id>@ace") ou o próprio id.
+func _anim_key(m: Gyms.Member, id: String, who: String, table: Dictionary = ANIM_AT) -> String:
+	if table.has(id + "@" + who):
+		return id + "@" + who
+	return id + ("@ace" if m.ace and table.has(id + "@ace") else "")
 
 
 func _league_anim(g: Gyms.Gym, who: String) -> void:
@@ -495,7 +528,7 @@ func _league_anim(g: Gyms.Gym, who: String) -> void:
 			continue
 		var todo: PackedInt32Array = []
 		for i in m.kit.size():
-			var key := m.kit[i].id + ("@ace" if m.ace and ANIM_AT.has(m.kit[i].id + "@ace") else "")
+			var key := _anim_key(m, m.kit[i].id, who)
 			if ANIM_AT.has(key) and not m.kit[i].sub and not seen.has(key):
 				seen[key] = true
 				todo.append(i)
@@ -503,7 +536,7 @@ func _league_anim(g: Gyms.Gym, who: String) -> void:
 			continue
 		await _league_body(m, Gyms.shot_color(g.badge_type))
 		for i in todo:
-			var times: Array = ANIM_AT[m.kit[i].id + ("@ace" if m.ace and ANIM_AT.has(m.kit[i].id + "@ace") else "")]
+			var times: Array = ANIM_AT[_anim_key(m, m.kit[i].id, who)]
 			var row := Image.create_empty(CELL.x * times.size(), CELL.y, false, Image.FORMAT_RGBA8)
 			_league_reset()
 			await _frames(6)
@@ -543,14 +576,14 @@ func _league_wide(g: Gyms.Gym, who: String) -> void:
 			continue
 		var todo: PackedInt32Array = []
 		for i in m.kit.size():
-			if WIDE_AT.has(m.kit[i].id) and not m.kit[i].sub and not seen.has(m.kit[i].id):
+			if WIDE_AT.has(_anim_key(m, m.kit[i].id, who, WIDE_AT)) and not m.kit[i].sub and not seen.has(m.kit[i].id):
 				seen[m.kit[i].id] = true
 				todo.append(i)
 		if todo.is_empty():
 			continue
 		await _league_body(m, Gyms.shot_color(g.badge_type))
 		for i in todo:
-			var times: Array = WIDE_AT[m.kit[i].id]
+			var times: Array = WIDE_AT[_anim_key(m, m.kit[i].id, who, WIDE_AT)]
 			_league_reset()
 			await _frames(6)
 			_brain.set("angry", m.kit[i].rage)

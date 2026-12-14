@@ -50,7 +50,7 @@ func _gym_data() -> void:
 	_check(not g.team[0].ace and not g.team[1].ace and g.team[2].ace, "só o último é o ás")
 	var ace := g.team[2]
 	for m in g.team:
-		_check(m.slots >= 3 and m.every > 0.0 and m.dmg > 0.0 and Gyms.pool_of(m).size() >= m.slots, "%s sem golpes" % m.name)
+		_check(m.every > 0.0 and m.dmg > 0.0 and (not m.kit.is_empty() or (m.slots >= 3 and Gyms.pool_of(m).size() >= m.slots)), "%s sem golpes" % m.name)
 		if not m.ace:
 			_check(m.hp < ace.hp and m.scale <= ace.scale, "o ás devia ser o mais forte: %s" % m.name)
 	_check(is_equal_approx(Gyms.rage_at, 0.5) and Gyms.rage_cd_k < 1.0 and Gyms.rage_spd_k > 1.0 and Gyms.rage_extra > 0, "fúria do ás na metade da vida")

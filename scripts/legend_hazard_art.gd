@@ -33,12 +33,14 @@ const ELITE_SHADERS: Array[Shader] = [
 	preload("res://shaders/elite_hazard_lance.gdshader"),
 	preload("res://shaders/gym_hazard_brock.gdshader"), # 4: kits do Brock (líderes no padrão da Liga, plano 2026-12-14)
 	preload("res://shaders/gym_hazard_misty.gdshader"), # 5: kits da Misty
+	preload("res://shaders/gym_hazard_surge.gdshader"), # 6: kits do Lt. Surge
 ]
 ## Atlas de motivos do integrante (uniform `motifs` do shader dele; null = o shader não usa). Bruno: fatia §17 do plano
 ## 2026-12-12 (tools/make_elite_bruno_motifs.py).
 const ELITE_ATLAS: Array[Texture2D] = [null, preload("res://assets/vfx/elite_bruno_motifs.png"),
 	preload("res://assets/vfx/elite_agatha_motifs.png"), preload("res://assets/vfx/elite_lance_motifs.png"),
-	preload("res://assets/vfx/gym_brock_motifs.png"), preload("res://assets/vfx/gym_misty_motifs.png")]
+	preload("res://assets/vfx/gym_brock_motifs.png"), preload("res://assets/vfx/gym_misty_motifs.png"),
+	preload("res://assets/vfx/gym_surge_motifs.png")]
 ## Bruno (§17): quanto o quad de cada skin (ordem B_* de shaders/elite_bruno.gdshaderinc) cresce além da forma, para os
 ## desenhos que saem dela (punho armado na borda, pedras que saltam, nuvens de poeira), e quanto sobe (o que cai do alto).
 const BRUNO_PAD: PackedFloat32Array = [26.0, 50.0, 60.0, 30.0, 0.0, 104.0, 104.0, 104.0, 104.0, 0.0, 30.0, 50.0, 50.0, 30.0,
@@ -75,6 +77,14 @@ const MISTY_PAD: PackedFloat32Array = [34.0, 0.0, 26.0, 40.0, 8.0, 0.0, 26.0, 30
 const MISTY_SKY: PackedFloat32Array = [0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 200.0, 0.0, 0.0, 200.0, 0.0, 0.0, 0.0,
 	0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0]
 const MISTY_STAGE := 5
+## Lt. Surge (fatia S1v): o mesmo, na ordem SG_* de shaders/gym_surge.gdshaderinc (a bola-fantasma e a estática fora da
+## pista, a fumaça da explosão, o aro de eletricidade da Investida Trovão, os raios que caem sobre o anel da Tempestade;
+## a nuvem e o raio do Trovão vêm do alto: SG_SKY do shader).
+const SURGE_PAD: PackedFloat32Array = [44.0, 14.0, 20.0, 40.0, 34.0, 16.0, 30.0, 34.0, 30.0, 76.0, 16.0, 64.0, 0.0, 0.0,
+	0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0]
+const SURGE_SKY: PackedFloat32Array = [0.0, 0.0, 0.0, 0.0, 0.0, 190.0, 0.0, 0.0, 0.0, 0.0, 190.0, 0.0, 0.0, 0.0,
+	0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0]
+const SURGE_STAGE := 6
 const GYM_FAMILY := 5
 const ELITE_FAMILY := 6
 ## Ordem dos estilos em shaders/gym_hazard.gdshader (TY_*); o índice de Journal.types é convertido por nome.
@@ -344,6 +354,13 @@ func draw(hz: LegendHazards) -> void:
 				hy += MISTY_PAD[en]
 				if k == LegendHazards.CIRCLE:
 					y0 = -hy - MISTY_SKY[en]
+			elif stage == SURGE_STAGE:
+				var en := e % LegendHazards.E4_PER_STAGE
+				x0 -= SURGE_PAD[en]
+				x1 += SURGE_PAD[en]
+				hy += SURGE_PAD[en]
+				if k == LegendHazards.CIRCLE:
+					y0 = -hy - SURGE_SKY[en]
 		if y0 == 0.0:
 			y0 = -hy
 		var c: Color = hz.tint[i]

@@ -338,6 +338,7 @@ func _league_reset() -> void:
 func _run_league() -> void:
 	var g := Gyms.of(_gym_site) if _gym_site != "" else Gyms.league[_league]
 	var who := g.leader.to_lower()
+	who = who.get_slice(" ", who.get_slice_count(" ") - 1) # "lt. surge" → "surge" (nome de arquivo e chave dos tempos)
 	if _gym_site != "" and not _out_set:
 		_league_out = _out # os líderes de ginásio ficam com as folhas por tipo (docs/gym-moves)
 	_pin_body = false
@@ -499,6 +500,17 @@ const ANIM_AT := {
 	"crunch-leap@misty": [0.3, 0.7, 0.84, 0.95, 1.1, 1.35],
 	"hydro-pump@misty": [0.4, 0.7, 0.85, 1.2, 1.7, 1.95],
 	"maelstrom@misty": [0.5, 1.2, 1.9, 2.3, 2.42, 2.7],
+	# Lt. Surge (fatia S1v)
+	"rollout@surge": [0.3, 0.6, 0.8, 1.0, 1.2, 1.5],
+	"electro-ball@surge": [0.3, 0.5, 0.9, 1.8, 3.5, 5.62],
+	"self-destruct@surge": [0.8, 2.2, 2.8, 3.13, 3.3, 3.6],
+	"quick-attack@surge": [0.3, 0.55, 0.7, 0.85, 1.0, 1.25],
+	"thunder@surge": [0.25, 0.48, 0.54, 0.7, 0.9, 1.5],
+	"iron-tail@surge": [0.3, 0.55, 0.64, 0.74, 0.86, 1.1],
+	"thunderbolt@surge": [0.35, 0.65, 0.72, 0.85, 1.0, 1.2],
+	"discharge@surge": [0.35, 0.65, 0.8, 1.0, 1.2, 1.4],
+	"volt-tackle@surge": [0.4, 0.75, 0.95, 1.15, 1.35, 1.6],
+	"storm@surge": [0.4, 0.56, 1.0, 1.8, 2.3, 2.5],
 }
 ## Quadros de tela inteira (--wide=1; <integrante>-tela.png): golpes do tamanho da arena, que não cabem no recorte.
 const WIDE_AT := {
@@ -526,6 +538,11 @@ const WIDE_AT := {
 	"surf@misty": [0.5, 1.2, 2.0, 2.8],
 	"hydro-pump@misty": [0.5, 0.9, 1.3, 1.7],
 	"maelstrom@misty": [0.6, 1.5, 2.3, 2.45],
+	# Lt. Surge (S1v): o que é do tamanho da arena ou vem do alto
+	"self-destruct@surge": [2.2, 2.9, 3.14, 3.3],
+	"thunder@surge": [0.48, 0.56],
+	"discharge@surge": [0.6, 1.0],
+	"storm@surge": [0.56, 2.3],
 }
 
 

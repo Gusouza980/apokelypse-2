@@ -577,6 +577,28 @@ const ANIM_AT := {
 	"eruption@blaine": [0.25, 0.5, 0.6, 0.9, 1.5, 2.2],
 	"inferno@blaine": [0.4, 0.8, 0.95, 1.2, 1.9, 3.0],
 	"volcano-king@blaine": [0.4, 0.8, 1.7, 2.3, 2.7, 3.0],
+	# Giovanni (fatia G1v)
+	"horn-charge@giovanni": [0.2, 0.4, 0.6, 0.8, 1.05, 1.3],
+	"bulldoze@giovanni": [0.2, 0.5, 0.6, 0.72, 0.9, 1.2],
+	"rock-blast@giovanni": [0.15, 0.4, 0.52, 0.7, 0.95, 1.3],
+	"stampede@giovanni": [0.3, 0.7, 1.5, 2.4, 2.62, 2.9],
+	"dig@giovanni": [0.5, 1.0, 1.3, 1.45, 1.58, 1.9],
+	"mud-bomb@giovanni": [0.2, 0.45, 0.58, 0.75, 0.95, 1.2],
+	"magnitude@giovanni": [0.2, 0.5, 0.62, 0.8, 1.0, 1.2],
+	"triple-threat@giovanni": [0.3, 0.5, 0.8, 1.6, 1.95, 2.5],
+	"body-slam@giovanni": [0.2, 0.45, 0.58, 0.68, 0.85, 1.1],
+	"poison-sting@giovanni": [0.2, 0.42, 0.6, 0.9, 1.2, 1.6],
+	"earth-power@giovanni": [0.25, 0.48, 0.62, 0.9, 1.3, 1.8],
+	"toxic-cage@giovanni": [0.3, 0.6, 1.2, 1.5, 1.7, 2.6],
+	"megahorn@giovanni": [0.2, 0.4, 0.6, 0.8, 1.0, 1.25],
+	"sludge-bomb@giovanni": [0.2, 0.45, 0.58, 0.75, 1.0, 2.0],
+	"thrash@giovanni": [0.25, 0.48, 0.7, 1.4, 2.2, 2.7],
+	"poison-quake@giovanni": [0.3, 0.6, 1.0, 1.5, 1.75, 2.0],
+	"horn-drill@giovanni": [0.2, 0.5, 0.62, 0.9, 1.3, 1.6],
+	"rock-wrecker@giovanni": [0.25, 0.55, 0.63, 0.72, 0.9, 1.2],
+	"stone-edge@giovanni": [0.25, 0.48, 0.6, 0.85, 1.3, 2.0],
+	"fissure-arena@giovanni": [0.4, 0.8, 0.95, 1.15, 1.9, 2.8],
+	"scorched-earth@giovanni": [0.4, 0.72, 1.3, 1.7, 2.3, 2.75],
 }
 ## Quadros de tela inteira (--wide=1; <integrante>-tela.png): golpes do tamanho da arena, que não cabem no recorte.
 const WIDE_AT := {
@@ -643,6 +665,17 @@ const WIDE_AT := {
 	"flamethrower@blaine": [0.55, 1.2],
 	"inferno@blaine": [0.8, 1.0, 2.2, 3.0],
 	"volcano-king@blaine": [2.7, 3.0],
+	# Giovanni (G1v): o que é do tamanho da arena (o Abalo também com o aro que fecha)
+	"bulldoze@giovanni": [0.5, 0.65],
+	"magnitude@giovanni": [0.5, 0.8],
+	"earth-power@giovanni": [0.48, 0.9],
+	"toxic-cage@giovanni": [0.6, 1.5],
+	"thrash@giovanni": [0.48, 1.4],
+	"poison-quake@giovanni": [1.0, 1.8],
+	"horn-drill@giovanni": [0.5, 0.9],
+	"stone-edge@giovanni": [0.48, 1.0],
+	"fissure-arena@giovanni": [0.8, 1.0, 2.0, 2.8],
+	"scorched-earth@giovanni": [1.7, 2.75],
 }
 
 

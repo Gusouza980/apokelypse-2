@@ -6,7 +6,7 @@ extends SceneTree
 ## Uso: godot --headless --fixed-fps 60 --path . --script res://tools/check_gym_kits.gd
 
 ## Por ginásio com kit: aviso mínimo, fases, golpes de topo (equipe, ás).
-const KITS := {"pewter_gym": [0.6, 2, 3, 4], "cerulean_gym": [0.55, 2, 3, 4], "vermilion_gym": [0.55, 2, 3, 4], "celadon_gym": [0.5, 2, 3, 4], "fuchsia_gym": [0.5, 2, 3, 4], "saffron_gym": [0.45, 3, 4, 5], "cinnabar_gym": [0.45, 3, 4, 5]}
+const KITS := {"pewter_gym": [0.6, 2, 3, 4], "cerulean_gym": [0.55, 2, 3, 4], "vermilion_gym": [0.55, 2, 3, 4], "celadon_gym": [0.5, 2, 3, 4], "fuchsia_gym": [0.5, 2, 3, 4], "saffron_gym": [0.45, 3, 4, 5], "cinnabar_gym": [0.45, 3, 4, 5], "viridian_gym": [0.4, 3, 4, 5]}
 
 var _fail := 0
 var _host: Node2D
@@ -79,7 +79,7 @@ func _start() -> void:
 					top += 1
 					_queue.append([m, i])
 			_check(top == int(spec[3] if m.ace else spec[2]), "%s: %d golpes" % [m.name, top])
-	_check(Gyms.of("viridian_gym").team[0].kit.is_empty(), "os outros ginásios seguem no sorteio")
+	_check(KITS.size() == 8, "os oito ginásios com kit fixo")
 	# Cada líder com kit tem o seu lugar nas tabelas dos golpes desenhados (skins, shader, atlas); os outros, nenhum.
 	var stages: Dictionary = _mon.get("LEADER_STAGE")
 	var used := {}
@@ -95,8 +95,7 @@ func _start() -> void:
 		for n: int in ((_mon.get("E4_SKINS") as Array)[st] as Dictionary).values():
 			top_skin = maxi(top_skin, n + 1)
 		_skin_count[LegendHazards.SK_E4_0 + LegendHazards.E4_PER_STAGE * st] = top_skin
-	_check(int(_mon.call("leader_stage", Gyms.of("viridian_gym").team[0])) == -1 and int(_mon.call("skin_stage", Gyms.of("viridian_gym"))) == -1,
-			"ginásio sem kit segue com o visual por tipo")
+	_check(int(_mon.call("skin_stage", Gyms.of("viridian_gym"))) == int(_mon.get("GIOVANNI")) and used.size() == 8, "os oito líderes com desenho próprio")
 	_check(int(_mon.call("skin_stage", Gyms.league[1])) == 1, "a Liga segue com o shader do integrante")
 	_host = Node2D.new()
 	root.add_child(_host)

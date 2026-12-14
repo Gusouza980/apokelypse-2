@@ -110,6 +110,15 @@ const E4_SKINS: Array[Dictionary] = [
 		"stomp": 6, "wildfire-stomp": 6, "fire-spin": 7, "megahorn": 8, "fire-blast": 9, "heat-wave": 10, "gallop": 11,
 		"extreme-speed": 12, "flamethrower": 13, "eruption": 14, "inferno": 15, "@ring": 16, "king-dash": 17,
 		"king-strikes": 18, "king-nova": 19},
+	# Giovanni (GIOVANNI; fatia G1v): ordem GV_* de shaders/gym_giovanni.gdshaderinc. As três investidas ganham a pista
+	# desenhada (o chifre na frente), a Bomba de Lodo deixa a poça roxa (LEAVE_POISON_KEY) e o aro que fecha o Abalo tem
+	# o desenho dele (RING_KEY). O Estouro repete a investida e a pisada; a Pancada do Cerco Tóxico, a da Nidoqueen; a
+	# Terra Arrasada tem o salto, as fendas e a onda dela, em brasa.
+	{"horn-charge": 0, "stampede-1": 0, "stampede-2": 0, "bulldoze": 1, "stampede-quake": 1, "rock-blast": 2, "dig": 3,
+		"mud-bomb": 4, "magnitude": 5, "triple-strikes": 6, "triple-cracks": 7, "body-slam": 8, "cage-slam": 8,
+		"poison-sting": 9, "earth-power": 10, "cage-wall": 11, "megahorn": 12, "sludge-bomb": 13, "@poison_pool": 14,
+		"thrash": 15, "quake-cracks": 16, "quake-ring": 17, "horn-drill": 18, "rock-wrecker": 19, "stone-edge": 20,
+		"fissure-arena": 21, "@ring": 22, "end-leap": 23, "end-cracks": 24, "end-ring": 25},
 ]
 ## Líderes de ginásio com os golpes desenhados (plano 2026-12-14): o lugar deles nas tabelas da Liga (skins, shader e
 ## atlas em LegendHazardArt.ELITE_SHADERS / ELITE_ATLAS), depois dos quatro integrantes.
@@ -120,8 +129,9 @@ const ERIKA := 7
 const KOGA := 8
 const SABRINA := 9
 const BLAINE := 10
+const GIOVANNI := 11
 const LEADER_STAGE := {"pewter_gym": BROCK, "cerulean_gym": MISTY, "vermilion_gym": SURGE, "celadon_gym": ERIKA,
-	"fuchsia_gym": KOGA, "saffron_gym": SABRINA, "cinnabar_gym": BLAINE}
+	"fuchsia_gym": KOGA, "saffron_gym": SABRINA, "cinnabar_gym": BLAINE, "viridian_gym": GIOVANNI}
 const CHARGE_KEY := "@charge"
 const GUARD_KEY := "@guard" ## película da guarda em volta do corpo (Armadura Ácida do Muk): círculo de dano 0, só desenho
 const VANISH_KEY := "@vanish" ## o corpo que se desmancha onde estava antes do Teletransporte: círculo de dano 0, só desenho
@@ -168,7 +178,7 @@ const BLAINE_BODY_R := 11.0
 ## Integrantes com os golpes desenhados (fatia §17 do plano 2026-12-12: cada golpe tem um desenho reconhecível): os
 ## perigos ganham o eco de E4_ECHO s (poeira, cratera; LegendHazards.echo), os círculos levam de onde vem o golpe
 ## (`_face`) e o corpo faz a pose do golpe (`_pose_*`).
-const E4_DRAWN: Array[bool] = [false, true, true, true, true, true, true, true, true, true, true]
+const E4_DRAWN: Array[bool] = [false, true, true, true, true, true, true, true, true, true, true, true]
 const E4_ECHO := 0.45
 ## Pose do corpo por golpe (§17), feita por transformação do sprite (avanço, achatamento, inclinação) e cópias
 ## residuais: soco (recua o punho e avança), chute (inclina para trás e estica), cauda (ergue e gira), pisão (sobe e
@@ -1927,6 +1937,26 @@ func _pose_of(mv: Gyms.Move) -> int:
 				return PO_BEAM
 			Gyms.C_NOVA:
 				return PO_BURST
+			Gyms.C_SECTORS_CLOSE:
+				return PO_ACHE
+		return PO_NONE
+	if _stage == GIOVANNI:
+		# O Rhyhorn empina e bate as patas (a pisada) e se ergue e se joga para lançar as pedras; o Dugtrio bate no chão
+		# (lama, cabeças, fendas) e salta aberto na Magnitude; a Nidoqueen gira soltando os ferrões e bate o pé para rachar a
+		# terra e erguer a cerca; o Nidoking se joga para cuspir o lodo, gira no Frenesi e salta aberto na onda de lodo; o
+		# Rhydon dá o coice da Broca enquanto varre, bate no chão nas lâminas e treme no Abalo. Investida, salto e cavar
+		# têm o seu movimento.
+		match mv.cast:
+			Gyms.C_VOLLEY, Gyms.C_BURST:
+				return PO_LOOM
+			Gyms.C_PULSE, Gyms.C_RAIN, Gyms.C_STRIKES, Gyms.C_FISSURES, Gyms.C_CAGE:
+				return PO_STOMP
+			Gyms.C_NOVA:
+				return PO_BURST
+			Gyms.C_RADIAL_WAVES, Gyms.C_SPIN:
+				return PO_SPIN
+			Gyms.C_BEAM_SWEEP:
+				return PO_BEAM
 			Gyms.C_SECTORS_CLOSE:
 				return PO_ACHE
 		return PO_NONE

@@ -511,6 +511,17 @@ const ANIM_AT := {
 	"discharge@surge": [0.35, 0.65, 0.8, 1.0, 1.2, 1.4],
 	"volt-tackle@surge": [0.4, 0.75, 0.95, 1.15, 1.35, 1.6],
 	"storm@surge": [0.4, 0.56, 1.0, 1.8, 2.3, 2.5],
+	# Erika (fatia E1v)
+	"vine-whip@erika": [0.2, 0.45, 0.58, 0.64, 0.76, 1.05],
+	"entangle@erika": [0.3, 0.55, 0.64, 1.5, 2.7, 3.05],
+	"synthesis@erika": [0.5, 1.4, 2.2, 2.44, 2.56, 2.75],
+	"razor-leaf@erika": [0.3, 0.5, 0.62, 0.9, 1.3, 2.3],
+	"acid@erika": [0.12, 0.34, 0.52, 0.62, 0.8, 1.6],
+	"swallow@erika": [0.2, 0.6, 0.72, 1.2, 1.9, 2.2],
+	"petal-dance@erika": [0.3, 0.55, 0.62, 1.3, 2.4, 2.75],
+	"stun-spore@erika": [0.3, 0.55, 0.9, 2.5, 4.9, 5.2],
+	"solar-beam@erika": [0.3, 0.8, 1.15, 1.22, 1.4, 1.7],
+	"garden-fury@erika": [0.4, 0.9, 1.6, 1.92, 2.1, 2.95],
 }
 ## Quadros de tela inteira (--wide=1; <integrante>-tela.png): golpes do tamanho da arena, que não cabem no recorte.
 const WIDE_AT := {
@@ -543,6 +554,13 @@ const WIDE_AT := {
 	"thunder@surge": [0.48, 0.56],
 	"discharge@surge": [0.6, 1.0],
 	"storm@surge": [0.56, 2.3],
+	# Erika (E1v): o que é do tamanho da arena
+	"entangle@erika": [0.5, 1.4],
+	"swallow@erika": [0.6, 1.3],
+	"petal-dance@erika": [0.5, 1.4],
+	"stun-spore@erika": [0.5, 2.2],
+	"solar-beam@erika": [1.1, 1.24],
+	"garden-fury@erika": [1.6, 1.94],
 }
 
 

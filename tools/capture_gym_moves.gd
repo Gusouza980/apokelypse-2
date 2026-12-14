@@ -488,6 +488,17 @@ const ANIM_AT := {
 	"aqua-jet": [0.3, 0.65, 0.78, 0.95, 1.12, 1.35],
 	"rock-slide@brock": [0.3, 0.65, 0.8, 0.95, 1.2, 1.6],
 	"blade-dance": [0.5, 0.9, 1.5, 1.6, 2.2, 2.45],
+	# Misty (fatia M1v)
+	"water-gun@misty": [0.3, 0.6, 0.68, 0.8, 0.95, 1.2],
+	"headache@misty": [0.4, 0.8, 0.95, 1.1, 1.25, 1.5],
+	"bubbles@misty": [0.35, 0.65, 1.2, 3.0, 4.5, 4.8],
+	"rapid-spin@misty": [0.3, 0.6, 0.8, 1.0, 1.25, 1.5],
+	"swift@misty": [0.3, 0.55, 0.8, 1.2, 1.6, 2.4],
+	"recover@misty": [0.4, 1.2, 2.2, 2.42, 2.55, 2.75],
+	"surf@misty": [0.4, 0.75, 1.2, 1.8, 2.6, 3.4],
+	"crunch-leap@misty": [0.3, 0.7, 0.84, 0.95, 1.1, 1.35],
+	"hydro-pump@misty": [0.4, 0.7, 0.85, 1.2, 1.7, 1.95],
+	"maelstrom@misty": [0.5, 1.2, 1.9, 2.3, 2.42, 2.7],
 }
 ## Quadros de tela inteira (--wide=1; <integrante>-tela.png): golpes do tamanho da arena, que não cabem no recorte.
 const WIDE_AT := {
@@ -510,6 +521,11 @@ const WIDE_AT := {
 	"magnitude": [0.6, 0.95, 1.15, 1.35],
 	"bind@brock": [0.6, 1.2, 2.2, 3.1],
 	"bide": [2.2, 3.0, 3.35, 3.6],
+	# Misty (M1v): o que é do tamanho da arena
+	"bubbles@misty": [0.5, 1.5, 3.0, 4.8],
+	"surf@misty": [0.5, 1.2, 2.0, 2.8],
+	"hydro-pump@misty": [0.5, 0.9, 1.3, 1.7],
+	"maelstrom@misty": [0.6, 1.5, 2.3, 2.45],
 }
 
 

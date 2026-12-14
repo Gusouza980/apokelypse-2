@@ -89,7 +89,7 @@ func _gym_data() -> void:
 	var ace := g.team[3]
 	var prev := 0.0
 	for m in g.team:
-		_check(m.slots >= 3 and m.every > 0.0 and m.dmg > 0.0 and Gyms.pool_of(m).size() >= m.slots, "%s sem golpes" % m.name)
+		_check(m.every > 0.0 and m.dmg > 0.0 and (not m.kit.is_empty() or (m.slots >= 3 and Gyms.pool_of(m).size() >= m.slots)), "%s sem golpes" % m.name)
 		_check(m.hp > prev, "a vida devia subir na ordem da equipe: %s" % m.name)
 		prev = m.hp
 	var saf := Gyms.of("saffron_gym")

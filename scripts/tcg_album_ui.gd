@@ -103,6 +103,15 @@ var _info_artist: Label
 var _status_panel: PanelContainer
 var _status_box: StyleBoxFlat
 var _status_label: Label
+## Vitrine do perfil online (plano 2026-12-13-online-profile). Sem serviço ou sem sessão, nada disso aparece.
+var _profile: Node
+var _showcase_btn: Button
+var _beta_badge: PanelContainer
+var _showcase_error := ""
+var _showcase_waiting := false
+## Altura do estado da carta (58; 44 com o botão da vitrine). Reaplicada no _process: o PanelContainer só aceita
+## encolher depois que o tamanho mínimo do texto novo é recalculado.
+var _status_h := 58.0
 
 var _set_id := ""
 var _filter := "all"
@@ -149,6 +158,8 @@ func _process(delta: float) -> void:
 				clampf((local.y / sz.y - 0.5) * 2.0, -1.0, 1.0)
 			)
 	_preview_tilt = _preview_tilt.lerp(target_tilt, minf(1.0, delta * 10.0))
+	if _status_panel.size.y != _status_h:
+		_status_panel.size.y = _status_h
 	if _preview_mat != null:
 		_preview_mat.set_shader_parameter("time_sec", _time)
 		_preview_mat.set_shader_parameter("tilt", _preview_tilt)
@@ -179,6 +190,10 @@ func _input(event: InputEvent) -> void:
 			return
 		if kc == KEY_E:
 			go_page(1)
+			get_viewport().set_input_as_handled()
+			return
+		if kc == KEY_V and _showcase_btn != null and _showcase_btn.visible:
+			toggle_showcase()
 			get_viewport().set_input_as_handled()
 			return
 		if kc == KEY_F:
@@ -271,6 +286,9 @@ func _unhandled_input(event: InputEvent) -> void:
 		elif pad.button_index == JOY_BUTTON_RIGHT_SHOULDER:
 			go_page(1)
 			get_viewport().set_input_as_handled()
+		elif pad.button_index == JOY_BUTTON_Y and _showcase_btn != null and _showcase_btn.visible:
+			toggle_showcase()
+			get_viewport().set_input_as_handled()
 
 
 # ---------------------------------------------------------------- API pública
@@ -305,6 +323,57 @@ func open_set(set_id: String) -> void:
 	_sync_views()
 	refresh()
 	focus_default()
+
+
+## Serviço de perfil (title_screen.gd): liga o botão da vitrine e o selo Beta quando há sessão.
+func set_profile_service(service: Node) -> void:
+	if _profile == service:
+		return
+	_profile = service
+	if _profile != null:
+		_profile.connect("updated", _on_profile_updated)
+		_profile.connect("failed", _on_profile_failed)
+
+
+## Há sessão online? Sem ela o álbum é o de sempre (sem botão nem selo).
+func social_enabled() -> bool:
+	return _profile != null and bool(_profile.call("is_online"))
+
+
+## Põe ou tira da vitrine a carta selecionada (só carta possuída). Sem o perfil carregado, pede o perfil antes.
+func toggle_showcase() -> void:
+	var cid := selected_card_id()
+	if not social_enabled() or cid == "" or TcgCollection.card_count(_save_data(), cid) <= 0 or bool(_profile.get("busy")):
+		return
+	Sfx.ui(Sfx.CONFIRM)
+	_showcase_error = ""
+	_showcase_waiting = true
+	if (_profile.get("profile") as Dictionary).is_empty():
+		_profile.call("refresh")
+	else:
+		_profile.call("toggle_showcase", cid)
+	if _built:
+		_paint_inspect()
+
+
+func showcase_error() -> String:
+	return _showcase_error
+
+
+func _on_profile_updated() -> void:
+	_showcase_waiting = false
+	_showcase_error = ""
+	if _built:
+		_paint_inspect()
+
+
+func _on_profile_failed(message: String) -> void:
+	if not _showcase_waiting:
+		return
+	_showcase_waiting = false
+	_showcase_error = message
+	if _built:
+		_paint_inspect()
 
 
 ## Alias de compatibilidade para abrir um set específico no fichário.
@@ -431,6 +500,7 @@ func go_page(delta: int) -> void:
 		return
 	_page = next
 	_selected_slot = 0
+	_showcase_error = ""
 	Sfx.ui(Sfx.SELECT)
 	refresh()
 	if _view_mode == "binder":
@@ -443,6 +513,7 @@ func select_slot(idx: int) -> void:
 		return
 	if _selected_slot != idx:
 		_selected_slot = idx
+		_showcase_error = ""
 		Sfx.ui(Sfx.SELECT)
 	_paint_binder_highlights()
 	_paint_inspect()
@@ -1350,6 +1421,42 @@ func _build_inspect() -> void:
 	_status_label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	_status_panel.add_child(_status_label)
 
+	# Vitrine (online): o botão fica sob o estado da carta, que encolhe para dar lugar a ele.
+	_showcase_btn = Button.new()
+	_showcase_btn.name = "BotaoVitrine"
+	_showcase_btn.position = Vector2(info_x, 548)
+	_showcase_btn.size = Vector2(info_w, 30)
+	_showcase_btn.focus_mode = Control.FOCUS_NONE
+	_showcase_btn.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
+	_showcase_btn.add_theme_font_override("font", UiStyle.bold)
+	_showcase_btn.add_theme_font_size_override("font_size", 11)
+	for st: String in ["normal", "pressed", "focus"]:
+		_showcase_btn.add_theme_stylebox_override(st, UiStyle.box(Color("3a2a16"), GOLD, 2, 0))
+	_showcase_btn.add_theme_stylebox_override("hover", UiStyle.box(Color("523a1e"), GOLD, 2, 0))
+	_showcase_btn.add_theme_stylebox_override("disabled", UiStyle.box(Color("221810"), BORDER_MUTED, 2, 0))
+	for fc: String in ["font_color", "font_pressed_color", "font_focus_color"]:
+		_showcase_btn.add_theme_color_override(fc, INK)
+	_showcase_btn.add_theme_color_override("font_hover_color", GOLD)
+	_showcase_btn.add_theme_color_override("font_disabled_color", Color("8a7962"))
+	_showcase_btn.pressed.connect(toggle_showcase)
+	_showcase_btn.visible = false
+	panel.add_child(_showcase_btn)
+
+	# Selo das cartas vindas do vínculo beta (decisão D9), colado no canto da carta grande.
+	_beta_badge = PanelContainer.new()
+	_beta_badge.name = "SeloBeta"
+	_beta_badge.position = Vector2(stage_x + PREVIEW_SIZE.x - 52.0, 10.0)
+	_beta_badge.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var beta_box := UiStyle.box(Color("7fd8e8"), Color("12303a"), 2, 0).duplicate() as StyleBoxFlat
+	beta_box.content_margin_left = 7
+	beta_box.content_margin_right = 7
+	beta_box.content_margin_top = 2
+	beta_box.content_margin_bottom = 2
+	_beta_badge.add_theme_stylebox_override("panel", beta_box)
+	_beta_badge.add_child(UiStyle.label("BETA", UiStyle.bold, 11, Color("0b1d24")))
+	_beta_badge.visible = false
+	panel.add_child(_beta_badge)
+
 	var hint := UiStyle.label("WASD/Setas Navegar · Q/E Página · F Filtro · Esc Sets", UiStyle.regular, 8, Color("8a7962"))
 	hint.position = Vector2(info_x, 586)
 	hint.size = Vector2(info_w, 14)
@@ -1625,6 +1732,12 @@ func _paint_page_btn(btn: Button, enabled_btn: bool) -> void:
 
 
 func _paint_inspect() -> void:
+	_showcase_btn.visible = false
+	_beta_badge.visible = false
+	_status_h = 58.0
+	_status_panel.size.y = _status_h
+	_status_box.content_margin_top = 10
+	_status_box.content_margin_bottom = 10
 	if _page_cards.is_empty() or _selected_slot < 0 or _selected_slot >= _page_cards.size():
 		_inspect_box.border_color = BORDER_WOOD
 		_preview_frame_box.border_color = BORDER_MUTED
@@ -1710,6 +1823,34 @@ func _paint_inspect() -> void:
 
 	var s := TcgCollection.set_by_id(_set_id)
 	_info_set.text = "Set: %s (%s)" % [str(cd.get("set_name", "")), str(s.get("series", ""))]
+	if owned and social_enabled():
+		_paint_showcase(cid, count)
+
+
+## Botão da vitrine, selo Beta e erro da última tentativa (só online e com a carta na coleção).
+func _paint_showcase(cid: String, count: int) -> void:
+	_status_box.content_margin_top = 5
+	_status_box.content_margin_bottom = 5
+	_status_h = 44.0
+	_status_panel.size.y = _status_h
+	_showcase_btn.visible = true
+	_beta_badge.visible = bool(_profile.call("is_beta", cid))
+	var busy := bool(_profile.get("busy"))
+	var shown := bool(_profile.call("in_showcase", cid))
+	_showcase_btn.disabled = busy
+	if busy and _showcase_waiting:
+		_showcase_btn.text = "Salvando a vitrine..."
+	elif busy:
+		_showcase_btn.text = "Carregando a vitrine..."
+	else:
+		_showcase_btn.text = ("Tirar da vitrine" if shown else "Pôr na vitrine") + "   [V]"
+	if _showcase_error != "":
+		_status_box.bg_color = Color("2c1611")
+		_status_box.border_color = UiStyle.RED.darkened(0.2)
+		_status_label.text = _showcase_error
+		_status_label.add_theme_color_override("font_color", UiStyle.RED)
+	elif shown:
+		_status_label.text = "Na coleção · x%d · Na vitrine" % count
 
 
 # ---------------------------------------------------------------- navegação

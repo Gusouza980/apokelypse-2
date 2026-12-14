@@ -44,14 +44,33 @@ do português (`âêôãõàç` e maiúsculas). O web não tem vitrine.
 
 ## Critérios de aceite
 
-- [ ] Dois usuários não conseguem o mesmo apelido variando maiúsculas; apelido inválido é recusado no servidor.
-- [ ] Não dá para pôr na vitrine carta de outra conta, repetir instância nem passar de 6.
-- [ ] Nenhum acesso direto à tabela por cliente autenticado ou anônimo.
+- [x] Dois usuários não conseguem o mesmo apelido variando maiúsculas; apelido inválido é recusado no servidor.
+- [x] Não dá para pôr na vitrine carta de outra conta, repetir instância nem passar de 6.
+- [x] Nenhum acesso direto à tabela por cliente autenticado ou anônimo.
 - [ ] Fechar e abrir o jogo mostra o mesmo perfil e vitrine.
-- [ ] Sem apelido, o resto do jogo funciona como hoje.
+- [x] Sem apelido, o resto do jogo funciona como hoje.
 - [ ] Captura da tela em 800 × 450 aprovada por você; checks passam.
 
 ## Observação sobre confiança
 
 "Partidas" e outras estatísticas vêm do progresso que o cliente ainda influencia (ver a etapa 05). O álbum e o
 total de cópias são do servidor.
+
+## Resultado (2026-12-13)
+
+- Banco: migração `20261214004259_public_profile.sql` aplicada no projeto. Só acrescenta; a v0.1.14 não muda.
+  `supabase/tests/profile.sql` passou (`PROFILE_OK`, em transação desfeita) antes de aplicar. Chamada anônima ao
+  servidor real devolve 401; nenhum perfil de teste ficou gravado.
+- Cliente: `scripts/online/profile_service.gd`, `scripts/online/social_ui.gd`, botão "Social" na aba Coleção,
+  "Pôr na vitrine [V]" (Y no controle) e selo Beta no álbum.
+- Desvios: `my_profile` devolve `beta` (verdadeiro/falso) em vez de `source` e `acquired_at`, e a lista
+  `beta_cards` para o selo no álbum.
+- Correção de passagem: a caixa de situação do álbum podia ficar alta demais dentro do título e cobrir o botão.
+- Checks: suíte inteira, 322 checks, 0 falhas (um falhou em paralelo e passou sozinho). Sem estresse: não toca
+  em sistema de massa nem em VFX de partida.
+
+Falta conferir:
+
+- Fechar e abrir o jogo com uma conta real (criar o apelido é permanente, por isso não foi feito aqui).
+- Aprovação das capturas em 800 × 450 (`tools/capture_online_social.gd` gera de novo).
+- Digitar o apelido com teclado real, acentos e teclado virtual do controle.

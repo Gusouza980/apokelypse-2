@@ -64,7 +64,8 @@ Cada plano assume a recomendação abaixo. Mudar qualquer uma antes da etapa com
 | D8 | Raridades diferentes | **Permitido**, com aviso | 09 |
 | D9 | Selo "Beta" nas cartas migradas | **Sim**, só visual (os dados já existem: `source`) | 06 |
 
-D5 a D9 vieram como sugestão do outro modelo; não há registro de que você as aprovou.
+D5 a D9 vieram como sugestão do outro modelo. Em 2026-12-13 as recomendações D1 a D9 foram aceitas ao pedir o início
+da etapa 06.
 
 ## Antes de começar a 06
 

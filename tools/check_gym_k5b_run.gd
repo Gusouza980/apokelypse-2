@@ -137,7 +137,7 @@ func _process(_delta: float) -> bool:
 			if _wait < 420:
 				return false
 			var fired: PackedInt32Array = _battle.get("brain").get("fired")
-			_check(int(_battle.get("brain").get("shots")) > 0, "Pikachu: leques %s" % [fired])
+			_check(fired.size() == 3, "Pikachu: golpes %s" % [fired])
 			_kill_gym(_battle.get("body"))
 			_step = 8
 			_wait = 0
@@ -214,7 +214,7 @@ func _process(_delta: float) -> bool:
 			var mech := _mech()
 			_check(int(mech.get("waves")) >= _waves0 + 3 and int(mech.get("feeds")) > 0, "ondas em fúria: %d" % (int(mech.get("waves")) - _waves0))
 			var fired: PackedInt32Array = _battle.get("brain").get("fired")
-			_check(fired.size() == 4 and fired[3] > 0, "o Trovão não saiu na fúria: %s" % [fired])
+			_check(fired.size() == 6 and fired[3] > 0, "a Tempestade não saiu na fúria: %s" % [fired])
 			_kill_gym(_battle.get("body"))
 			_step = 15
 			_wait = 0
@@ -423,7 +423,7 @@ func _rage_checks() -> void:
 	var floor_mat := ((_battle.get("arena") as Node).get_node("Floor") as Polygon2D).material as ShaderMaterial
 	_check(float(floor_mat.get_shader_parameter("rage")) > 0.0, "anel da arena em fúria")
 	var fired: PackedInt32Array = brain.get("fired")
-	_check(fired[fired.size() - 1] == 0, "o Trovão saiu antes da fúria: %s" % [fired])
+	_check(fired[3] == 0, "a Tempestade saiu antes da fúria: %s" % [fired])
 
 
 func _win_checks() -> void:

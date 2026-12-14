@@ -80,22 +80,31 @@ const E4_SKINS: Array[Dictionary] = [
 	# Recuperação, o núcleo que brilha (CHARGE_KEY). O Maremoto tem a muralha e o bote dele (maiores, com redemoinho).
 	{"water-gun": 0, "headache": 1, "bubbles": 2, "rapid-spin": 3, "swift": 4, "@charge": 5, "surf": 6, "crunch-leap": 7,
 		"hydro-pump": 8, "maelstrom-surf": 9, "maelstrom-leap": 10},
+	# Lt. Surge (SURGE; fatia S1v): ordem SG_* de shaders/gym_surge.gdshaderinc. As três investidas ganham a pista
+	# desenhada e a Autodestruição, o Voltorb que pisca no canal (CHARGE_KEY). A Tempestade tem o trovão e a descarga dela.
+	{"rollout": 0, "electro-ball": 1, "@charge": 2, "self-destruct-boom": 3, "quick-attack": 4, "thunder": 5, "iron-tail": 6,
+		"thunderbolt": 7, "discharge": 8, "volt-tackle": 9, "storm-strikes": 10, "storm-discharge": 11},
 ]
 ## Líderes de ginásio com os golpes desenhados (plano 2026-12-14): o lugar deles nas tabelas da Liga (skins, shader e
 ## atlas em LegendHazardArt.ELITE_SHADERS / ELITE_ATLAS), depois dos quatro integrantes.
 const BROCK := 4
 const MISTY := 5
-const LEADER_STAGE := {"pewter_gym": BROCK, "cerulean_gym": MISTY}
+const SURGE := 6
+const LEADER_STAGE := {"pewter_gym": BROCK, "cerulean_gym": MISTY, "vermilion_gym": SURGE}
 const CHARGE_KEY := "@charge"
 const CHARGE_R := 84.0 ## raio (px) do círculo das pedras do canal: só desenho
 ## Misty: altura, em pixels de arte do sprite parado (Idle), do ponto de apoio (data/sprites_meta.json: ay) até o meio da
 ## cabeça do Psyduck (a Dor de Cabeça nasce ali) e até a joia do Starmie (que acende na Recuperação).
 const MISTY_HEAD_UP := 14.5
 const MISTY_GEM_UP := 6.5
+## Lt. Surge: o Voltorb pisca antes da Autodestruição. Altura do meio da bola e raio dela, em pixels de arte do sprite
+## parado (a bola ocupa 16 × 16 px, com o meio 6,5 px acima do ponto de apoio).
+const SURGE_BALL_UP := 6.5
+const SURGE_BALL_R := 8.0
 ## Integrantes com os golpes desenhados (fatia §17 do plano 2026-12-12: cada golpe tem um desenho reconhecível): os
 ## perigos ganham o eco de E4_ECHO s (poeira, cratera; LegendHazards.echo), os círculos levam de onde vem o golpe
 ## (`_face`) e o corpo faz a pose do golpe (`_pose_*`).
-const E4_DRAWN: Array[bool] = [false, true, true, true, true, true]
+const E4_DRAWN: Array[bool] = [false, true, true, true, true, true, true]
 const E4_ECHO := 0.45
 ## Pose do corpo por golpe (§17), feita por transformação do sprite (avanço, achatamento, inclinação) e cópias
 ## residuais: soco (recua o punho e avança), chute (inclina para trás e estica), cauda (ergue e gira), pisão (sobe e
@@ -658,11 +667,12 @@ func _cast(mv: Gyms.Move, lvl: int) -> bool:
 					hazards.true_k[z] = 1.0
 			_dash_dmg = 0.0
 		_dash_lane = 0
-		# O corpo gira na investida: o Geodude rola (Rolamento) e o Starmie vira estrela ninja (Giro Rápido).
-		_roll = mv.kit and ((_stage == BROCK and mv.type == "rock") or (_stage == MISTY and mv.type == "normal"))
+		# O corpo gira na investida: o Geodude e o Voltorb rolam (Rolamento) e o Starmie vira estrela ninja (Giro Rápido).
+		_roll = mv.kit and ((_stage == BROCK and mv.type == "rock") or (_stage == MISTY and mv.type == "normal")
+				or (_stage == SURGE and mv.id == "rollout"))
 		_roll_a = 0.0
 		if _stage >= BROCK and mv.kit and _e4_skin(mv.id) >= 0:
-			# Pista desenhada (Rolamento, Jato d'Água, Giro Rápido): uma linha de dano 0 na faixa por onde o corpo corre; quem fere é o
+			# Pista desenhada (Rolamento, Jato d'Água, Giro Rápido, as três do Surge): uma linha de dano 0 na faixa por onde o corpo corre; quem fere é o
 			# corpo. O desenho do aviso, da corrida e do eco fica com o shader do líder, no lote dos perigos.
 			var zl := hazards.add_line(body.global_position, _dash_dir, _dash_speed * _dash_time * (Gyms.rage_spd_k if angry else 1.0),
 					float(body.get("radius")) * 2.0, 0.0, _dash_windup, _dash_time, 0.0, _color)
@@ -1552,6 +1562,14 @@ func _pose_now(fr: int) -> void:
 		if curl > 0.5 and fr % 2 == 0:
 			_po_off = Vector2(2.0, 0.0)
 		return
+	if op == OP_CHANNEL and _stage == SURGE:
+		# Autodestruição: o Voltorb incha aos poucos e treme cada vez mais (o piscar é do desenho, por cima do corpo)
+		var secs_s := maxf(_g(_op_mv.channel_secs, _op_mv.tele, true), 0.01)
+		var swell := floorf(clampf(1.0 - _op_t / secs_s, 0.0, 1.0) * 6.0) / 6.0
+		_po_sq = Vector2(1.0 + 0.14 * swell, 1.0 + 0.14 * swell)
+		if fr % 2 == 0:
+			_po_off = Vector2(2.0 * ceilf(swell * 2.0), 0.0)
+		return
 	if op == OP_CHANNEL:
 		_po_sq = Vector2(1.08, 0.96) if fr % 6 < 3 else Vector2(0.97, 1.05) # flexiona
 		return
@@ -1720,6 +1738,21 @@ func _pose_of(mv: Gyms.Move) -> int:
 				return PO_SPIN
 			Gyms.C_DRIFT_ZONES, Gyms.C_WAVE_WALL:
 				return PO_LOOM
+		return PO_NONE
+	if _stage == SURGE:
+		# O Voltorb incha e se joga para soltar a esfera, e treme e salta aberto na explosão; o Pikachu se ergue chamando o
+		# trovão e gira a cauda; o Raichu dá o coice do raio e encolhe antes de descarregar. Investida e canal têm o seu.
+		match mv.cast:
+			Gyms.C_HOMING, Gyms.C_STRIKES:
+				return PO_LOOM
+			Gyms.C_PULSE:
+				return PO_ACHE
+			Gyms.C_NOVA:
+				return PO_BURST
+			Gyms.C_CONE:
+				return PO_TAIL
+			Gyms.C_BEAM:
+				return PO_BEAM
 		return PO_NONE
 	if _stage == AGATHA:
 		# Fantasmas e cobras não socam: o corpo sobe e incha no aviso (assoma) e se joga para a frente no golpe.
@@ -2434,6 +2467,13 @@ func _kit_cast(i: int) -> float:
 		for j in range(first, hazards.count):
 			if hazards.kind[j] == LegendHazards.CIRCLE:
 				hazards.reach[j] = up
+	elif _stage == SURGE and (mv.cast == Gyms.C_PULSE or mv.cast == Gyms.C_CHANNEL):
+		# O Voltorb pisca: o desenho precisa do meio e do raio da bola, na escala do sprite (`reach` e `thick` do círculo
+		# preso ao corpo, que a conta dele não usa).
+		for j in range(first, hazards.count):
+			if hazards.kind[j] == LegendHazards.CIRCLE:
+				hazards.reach[j] = SURGE_BALL_UP * _art_px()
+				hazards.thick[j] = SURGE_BALL_R * _art_px()
 	if mv.fakes > 0 and mv.cast < Gyms.GYM_PATTERNS:
 		_deceive(first, mv, p)
 	if mv.shed:

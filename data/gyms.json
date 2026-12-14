@@ -274,7 +274,8 @@
      "..........................."
     ]
    },
-   "team": [
+   "rule": {"id": "charge_up", "name": "Carga", "text": "Antes do golpe forte ele junta carga: afaste-se e ataque quando a descarga acabar."},
+      "team": [
     {
      "dex": 100,
      "hp": 14500,
@@ -282,11 +283,14 @@
      "touch": 16,
      "scale": 2.0,
      "radius_k": 1.5,
-     "moves": {
-      "slots": 3,
-      "every": 1.7,
-      "dmg": 11
-     }
+     "moves": {"every": 1.7, "dmg": 11, "kit_k": 1.0},
+          "phases": 2,
+          "kit": [
+            {"id": "rollout", "name": "Rolamento", "type": "normal", "cast": "dash", "phase": 1, "rest": 1.8, "tele": 0.65, "k": 1.5, "speed": 340, "act": 0.6, "recover": 1.0},
+            {"id": "electro-ball", "name": "Bola Elétrica", "type": "electric", "cast": "homing", "phase": 1, "rest": 1.8, "tele": 0.55, "k": 0.9, "n": 2, "r": 14, "speed": 90, "life": 5.0},
+            {"id": "self-destruct", "name": "Autodestruição", "type": "normal", "cast": "channel", "phase": 2, "rest": 1.8, "tele": 0.6, "channel": {"secs": 2.4, "break_pct": 0.04}, "steps": [{"at": 0.0, "use": "self-destruct-boom"}]},
+            {"id": "self-destruct-boom", "name": "Autodestruição", "type": "normal", "cast": "pulse", "sub": true, "tele": 0.7, "big": true, "k": 2.2, "r": 180}
+          ]
     },
     {
      "dex": 25,
@@ -295,11 +299,13 @@
      "touch": 16,
      "scale": 1.9,
      "radius_k": 1.4,
-     "moves": {
-      "slots": 3,
-      "every": 1.7,
-      "dmg": 13
-     }
+     "moves": {"every": 1.7, "dmg": 13, "kit_k": 1.0},
+          "phases": 2,
+          "kit": [
+            {"id": "quick-attack", "name": "Ataque Rápido", "type": "normal", "cast": "dash", "phase": 1, "rest": 1.7, "tele": 0.6, "k": 1.3, "speed": 430, "act": 0.45, "recover": 1.0},
+            {"id": "thunder", "name": "Trovão", "type": "electric", "cast": "strikes", "phase": 1, "rest": 1.8, "tele": 0.65, "k": 1.2, "n": 4, "r": 48, "beat": 0.45},
+            {"id": "iron-tail", "name": "Cauda de Ferro", "type": "steel", "cast": "cone", "phase": 2, "rest": 1.8, "tele": 0.6, "lock": 0.15, "k": 1.5, "half": 1.2, "len": 170, "push": 140, "recover": 1.1}
+          ]
     },
     {
      "dex": 26,
@@ -308,11 +314,16 @@
      "touch": 24,
      "scale": 1.65,
      "radius_k": 1.7,
-     "moves": {
-      "slots": 4,
-      "every": 1.4,
-      "dmg": 12
-     }
+     "moves": {"every": 1.4, "dmg": 17, "kit_k": 1.0},
+          "phases": 2,
+          "kit": [
+            {"id": "thunderbolt", "name": "Raio", "type": "electric", "cast": "beam", "phase": 1, "rest": 1.6, "tele": 0.7, "lock": 0.2, "k": 1.4, "len": 520, "width": 40},
+            {"id": "discharge", "name": "Descarga", "type": "electric", "cast": "nova", "phase": 1, "rest": 1.7, "tele": 0.7, "k": 1.2, "r0": 24, "r1": 300, "thick": 32, "gap": 0.7},
+            {"id": "volt-tackle", "name": "Investida Trovão", "type": "electric", "cast": "dash", "phase": 2, "rest": 1.8, "tele": 0.8, "big": true, "k": 2.0, "speed": 430, "act": 0.6, "recover": 1.4},
+            {"id": "storm", "name": "Tempestade", "type": "electric", "cast": "combo", "rage": true, "rest": 1.8, "recover": 1.4, "steps": [{"at": 0.0, "use": "storm-strikes"}, {"at": 1.4, "use": "storm-discharge"}]},
+            {"id": "storm-strikes", "name": "Tempestade", "type": "electric", "cast": "strikes", "sub": true, "tele": 0.65, "k": 1.1, "n": 5, "r": 48, "beat": 0.3},
+            {"id": "storm-discharge", "name": "Tempestade", "type": "electric", "cast": "nova", "sub": true, "tele": 0.7, "k": 1.2, "r0": 24, "r1": 320, "thick": 32, "gap": 0.7}
+          ]
     }
    ]
   },

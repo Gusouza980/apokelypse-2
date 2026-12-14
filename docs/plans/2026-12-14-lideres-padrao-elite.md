@@ -71,6 +71,7 @@ Ensina a janela de punição no primeiro ginásio.
 2. **B1. Brock, lógica e dados:** kits em `data/gyms.json`, check novo, ajuste dos checks K3.
 3. **B1v. Brock, visual:** subagente Fable 5.2; capturas em `docs/gym-moves/brock*.png`. Feito em 2026-12-14 (registro na seção B1v).
    **M1v. Misty, visual:** mesmo método; capturas em `docs/gym-moves/misty*.png`. Feito em 2026-12-14 (registro na seção M1v).
+   **S1v. Lt. Surge, visual:** mesmo método; capturas em `docs/gym-moves/surge*.png`. Feito em 2026-12-14 (registro na seção S1v).
 4. **Dono joga** e aprova o padrão. Só então os outros 7, um por fatia, na ordem de Kanto.
 
 ## Critérios de aceite (Brock)
@@ -256,3 +257,86 @@ investida, o salto solto nem o canal. Nós novos: nenhum. `stress_horde.tscn` n�
 - **Bolhas**: o kit não define `pull`, então vale o padrão do `drift_zones` (70 px/s puxando para a bolha). Se a bolha
   não deve puxar, falta o campo (e hoje 0 cai no padrão).
 - **Estrelas**: a estrela desenhada tem 11 px de raio e o acerto, 8 (`r`). `r` 10 deixaria o que se vê igual ao que fere.
+
+## S1v. Registro do visual do Lt. Surge (2026-12-14)
+
+Regra **Carga**. Kits e números já estavam em `data/gyms.json` (`leaders.vermilion_gym`); esta fatia só desenha.
+
+### O que entrou
+
+- **Lugar do líder**: `GymMon.SURGE = 6` em `LEADER_STAGE` (skins na faixa `SK_E4_0 + 32 × 6`, 12 skins `SG_*`). O
+  `LegendHazardArt` ganhou o 7º shader (`shaders/gym_hazard_surge.gdshader`), o atlas e as tabelas `SURGE_PAD` /
+  `SURGE_SKY`. Eco de 0,45 s e poses como nos outros. Elite 4, Brock, Misty e os outros 5 ginásios não mudam.
+- **Atlas** `assets/vfx/gym_surge_motifs.png` (`tools/make_gym_surge_motifs.py`): as 44 células do Brock na mesma ordem
+  (o gerador importa o dele) e 12 novas: Voltorb de lado (2 tamanhos; o shader gira em passos de 90°), esfera elétrica
+  (2 quadros), faíscas, raiozinho, cometa do Ataque Rápido, nuvem de trovoada, cauda de aço do Pikachu e a explosão
+  (clarão e bola de fogo, vazados).
+- **Shader** `shaders/gym_surge.gdshaderinc`, incluído depois de `elite_bruno` e `gym_brock`. Reaproveita sem cópia:
+  leitura do atlas, estrela de impacto, nuvens, cratera, rastro em meia-lua, divisas e saída do anel (Bruno); grade e
+  frente da pista (Brock). O raio é uma peça só (`sg_bolt`: zigue-zague com miolo, brilho e contorno), usada em linha
+  (Raio), em pé (Trovão), em anel fechado (Descarga, aro da Investida) e radial (arcos no chão, raios-guia).
+- **Leitura sobre o piso de Vermilion** (aço escuro, faixas amarelas; placas que acendem em amarelo e depois branco):
+  o aviso é **azul-violeta** (elétrico) ou **vermelho** (o corpo do Voltorb), com contorno anil; o pisca do fim do
+  aviso é lilás, não branco. O amarelo só aparece no miolo do raio, no instante do golpe.
+- **Corpo**: o Voltorb gira no Rolamento (o mesmo giro do Geodude), incha e treme no canal da Autodestruição, treme e
+  salta no estouro (`PO_ACHE`); o Pikachu se ergue no Trovão (`PO_LOOM`) e gira a cauda (`PO_TAIL`); o Raichu dá o
+  coice do Raio (`PO_BEAM`) e encolhe antes da Descarga (`PO_BURST`).
+- O Voltorb **pisca** por cima do sprite (disco pontilhado claro): o `GymMon` manda o meio e o raio da bola, na escala
+  do sprite, no `reach` e no `thick` do círculo preso ao corpo (`SURGE_BALL_UP`, `SURGE_BALL_R`).
+- `tools/capture_gym_moves.gd`: tempos do Surge; o nome do arquivo usa a última palavra do líder ("lt. surge" → `surge`).
+
+### Golpe a golpe
+
+| Golpe | Aviso | Golpe | Eco |
+|---|---|---|---|
+| Rolamento | Voltorb-fantasma rola a pista (um quarto de volta por quadro), divisas vermelhas | o corpo gira; trilho de duas marcas, riscos e raiozinhos de estática que saltam | trilho some em pontilhado |
+| Bola Elétrica | esfera-fantasma na frente do corpo, faíscas chegando, rumo tracejado | esfera azul de miolo branco com arcos que trocam de lugar; raiozinho e faíscas atrás | estoura em faíscas |
+| Autodestruição | canal: o Voltorb pisca cada vez mais rápido, anéis vermelhos fecham sobre ele, raiozinhos entram; depois o círculo grande com traços de perigo | clarão em estrela, bola de fogo vazada, duas coroas de labaredas, anel de choque | marca queimada e fumaça |
+| Ataque Rápido | cometa-fantasma corre a pista duas vezes por segundo | cometa branco na frente do corpo, riscos longos de velocidade, cometas residuais | riscos somem |
+| Trovão | nuvem escura no alto, raio-guia violeta que desce até o chão, mira em cruz | raio grosso do céu com ramo, estrela no chão, seis arcos até a borda | marca queimada, fumaça, faíscas |
+| Cauda de Ferro | cauda de aço em raio erguida na borda, brilho correndo, faísca na ponta, divisas no arco | a cauda cruza o cone com rastro prateado; estrela no fim | risco no chão, faíscas de metal |
+| Raio | faíscas e raiozinhos na bochecha, raio-guia em trechos, colchetes | zigue-zague grosso que enche a faixa, outro fino cruzando, estrela na ponta | fio pontilhado |
+| Descarga | raiozinhos chegam ao corpo, raios-guia até o alcance pontilhado, divisas na saída | anel de arcos (corrente de raios fechada) com faíscas nos nós | faíscas no alcance |
+| Investida Trovão | raiozinhos entram, o aro de eletricidade fecha no corpo, aro-fantasma corre a pista | corpo envolto no aro; dois raios nas bordas do rastro, risco queimado, faíscas | some em pontilhado |
+| Tempestade | trovões com chuva; depois a descarga | raio duplo; raios curtos caem sobre o anel | idem |
+
+### Números (desempenho)
+
+`--gym=vermilion_gym --bench=1`, mesma linha de comando da seção B1v, mesma GPU integrada (Mesa Intel RPL-P), 2 rodadas
+(carga média da máquina perto de 2: o ruído entre rodadas é de ~0,1 ms).
+
+| Caso (Intel integrada) | Δ visíveis − escondidos (r1 / r2) | `_draw` médio | perigos máx |
+|---|---|---|---|
+| Surge, Voltorb (Bola Elétrica) | +0,10 / +0,18 ms | 53–59 µs | 2 |
+| Surge, Pikachu (Trovão e Cauda) | +0,20 / +0,19 ms | 45–52 µs | 4 |
+| Surge, Raichu (Raio, Descarga e Tempestade juntos) | +0,51 / +0,39 ms | 47–64 µs | 7 |
+
+O Raichu media +0,62 / +0,61 ms antes do corte por raio nos anéis (`sg_ring_idle`, a ideia do `br_quake_idle`). Fica
+abaixo do Brock na mesma GPU e da meta de 0,6 ms. Na RTX 3050 não foi medido. O bench não lança investida nem canal.
+Nós novos: nenhum. `stress_horde.tscn` não foi rodado (horda não tocada).
+
+### Verificação
+
+- `tools/run_checks.sh gym elite`: 28 verdes, sem refazer em série (o `check_gym_kits` lança 30 golpes, com o Surge).
+- Capturas olhadas: `docs/gym-moves/surge.png`, `surge-animacao.png` (10 golpes × 6 quadros), `surge-tela.png`
+  (Autodestruição, Trovão, Descarga e Tempestade em tela inteira), `surge-sinais.png`, `surge-cartao.png`.
+- Brock, Misty e Elite 4: nenhum arquivo deles foi alterado e os ramos novos do `GymMon` só valem para `SURGE`; as
+  capturas deles não foram geradas de novo.
+
+### Não verificado e pontos fracos
+
+- Ninguém jogou. A captura usa o piso do local sem a arena: **as placas acesas não aparecem**; a distinção do aviso
+  (violeta e vermelho contra amarelo e branco) foi escolhida pela cor, não vista lado a lado.
+- A ferramenta desenha o corpo 1,5× menor que o jogo: o disco que pisca e o Voltorb-fantasma usam a escala real, vista
+  só na escala da captura. O eco do canal quebrado (fumaça) não foi capturado.
+- Desenhos mais fracos: **Ataque Rápido** (o cometa é uma seta branca com riscos; lê velocidade, não "Pikachu");
+  **Autodestruição** (as labaredas são as nuvens do Bruno em cor de fogo e a explosão desenhada chega a ~0,9 do raio
+  que fere); **Tempestade** (é o Trovão com chuva mais a Descarga com raios curtos: a diferença é discreta);
+  **Cauda de Ferro** (a haste que liga a cauda ao Pikachu é um fio).
+
+### Propostas (não aplicadas: mexem em `data/gyms.json`)
+
+- **Trovão e Tempestade**: o cast `strikes` avisa por `tele` × 0,85 (`HazardCasts`): com `tele` 0,6 o aviso real é
+  0,51 s, abaixo do mínimo de 0,55 s da curva. `tele` 0,65 dá 0,55 s.
+- **Bola Elétrica**: as duas saem com 0,2 s de diferença e voam coladas (parecem uma só); `spread` maior separaria.
+

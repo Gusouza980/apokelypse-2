@@ -6,7 +6,9 @@ extends CanvasLayer
 ## Cada coluna: retrato animado, nome, tipos, nível, selo do vínculo e IV total; atributos com o IV de cada um em barra
 ## (no novo, a diferença contra cada companheiro, com seta verde/vermelha); ataques e potenciadores (passando o mouse
 ## ou com ↑/↓, a ficha com os números do MoveSheet); traits em fichas na cor da raridade, com a descrição.
-## Embaixo, "Bônus no jogador": o antes e o depois da ação em foco (AllyTeam.preview_bonus), e os botões de ação.
+## Embaixo, num painel só, uma linha "Bônus no jogador" (AllyTeam.preview_bonus) e outra "Reações do time"
+## (plano 2026-12-14-reacoes-implementacao): o antes e o depois da ação em foco; as reações vêm dos tipos dos golpes de
+## ataque de cada membro (AllySheet.attack_types), não dos tipos da espécie. Depois, os botões de ação.
 ##
 ## Contrato (AllyCapture.present e os checks chamam): `open(meta, units)`, sinal `resolved(action, index)` e as escolhas
 ## `choose_keep()` (vaga livre), `choose_replace(index)` (time cheio) e `choose_release()` (soltar o novo). Os botões e as
@@ -61,6 +63,9 @@ var _bonus_lines: Array = [] ## por ação: Array[Dictionary] {label, now, after
 var _sel := 0
 var _bonus_title: Label
 var _bonus_flow: HFlowContainer
+var _react_lines: Array = [] ## por ação: Array[Dictionary] {r, state: 1 ganha, -1 perde, 0 fica}
+var _react_title: Label
+var _react_flow: HFlowContainer
 var _move_btns: Array[Button] = []
 var _move_data: Array[Dictionary] = []
 var _move_sel := -1
@@ -177,6 +182,13 @@ func _build_actions_data() -> void:
 	_action_index = PackedInt32Array()
 	_action_text.clear()
 	_bonus_lines.clear()
+	_react_lines.clear()
+	var me := AllySheet.player_attack_types(get_tree())
+	var team_types: Array = [me]
+	for k in _units.size():
+		team_types.append(AllySheet.attack_types(_sheets[k + 1]["attacks"]))
+	var new_types := AllySheet.attack_types(_sheets[0]["attacks"])
+	var react_now := Reactions.team_reactions(team_types)
 	var team := AllyTeam.of(get_tree())
 	var now := AllyBonus.total(_units)
 	var new_name := str(_sheets[0]["name"])
@@ -185,16 +197,47 @@ func _build_actions_data() -> void:
 		_action_index.append(-1)
 		_action_text.append("Ficar com %s" % new_name)
 		_bonus_lines.append(_bonus_diff(now, team.preview_bonus(_meta, -1) if team else now))
+		_react_lines.append(_react_diff(react_now, Reactions.team_reactions(team_types + [new_types])))
 	else:
 		for i in _units.size():
 			_action_kind.append(ACT_REPLACE)
 			_action_index.append(i)
 			_action_text.append("Trocar %s por %s" % [str(_sheets[i + 1]["name"]), new_name])
 			_bonus_lines.append(_bonus_diff(now, team.preview_bonus(_meta, i) if team else now))
+			var swapped := team_types.duplicate()
+			swapped[i + 1] = new_types
+			_react_lines.append(_react_diff(react_now, Reactions.team_reactions(swapped)))
 	_action_kind.append(ACT_RELEASE)
 	_action_index.append(-1)
 	_action_text.append("Soltar %s" % new_name)
 	_bonus_lines.append(_bonus_diff(now, now))
+	_react_lines.append(_react_diff(react_now, react_now))
+
+
+## Reações de agora contra as de depois: as que ficam, as que entram e as que saem, na ordem de data.reactions.
+func _react_diff(before: Array[Dictionary], after: Array[Dictionary]) -> Array[Dictionary]:
+	var out: Array[Dictionary] = []
+	var had := {}
+	for r in before:
+		had[r["id"]] = true
+	var has := {}
+	for r in after:
+		has[r["id"]] = true
+	for r: Dictionary in Reactions.data().get("reactions", []):
+		var a := had.has(r["id"])
+		var b := has.has(r["id"])
+		if a or b:
+			out.append({"r": r, "state": 0 if a == b else (1 if b else -1)})
+	return out
+
+
+## Linhas de reação da ação `i` (para os checks): [{id, state}].
+func reaction_diff(i: int) -> Array[Dictionary]:
+	var out: Array[Dictionary] = []
+	if i >= 0 and i < _react_lines.size():
+		for line: Dictionary in _react_lines[i]:
+			out.append({"id": str((line["r"] as Dictionary)["id"]), "state": int(line["state"])})
+	return out
 
 
 func _bonus_diff(a: AllyBonus, b: AllyBonus) -> Array[Dictionary]:
@@ -827,42 +870,136 @@ func _bonus_strip() -> Control:
 	style.content_margin_bottom = 7
 	panel.add_theme_stylebox_override("panel", style)
 	panel.custom_minimum_size = Vector2(0, 62)
+	panel.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	panel.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	panel.name = "Resumo"
+	# Uma linha para o bônus e outra para as reações, cada título na mesma corrente das suas fichas: as duas cabem na
+	# altura que o bônus sozinho ocupava (a coluna com 4 traits não tem folga).
 	var v := VBoxContainer.new()
-	v.add_theme_constant_override("separation", 5)
+	v.add_theme_constant_override("separation", 4)
 	v.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	panel.add_child(v)
-	var head := HBoxContainer.new()
-	head.add_theme_constant_override("separation", 10)
-	head.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	v.add_child(head)
-	head.add_child(PauseTabs.icon(UiIcons.stat_icon("fist"), 20.0))
-	head.add_child(UiStyle.label("BÔNUS NO JOGADOR", UiStyle.bold, 12, UiStyle.GOLD))
-	_bonus_title = UiStyle.label("", UiStyle.regular, 11, UiStyle.MUTED)
-	_bonus_title.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-	head.add_child(_bonus_title)
 	_bonus_flow = HFlowContainer.new()
 	_bonus_flow.add_theme_constant_override("h_separation", 8)
 	_bonus_flow.add_theme_constant_override("v_separation", 4)
 	_bonus_flow.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	v.add_child(_bonus_flow)
+	_bonus_title = UiStyle.label("", UiStyle.regular, 11, UiStyle.MUTED)
+	_bonus_title.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	_react_flow = HFlowContainer.new()
+	_react_flow.name = "Reacoes"
+	_react_flow.add_theme_constant_override("h_separation", 8)
+	_react_flow.add_theme_constant_override("v_separation", 4)
+	_react_flow.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	v.add_child(_react_flow)
+	_react_title = UiStyle.label("", UiStyle.regular, 11, UiStyle.MUTED)
+	_react_title.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	return panel
 
 
 func _paint_bonus(i: int) -> void:
+	if _bonus_title.get_parent() != null:
+		_bonus_title.get_parent().remove_child(_bonus_title)
 	for c in _bonus_flow.get_children():
 		_bonus_flow.remove_child(c)
 		c.queue_free()
+	var head := HBoxContainer.new()
+	head.add_theme_constant_override("separation", 6)
+	head.custom_minimum_size = Vector2(0, 22)
+	head.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	head.add_child(PauseTabs.icon(UiIcons.stat_icon("fist"), 20.0))
+	var title := UiStyle.label("BÔNUS NO JOGADOR", UiStyle.bold, 12, UiStyle.GOLD)
+	title.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	head.add_child(title)
+	head.add_child(_bonus_title)
+	_bonus_flow.add_child(head)
 	var lines: Array[Dictionary] = _bonus_lines[i]
 	var kind := _action_kind[i]
-	_bonus_title.text = "· %s: agora > depois" % _action_text[i]
+	_paint_reactions(i)
+	_bonus_title.text = "· agora > depois"
 	if lines.is_empty():
-		_bonus_flow.add_child(UiStyle.label("Nenhum bônus de trait agora nem depois.", UiStyle.regular, 11, UiStyle.MUTED))
+		var none := UiStyle.label("Nenhum bônus de trait agora nem depois.", UiStyle.regular, 11, UiStyle.MUTED)
+		none.custom_minimum_size = Vector2(0, 22)
+		none.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+		_bonus_flow.add_child(none)
 		return
 	if kind == ACT_RELEASE:
-		_bonus_title.text = "· %s: fica como está" % _action_text[i]
+		_bonus_title.text = "· fica como está"
 	for line in lines:
 		_bonus_flow.add_child(_bonus_chip(line, kind == ACT_RELEASE))
+
+
+## Reações do time da ação `i`: uma ficha por reação, ganha (+, verde), perdida (−, vermelha) ou mantida, só com o nome
+## para caber numa linha (a tela já é densa). A descrição fica na dica do mouse; a aba Companheiros da pausa e o aviso
+## da HUD também a mostram.
+func _paint_reactions(i: int) -> void:
+	if _react_title.get_parent() != null:
+		_react_title.get_parent().remove_child(_react_title)
+	for c in _react_flow.get_children():
+		_react_flow.remove_child(c)
+		c.queue_free()
+	var head := HBoxContainer.new()
+	head.add_theme_constant_override("separation", 6)
+	head.custom_minimum_size = Vector2(0, 22)
+	head.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	head.add_child(ReactGem.make(UiStyle.GOLD))
+	var title := UiStyle.label("REAÇÕES DO TIME", UiStyle.bold, 12, UiStyle.GOLD)
+	title.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	head.add_child(title)
+	head.add_child(_react_title)
+	_react_flow.add_child(head)
+	var lines: Array[Dictionary] = _react_lines[i] if i < _react_lines.size() else ([] as Array[Dictionary])
+	var gain := 0
+	var lose := 0
+	var keep := 0
+	for line in lines:
+		match int(line["state"]):
+			1:
+				gain += 1
+			-1:
+				lose += 1
+			_:
+				keep += 1
+	if _action_kind[i] == ACT_RELEASE:
+		_react_title.text = "· fica"
+	else:
+		_react_title.text = "· %d > %d" % [keep + lose, keep + gain]
+	if lines.is_empty():
+		var none := UiStyle.label("Nenhuma: os golpes de ataque do time são todos da mesma família.", UiStyle.regular, 11, UiStyle.MUTED)
+		none.custom_minimum_size = Vector2(0, 22)
+		none.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+		_react_flow.add_child(none)
+		return
+	# Primeiro o que muda (ganha, perde), depois o que fica.
+	for want: int in [1, -1, 0]:
+		for line in lines:
+			if int(line["state"]) == want:
+				_react_flow.add_child(_react_chip(line["r"] as Dictionary, want))
+
+
+func _react_chip(r: Dictionary, state: int) -> Control:
+	var box := PanelContainer.new()
+	var edge := UiStyle.EDGE if state == 0 else (UiStyle.GREEN if state == 1 else UiStyle.RED)
+	var style := UiStyle.box(UiStyle.PANEL, Color(edge, 0.85), 2, 0).duplicate() as StyleBoxFlat
+	style.content_margin_left = 6
+	style.content_margin_right = 7
+	style.content_margin_top = 2
+	style.content_margin_bottom = 2
+	box.add_theme_stylebox_override("panel", style)
+	box.mouse_filter = Control.MOUSE_FILTER_PASS
+	box.tooltip_text = "%s: %s" % [str(r["name"]), str(r["desc"])]
+	box.custom_minimum_size = Vector2(0, 22)
+	var row := HBoxContainer.new()
+	row.add_theme_constant_override("separation", 5)
+	row.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	box.add_child(row)
+	var tint := Color(str(r.get("color", "#ffffff")))
+	if state != 0:
+		row.add_child(UiStyle.label("+" if state == 1 else "−", UiStyle.bold, 12, UiStyle.GREEN if state == 1 else UiStyle.RED))
+	row.add_child(ReactGem.make(tint))
+	var name_col := tint.lightened(0.15) if state >= 0 else Color(tint, 0.6)
+	row.add_child(UiStyle.label(str(r["name"]).to_upper(), UiStyle.bold, 11, name_col))
+	return box
 
 
 func _bonus_chip(line: Dictionary, same: bool) -> Control:
@@ -876,6 +1013,7 @@ func _bonus_chip(line: Dictionary, same: bool) -> Control:
 	style.content_margin_bottom = 2
 	box.add_theme_stylebox_override("panel", style)
 	box.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	box.custom_minimum_size = Vector2(0, 22)
 	var row := HBoxContainer.new()
 	row.add_theme_constant_override("separation", 5)
 	row.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -1119,6 +1257,28 @@ class Plate extends Control:
 
 	func _draw() -> void:
 		HudKit.plate(self, Rect2(Vector2.ZERO, size), UiStyle.PANEL)
+
+
+## Gema de reação: losango de 5 × 5 px de arte com contorno de tinta, como as gemas da Barra de Sintonia.
+class ReactGem extends Control:
+	var tint := Color.WHITE
+
+	static func make(c: Color) -> ReactGem:
+		var g := ReactGem.new()
+		g.tint = c
+		g.custom_minimum_size = Vector2(14, 14)
+		g.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+		g.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		return g
+
+	func _draw() -> void:
+		var px := HudKit.PX
+		for row in 7:
+			var w := float(7 - absi(row - 3) * 2)
+			draw_rect(Rect2((7.0 - w) * 0.5 * px, float(row) * px, w * px, px), HudKit.INK)
+		for row in range(1, 6):
+			var w := float(5 - absi(row - 3) * 2)
+			draw_rect(Rect2((7.0 - w) * 0.5 * px, float(row) * px, w * px, px), tint.lightened(0.45) if row == 2 else tint)
 
 
 ## Moldura que brilha em volta do novo (pixels em degraus, na cor do vínculo); o alfa pulsa por modulate.

@@ -1,0 +1,60 @@
+{
+	"_doc": "Reações com companheiros e Barra de Sintonia (plano docs/plans/2026-12-14-reacoes-implementacao.md). Lido uma vez por scripts/reactions.gd. Mecânica nova, sem número no jogo web: todos os valores são iniciais. A ordem de `reactions` é o id usado pelo desenho (reaction_fx.gd).",
+	"mark_secs": 4.0,
+	"enemy_cd": 1.5,
+	"global_gap": 0.2,
+	"per_tick": 6,
+	"dmg_base": 14.0,
+	"dmg_level": 0.12,
+	"families": [
+		{"id": "water", "name": "Água", "types": ["water", "ice"]},
+		{"id": "shock", "name": "Choque", "types": ["electric", "psychic", "flying"]},
+		{"id": "wound", "name": "Ferida", "types": ["fire", "poison", "dragon"]},
+		{"id": "trap", "name": "Prisão", "types": ["grass", "ground", "bug"]},
+		{"id": "break", "name": "Quebra", "types": ["rock", "fighting", "steel"]},
+		{"id": "shade", "name": "Sombra", "types": ["ghost", "dark", "fairy"]}
+	],
+	"wildcard": "normal",
+	"reactions": [
+		{"id": "conducao", "name": "Condução", "a": "water", "b": "shock", "color": "#5fd6ff", "desc": "O choque salta entre os molhados.", "radius": 130.0, "dmg": 1.0, "jumps": 5},
+		{"id": "vapor", "name": "Vapor", "a": "water", "b": "wound", "color": "#cfe6ee", "desc": "Nuvem que cega.", "radius": 95.0, "dmg": 0.6, "stacks": 3},
+		{"id": "brotacao", "name": "Brotação", "a": "water", "b": "trap", "color": "#6fd36a", "desc": "Raízes se espalham pelo grupo.", "radius": 90.0, "dmg": 0.6, "stacks": 3},
+		{"id": "estilhaco", "name": "Estilhaço", "a": "water", "b": "break", "color": "#a9e8f7", "desc": "O inimigo trinca e solta lascas.", "radius": 85.0, "dmg": 1.1, "stacks": 2},
+		{"id": "nevoa", "name": "Névoa", "a": "water", "b": "shade", "color": "#9c9ce0", "desc": "Inimigos atacam mais fraco.", "radius": 110.0, "dmg": 0.4, "stacks": 4},
+		{"id": "sobrecarga", "name": "Sobrecarga", "a": "shock", "b": "wound", "color": "#ffb23d", "desc": "Explosão que empurra.", "radius": 90.0, "dmg": 1.3, "knock": 46.0},
+		{"id": "curto", "name": "Curto-circuito", "a": "shock", "b": "trap", "color": "#f4ee5c", "desc": "Os presos tomam choque contínuo.", "radius": 80.0, "dmg": 0.45, "pulses": 3, "every": 0.4},
+		{"id": "colapso", "name": "Colapso", "a": "shock", "b": "break", "color": "#e8c9ff", "desc": "Atordoa em área.", "radius": 85.0, "dmg": 0.7, "secs": 0.9},
+		{"id": "pesadelo", "name": "Pesadelo", "a": "shock", "b": "shade", "color": "#c06cff", "desc": "Inimigos se confundem.", "radius": 90.0, "dmg": 0.5, "stacks": 3},
+		{"id": "incendio", "name": "Incêndio", "a": "wound", "b": "trap", "color": "#ff6a2a", "desc": "O fogo passa aos vizinhos.", "radius": 95.0, "dmg": 0.6, "stacks": 3},
+		{"id": "fratura", "name": "Fratura", "a": "wound", "b": "break", "color": "#e0554a", "desc": "O inimigo recebe mais dano.", "radius": 55.0, "dmg": 0.8, "stacks": 4},
+		{"id": "praga", "name": "Praga", "a": "wound", "b": "shade", "color": "#a8c23a", "desc": "Ao morrer, contamina quem está perto.", "radius": 100.0, "dmg": 0.5, "stacks": 3, "secs": 4.0},
+		{"id": "soterramento", "name": "Soterramento", "a": "trap", "b": "break", "color": "#c99a5b", "desc": "Dano forte em quem está preso.", "radius": 60.0, "dmg": 1.8, "stacks": 2},
+		{"id": "colheita", "name": "Colheita", "a": "trap", "b": "shade", "color": "#8ff0a8", "desc": "Cura o jogador.", "radius": 60.0, "dmg": 0.6, "heal": 0.012, "heal_gap": 1.0},
+		{"id": "execucao", "name": "Execução", "a": "break", "b": "shade", "color": "#d8d8e8", "desc": "Elimina inimigos com pouca vida, menos chefes.", "radius": 70.0, "dmg": 0.6, "below": 0.22},
+		{"id": "impacto", "name": "Impacto", "a": "normal", "b": "any", "color": "#f0ead8", "desc": "Normal detona qualquer estado com um impacto.", "radius": 45.0, "dmg": 0.8}
+	],
+	"tune": {
+		"max": 100.0,
+		"same_pair": 4.0,
+		"new_pair": 7.0,
+		"per_second": 1.6,
+		"burst": 7.0,
+		"keep_on_swap": 0.5
+	},
+	"combo": {
+		"_doc": "Golpe combinado: forma pelo 1º tipo do jogador; camada de cada companheiro pela família do 1º tipo dele. `duo` = fator com um só companheiro. `boss_cap` = fração da vida máxima por parte.",
+		"delay": 0.18,
+		"layer_gap": 0.28,
+		"dmg_base": 90.0,
+		"dmg_level": 0.12,
+		"duo": 0.65,
+		"boss_cap": 0.06,
+		"layer_dmg": 0.35,
+		"shapes": [
+			{"id": "wave", "name": "Onda", "types": ["water", "ground", "flying", "psychic", "fairy"], "size": 430.0, "width": 0.0, "dmg": 0.85, "hits": 1},
+			{"id": "rain", "name": "Chuva", "types": ["ice", "rock", "poison", "bug", "grass"], "size": 370.0, "width": 0.0, "dmg": 1.0, "hits": 3},
+			{"id": "burst", "name": "Explosão", "types": ["fire", "fighting", "ghost", "dark", "normal"], "size": 310.0, "width": 0.0, "dmg": 1.15, "hits": 1},
+			{"id": "beam", "name": "Feixe", "types": ["electric", "dragon", "steel"], "size": 720.0, "width": 110.0, "dmg": 1.3, "hits": 1}
+		]
+	}
+}

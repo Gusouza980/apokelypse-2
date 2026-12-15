@@ -444,9 +444,15 @@ static func badge_total(save: Dictionary) -> int:
 
 
 ## Modo debug (build de desenvolvimento com janela, F5 no editor): todas as regiões e todos os locais abertos, sem insígnias
-## nem vitórias. Fora disso (release, checks em --headless) valem as regras normais.
+## nem vitórias. Fora disso (release, checks em --headless) valem as regras normais. Com a conta online ligada também
+## valem as normais: o servidor confere os requisitos ao começar a run e recusa a gravação de um local que o save online
+## não abriu (a Caverna Cerúlea e a Liga, por exemplo, travavam o progresso).
 static func debug_open() -> bool:
-	return OS.is_debug_build() and DisplayServer.get_name() != "headless"
+	if not OS.is_debug_build() or DisplayServer.get_name() == "headless":
+		return false
+	var tree := Engine.get_main_loop() as SceneTree
+	var save := tree.root.get_node_or_null("SaveGame") if tree != null else null
+	return save == null or save.get("sync") == null
 
 
 ## A primeira região está sempre aberta; as outras, ao vencer o local final da anterior.

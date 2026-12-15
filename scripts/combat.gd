@@ -106,7 +106,10 @@ var by_ally := false
 var ally_kit := 0
 const KIT_SHIFT := 4
 const KIT_MASK := (1 << KIT_SHIFT) - 1
-const KIT_ROOT_SHIFT := 8 ## daqui para cima: Ancorado extra por acerto do companheiro, em centésimos
+const KIT_ROOT_SHIFT := 8 ## 16 bits: Ancorado extra por acerto do companheiro, em centésimos
+const KIT_SRC_SHIFT := 24 ## vaga do companheiro + 1, para as reações saberem quem acertou (0 = jogador)
+## Reações com companheiros (reactions.gd); null sem companheiro no time.
+var reactions: Reactions
 ## Ligado durante o `hurt` de um acerto crítico, para o número de dano; quem desenha consome com take_crit().
 var crit_now := false
 ## Ligado durante o `hurt` de um acerto de Terra que o Ancorado multiplicou acima de ×ROOT_NUM_AT: o número sai marrom
@@ -604,6 +607,9 @@ func profile(move: Dictionary) -> int:
 ## veneno, Gravemente envenenado, Corroído e confusão. `prof` < 0 = só o dano. Devolve true se o acerto foi crítico.
 ## `root_` > 0 troca o Ancorado que este acerto de Terra aplica (terreno).
 func strike(ref: int, dmg: float, nome: String, prof: int, sure_crit := false, root_ := 0) -> bool:
+	# Reações com companheiros: lido antes do dano (o alvo ainda está vivo).
+	if reactions != null and prof >= 0 and _p_tix[prof] >= 0:
+		reactions.on_hit(ref, _p_tix[prof], (ally_kit >> KIT_SRC_SHIFT) & 3 if by_ally else 0)
 	var base_dmg := dmg # o dano de cada acúmulo da Maldição não leva os multiplicadores do acerto (combat.js updateCurses)
 	# A chance contra envenenados é lida antes de este acerto aplicar o veneno dele.
 	# Quebra-Telha: quem está atordoado leva crítico garantido e acorda (lido antes do golpe).
@@ -790,7 +796,10 @@ func kit_of(host: Node) -> int:
 	var kit := (int(add) if add != null else 0) | ((int(link) if link != null else 0) << KIT_SHIFT)
 	var own: Variant = host.get("buffs")
 	if own is Buffs:
-		kit |= roundi((own as Buffs).root_add_rate * 100.0) << KIT_ROOT_SHIFT
+		kit |= (roundi((own as Buffs).root_add_rate * 100.0) & 0xFFFF) << KIT_ROOT_SHIFT
+	var slot: Variant = host.get("slot_index")
+	if slot != null:
+		kit |= (int(slot) + 1) << KIT_SRC_SHIFT
 	return kit
 
 
@@ -1630,7 +1639,7 @@ func knock_mul(ref: int) -> float:
 func _root_extra() -> int:
 	var rate := 0.0
 	if by_ally:
-		rate = float(ally_kit >> KIT_ROOT_SHIFT) * 0.01
+		rate = float((ally_kit >> KIT_ROOT_SHIFT) & 0xFFFF) * 0.01
 		_ally_root_frac += rate
 		var whole := floori(_ally_root_frac)
 		_ally_root_frac -= float(whole)

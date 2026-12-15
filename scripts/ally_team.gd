@@ -235,7 +235,7 @@ func release(index: int) -> void:
 	gone.queue_free()
 	for i in allies.size():
 		allies[i].slot_index = i
-	_changed()
+	_changed(true)
 
 
 func clear() -> void:
@@ -244,9 +244,12 @@ func clear() -> void:
 
 
 ## Refaz o que depende do time: as traits no jogador e a rede de potenciadores (quem se buffa dentro da aura).
-func _changed() -> void:
+func _changed(lost := false) -> void:
 	if _player == null:
 		return
+	var reactions := Reactions.of(get_tree())
+	if reactions != null:
+		reactions.set_team(self, lost)
 	_player.call("set_bonus", AllyBonus.total(allies))
 	var player_buffs: Buffs = _player.get("buffs")
 	player_buffs.aura_radius = float(AllyRoll.data()["aura_radius"])

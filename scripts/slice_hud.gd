@@ -23,6 +23,8 @@ const PIECES: Array[Dictionary] = [
 	{"name": "Elites", "script": preload("res://scripts/hud_elites.gd")},
 	{"name": "Hints", "script": preload("res://scripts/hud_hints.gd")},
 	{"name": "Dock", "script": preload("res://scripts/hud_dock.gd")},
+	# Barra de Sintonia das reações com companheiros (plano 2026-12-14-reacoes-implementacao): no meio, acima do dock.
+	{"name": "Sintonia", "script": preload("res://scripts/hud_sintonia.gd")},
 	{"name": "ShinyArrows", "script": preload("res://scripts/hud_shiny_arrows.gd")},
 	{"name": "Actives", "script": preload("res://scripts/hud_actives.gd")},
 	{"name": "Held", "script": preload("res://scripts/hud_held.gd")},

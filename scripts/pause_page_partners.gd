@@ -6,6 +6,8 @@ extends HBoxContainer
 ## À direita, a ficha do companheiro em foco: cabeçalho (retrato, nome, tipos, nível, XP, selo do vínculo, IV),
 ## atributos com o IV de cada um (AllySheet.of), golpes com os números de agora (MoveSheet, com o fator de ataque e a
 ## recarga DELE) e as traits com a descrição (AllyRoll.trait_name/trait_desc), na cor da raridade.
+## Embaixo dos atributos e traits, as reações do time (plano 2026-12-14-reacoes-implementacao): nome, quem as forma e a
+## descrição; as que envolvem o companheiro em foco vêm primeiro e as outras, apagadas.
 ## Sem companheiros, uma mensagem diz como conseguir um. Cores, ícones e textos dos modos em data/allies.json ("hud").
 
 const LIST_W := 330.0
@@ -255,6 +257,8 @@ func _paint(i: int) -> void:
 	col_a.add_child(_gap(4))
 	col_a.add_child(PauseTabs.section("Traits · %d · valem para você" % (sheet["traits"] as Array).size(), Color("8a4ab8")))
 	_traits(col_a, sheet["traits"])
+	col_a.add_child(_gap(4))
+	_reactions(col_a, i)
 	var col_b := _column(1.15)
 	cols.add_child(col_b)
 	col_b.add_child(PauseTabs.section("Ataques", Color("c23a4b")))
@@ -491,6 +495,51 @@ func _chip(text: String, fill: Color, ink: Color, edge: Color = PauseTabs.INK) -
 	box.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	box.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	box.add_child(UiStyle.label(text, UiStyle.bold, 11, ink))
+	return box
+
+
+## Reações do time: as do companheiro `i` (com quem ele as forma) e, apagadas, as que não passam por ele.
+func _reactions(col: VBoxContainer, i: int) -> void:
+	var members: Array = [AllySheet.player_attack_types(get_tree())]
+	var names: Array = ["Você"]
+	for a in _allies:
+		members.append(AllySheet.attack_types(a.bag.get("moves") as Array))
+		names.append(str(Stats.mon_of(a.dex).get("name", "")))
+	var rows := AllySheet.team_reaction_rows(members, names)
+	col.add_child(PauseTabs.section("Reações do time · %d" % rows.size(), Color("2f8a9a")))
+	if rows.is_empty():
+		col.add_child(PauseTabs.body("Nenhuma: os golpes de ataque do time são todos da mesma família.", 12, PauseTabs.FAINT))
+		return
+	var mine := str(names[i + 1])
+	for pass_mine: bool in [true, false]:
+		for row: Dictionary in rows:
+			var who := str(row["who"])
+			if who.contains(mine) != pass_mine:
+				continue
+			col.add_child(_reaction_row(row["r"] as Dictionary, who, pass_mine))
+
+
+func _reaction_row(r: Dictionary, who: String, lit: bool) -> Control:
+	var tint := Color(str(r.get("color", "#ffffff")))
+	var box := VBoxContainer.new()
+	box.add_theme_constant_override("separation", 0)
+	box.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	box.modulate = Color.WHITE if lit else Color(1, 1, 1, 0.55)
+	var top := HBoxContainer.new()
+	top.add_theme_constant_override("separation", 6)
+	top.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	box.add_child(top)
+	var gem := ColorRect.new()
+	gem.color = tint.darkened(0.2)
+	gem.custom_minimum_size = Vector2(8, 8)
+	gem.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	gem.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	top.add_child(gem)
+	top.add_child(UiStyle.label(str(r["name"]).to_upper(), UiStyle.bold, 12, tint.darkened(0.55)))
+	var pair := PauseTabs.body(who, 11, PauseTabs.SOFT, false)
+	pair.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	top.add_child(pair)
+	box.add_child(PauseTabs.body(str(r["desc"]), 12, PauseTabs.INK))
 	return box
 
 

@@ -22,14 +22,10 @@ func _generate() -> void:
 	rules.tcg = _json("tcg_config")
 	rules.cards = {}
 	for album: Dictionary in _json("tcg_catalog").sets:
-		if not (rules.card_sets as Array).has(album.id):
-			continue # carta fora do catálogo do banco derruba a gravação da vitória
 		for card: Dictionary in album.cards:
 			if not rules.cards.has(card.tier):
 				rules.cards[card.tier] = []
 			rules.cards[card.tier].append(card.id)
-	rules.erase("card_sets")
-	rules.erase("_card_sets_doc")
 	rules.modes = {}
 	var modes: Dictionary = _json("difficulty").modes
 	for mode: String in modes:

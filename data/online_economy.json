@@ -1,7 +1,5 @@
 {
   "_doc": "Parâmetros de validação iniciais do beta. Limites de plausibilidade, não valores de balanceamento de combate. Ajustar com telemetria antes da distribuição.",
-  "_card_sets_doc": "Sets que o servidor sorteia no baú de vitória: só os que estão em game.card_catalog (card_instances.card_id referencia essa tabela). Para liberar os outros sets de tcg_catalog.json, primeiro uma migração os põe no banco.",
-  "card_sets": ["base1", "sv3pt5"],
   "checkpoint_seconds": 30,
   "max_run_captures": 64,
   "capture_interval": 5,

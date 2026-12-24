@@ -148,8 +148,21 @@ const peak = (gift) => ({key_items:plume,regions:{kanto:{...climb.doc.regions.ka
 const top = execute(next(climb,secs+720),[win],peak(rules.modes[climb.metadata.run.mode].site_gift));
 assert.deepEqual(top.doc.key_items,plume);
 assert.throws(()=>execute(next(climb,secs+720),[win],{...peak(rules.modes[climb.metadata.run.mode].site_gift),key_items:climb.doc.key_items}),/mismatch/);
-// O banco só tem as cartas destes sets (game.card_catalog): outra carta no baú derrubaria a gravação da vitória.
-const known = new Set([...readFileSync(new URL("../migrations/20261213231338_online_foundation.sql",import.meta.url),"utf8").matchAll(/\('([a-z0-9]+-[A-Za-z0-9]+)'\)/g)].map(m=>m[1]));
-assert.equal(known.size,309);
-assert.deepEqual(Object.values(rules.cards).flat().filter(id=>!known.has(id)),[]);
+// Toda carta que o baú sorteia tem de estar em game.card_catalog (chave estrangeira), senão a gravação da vitória cai.
+// E todo o álbum do jogo tem de poder sair no baú. Set novo no álbum: migração com as cartas dele e exportar as regras.
+const sql = name => readFileSync(new URL(`../migrations/${name}.sql`,import.meta.url),"utf8");
+const known = new Set([...sql("20261213231338_online_foundation").matchAll(/^\('([^']+)'\)/gm)].map(m=>m[1]));
+for (const [,set,numbers] of sql("20261224013000_full_card_catalog").matchAll(/^\('([^']+)','([^']+)'\)/gm))
+  for (const n of numbers.split(" ")) known.add(`${set}-${n}`);
+const album = JSON.parse(readFileSync(new URL("../../data/tcg_catalog.json",import.meta.url),"utf8")).sets
+  .flatMap(s=>s.cards.map(c=>c.id)).sort();
+const drawable = Object.values(rules.cards).flat().sort();
+assert.deepEqual(drawable,album);
+assert.deepEqual([...known].sort(),album);
+// Um milhão de baús com seed fixa: todas as cartas do álbum saem.
+let lcg = 12345;
+const seeded = () => (lcg = (Math.imul(lcg,1664525)+1013904223)>>>0)/4294967296;
+const drawn = {};
+for (let i=0;i<1e6;i++) chest("normal",drawn,seeded);
+assert.equal(Object.keys(drawn).length,album.length);
 console.log("ECONOMY_OK");

@@ -82,6 +82,13 @@ func _ready() -> void:
 	_buf.fill(0.0)
 
 
+## Aquecimento na tela de loading (RunLoader): um tiro de tamanho zero, para o shader compilar antes do primeiro disparo.
+func warm() -> void:
+	if count == 0:
+		_mm.visible_instance_count = 1
+		RenderingServer.multimesh_set_buffer(_mm_rid, _buf)
+
+
 ## Um tiro de `at` na direção `dir` (unitária). `cat`: lado forte do atacante (Stats.PHYSICAL/SPECIAL) para a defesa.
 func add(at: Vector2, dir: Vector2, damage: float, tint: Color, cat: int, type_a := -1, true_frac := 0.0) -> void:
 	if count >= CAPACITY:

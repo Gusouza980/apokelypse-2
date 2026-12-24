@@ -120,6 +120,10 @@ func _warm_up(tree: SceneTree) -> void:
 	var species := int(horde.call("species_count"))
 	for sid in species:
 		horde.call("spawn", sid, WARM_FAR)
+	# Tiros do jogador e dos inimigos e golpes de área: nasciam (e compilavam o shader) no primeiro disparo.
+	ShotSystem.of(tree).warm()
+	((horde as HordeSystem).shots as EnemyShots).warm()
+	AreaSystem.of(tree)
 	# Shaders dos quads que só nascem no primeiro uso (visual das evoluções): Nitro, escudo de folhas e puxão do
 	# Fogo-fátuo. Um quad minúsculo e transparente perto do jogador (fora da tela o canvas descartaria o desenho).
 	var warm_quads: Array[Sprite2D] = []

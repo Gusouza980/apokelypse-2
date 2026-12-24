@@ -562,6 +562,20 @@ func _ready() -> void:
 		_push_skin_uniforms()
 
 
+## Aquecimento na tela de loading (RunLoader): um tiro e uma brasa de tamanho zero, para o GL compilar o shot_blob (o maior
+## shader da partida) e a bola de fogo antes de o jogo começar; no primeiro disparo isso congelava 4 s na primeira abertura
+## (plano 2026-12-23-travada-primeiro-tiro). Deixa também o primeiro rastro de brasa pronto. O próximo desenho zera as contagens.
+func warm() -> void:
+	if count == 0:
+		RenderingServer.multimesh_set_buffer(_mm.get_rid(), _buffer)
+		_mm.visible_instance_count = 1
+	if _ember_n == 0:
+		RenderingServer.multimesh_set_buffer(_ember_mm.get_rid(), _ember_buf)
+		_ember_mm.visible_instance_count = 1
+	if _rig_free.is_empty():
+		_rig_free[_rig_make()] = 0.0 # já na fila de livres
+
+
 # ---------------------------------------------------------------- disparo
 
 ## Dispara um golpe de `kind` projectile/bounce/homing/nova a partir de `from`, mirando `aim`.

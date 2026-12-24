@@ -38,3 +38,31 @@ vistas de frente, lado e costas, e a esquerda é o espelho da direita).
 Ambientes do Monte Lua, do Esconderijo Rocket e da Torre Pokémon (assets/audio/ambient/cave_drips.wav, hideout_hum.wav e
 tower_wind.wav; fatia K6)
 Síntese própria, sem amostras: tools/audio/gen_site_ambience.py (só a biblioteca padrão do Python, seeds fixas).
+
+Retratos dos líderes de Johto, do ancião Li e do Red (assets/trainers/falkner.png, bugsy.png, whitney.png, morty.png, chuck.png,
+jasmine.png, pryce.png, clair.png, elder_li.png e red.png)
+Pixel art original do projeto, desenhada em código por tools/paint_johto_leaders.py (só PIL, sem referência baixada nem
+copiada; grade de 145 x 256 ampliada 4x). Os personagens são da franquia Pokémon (uso de fã, sem fins comerciais).
+
+Ginásio de Violet (assets/maps/violet.png, violet_feather.png; assets/arena/violet/; assets/vfx/violet_motifs.png;
+assets/audio/sfx/wind_gust_0.wav; Johto, fatia J2)
+Pixel art e som originais do projeto, feitos em código por tools/paint_violet.gd, paint_violet_arena.gd, make_violet_motifs.py e
+gen_violet_audio.py, sem referência baixada nem amostras.
+
+Ginásio de Goldenrod (assets/maps/goldenrod.png, goldenrod_shop.png, goldenrod_ball.png, goldenrod_toy.png e
+goldenrod_bits.png; assets/arena/goldenrod/; assets/vfx/goldenrod_motifs.png; Johto, fatia J5)
+Pixel art original do projeto, feita em código por tools/paint_goldenrod.py e make_goldenrod_motifs.py, sem referência baixada
+nem copiada. A Miltank em pé é a folha do SpriteCollab que o jogo já usa.
+
+Ginásio de Ecruteak (assets/maps/ecruteak.png, ecruteak_house.png e ecruteak_bits.png; assets/arena/ecruteak/;
+assets/vfx/ecruteak_motifs.png; Johto, fatia J7)
+Pixel art original do projeto, feita em código por tools/paint_ecruteak.py e make_ecruteak_motifs.py, sem referência baixada
+nem copiada.
+
+Ginásio de Cianwood (assets/maps/cianwood.png, cianwood_house.png, cianwood_wave.png e cianwood_bits.png;
+assets/arena/cianwood/; assets/vfx/cianwood_motifs.png; Johto, fatia J8)
+Pixel art original do projeto, feita em código por tools/paint_cianwood.py e make_cianwood_motifs.py, sem referência baixada
+nem copiada. Som da enxurrada (assets/audio/sfx/flood_roar_0.wav): síntese própria, tools/gen_cianwood_audio.py.
+
+Ginásio de Mahogany (assets/maps/mahogany.png, mahogany_house.png e mahogany_shell.png; assets/arena/mahogany/; Johto, fatia J11)
+Pixel art original do projeto, feita em código por tools/paint_mahogany.py, sem referência baixada nem copiada.

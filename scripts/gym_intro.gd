@@ -45,7 +45,7 @@ func play(g: Gyms.Gym) -> void:
 	_on = true
 	visible = true
 	_portrait = load(g.portrait) as Texture2D if g.portrait != "" and ResourceLoader.exists(g.portrait) else null
-	_mon_card = g.league_stage >= 0 or g.legend
+	_mon_card = g.league_stage >= 0 or (g.legend and not g.trainer)
 	if _mon_card:
 		_portrait = HudKit.idle_portrait(g.team[-1].dex)
 		texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
@@ -116,11 +116,12 @@ func _draw() -> void:
 		_draw_boss_back(a)
 	# Faixa diagonal na cor do tipo, entrando da direita.
 	var slide := (1.0 - fade_in) * 900.0
-	var band := PackedVector2Array([Vector2(380 + slide, 150), Vector2(1400 + slide, 110), Vector2(1400 + slide, 520), Vector2(300 + slide, 600)])
+	var low := _rule_room()
+	var band := PackedVector2Array([Vector2(380 + slide, 150), Vector2(1400 + slide, 110), Vector2(1400 + slide, 520 + low), Vector2(300 + slide, 600 + low)])
 	draw_colored_polygon(band, Color(_band_fill, 0.92 * a))
 	var edge := PackedVector2Array([Vector2(380 + slide, 150), Vector2(1400 + slide, 110), Vector2(1400 + slide, 122), Vector2(378 + slide, 162)])
 	draw_colored_polygon(edge, Color(_band_edge, a))
-	var edge2 := PackedVector2Array([Vector2(300 + slide, 600), Vector2(1400 + slide, 520), Vector2(1400 + slide, 532), Vector2(298 + slide, 612)])
+	var edge2 := PackedVector2Array([Vector2(300 + slide, 600 + low), Vector2(1400 + slide, 520 + low), Vector2(1400 + slide, 532 + low), Vector2(298 + slide, 612 + low)])
 	draw_colored_polygon(edge2, Color(_band_edge, a))
 	# Retrato: brilho da cor do tipo atrás e o líder entrando pela esquerda.
 	var px := -260.0 * (1.0 - fade_in)
@@ -147,7 +148,8 @@ func _draw() -> void:
 	_text(font, Vector2(tx, 276), gym.leader.to_upper(), 72, Color(UiStyle.TEXT, a))
 	var cx := tx
 	cx += _chip(Vector2(cx, 300), "TIPO " + Mastery.type_name(gym.badge_type).to_upper(), _type_col, a) + 12.0
-	_chip(Vector2(cx, 300), gym.badge_name.to_upper(), Color(UiStyle.GOLD).darkened(0.35), a)
+	if gym.badge_name != "":
+		_chip(Vector2(cx, 300), gym.badge_name.to_upper(), Color(UiStyle.GOLD).darkened(0.35), a)
 	if gym.quote != "":
 		_text(reg, Vector2(tx, 366), "\"%s\"" % gym.quote, 16, Color(UiStyle.GOLD, a))
 	_text(font, Vector2(tx, 410), "EQUIPE", 12, Color(UiStyle.MUTED, a))
@@ -169,7 +171,7 @@ func _draw() -> void:
 		var rx := tx + 96.0
 		if gym.rule.name != "":
 			rx += _chip(Vector2(rx, 527), gym.rule.name.to_upper(), _type_col, a, 12) + 8.0
-		_text(reg, Vector2(rx, 542), gym.rule.text, 14, Color(UiStyle.GOLD, a))
+		_wrap(reg, Vector2(rx, 542), gym.rule.text, 14, _rule_width(), Color(UiStyle.GOLD, a))
 	if _boss:
 		_draw_boss_front(a, tx)
 	draw_set_transform(Vector2.ZERO)
@@ -249,6 +251,19 @@ func _half_disc(at: Vector2, r: float) -> PackedVector2Array:
 	return pts
 
 
+## Largura do texto da REGRA, já sem o selo com o nome dela.
+func _rule_width() -> float:
+	var chip := UiStyle.bold.get_string_size(gym.rule.name.to_upper(), HORIZONTAL_ALIGNMENT_LEFT, -1, 12).x + 26.0 if gym.rule.name != "" else 0.0
+	return 620.0 - chip
+
+
+## Px que a faixa desce para a linha da REGRA (uma ou mais) caber dentro dela.
+func _rule_room() -> float:
+	if gym.rule == null or gym.rule.text == "":
+		return 0.0
+	return 20.0 + UiStyle.regular.get_multiline_string_size(gym.rule.text, HORIZONTAL_ALIGNMENT_LEFT, _rule_width(), 14).y
+
+
 func _text(font: Font, at: Vector2, text: String, fs: int, col: Color) -> void:
 	draw_string(font, at, text, HORIZONTAL_ALIGNMENT_LEFT, -1, fs, col)
 
@@ -257,12 +272,12 @@ func _wrap(font: Font, at: Vector2, text: String, fs: int, width: float, col: Co
 	draw_multiline_string(font, at, text, HORIZONTAL_ALIGNMENT_LEFT, width, fs, -1, col)
 
 
-## Chip com texto branco; devolve a largura.
+## Chip com texto branco, ou escuro se a cor do chip é clara; devolve a largura.
 func _chip(at: Vector2, text: String, fill: Color, a: float, fs := 14) -> float:
 	var font: Font = UiStyle.bold
 	var w := font.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x + 18.0
 	var h := float(fs) + 10.0
 	draw_rect(Rect2(at, Vector2(w, h)), Color(fill, a))
 	draw_rect(Rect2(at, Vector2(w, h)), Color(0, 0, 0, 0.6 * a), false, 2.0)
-	draw_string(font, at + Vector2(9, h - 6), text, HORIZONTAL_ALIGNMENT_LEFT, -1, fs, Color(1, 1, 1, a))
+	draw_string(font, at + Vector2(9, h - 6), text, HORIZONTAL_ALIGNMENT_LEFT, -1, fs, Color(Color("1c1622") if fill.get_luminance() > 0.5 else Color.WHITE, a))
 	return w

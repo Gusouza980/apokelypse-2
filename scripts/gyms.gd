@@ -203,6 +203,8 @@ class Gym:
 	var league_stage := -1
 	## Final com lendário (legend_finales.json): arena maior, sem cartão de líder nem insígnia.
 	var legend := false
+	## Final `legend` com treinador e equipe (Ancião Li): fala e apresenta como líder.
+	var trainer := false
 	var tiles := 0 ## raio da arena em tiles (0 = Gyms.arena_tiles)
 	var enter := Vector2i.ZERO
 	var player := Vector2i.ZERO
@@ -418,6 +420,7 @@ static func _legend_from(site_id: String, ld: Dictionary, arenas: Dictionary) ->
 	if g == null:
 		return null
 	g.legend = true
+	g.trainer = bool(ld.get("trainer", false))
 	g.tiles = int(ld["tiles"])
 	g.enter = Vector2i(int(ld["enter"][0]), int(ld["enter"][1]))
 	g.player = Vector2i(int(ld["player"][0]), int(ld["player"][1]))

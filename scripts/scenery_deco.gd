@@ -139,6 +139,21 @@ var _dark := false
 var _plant := false
 var _foam := false ## Ilhas Espuma (S3v): o mesmo, com as peças de SeafoamArt
 var _climb := false ## Estrada Vitória (S4v): o mesmo, com as peças de VictoryArt
+var _ruins := false ## Ruínas de Alph (Johto J3): o mesmo, com as peças de AlphArt
+var _mall := false ## Ginásio de Goldenrod (Johto J5): o mesmo, com as peças de GoldenrodArt
+var _theater := false ## Ginásio de Ecruteak (Johto J7): o mesmo, com as peças de EcruteakArt
+var _dojo := false ## Ginásio de Cianwood (Johto J8): o mesmo, com as peças de CianwoodArt
+var _glasshouse := false ## Ginásio de Azalea (Johto J4): o mesmo, com as peças de AzaleaArt
+var _olivine := false ## Ginásio de Olivine (Johto J9): o mesmo, com as peças de OlivineArt
+var _blackthorn := false ## Ginásio de Blackthorn (Johto J12): o mesmo, com as peças de BlackthornArt
+var _silver := false ## Monte Prateado (Johto J15): o mesmo, com as peças de SilverArt
+var _burned := false ## Torre Queimada (Johto J6): o mesmo, com as peças de BurnedArt
+var _winter := false ## Ginásio de Mahogany (Johto J11): o mesmo, com as peças de MahoganyArt
+var _lake := false ## Lago da Fúria (Johto J10): o mesmo, com as peças de RageArt
+var _whirl := false ## Ilhas Redemoinho (Johto J14): o mesmo, com as peças de WhirlArt
+var _belfry := false ## Torre Sino (Johto J13): o mesmo, com as peças de BellArt
+var _tower := false ## Torre Sprout (Johto J1): o mesmo, com as peças de SproutArt
+var _aerie := false ## Ginásio de Violet (Johto J2): o mesmo, com as peças de VioletArt
 
 
 func _ready() -> void:
@@ -216,6 +231,21 @@ func use_theme(theme: SiteTheme) -> void:
 	_plant = theme.site == PlantLayout.SITE
 	_foam = theme.site == SeafoamLayout.SITE
 	_climb = theme.site == VictoryLayout.SITE
+	_tower = theme.site == SproutLayout.SITE
+	_aerie = theme.site == VioletLayout.SITE
+	_ruins = theme.site == AlphLayout.SITE
+	_mall = theme.site == GoldenrodLayout.SITE
+	_theater = theme.site == EcruteakLayout.SITE
+	_dojo = theme.site == CianwoodLayout.SITE
+	_glasshouse = theme.site == AzaleaLayout.SITE
+	_burned = theme.site == BurnedLayout.SITE
+	_winter = theme.site == MahoganyLayout.SITE
+	_olivine = theme.site == OlivineLayout.SITE
+	_lake = theme.site == RageLayout.SITE
+	_whirl = theme.site == WhirlLayout.SITE
+	_blackthorn = theme.site == BlackthornLayout.SITE
+	_belfry = theme.site == BellLayout.SITE
+	_silver = theme.site == SilverLayout.SITE
 	if not _dark:
 		lights.resize(0)
 	if theme.site == SafariLayout.SITE:
@@ -225,12 +255,45 @@ func use_theme(theme: SiteTheme) -> void:
 		return
 	if _mat != null:
 		_mat.set_shader_parameter("glow_cell", GLOW if _p_glow > 0.0 else -1)
-		_mat.set_shader_parameter("float_cell", FLOATSTONE if _p_floatstone > 0.0 or _plant or _foam or _climb else -1)
-		_mat.set_shader_parameter("plant", _plant or _foam or _climb)
-		_mat.set_shader_parameter("foam_set", _foam or _climb)
-		_mat.set_shader_parameter("fire_piece", VictoryArt.Piece.BRAZIER if _climb else -1)
-		if _plant or _foam or _climb:
+		_mat.set_shader_parameter("float_cell", FLOATSTONE if _p_floatstone > 0.0 or _plant or _foam or _climb or _tower or _aerie or _ruins or _mall or _glasshouse or _theater or _dojo or _burned or _winter or _olivine or _lake or _whirl or _blackthorn or _belfry or _silver else -1)
+		_mat.set_shader_parameter("plant", _plant or _foam or _climb or _tower or _aerie or _ruins or _mall or _glasshouse or _theater or _dojo or _burned or _winter or _olivine or _lake or _whirl or _blackthorn or _belfry or _silver)
+		_mat.set_shader_parameter("foam_set", _foam or _climb or _tower or _aerie or _ruins or _mall or _glasshouse or _theater or _dojo or _burned or _winter or _olivine or _lake or _whirl or _blackthorn or _belfry or _silver)
+		_mat.set_shader_parameter("fire_piece", VictoryArt.Piece.BRAZIER if _climb else AlphArt.Piece.TORCH if _ruins else GoldenrodArt.Piece.ESCALATOR if _mall else AzaleaArt.Piece.LAMP if _glasshouse else SilverArt.Piece.FIRE if _silver else -1)
+		_mat.set_shader_parameter("bell_piece", SproutArt.Piece.BELL if _tower else -1)
+		if _tower:
+			_mat.set_shader_parameter("formations", SproutArt.ART)
+		elif _aerie:
+			_mat.set_shader_parameter("formations", VioletArt.ART)
+		elif _ruins:
+			_mat.set_shader_parameter("formations", AlphArt.ART)
+		elif _mall:
+			_mat.set_shader_parameter("formations", GoldenrodArt.ART)
+		elif _theater:
+			_mat.set_shader_parameter("formations", EcruteakArt.ART)
+		elif _dojo:
+			_mat.set_shader_parameter("formations", CianwoodArt.ART)
+		elif _glasshouse:
+			_mat.set_shader_parameter("formations", AzaleaArt.ART)
+		elif _olivine:
+			_mat.set_shader_parameter("formations", OlivineArt.ART)
+		elif _blackthorn:
+			_mat.set_shader_parameter("formations", BlackthornArt.ART)
+		elif _silver:
+			_mat.set_shader_parameter("formations", SilverArt.ART)
+		elif _burned:
+			_mat.set_shader_parameter("formations", BurnedArt.ART)
+		elif _winter:
+			_mat.set_shader_parameter("formations", MahoganyArt.ART)
+		elif _lake:
+			_mat.set_shader_parameter("formations", RageArt.ART)
+		elif _whirl:
+			_mat.set_shader_parameter("formations", WhirlArt.ART)
+		elif _belfry:
+			_mat.set_shader_parameter("formations", BellArt.ART)
+		elif _plant or _foam or _climb:
 			_mat.set_shader_parameter("formations", PLANT_ART if _plant else (FOAM_ART if _foam else VictoryArt.ART))
+		_mat.set_shader_parameter("belfry", _belfry)
+		_mat.set_shader_parameter("rage_level", RageLayout.level if _lake else -1.0)
 		_mat.set_shader_parameter("moss_cell", MOSS if _p_moss > 0.0 else -1)
 		_mat.set_shader_parameter("moss_cell_b", MOSS_B if _p_moss > 0.0 else -1)
 		var mask := 0
@@ -273,6 +336,20 @@ func _collect_lights(buf: PackedFloat32Array) -> void:
 			if int(buf[o + 9]) == VictoryArt.Piece.BRAZIER:
 				lights.append(Vector4(buf[o + 10], buf[o + 11] - VictoryArt.LIGHT_LIFT, 190.0, 1.0))
 			continue
+		if _tower:
+			if int(buf[o + 9]) == SproutArt.Piece.ANDON:
+				lights.append(Vector4(buf[o + 10], buf[o + 11] - SproutArt.LIGHT_LIFT, 170.0, 1.0))
+			continue
+		if _ruins:
+			if int(buf[o + 9]) == AlphArt.Piece.TORCH:
+				lights.append(Vector4(buf[o + 10], buf[o + 11] - AlphArt.LIGHT_LIFT, 200.0, 1.0))
+			continue
+		if _glasshouse:
+			if int(buf[o + 9]) == AzaleaArt.Piece.LAMP:
+				lights.append(Vector4(buf[o + 10], buf[o + 11] - AzaleaArt.LIGHT_LIFT, 180.0, 1.0))
+			continue
+		if _burned or _winter or _olivine or _lake or _whirl or _blackthorn or _belfry or _silver:
+			continue
 		var k := LIGHT_CELLS.find(int(buf[o + 8]))
 		if k >= 0:
 			lights.append(Vector4(buf[o + 10], buf[o + 11] - LIGHT_LIFT, LIGHT_R[k], LIGHT_TONE[k]))
@@ -306,8 +383,12 @@ func pack(spots: Array[Vector3]) -> PackedFloat32Array:
 		if cell >= SPIRE and cell <= MONOLITH:
 			var phase := PmdHash.unit(int(s.x), int(s.y), 61) * 6.2832
 			buf[o + 9] = (floori(phase * 1.27) % 2) + (2 if phase > PI else 0)
-			if _plant or _foam or _climb:
+			if _plant or _foam or _climb or _tower or _aerie or _ruins or _mall or _glasshouse or _theater or _dojo or _burned or _winter or _olivine or _lake or _whirl or _blackthorn or _belfry or _silver:
 				buf[o + 9] = roundf((s.z - float(cell)) * 256.0) # peça + 32 × setor; sem espelho, a luz vem de cima-esquerda
+			if _lake: # mais 32 × a altura do chão no pé: a água cobre a peça até o nível dela
+				buf[o + 9] += 32.0 * roundf(minf(1.0, RageArt.foot_height(Vector2(s.x, s.y))) * 63.0)
+			elif _belfry: # mais 64 × o número do sino, para o shader saber qual balança
+				buf[o + 9] += 64.0 * BellArt.bell_no(Vector2(s.x, s.y))
 		buf[o + 10] = s.x
 		buf[o + 11] = s.y
 	return buf
@@ -324,6 +405,15 @@ func _new_multimesh(count: int) -> MultiMesh:
 
 ## Peças de um tile de chão. As regras seguem o web quando há (capim: world.js placeProps).
 func tile(tx: int, ty: int, spots: Array[Vector3]) -> void:
+	if _lake:
+		RageArt.pieces(tx, ty, SPIRE, spots)
+		return
+	if _whirl:
+		WhirlArt.pieces(tx, ty, SPIRE, spots)
+		return
+	if _belfry:
+		BellArt.pieces(tx, ty, SPIRE, spots)
+		return
 	if Gen.terrain(tx, ty) != Gen.FLOOR or Gen.is_tree(tx, ty):
 		return
 	if _plant:
@@ -333,6 +423,42 @@ func tile(tx: int, ty: int, spots: Array[Vector3]) -> void:
 		return
 	if _climb:
 		VictoryArt.pieces(tx, ty, SPIRE, spots)
+		return
+	if _tower:
+		SproutArt.pieces(tx, ty, SPIRE, spots)
+		return
+	if _aerie:
+		VioletArt.pieces(tx, ty, SPIRE, spots)
+		return
+	if _ruins:
+		AlphArt.pieces(tx, ty, SPIRE, spots)
+		return
+	if _mall:
+		GoldenrodArt.pieces(tx, ty, SPIRE, spots)
+		return
+	if _theater:
+		EcruteakArt.pieces(tx, ty, SPIRE, spots)
+		return
+	if _dojo:
+		CianwoodArt.pieces(tx, ty, SPIRE, spots)
+		return
+	if _glasshouse:
+		AzaleaArt.pieces(tx, ty, SPIRE, spots)
+		return
+	if _olivine:
+		OlivineArt.pieces(tx, ty, SPIRE, spots)
+		return
+	if _blackthorn:
+		BlackthornArt.pieces(tx, ty, SPIRE, spots)
+		return
+	if _silver:
+		SilverArt.pieces(tx, ty, SPIRE, spots)
+		return
+	if _burned:
+		BurnedArt.pieces(tx, ty, SPIRE, spots)
+		return
+	if _winter:
+		MahoganyArt.pieces(tx, ty, SPIRE, spots)
 		return
 	var h := PmdHash.unit(tx, ty, 950)
 	var clearing := Vector2(tx, ty).length() < 8.5

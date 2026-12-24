@@ -43,6 +43,13 @@ const ELITE_SHADERS: Array[Shader] = [
 	preload("res://shaders/gym_hazard_safari.gdshader"), # 13: os cinco raros da Zona Safari (final `legend`)
 	preload("res://shaders/gym_hazard_frost.gdshader"), # 14: Articuno das Ilhas Espuma (final `legend`)
 	preload("res://shaders/gym_hazard_pyre.gdshader"), # 15: Moltres da Estrada Vitória (final `legend`)
+	preload("res://shaders/gym_hazard_sprout.gdshader"), # 16: Ancião Li, da Torre Sprout (final `legend`)
+	preload("res://shaders/gym_hazard_violet.gdshader"), # 17: Falkner, do Ginásio de Violet (final `legend`)
+	null, # 18: reservado ao Ginásio de Azalea
+	preload("res://shaders/gym_hazard_goldenrod.gdshader"), # 19: Whitney, do Ginásio de Goldenrod (final `legend`)
+	null, # 20: reservado à Torre Queimada
+	preload("res://shaders/gym_hazard_ecruteak.gdshader"), # 21: Morty, do Ginásio de Ecruteak (final `legend`)
+	preload("res://shaders/gym_hazard_cianwood.gdshader"), # 22: Chuck, do Ginásio de Cianwood (final `legend`)
 ]
 ## Atlas de motivos do integrante (uniform `motifs` do shader dele; null = o shader não usa). Bruno: fatia §17 do plano
 ## 2026-12-12 (tools/make_elite_bruno_motifs.py).
@@ -53,7 +60,11 @@ const ELITE_ATLAS: Array[Texture2D] = [null, preload("res://assets/vfx/elite_bru
 	preload("res://assets/vfx/gym_koga_motifs.png"), preload("res://assets/vfx/gym_sabrina_motifs.png"),
 	preload("res://assets/vfx/gym_blaine_motifs.png"), preload("res://assets/vfx/gym_giovanni_motifs.png"),
 	preload("res://assets/vfx/plant_volt_motifs.png"), preload("res://assets/vfx/safari_motifs.png"),
-	preload("res://assets/vfx/frost_motifs.png"), preload("res://assets/vfx/pyre_motifs.png")]
+	preload("res://assets/vfx/frost_motifs.png"), preload("res://assets/vfx/pyre_motifs.png"),
+	preload("res://assets/vfx/sprout_motifs.png"), preload("res://assets/vfx/violet_motifs.png"),
+	null, preload("res://assets/vfx/goldenrod_motifs.png"),
+	null, preload("res://assets/vfx/ecruteak_motifs.png"),
+	preload("res://assets/vfx/cianwood_motifs.png")]
 ## Bruno (§17): quanto o quad de cada skin (ordem B_* de shaders/elite_bruno.gdshaderinc) cresce além da forma, para os
 ## desenhos que saem dela (punho armado na borda, pedras que saltam, nuvens de poeira), e quanto sobe (o que cai do alto).
 const BRUNO_PAD: PackedFloat32Array = [26.0, 50.0, 60.0, 30.0, 0.0, 104.0, 104.0, 104.0, 104.0, 0.0, 30.0, 50.0, 50.0, 30.0,
@@ -167,6 +178,27 @@ const FROST_STAGE := 14
 const PYRE_PAD: PackedFloat32Array = [70.0, 30.0, 30.0, 40.0, 24.0]
 const PYRE_SKY: PackedFloat32Array = [0.0, 0.0, 330.0, 0.0, 260.0]
 const PYRE_STAGE := 15
+## Ancião Li (Torre Sprout): os sete primeiros são os da Erika; depois, na ordem SO_K_* de shaders/gym_sprout.gdshaderinc, as
+## raízes, a semente que cai, as garras na ponta da pista, o olho sobre a cabeça, a pena e a pena que desce a pique.
+const SPROUT_PAD: PackedFloat32Array = [16.0, 14.0, 0.0, 10.0, 70.0, 8.0, 10.0, 60.0, 40.0, 60.0, 64.0, 30.0, 40.0]
+const SPROUT_SKY: PackedFloat32Array = [0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 30.0, 230.0, 0.0, 0.0, 0.0, 240.0]
+const SPROUT_STAGE := 16
+## Falkner (Ginásio de Violet), na ordem VF_K_* de shaders/gym_violet.gdshaderinc: o mesmo, para as cabeças, garras, funil e aves.
+const VIOLET_PAD: PackedFloat32Array = [30.0, 14.0, 64.0, 70.0, 26.0, 34.0, 60.0, 26.0, 16.0, 30.0, 40.0, 70.0, 16.0, 34.0, 60.0]
+const VIOLET_SKY: PackedFloat32Array = [0.0, 0.0, 130.0, 0.0, 170.0, 0.0, 0.0, 90.0, 0.0, 0.0, 60.0, 0.0, 0.0, 230.0, 260.0]
+const VIOLET_STAGE := 17
+## Whitney (Ginásio de Goldenrod), na ordem GF_K_* de shaders/gym_goldenrod.gdshaderinc.
+const GOLDENROD_PAD: PackedFloat32Array = [30.0, 60.0, 60.0, 70.0, 64.0, 70.0, 36.0, 20.0, 124.0, 60.0, 80.0, 30.0]
+const GOLDENROD_SKY: PackedFloat32Array = [0.0, 240.0, 230.0, 0.0, 20.0, 0.0, 0.0, 0.0, 0.0, 270.0, 110.0, 0.0]
+const GOLDENROD_STAGE := 19
+## Morty (Ginásio de Ecruteak), na ordem EK_K_* de shaders/gym_ecruteak.gdshaderinc.
+const ECRUTEAK_PAD: PackedFloat32Array = [50.0, 80.0, 40.0, 90.0, 80.0, 64.0, 90.0, 40.0, 40.0, 90.0, 64.0, 40.0, 40.0, 40.0]
+const ECRUTEAK_SKY: PackedFloat32Array = [0.0, 0.0, 0.0, 130.0, 0.0, 0.0, 0.0, 0.0, 90.0, 0.0, 0.0, 110.0, 90.0, 0.0]
+const ECRUTEAK_STAGE := 21
+## Chuck (Ginásio de Cianwood), na ordem CN_K_* de shaders/gym_cianwood.gdshaderinc.
+const CIANWOOD_PAD: PackedFloat32Array = [60.0, 40.0, 40.0, 40.0, 64.0, 40.0, 40.0, 60.0, 40.0, 60.0, 40.0, 60.0, 30.0, 40.0]
+const CIANWOOD_SKY: PackedFloat32Array = [0.0, 0.0, 150.0, 0.0, 0.0, 0.0, 0.0, 0.0, 70.0, 0.0, 0.0, 0.0, 80.0, 170.0]
+const CIANWOOD_STAGE := 22
 const GYM_FAMILY := 5
 const ELITE_FAMILY := 6
 ## Ordem dos estilos em shaders/gym_hazard.gdshader (TY_*); o índice de Journal.types é convertido por nome.
@@ -515,6 +547,44 @@ func draw(hz: LegendHazards) -> void:
 				hy += PYRE_PAD[en]
 				if k == LegendHazards.CIRCLE:
 					y0 = -hy - PYRE_SKY[en]
+			elif stage == SPROUT_STAGE:
+				var en := e % LegendHazards.E4_PER_STAGE
+				x0 -= SPROUT_PAD[en]
+				x1 += SPROUT_PAD[en]
+				hy += SPROUT_PAD[en]
+				if k == LegendHazards.CIRCLE:
+					y0 = -hy - SPROUT_SKY[en]
+					if en == ERIKA_ACID:
+						ax = face
+						x0 -= len
+			elif stage == VIOLET_STAGE:
+				var en := e % LegendHazards.E4_PER_STAGE
+				x0 -= VIOLET_PAD[en]
+				x1 += VIOLET_PAD[en]
+				hy += VIOLET_PAD[en]
+				if k == LegendHazards.CIRCLE:
+					y0 = -hy - VIOLET_SKY[en]
+			elif stage == GOLDENROD_STAGE:
+				var en := e % LegendHazards.E4_PER_STAGE
+				x0 -= GOLDENROD_PAD[en]
+				x1 += GOLDENROD_PAD[en]
+				hy += GOLDENROD_PAD[en]
+				if k == LegendHazards.CIRCLE:
+					y0 = -hy - GOLDENROD_SKY[en]
+			elif stage == ECRUTEAK_STAGE:
+				var en := e % LegendHazards.E4_PER_STAGE
+				x0 -= ECRUTEAK_PAD[en]
+				x1 += ECRUTEAK_PAD[en]
+				hy += ECRUTEAK_PAD[en]
+				if k == LegendHazards.CIRCLE:
+					y0 = -hy - ECRUTEAK_SKY[en]
+			elif stage == CIANWOOD_STAGE:
+				var en := e % LegendHazards.E4_PER_STAGE
+				x0 -= CIANWOOD_PAD[en]
+				x1 += CIANWOOD_PAD[en]
+				hy += CIANWOOD_PAD[en]
+				if k == LegendHazards.CIRCLE:
+					y0 = -hy - CIANWOOD_SKY[en]
 		if y0 == 0.0:
 			y0 = -hy
 		var c: Color = hz.tint[i]

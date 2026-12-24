@@ -84,6 +84,21 @@ func begin(site_id: String, league_stage := -1) -> bool:
 	get_tree().call_group("safari_hunt", "stop")
 	get_tree().call_group("seafoam_tide", "stop")
 	get_tree().call_group("victory_climb", "stop")
+	get_tree().call_group("sprout_sway", "stop")
+	get_tree().call_group("violet_wind", "stop")
+	get_tree().call_group("alph_words", "stop")
+	get_tree().call_group("goldenrod_roll", "stop")
+	get_tree().call_group("ecruteak_candles", "stop")
+	get_tree().call_group("cianwood_sluice", "stop")
+	get_tree().call_group("azalea_webs", "stop")
+	get_tree().call_group("burned_hunt", "stop")
+	get_tree().call_group("mahogany_cold", "stop")
+	get_tree().call_group("olivine_beacon", "stop")
+	get_tree().call_group("rage_tide", "stop")
+	get_tree().call_group("whirl_tide", "stop")
+	get_tree().call_group("blackthorn_tide", "stop")
+	get_tree().call_group("bell_song", "stop")
+	get_tree().call_group("silver_climb", "stop")
 	_hide_props()
 	player.global_position = arena.center + Vector2((gym.player if gym.legend else Gyms.player_tile) * TILE)
 	player.set("velocity", Vector2.ZERO)
@@ -247,7 +262,7 @@ func _spawn(i: int) -> void:
 	if m.ace:
 		if not _another_chamber():
 			b.add_to_group("finale")
-		b.set_meta("hud_tag", gym.title.to_upper() if gym.legend else "ÁS DE %s" % gym.leader.to_upper())
+		b.set_meta("hud_tag", gym.title.to_upper() if gym.legend and not gym.trainer else "ÁS DE %s" % gym.leader.to_upper())
 		b.set_meta("hud_marks", _phase_marks(m.phases) if gym.legend else PackedFloat32Array([Gyms.rage_at]))
 	else:
 		b.set_meta("hud_tag", "%s %d/%d" % [gym.leader.to_upper(), i + 1, gym.team.size()])
@@ -272,9 +287,11 @@ func _spawn(i: int) -> void:
 	Parts.burst(get_tree(), Parts.DUST, at, 4, 70.0, -PI * 0.5, TAU, Color(0.82, 0.76, 0.62), 14.0, 0.6)
 	Sfx.ui(Sfx.BOSS)
 	var line := "%s: vai, %s!" % [gym.leader, m.name]
-	if gym.legend:
+	if _silent(): # quem não fala (o Red): só o nome do Pokémon
+		line = "...... %s!" % m.name
+	if gym.legend and not gym.trainer:
 		line = gym.call_text
-	elif m.ace:
+	elif m.ace and not _silent():
 		line = "%s manda o ás: %s!" % [gym.leader, m.name]
 	_announce(line, 2.4)
 	member_spawned.emit(i, b)
@@ -306,7 +323,7 @@ func _on_down() -> void:
 		return
 	phase = "gap"
 	_gap = Gyms.gap_s
-	_announce("%s volta para a bola. %s chama o próximo..." % [gym.team[was].name, gym.leader], Gyms.gap_s)
+	_announce("%s volta para a bola. ......" % gym.team[was].name if _silent() else "%s volta para a bola. %s chama o próximo..." % [gym.team[was].name, gym.leader], Gyms.gap_s)
 
 
 func _another_chamber() -> bool:
@@ -332,6 +349,11 @@ func _leave_arena() -> void:
 		props.call("release")
 	chamber_cleared.emit()
 	queue_free()
+
+
+## Líder que não fala (`silent` no bloco da arena): as faixas são só reticências e o nome do Pokémon.
+func _silent() -> bool:
+	return bool(gym.arena_cfg.get("silent", false))
 
 
 func _on_rage() -> void:

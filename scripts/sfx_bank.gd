@@ -23,7 +23,7 @@ const XP_MAX := 24
 ## Por efeito (ordem do enum de Sfx). Variações = quantos arquivos <nome>_<v>.wav.
 const VARIANTS := {Sfx.HIT: 3, Sfx.HURT: 2, Sfx.FAINT: 3, Sfx.BREAK: 2}
 const GAP_MS := {Sfx.HIT: 45.0, Sfx.FAINT: 60.0, Sfx.XP: 35.0, Sfx.COIN: 50.0, Sfx.HOVER: 40.0, Sfx.BREAK: 60.0,
-	Sfx.HURT: 120.0, Sfx.HEAL: 150.0}
+	Sfx.HURT: 120.0, Sfx.HEAL: 150.0, Sfx.TEMPLE_BELL: 380.0, Sfx.TEMPLE_CREAK: 900.0, Sfx.WIND_GUST: 700.0, Sfx.FLOOD: 500.0}
 const DEFAULT_GAP_MS := 30.0
 const GAIN_DB := {Sfx.HIT: -2.0, Sfx.FAINT: -1.0, Sfx.XP: -2.0}
 ## 0 = descartável (acerto), 1 = comum, 2 = importante, 3 = fanfarra/UI/jogador (nunca é roubado por menos).

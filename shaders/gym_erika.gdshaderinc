@@ -60,7 +60,11 @@ const int EP_ACID = 6;
 const int EP_MAW = 7;
 const int EP_HEAL = 8;
 const vec3 ER_RAMP[45] = vec3[45](
+#ifdef SPROUT_VINES
+	vec3(0.14, 0.36, 0.12), vec3(0.34, 0.66, 0.20), vec3(0.68, 0.92, 0.36), vec3(0.96, 0.76, 0.30), vec3(0.92, 1.0, 0.70), // vinha do Bellsprout
+#else
 	vec3(0.17, 0.24, 0.56), vec3(0.30, 0.44, 0.82), vec3(0.56, 0.72, 1.0), vec3(1.0, 0.48, 0.62), vec3(0.86, 0.95, 1.0), // vinha da Tangela
+#endif
 	vec3(0.22, 0.52, 0.10), vec3(0.62, 0.90, 0.20), vec3(0.88, 1.0, 0.52), vec3(1.0, 1.0, 0.86), vec3(0.14, 0.36, 0.08), // folha
 	vec3(0.70, 0.14, 0.14), vec3(0.96, 0.34, 0.24), vec3(1.0, 0.62, 0.46), vec3(1.0, 0.96, 0.90), vec3(1.0, 0.86, 0.30), // pétala do Vileplume
 	vec3(0.76, 0.20, 0.50), vec3(1.0, 0.45, 0.72), vec3(1.0, 0.76, 0.88), vec3(1.0, 0.88, 0.30), vec3(0.20, 0.50, 0.14), // flor

@@ -40,6 +40,8 @@ var _d_leader: Label
 var _d_bonus: Label
 var _d_state: Label
 var _sets_box: VBoxContainer
+var _sets_head: Label
+var _swap: Button ## troca de região (só com mais de uma aberta)
 var _set_rows: Dictionary = {} ## id do marco -> {"head", "state", "text", "bar"}
 ## Selo de campeão da região (fatia K7): a medalha e o texto, acesos com a região concluída.
 var _champ_pic: TextureRect
@@ -57,7 +59,7 @@ func _ready() -> void:
 	_build_header()
 	_build_panel()
 	if not Regions.regions.is_empty():
-		_build_cards(Regions.regions[0].id)
+		_build_cards(Regions.regions[0].id) # open() troca para a região atual
 
 
 func _draw() -> void:
@@ -82,7 +84,7 @@ func _process(delta: float) -> void:
 ## Repinta com o save atual e escolhe a primeira insígnia que falta (ou a primeira, com todas).
 func open(region_id := "") -> void:
 	if region_id == "" and not Regions.regions.is_empty():
-		region_id = Regions.regions[0].id
+		region_id = Regions.current_region(_save_data())
 	if region_id != _region_id:
 		_build_cards(region_id)
 	var save := _save_data()
@@ -95,6 +97,45 @@ func open(region_id := "") -> void:
 			break
 	_paint_all()
 	select(target)
+	_paint_swap()
+
+
+## Região aberta seguinte à mostrada ("" com uma só).
+func _next_region() -> String:
+	var save := _save_data()
+	var ids: Array[String] = []
+	for r in Regions.regions:
+		if Regions.region_open(save, r.id):
+			ids.append(r.id)
+	var at := ids.find(_region_id)
+	return "" if ids.size() < 2 else ids[(at + 1) % ids.size()]
+
+
+func _paint_swap() -> void:
+	var next := _next_region()
+	_swap.visible = next != ""
+	if next != "":
+		_swap.text = "VER %s [R]" % Regions.region(next).name.to_upper()
+
+
+func swap_region() -> void:
+	var next := _next_region()
+	if next == "":
+		return
+	Sfx.ui(Sfx.CLICK)
+	open(next)
+	focus_default()
+
+
+func _unhandled_input(event: InputEvent) -> void:
+	if not is_visible_in_tree():
+		return
+	var k := event as InputEventKey
+	var j := event as InputEventJoypadButton
+	if (k != null and k.pressed and not k.echo and k.physical_keycode == KEY_R) \
+			or (j != null and j.pressed and j.button_index == JOY_BUTTON_RIGHT_SHOULDER):
+		get_viewport().set_input_as_handled()
+		swap_region()
 
 
 func focus_default() -> void:
@@ -168,6 +209,12 @@ func _build_header() -> void:
 	back_btn.add_theme_color_override("font_color", UiStyle.GOLD)
 	back_btn.add_theme_color_override("font_hover_color", UiStyle.GOLD)
 	_stage.add_child(back_btn)
+	_swap = back_btn.duplicate(0) as Button
+	_swap.name = "TrocarRegiao"
+	_swap.position = Vector2(940, 26)
+	_swap.visible = false
+	_swap.pressed.connect(swap_region)
+	_stage.add_child(_swap)
 
 
 ## Um cartão por ginásio da região, na ordem dos dados (a ordem sugerida do mapa).
@@ -271,8 +318,8 @@ func _build_panel() -> void:
 	_d_state = _body("", UiStyle.MUTED)
 	col.add_child(_d_state)
 	col.add_child(_rule())
-	var sets_head := UiStyle.label("MARCOS DE CONJUNTO", UiStyle.bold, 12, UiStyle.GOLD)
-	col.add_child(sets_head)
+	_sets_head = UiStyle.label("MARCOS DE CONJUNTO", UiStyle.bold, 12, UiStyle.GOLD)
+	col.add_child(_sets_head)
 	_sets_box = VBoxContainer.new()
 	_sets_box.add_theme_constant_override("separation", 8)
 	col.add_child(_sets_box)
@@ -300,11 +347,12 @@ func _build_panel() -> void:
 	col.add_child(note)
 
 
-## Uma linha por marco da região (refeita ao trocar de região: hoje só Kanto).
+## Uma linha por marco da região (refeita ao trocar de região: Johto não tem marcos ainda).
 func _build_sets(r: Regions.Region) -> void:
 	for child in _sets_box.get_children():
 		child.queue_free()
 	_set_rows.clear()
+	_sets_head.visible = not r.sets.is_empty()
 	for b in r.sets:
 		var cell := PanelContainer.new()
 		cell.name = "Marco_" + b.id

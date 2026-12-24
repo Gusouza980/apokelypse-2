@@ -34,7 +34,7 @@ func _initialize() -> void:
 	var fresh: Dictionary = save.call("new_save")
 	_check(fresh.get("regions") is Dictionary and (fresh["regions"] as Dictionary).is_empty(), "save novo sem regions vazio")
 	var d: Dictionary = save.call("migrate", save.call("new_save"))
-	_check(Regions.region_open(d, "kanto") and not Regions.region_open(d, "johto"), "Kanto aberta, região inexistente fechada")
+	_check(Regions.region_open(d, "kanto") and not Regions.region_open(d, "johto"), "Kanto aberta, Johto fechada até o final de Kanto")
 	for id in ORDER:
 		var reason := Regions.lock_reason(d, id)
 		_check((reason == "") == (id == "viridian_forest"), "save novo: %s '%s'" % [id, reason])
@@ -119,7 +119,7 @@ func _initialize() -> void:
 
 func _check_data() -> void:
 	Regions.ensure()
-	_check(Regions.regions.size() == 1, "só Kanto existe: %d" % Regions.regions.size())
+	_check(Regions.regions.size() == 2, "Kanto e Johto: %d" % Regions.regions.size())
 	var k := Regions.region("kanto")
 	_check(k != null and k.gen == 1 and k.name == "Kanto" and k.final_site == "cerulean_cave", "Kanto")
 	if k == null:
@@ -157,7 +157,7 @@ func _check_data() -> void:
 				grew = true
 	_check(seen.size() == k.sites.size(), "mapa desconexo: %d" % seen.size())
 	_check(is_equal_approx(Regions.threat_of("mt_moon"), 0.95) and is_equal_approx(Regions.threat_of(""), 1.0), "threat_of")
-	_check(Regions.upcoming.size() == 8 and int(Regions.upcoming[0][0]) == 2, "regiões que virão")
+	_check(Regions.upcoming.size() == 7 and int(Regions.upcoming[0][0]) == 3, "regiões que virão")
 
 
 func _check_power() -> void:

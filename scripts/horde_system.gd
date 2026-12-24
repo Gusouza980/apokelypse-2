@@ -792,6 +792,8 @@ func hurt(i: int, amount: float, nome: String = "", echo: bool = false) -> void:
 	# Vulnerável: todo dano recebido × (1 + 0,04 × acúmulos), menos a cópia da Infestação (enemy.js hurt).
 	if vuln[i] > 0 and not echo:
 		amount *= 1.0 + Balance.vuln_dmg_per * Mastery.vuln_mul * float(vuln[i])
+	if OlivineBeacon.live != null: # Ginásio de Olivine: o Aço no facho do farol
+		amount = maxf(1.0, amount * OlivineBeacon.live.guard(handle[i]))
 	if amount < 1.0:
 		return
 	var dealt := maxi(1, int(amount))
@@ -1328,6 +1330,7 @@ func tick(delta: float) -> void:
 	_lvl = int(_run.get("level")) if _run != null else 1
 	var has_player := _player != null
 	var target := _player.global_position if has_player else Vector2.ZERO
+	var lake := WorldGen.lake
 	_fx_target = target
 	var stop := Balance.horde_radius + Balance.horde_stop_margin
 	_run_time = float(_run.get("time")) if _run != null else 0.0
@@ -1524,8 +1527,8 @@ func tick(delta: float) -> void:
 		if dist > stop or _sp_retreat:
 			if sp != SP_FROZEN:
 				var wish := aim / dist if _sp_lead == Vector2.ZERO else (aim + _sp_lead).normalized()
-				# Quem voa vai reto (pathing.js: "los que flotan no lo necesitan").
-				if _field != null and (f & FLAG_HOVERS) == 0 and not lured:
+				# Quem voa vai reto (pathing.js: "los que flotan no lo necesitan"); no Lago da Fúria, quem nada também, na água funda.
+				if _field != null and (f & FLAG_HOVERS) == 0 and not lured and not (lake and (f & FLAG_SWIMS) != 0 and RageLayout.wet(at)):
 					var tile := _field.path_tile(at)
 					if tile >= 0:
 						# Linha livre até o jogador: refeita a cada LOS_EVERY por inimigo (pathing.js:82).

@@ -148,6 +148,15 @@ const peak = (gift) => ({key_items:plume,regions:{kanto:{...climb.doc.regions.ka
 const top = execute(next(climb,secs+720),[win],peak(rules.modes[climb.metadata.run.mode].site_gift));
 assert.deepEqual(top.doc.key_items,plume);
 assert.throws(()=>execute(next(climb,secs+720),[win],{...peak(rules.modes[climb.metadata.run.mode].site_gift),key_items:climb.doc.key_items}),/mismatch/);
+// As três penas e Cianwood abrem as Ilhas Redemoinho (Johto J14); com duas, não.
+const depths = {...start,site:"whirl_islands"}, sea = structuredClone(keyed);
+sea.state.regions.johto = {sites:{cianwood_gym:{wins:1,best:1,at:now}},badges:{}};
+sea.state.key_items = {feather_storm:{at:now},feather_frost:{at:now}};
+assert.throws(()=>execute(sea,[depths]),/locked/);
+sea.state.key_items.feather_flame = {at:now};
+assert.equal(execute(sea,[depths]).metadata.run.site,"whirl_islands");
+delete sea.state.regions.johto.sites.cianwood_gym;
+assert.throws(()=>execute(sea,[depths]),/locked/);
 // Toda carta que o baú sorteia tem de estar em game.card_catalog (chave estrangeira), senão a gravação da vitória cai.
 // E todo o álbum do jogo tem de poder sair no baú. Set novo no álbum: migração com as cartas dele e exportar as regras.
 const sql = name => readFileSync(new URL(`../migrations/${name}.sql`,import.meta.url),"utf8");

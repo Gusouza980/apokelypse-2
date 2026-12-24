@@ -33,6 +33,8 @@ const SHAKE_DECAY := 9.0 ## por segundo (exponencial)
 const SHAKE_MAX := 3.0
 const KICK_K := 0.3 ## os golpes pesados tremiam demais (a tela ficava ilegível): os `kick` chegam a 30 %
 var _shake := 0.0
+## Torre Sprout: a vista pende com o piso (SproutSway), em px. Soma com os tremores.
+var lean := Vector2.ZERO
 var _shake_rng := RandomNumberGenerator.new()
 
 
@@ -80,13 +82,13 @@ func _process(delta: float) -> void:
 		_rumble_t += delta
 		r = _rumble * clampf(_rumble_left / RUMBLE_FADE, 0.0, 1.0)
 	if _shake <= 0.05 and r <= 0.05:
-		if offset != Vector2.ZERO:
-			offset = Vector2.ZERO
+		if offset != lean:
+			offset = lean
 		_shake = 0.0
 		shake_now = 0.0
 		return
 	var t := _rumble_t
 	var sway := Vector2(sin(t * 37.0) * 0.6 + sin(t * 61.0 + 1.3) * 0.4, sin(t * 43.0 + 2.1) * 0.6 + sin(t * 71.0 + 0.4) * 0.4)
-	offset = Vector2(_shake_rng.randf_range(-1.0, 1.0), _shake_rng.randf_range(-1.0, 1.0)) * _shake + sway * r
+	offset = lean + Vector2(_shake_rng.randf_range(-1.0, 1.0), _shake_rng.randf_range(-1.0, 1.0)) * _shake + sway * r
 	shake_now = _shake + r
 	_shake *= exp(-SHAKE_DECAY * delta)

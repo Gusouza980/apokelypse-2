@@ -723,7 +723,7 @@ func _show_end() -> void:
 				_payout["cap"] = int(up.call("cap_of", int(cfg.dex)))
 			# Vitória no local final da região (Caverna Cerúlea, plano kanto K7; no web, tiers.js onWin no Difícil): captura
 			# do Mewtwo em qualquer dificuldade, depois do record_win, que concluiu a região e liberou a captura.
-			if won and cfg and _final_site(str(cfg.site)):
+			if won and cfg and str(cfg.site) == LegendCapture.final_site():
 				LegendCapture.final_win(get_tree())
 			elif won and cfg and LegendCapture.site_boss(str(cfg.site)) > 0:
 				LegendCapture.site_win(get_tree(), str(cfg.site))
@@ -756,12 +756,6 @@ func _show_end() -> void:
 	var ui := get_parent().get_node_or_null("RunEnd") if get_parent() else null
 	if ui and ui.has_method("show_result"):
 		ui.call("show_result", won, _clock(), level, kills, _payout)
-
-
-## O local é o final de uma região (Caverna Cerúlea).
-func _final_site(site_id: String) -> bool:
-	var s := Regions.site(site_id) if site_id != "" else null
-	return s != null and s.kind == Regions.KIND_FINAL
 
 
 func _clock() -> String:

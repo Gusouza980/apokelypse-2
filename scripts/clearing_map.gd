@@ -63,6 +63,21 @@ var _plant_gen := PackedVector4Array()
 ## Zona Safari (SafariLayout): decoração, trilhas, capinzal, bases e profundidade saem do pedaço de lá.
 var _safari := false
 var _foam := false ## Ilhas Espuma: efeito de chão por tile (SeafoamLayout.ground)
+var _ruins := false ## Ruínas de Alph: o mesmo, com AlphArt
+var _mall := false ## Ginásio de Goldenrod: o mesmo, com GoldenrodArt
+var _theater := false ## Ginásio de Ecruteak: o mesmo, com EcruteakArt
+var _dojo := false ## Ginásio de Cianwood: o mesmo, com CianwoodArt
+var _azalea := false ## Ginásio de Azalea: o mesmo, com AzaleaArt
+var _olivine := false ## Ginásio de Olivine: o mesmo, com OlivineArt
+var _blackthorn := false ## Ginásio de Blackthorn: o mesmo, com BlackthornArt
+var _silver := false ## Monte Prateado: o mesmo, com SilverArt
+var _burned := false ## Torre Queimada: o mesmo, com BurnedArt
+var _winter := false ## Ginásio de Mahogany: o mesmo, com MahoganyArt
+var _lake := false ## Lago da Fúria: cais e altura de cada tile (RageArt)
+var _whirl := false ## Ilhas Redemoinho: zona e luz de cada tile (WhirlArt)
+var _bell := false ## Torre Sino: matéria e distância às peças de cada tile (BellArt)
+var _tower := false ## Torre Sprout: zona e claridade de cada tile (SproutArt)
+var _aerie := false ## Ginásio de Violet: corrida de vento e piso de cada tile (VioletArt)
 var _climb := false ## Estrada Vitória: o que se vê, a sala e o entulho de cada tile (VictoryArt)
 var _slot_land: Array[SafariLayout.Chunk] = []
 var _relief_dirty := false
@@ -145,6 +160,21 @@ func _ready() -> void:
 		SafariLayout.begin()
 	_foam = theme.site == SeafoamLayout.SITE
 	_climb = theme.site == VictoryLayout.SITE
+	_tower = theme.site == SproutLayout.SITE
+	_aerie = theme.site == VioletLayout.SITE
+	_ruins = theme.site == AlphLayout.SITE
+	_mall = theme.site == GoldenrodLayout.SITE
+	_theater = theme.site == EcruteakLayout.SITE
+	_dojo = theme.site == CianwoodLayout.SITE
+	_azalea = theme.site == AzaleaLayout.SITE
+	_burned = theme.site == BurnedLayout.SITE
+	_winter = theme.site == MahoganyLayout.SITE
+	_olivine = theme.site == OlivineLayout.SITE
+	_lake = theme.site == RageLayout.SITE
+	_whirl = theme.site == WhirlLayout.SITE
+	_blackthorn = theme.site == BlackthornLayout.SITE
+	_bell = theme.site == BellLayout.SITE
+	_silver = theme.site == SilverLayout.SITE
 	if _climb:
 		VictoryArt.begin()
 	_build_terrain()
@@ -154,6 +184,36 @@ func _ready() -> void:
 		relief = Obstacles.Relief.seafoam(_depth_img)
 	elif _climb:
 		relief = Obstacles.Relief.victory(_depth_img)
+	elif _tower:
+		relief = Obstacles.Relief.sprout(_depth_img)
+	elif _aerie:
+		relief = Obstacles.Relief.violet(_depth_img)
+	elif _ruins:
+		relief = Obstacles.Relief.alph(_depth_img)
+	elif _mall:
+		relief = Obstacles.Relief.goldenrod(_depth_img)
+	elif _theater:
+		relief = Obstacles.Relief.ecruteak(_depth_img)
+	elif _dojo:
+		relief = Obstacles.Relief.cianwood(_depth_img)
+	elif _azalea:
+		relief = Obstacles.Relief.azalea(_depth_img)
+	elif _olivine:
+		relief = Obstacles.Relief.olivine(_depth_img)
+	elif _blackthorn:
+		relief = Obstacles.Relief.blackthorn(_depth_img)
+	elif _silver:
+		relief = Obstacles.Relief.silver(_depth_img)
+	elif _burned:
+		relief = Obstacles.Relief.burned(_depth_img)
+	elif _winter:
+		relief = Obstacles.Relief.mahogany(_depth_img)
+	elif _lake:
+		relief = Obstacles.Relief.lake(_depth_img)
+	elif _whirl:
+		relief = Obstacles.Relief.whirl(_depth_img)
+	elif _bell:
+		relief = Obstacles.Relief.bell(_depth_img)
 	elif _safari:
 		relief = Obstacles.Relief.bare(_depth_img)
 	Obstacles.relief = relief
@@ -654,6 +714,51 @@ func _stamp_ground(s: int, tx0: int, ty0: int) -> void:
 					_map_bytes[o] = Gen.WALL
 				_map_bytes[o + 2] = VictoryArt.room_of(tx, ty) + 1
 				_map_bytes[o + 3] = VictoryArt.mark(tx, ty)
+			elif _tower:
+				_map_bytes[o + 2] = SproutArt.zone(tx, ty)
+				_map_bytes[o + 3] = SproutArt.light(tx, ty)
+			elif _aerie:
+				_map_bytes[o + 2] = VioletArt.zone(tx, ty)
+				_map_bytes[o + 3] = VioletArt.ground(tx, ty)
+			elif _ruins:
+				_map_bytes[o + 2] = AlphArt.zone(tx, ty)
+				_map_bytes[o + 3] = AlphArt.light(tx, ty)
+			elif _mall:
+				_map_bytes[o + 2] = GoldenrodArt.zone(tx, ty)
+				_map_bytes[o + 3] = GoldenrodArt.light(tx, ty)
+			elif _theater:
+				_map_bytes[o + 2] = EcruteakArt.zone(tx, ty)
+				_map_bytes[o + 3] = EcruteakArt.lamp(tx, ty)
+			elif _dojo:
+				_map_bytes[o + 2] = CianwoodArt.zone(tx, ty)
+				_map_bytes[o + 3] = CianwoodLayout.seg(Vector2i(tx, ty)) + 1
+			elif _azalea:
+				_map_bytes[o + 2] = AzaleaArt.zone(tx, ty)
+				_map_bytes[o + 3] = AzaleaArt.light(tx, ty)
+			elif _olivine:
+				_map_bytes[o + 2] = OlivineArt.zone(tx, ty)
+				_map_bytes[o + 3] = OlivineArt.light(tx, ty)
+			elif _blackthorn:
+				_map_bytes[o + 2] = BlackthornArt.zone(tx, ty)
+				_map_bytes[o + 3] = BlackthornArt.light(tx, ty)
+			elif _silver:
+				_map_bytes[o + 2] = SilverArt.zone(tx, ty)
+				_map_bytes[o + 3] = SilverArt.light(tx, ty)
+			elif _burned:
+				_map_bytes[o + 2] = BurnedArt.zone(tx, ty)
+				_map_bytes[o + 3] = BurnedArt.light(tx, ty)
+			elif _winter:
+				_map_bytes[o + 2] = MahoganyArt.zone(tx, ty)
+				_map_bytes[o + 3] = MahoganyArt.hearth(tx, ty)
+			elif _lake:
+				_map_bytes[o + 2] = RageArt.zone(tx, ty)
+				_map_bytes[o + 3] = RageLayout.dock(tx, ty)
+			elif _whirl:
+				_map_bytes[o + 2] = WhirlLayout.zone(tx, ty)
+				_map_bytes[o + 3] = WhirlArt.glow(tx, ty)
+			elif _bell:
+				_map_bytes[o + 2] = BellArt.zone(tx, ty)
+				_map_bytes[o + 3] = BellArt.field(tx, ty)
 			if kind == Gen.WALL:
 				for r in _SHOT_PER:
 					var row := (r0 + j * _SHOT_PER + r) * shot_cols + c0 + i * _SHOT_PER
@@ -681,8 +786,8 @@ func _stamp_ground(s: int, tx0: int, ty0: int) -> void:
 	_stamp_trunks(tx0, ty0, c0, r0)
 	_slot_leaf[s] = leaf
 	# Gruta das Ilhas Espuma: a espuma já é o ar do canal; névoa macia e vagalume de lagoa não são daqui.
-	_slot_mist[s] = PackedVector2Array() if _foam or _climb else mist
-	_slot_fly[s] = PackedVector2Array() if _foam or _climb else fly
+	_slot_mist[s] = PackedVector2Array() if _foam or _climb or _tower or _aerie or _ruins or _mall or _azalea or _theater or _dojo or _burned or _winter or _olivine or _lake or _whirl or _blackthorn or _bell or _silver else mist
+	_slot_fly[s] = PackedVector2Array() if _foam or _climb or _tower or _aerie or _ruins or _mall or _azalea or _theater or _dojo or _burned or _winter or _olivine or _lake or _whirl or _blackthorn or _bell or _silver else fly
 	_map_dirty = true
 	_atmo_dirty = true
 	shot_version += 1
@@ -697,7 +802,7 @@ func _stamp_deco(s: int, tx0: int, ty0: int, part: int) -> void:
 		_deco_spots.clear()
 	for j in range(part * DECO_ROWS, (part + 1) * DECO_ROWS):
 		for i in Gen.CHUNK:
-			if Gen.terrain(tx0 + i, ty0 + j) == Gen.FLOOR:
+			if Gen.terrain(tx0 + i, ty0 + j) == Gen.FLOOR or _lake:
 				var before := _deco_spots.size()
 				deco.tile(tx0 + i, ty0 + j, _deco_spots)
 				for k in range(before, _deco_spots.size()):
@@ -846,6 +951,37 @@ func _apply_deco() -> void:
 		elif _climb:
 			relief.climb(buf)
 			relief.stamp_gates(window_rect())
+		elif _tower:
+			relief.tower(buf, window_rect())
+			relief.stamp_gates(window_rect())
+		elif _aerie:
+			relief.aerie(buf)
+		elif _ruins:
+			relief.ruins(buf)
+		elif _mall:
+			relief.mall(buf)
+		elif _theater:
+			relief.theater(buf)
+		elif _dojo:
+			relief.dojo(buf)
+		elif _azalea:
+			relief.glasshouse(buf)
+		elif _olivine:
+			relief.beacon(buf)
+		elif _blackthorn:
+			relief.dragon_den(buf)
+		elif _silver:
+			relief.mountain(buf)
+		elif _burned:
+			relief.scorched(buf)
+		elif _winter:
+			relief.winterhouse(buf)
+		elif _lake:
+			relief.flooded(buf)
+		elif _whirl:
+			relief.whirls(buf)
+		elif _bell:
+			relief.belfry(buf)
 		else:
 			relief.cave(buf)
 		if not _safari:
@@ -1003,6 +1139,13 @@ func mark_foam(tile: Vector2i) -> void:
 		_map_dirty = true
 
 
+## Torre Queimada: o canal B do tile (estágio do piso) muda sem carimbar o pedaço de novo.
+func mark_burned(tile: Vector2i) -> void:
+	if window_rect().has_point(Vector2(tile) * float(Gen.TILE)):
+		_map_bytes[(posmod(tile.y, WIN_TH) * WIN_TW + posmod(tile.x, WIN_TW)) * 4 + 2] = BurnedArt.zone(tile.x, tile.y)
+		_map_dirty = true
+
+
 ## Ilhas Espuma, por pedra: px de arte já raspados do sulco, setas acesas e a frente do gelo no canal (SeafoamTide).
 func set_foam_rails(gone: Vector3, near: Vector3, front: Vector3) -> void:
 	_terrain_mat.set_shader_parameter("foam_gone", gone)
@@ -1018,13 +1161,25 @@ func set_foam_rock(i: int, at: Vector2) -> void:
 
 ## Estrada Vitória: a silhueta da fachada da porta com o pé em `foot` (null: saiu).
 func set_gate_mask(foot: Vector2, mask: Image) -> void:
-	if not _climb or relief == null:
+	if not (_climb or _tower) or relief == null:
 		return
 	if mask == null:
 		relief.gates.erase(foot)
 	else:
 		relief.gates[foot] = mask
 	_deco_dirty = true
+
+
+## Torre Sprout: as peças soltas que estão paradas (x, y do pé, peça), para a silhueta delas entrar na profundidade.
+func set_loose(list: PackedVector3Array) -> void:
+	if _tower and relief != null:
+		relief.loose = list
+		_deco_dirty = true
+
+
+## Torre Sprout, Ginásio de Violet e Ruínas de Alph: um uniforme do piso (terrain_sprout, terrain_violet, terrain_alph) ou das peças (scenery_deco.gdshader).
+func set_tower(name_: StringName, value: Variant, deco := false) -> void:
+	(_deco.material as ShaderMaterial if deco else _terrain_mat).set_shader_parameter(name_, value)
 
 
 func _hall_wave(radius: float) -> void:

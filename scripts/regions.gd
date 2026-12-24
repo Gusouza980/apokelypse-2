@@ -98,6 +98,9 @@ class BadgeSet:
 	var wave_stun := 0.0
 	## Campeão: vagas de ataque a mais na run.
 	var slot_dmg := 0
+	## Johto: fração a mais de vida máxima e de dano dos golpes do jogador.
+	var hp_k := 0.0
+	var dmg_k := 0.0
 
 
 class Region:
@@ -152,6 +155,8 @@ static var run_sets: Array[BadgeSet] = []
 static var second_wind: BadgeSet = null
 static var second_wind_used := false
 static var slot_dmg := 0
+static var set_hp := 1.0 ## fator da vida máxima (Fibra de Johto)
+static var set_dmg := 1.0 ## fator do dano dos golpes do jogador (Punho de Lenda)
 
 
 static func ensure() -> void:
@@ -248,6 +253,7 @@ static func _site_from(sd: Dictionary, region_id: String) -> Site:
 		s.hard_skin = str(sd["hard_skin"]["id"])
 		s.hard_skin_dex = int(sd["hard_skin"]["dex"])
 	s.boss_name = str(sd.get("boss_name", ""))
+	s.team = PackedInt32Array(sd.get("team", [])) # final com treinador sem ginásio (Monte Prateado)
 	if sd.has("gym"):
 		var g: Dictionary = sd["gym"]
 		s.leader = str(g["leader"])
@@ -274,6 +280,8 @@ static func _set_from(bd: Dictionary, region_id: String) -> BadgeSet:
 	b.wave_time = float(bd.get("wave_time", 0.0))
 	b.wave_stun = float(bd.get("wave_stun", 0.0))
 	b.slot_dmg = int(bd.get("slot_dmg", 0))
+	b.hp_k = float(bd.get("hp_k", 0.0))
+	b.dmg_k = float(bd.get("dmg_k", 0.0))
 	return b
 
 
@@ -535,6 +543,20 @@ static func region_open(save: Dictionary, region_id: String) -> bool:
 	return false
 
 
+## A região em que o jogador está: a última aberta (a primeira, enquanto a final dela não for vencida). O modo debug abre
+## todas, e aí vale a primeira ainda não concluída.
+static func current_region(save: Dictionary) -> String:
+	ensure()
+	var out := regions[0].id
+	for r in regions:
+		if not region_open(save, r.id):
+			break
+		out = r.id
+		if not region_done(save, r.id):
+			break
+	return out
+
+
 ## Por que o local está fechado ("" = aberto). Ordem livre: só os requisitos de `requires` travam. As insígnias vêm
 ## antes dos locais no motivo (dizem mais: "Exige 8 insígnias" em vez de "vença a Floresta" num save novo).
 static func lock_reason(save: Dictionary, site_id: String) -> String:
@@ -739,7 +761,11 @@ static func begin_run(save: Dictionary) -> void:
 	second_wind = null
 	second_wind_used = false
 	slot_dmg = 0
+	set_hp = 1.0
+	set_dmg = 1.0
 	for b in run_sets:
+		set_hp += b.hp_k
+		set_dmg += b.dmg_k
 		if b.id == SET_SECOND_WIND and second_wind == null:
 			second_wind = b
 		elif b.id == SET_CHAMPION:

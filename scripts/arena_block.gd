@@ -84,6 +84,46 @@ const BOULDER_FOOT := Vector2(32, 58)
 ## Muralha do Articuno (estilo "tidewall"): crista de gelo do mar que rompe a junta do basalto. Em cima da folha, 2 quadros
 ## deitada (inteira, rachada); embaixo, 2 de pé. Os quadros têm folga em volta da área sólida (a silhueta passa uns px dela)
 ## e TIDEWALL_FOOT linhas abaixo do pé. `set_frame` escolhe; a sombra e a geada do chão são do FrostArenaArt.
+## Poste da arena do Ancião Li (estilo "sproutpost"; tools/paint_sprout_arena.gd): inteiro e rachado (já serviu).
+const SPROUTPOST := preload("res://assets/arena/sprout/post.png")
+const SPROUTPOST_CELL := Vector2(64, 88)
+const SPROUTPOST_FOOT := Vector2(32, 80)
+## Obelisco da arena do Enxame (estilo "alphpost"; tools/paint_alph.py): os mesmos quadros e pé em meio da célula.
+const ALPHPOST := preload("res://assets/arena/alph/post.png")
+const ALPHPOST_CELL := Vector2(64, 100)
+const ALPHPOST_FOOT := Vector2(32, 92)
+## Pilar espelhado da arena da Whitney (estilo "goldenrodpost"; tools/paint_goldenrod.py): aceso e rachado, apagado.
+const GOLDENRODPOST := preload("res://assets/arena/goldenrod/post.png")
+const GOLDENRODPOST_CELL := Vector2(64, 88)
+const GOLDENRODPOST_FOOT := Vector2(32, 80)
+## Castiçal da arena do Morty (estilo "ecruteakpost"; tools/paint_ecruteak.py): apagado e aceso (as chamas são da mecânica).
+const ECRUTEAKPOST := preload("res://assets/arena/ecruteak/post.png")
+## Alavanca da arena do Chuck (estilo "cianwoodpost"; tools/paint_cianwood.py): pronta, puxada e em descanso.
+const CIANWOODPOST := preload("res://assets/arena/cianwood/post.png")
+## Braseiro da arena do Pryce (estilo "mahoganypost"; tools/paint_mahogany.py): em brasa e apagado (o fogo é do MahoganyFire).
+const MAHOGANYPOST := preload("res://assets/arena/mahogany/post.png")
+## Arena do Bugsy (tools/paint_azalea.py): poste de teia (estilo "azaleapost": inteiro, cortado) e o tronco caído (estilo
+## "azaleatrunk": inteiro, rachado, com o alvo entalhado).
+const AZALEAPOST := preload("res://assets/arena/azalea/post.png")
+const AZALEAPOST_CELL := Vector2(64, 88)
+const AZALEAPOST_FOOT := Vector2(32, 80)
+const AZALEATRUNK := preload("res://assets/arena/azalea/trunk.png")
+const AZALEATRUNK_CELL := Vector2(144, 112)
+const AZALEATRUNK_FOOT := Vector2(72, 100)
+## Arena da Torre Queimada (tools/paint_burned.py): encaixe de pedra das vigas (estilo "burnedpost"). A viga, de pé ou caída, é do
+## BurnedBeams: o muro dela tem o estilo "hidden", que só tem colisão.
+const BURNEDPOST := preload("res://assets/arena/burned/socket.png")
+const BURNEDPOST_CELL := Vector2(48, 56)
+const BURNEDPOST_FOOT := Vector2(24, 48)
+## Arena da Jasmine (tools/paint_olivine.py): o espelho do farol num bloco de pedra (estilo "olivinepost"). O disco que gira é do
+## OlivineMirrorView.
+const OLIVINEPOST := preload("res://assets/arena/olivine/post.png")
+const OLIVINEPOST_CELL := Vector2(64, 88)
+const OLIVINEPOST_FOOT := Vector2(32, 79)
+## Arena da Clair (tools/paint_blackthorn.py): a estátua que cospe, virada para o meio (estilos "blackthornpost_e" e "blackthornpost_w").
+const BLACKTHORNPOST := preload("res://assets/arena/blackthorn/post.png")
+const BLACKTHORNPOST_CELL := Vector2(64, 88)
+const BLACKTHORNPOST_FOOT := Vector2(32, 79)
 const TIDEWALL := preload("res://assets/arena/frost/wall.png")
 const TIDEWALL_LYING := Vector2i(160, 78)
 const TIDEWALL_STANDING := Vector2i(48, 190)
@@ -133,6 +173,48 @@ func setup(rect: Rect2i, is_gate: bool, group: String, face_px: float, pal: Pack
 	if style == "boulder":
 		_tex = BOULDER
 		add_to_group("arena_block") # BodyHalo: a pilha tampa o jogador
+		return
+	if style == "sproutpost":
+		_tex = SPROUTPOST
+		add_to_group("arena_block")
+		return
+	if style == "mahoganypost":
+		_tex = MAHOGANYPOST
+		add_to_group("arena_block")
+		return
+	if style == "cianwoodpost":
+		_tex = CIANWOODPOST
+		add_to_group("arena_block")
+		return
+	if style == "ecruteakpost":
+		_tex = ECRUTEAKPOST
+		add_to_group("arena_block")
+		return
+	if style == "goldenrodpost":
+		_tex = GOLDENRODPOST
+		add_to_group("arena_block")
+		return
+	if style == "alphpost":
+		_tex = ALPHPOST
+		add_to_group("arena_block")
+		return
+	if style == "azaleapost" or style == "azaleatrunk":
+		_tex = AZALEAPOST if style == "azaleapost" else AZALEATRUNK
+		add_to_group("arena_block")
+		return
+	if style == "hidden":
+		return
+	if style.begins_with("blackthornpost"):
+		_tex = BLACKTHORNPOST
+		frame = 1 if style.ends_with("_w") else 0
+		add_to_group("arena_block")
+		return
+	if style == "olivinepost":
+		_tex = OLIVINEPOST
+		add_to_group("arena_block")
+		return
+	if style == "burnedpost":
+		_tex = BURNEDPOST
 		return
 	if style == "tidewall":
 		_tex = TIDEWALL
@@ -200,6 +282,11 @@ func top_point() -> Vector2:
 	return global_position + Vector2(0.0, -float((_face + 10) * PX))
 
 
+## Pancada: a peça treme por um instante.
+func jolt() -> void:
+	_shake = 2.0
+
+
 func set_rise(v: float) -> void:
 	var nv := clampf(v, 0.0, 1.0)
 	if nv != rise:
@@ -262,6 +349,33 @@ func _draw() -> void:
 	# Sombra no chão, para baixo e à direita (sol de cima-esquerda, como as árvores); a lata e a bobina são redondas.
 	if style == "boulder":
 		draw_texture_rect_region(_tex, Rect2(-BOULDER_FOOT * PX, BOULDER_CELL * PX), Rect2(Vector2(frame * BOULDER_CELL.x, 0), BOULDER_CELL))
+		return
+	if style == "sproutpost":
+		draw_texture_rect_region(_tex, Rect2(-SPROUTPOST_FOOT * PX, SPROUTPOST_CELL * PX), Rect2(Vector2(frame * SPROUTPOST_CELL.x, 0), SPROUTPOST_CELL))
+		return
+	if style == "ecruteakpost" or style == "cianwoodpost" or style == "mahoganypost":
+		draw_texture_rect_region(_tex, Rect2(-GOLDENRODPOST_FOOT * PX, GOLDENRODPOST_CELL * PX), Rect2(Vector2(frame * GOLDENRODPOST_CELL.x, 0), GOLDENRODPOST_CELL))
+		return
+	if style == "goldenrodpost":
+		draw_texture_rect_region(_tex, Rect2(-GOLDENRODPOST_FOOT * PX, GOLDENRODPOST_CELL * PX), Rect2(Vector2(frame * GOLDENRODPOST_CELL.x, 0), GOLDENRODPOST_CELL))
+		return
+	if style == "alphpost":
+		draw_texture_rect_region(_tex, Rect2(-ALPHPOST_FOOT * PX, ALPHPOST_CELL * PX), Rect2(Vector2(frame * ALPHPOST_CELL.x, 0), ALPHPOST_CELL))
+		return
+	if style == "burnedpost":
+		draw_texture_rect_region(_tex, Rect2(-BURNEDPOST_FOOT * PX, BURNEDPOST_CELL * PX), Rect2(Vector2.ZERO, BURNEDPOST_CELL))
+		return
+	if style.begins_with("blackthornpost"):
+		draw_texture_rect_region(_tex, Rect2(-BLACKTHORNPOST_FOOT * PX, BLACKTHORNPOST_CELL * PX), Rect2(Vector2(frame * BLACKTHORNPOST_CELL.x, 0), BLACKTHORNPOST_CELL))
+		return
+	if style == "olivinepost":
+		draw_texture_rect_region(_tex, Rect2(-OLIVINEPOST_FOOT * PX, OLIVINEPOST_CELL * PX), Rect2(Vector2.ZERO, OLIVINEPOST_CELL))
+		return
+	if style == "azaleapost":
+		draw_texture_rect_region(_tex, Rect2(-AZALEAPOST_FOOT * PX, AZALEAPOST_CELL * PX), Rect2(Vector2(frame * AZALEAPOST_CELL.x, 0), AZALEAPOST_CELL))
+		return
+	if style == "azaleatrunk":
+		draw_texture_rect_region(_tex, Rect2(-AZALEATRUNK_FOOT * PX + Vector2(jitter, 0), AZALEATRUNK_CELL * PX), Rect2(Vector2(frame * AZALEATRUNK_CELL.x, 0), AZALEATRUNK_CELL))
 		return
 	if style == "pylon":
 		draw_texture_rect_region(_tex, Rect2(x0, -float((_top + _face) * PX), w, float((_top + _face) * PX)), Rect2(frame * _w, 0, _w, _top + _face))

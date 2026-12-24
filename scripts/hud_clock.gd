@@ -94,6 +94,8 @@ func tick(_delta: float) -> void:
 		view = "finale"
 		if stage < 0:
 			secs -= int(limit)
+			if _view != view and th != null: # o final pode ter sido escolhido durante a run (Safári, Torre Queimada)
+				_finale_label = th.finale_clock()
 	if secs != _secs or view != _view:
 		_secs = secs
 		_view = view

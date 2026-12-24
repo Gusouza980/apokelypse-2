@@ -46,8 +46,82 @@ static func victory(target: Image) -> RefCounted:
 	return new(target, false, false, false, false, true)
 
 
+## Torre Sprout: as peças de SproutArt, as soltas paradas (`loose`) e o pilar (`gates`).
+static func sprout(target: Image) -> RefCounted:
+	return new(target, false, false, false, false, false, true)
+
+
+## Ginásio de Violet: as peças de VioletArt.
+static func violet(target: Image) -> RefCounted:
+	return new(target, false, false, false, false, false, false, true)
+
+
+## Ruínas de Alph: as peças de AlphArt.
+static func alph(target: Image) -> RefCounted:
+	return new(target, false, false, false, false, false, false, false, true)
+
+
+static func goldenrod(target: Image) -> RefCounted:
+	return new(target, false, false, false, false, false, false, false, false, true)
+
+
+## Ginásio de Azalea: as peças de AzaleaArt.
+static func azalea(target: Image) -> RefCounted:
+	return new(target, false, false, false, false, false, false, false, false, false, true)
+
+
+## Ginásio de Ecruteak: as peças de EcruteakArt.
+static func ecruteak(target: Image) -> RefCounted:
+	return new(target, false, false, false, false, false, false, false, false, false, false, true)
+
+
+## Ginásio de Cianwood: as peças de CianwoodArt.
+static func cianwood(target: Image) -> RefCounted:
+	return new(target, false, false, false, false, false, false, false, false, false, false, false, true)
+
+
+## Torre Queimada: as peças de BurnedArt.
+static func burned(target: Image) -> RefCounted:
+	return new(target, false, false, false, false, false, false, false, false, false, false, false, false, true)
+
+
+## Ginásio de Mahogany: as peças de MahoganyArt.
+static func mahogany(target: Image) -> RefCounted:
+	return new(target, false, false, false, false, false, false, false, false, false, false, false, false, false, true)
+
+
+## Lago da Fúria: as peças de RageArt.
+static func lake(target: Image) -> RefCounted:
+	return new(target, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, true)
+
+
+## Ilhas Redemoinho: as peças de WhirlArt.
+static func whirl(target: Image) -> RefCounted:
+	return new(target, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, true)
+
+
+## Torre Sino: as peças de BellArt.
+static func bell(target: Image) -> RefCounted:
+	return new(target, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, true)
+
+
 ## `plant`: Usina, com as peças altas do atlas dela e o gerador (a máscara 4).
-func _init(target: Image, league: bool, plant := false, bases_only := false, foam_art := false, climb := false) -> void:
+## Ginásio de Olivine: as peças de OlivineArt.
+static func olivine(target: Image) -> RefCounted:
+	return new(target, false, false, false, false, false, false, false, false, false, false, false, false, false, false, true)
+
+
+## Ginásio de Blackthorn: as peças de BlackthornArt.
+static func blackthorn(target: Image) -> RefCounted:
+	return new(target, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, true)
+
+
+## Monte Prateado: as peças de SilverArt.
+static func silver(target: Image) -> RefCounted:
+	return new(target, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, true)
+
+
+func _init(target: Image, league: bool, plant := false, bases_only := false, foam_art := false, climb := false, tower := false, aerie_art := false, alph_art := false, mall_art := false, azalea_art := false, theater_art := false, dojo_art := false, burned_art := false, winter_art := false, olivine_art := false, lake_art := false, whirl_art := false, blackthorn_art := false, bell_art := false, silver_art := false) -> void:
 	depth = target
 	_near.resize(GRID * GRID)
 	_heads.resize(GRID * GRID)
@@ -59,15 +133,15 @@ func _init(target: Image, league: bool, plant := false, bases_only := false, foa
 	radii.resize(MAX_BASES)
 	if bases_only:
 		return
-	if climb:
+	if climb or tower:
 		_gate_codes = Image.create(GATE_FOOT.x * 2, GATE_FOOT.y + 1, false, Image.FORMAT_R8)
 		for y in GATE_FOOT.y + 1:
 			_gate_codes.fill_rect(Rect2i(0, y, GATE_FOOT.x * 2, 1), Color(float(GATE_FOOT.y + 1 - y) / 255.0, 0, 0))
 	for y in FOOT.y + 1:
 		_codes.fill_rect(Rect2i(0, y, SIZE.x, 1), Color(float(FOOT.y + 1 - y) / 255.0, 0, 0))
-	var atlas := (VictoryArt.ART if climb else SeafoamArt.ART if foam_art else LEAGUE if league else (Deco.PLANT_ART if plant else Deco.CAVE_ART)).get_image()
+	var atlas := (WhirlArt.ART if whirl_art else MahoganyArt.ART if winter_art else SilverArt.ART if silver_art else BlackthornArt.ART if blackthorn_art else OlivineArt.ART if olivine_art else BellArt.ART if bell_art else RageArt.ART if lake_art else BurnedArt.ART if burned_art else CianwoodArt.ART if dojo_art else EcruteakArt.ART if theater_art else AzaleaArt.ART if azalea_art else GoldenrodArt.ART if mall_art else AlphArt.ART if alph_art else VioletArt.ART if aerie_art else SproutArt.ART if tower else VictoryArt.ART if climb else SeafoamArt.ART if foam_art else LEAGUE if league else (Deco.PLANT_ART if plant else Deco.CAVE_ART)).get_image()
 	# Exclui brilho, reflexos, sombras e o cascalho de chão.
-	for i in (VictoryArt.LOW if climb else SeafoamArt.LOW if foam_art else 16 if league else (PlantLayout.LOW if plant else 12)):
+	for i in (WhirlArt.LOW if whirl_art else MahoganyArt.LOW if winter_art else SilverArt.LOW if silver_art else BlackthornArt.LOW if blackthorn_art else OlivineArt.LOW if olivine_art else BellArt.LOW if bell_art else RageArt.LOW if lake_art else BurnedArt.LOW if burned_art else CianwoodArt.LOW if dojo_art else EcruteakArt.LOW if theater_art else AzaleaArt.LOW if azalea_art else GoldenrodArt.LOW if mall_art else AlphArt.LOW if alph_art else VioletArt.LOW if aerie_art else SproutArt.LOW if tower else VictoryArt.LOW if climb else SeafoamArt.LOW if foam_art else 16 if league else (PlantLayout.LOW if plant else 12)):
 		var mask := atlas.get_region(Rect2i(Vector2i(i % 4, i / 4) * SIZE, SIZE))
 		for y in SIZE.y:
 			for x in SIZE.x:
@@ -137,21 +211,26 @@ func plant(buf: PackedFloat32Array) -> void:
 ## Ilhas Espuma: peças altas de SeafoamArt e as pedras, que só entram com a janela em cima delas (as texturas dão a volta).
 func foam(buf: PackedFloat32Array, area: Rect2) -> void:
 	_reset()
-	for i in range(0, buf.size(), Deco.INSTANCE_FLOATS):
-		if int(buf[i + 8]) != Deco.SPIRE:
-			continue
-		var piece := int(buf[i + 9])
-		if piece >= SeafoamArt.LOW:
-			continue
-		var at := Vector2(buf[i + 10], buf[i + 11])
-		_positions.append(Vector3(at.x, at.y, piece * 2))
-		for b in SeafoamArt.BASES:
-			if int(b.x) == piece:
-				_base(at + Vector2(b.y, SeafoamArt.BASE_Y), b.z)
+	_placed(buf, SeafoamArt.LOW, SeafoamArt.BASES, SeafoamArt.BASE_Y)
 	for g in guests:
 		if area.has_point(g):
 			_positions.append(Vector3(g.x, g.y, SeafoamArt.Piece.BOULDER * 2))
 	_finish()
+
+
+## Peças altas (abaixo de `low`) de um atlas de local, com as bases de `bases` (peça, x, raio) a `base_y` do pé.
+func _placed(buf: PackedFloat32Array, low: int, bases: Array[Vector3], base_y: float, codes := 4096) -> void:
+	for i in range(0, buf.size(), Deco.INSTANCE_FLOATS):
+		if int(buf[i + 8]) != Deco.SPIRE:
+			continue
+		var piece := int(buf[i + 9]) % codes
+		if piece >= low:
+			continue
+		var at := Vector2(buf[i + 10], buf[i + 11])
+		_positions.append(Vector3(at.x, at.y, piece * 2))
+		for b in bases:
+			if int(b.x) == piece:
+				_base(at + Vector2(b.y, base_y), b.z)
 
 
 ## Estrada Vitória: peças altas de VictoryArt e a silhueta das fachadas que estão de pé (`gates`: pé e máscara, em px de arte).
@@ -162,17 +241,116 @@ const GATE_FOOT := Vector2i(72, 100)
 
 func climb(buf: PackedFloat32Array) -> void:
 	_reset()
-	for i in range(0, buf.size(), Deco.INSTANCE_FLOATS):
-		if int(buf[i + 8]) != Deco.SPIRE:
-			continue
-		var piece := int(buf[i + 9])
-		if piece >= VictoryArt.LOW:
-			continue
-		var at := Vector2(buf[i + 10], buf[i + 11])
-		_positions.append(Vector3(at.x, at.y, piece * 2))
-		for b in VictoryArt.BASES:
-			if int(b.x) == piece:
-				_base(at + Vector2(b.y, VictoryArt.BASE_Y), b.z)
+	_placed(buf, VictoryArt.LOW, VictoryArt.BASES, VictoryArt.BASE_Y)
+	_finish()
+
+
+## Torre Sprout: `loose` são as peças soltas paradas (x, y do pé, peça); o obstáculo delas é do nó (SproutLoose).
+var loose := PackedVector3Array()
+
+
+func tower(buf: PackedFloat32Array, area: Rect2) -> void:
+	_reset()
+	_placed(buf, SproutArt.LOW, SproutArt.BASES, SproutArt.BASE_Y)
+	for p in loose:
+		if area.has_point(Vector2(p.x, p.y)):
+			_positions.append(Vector3(p.x, p.y, p.z * 2.0))
+	_finish()
+
+
+func aerie(buf: PackedFloat32Array) -> void:
+	_reset()
+	_placed(buf, VioletArt.LOW, VioletArt.BASES, VioletArt.BASE_Y)
+	_finish()
+
+
+## Ruínas de Alph: peças altas de AlphArt.
+func ruins(buf: PackedFloat32Array) -> void:
+	_reset()
+	_placed(buf, AlphArt.LOW, AlphArt.BASES, AlphArt.BASE_Y)
+	_finish()
+
+
+## Ginásio de Goldenrod: peças altas de GoldenrodArt.
+func mall(buf: PackedFloat32Array) -> void:
+	_reset()
+	_placed(buf, GoldenrodArt.LOW, GoldenrodArt.bases(), GoldenrodArt.BASE_Y)
+	_finish()
+
+
+## Ginásio de Ecruteak: peças altas de EcruteakArt (os biombos trocam de lugar com EcruteakLayout.plan).
+func theater(buf: PackedFloat32Array) -> void:
+	_reset()
+	_placed(buf, EcruteakArt.LOW, EcruteakArt.bases(), EcruteakArt.BASE_Y)
+	_finish()
+
+
+## Ginásio de Cianwood: peças altas de CianwoodArt.
+func winterhouse(buf: PackedFloat32Array) -> void:
+	_reset()
+	_placed(buf, MahoganyArt.LOW, MahoganyArt.bases(), MahoganyArt.BASE_Y)
+	_finish()
+
+
+func dojo(buf: PackedFloat32Array) -> void:
+	_reset()
+	_placed(buf, CianwoodArt.LOW, CianwoodArt.bases(), CianwoodArt.BASE_Y)
+	_finish()
+
+
+## Ginásio de Azalea: peças altas de AzaleaArt.
+func glasshouse(buf: PackedFloat32Array) -> void:
+	_reset()
+	_placed(buf, AzaleaArt.LOW, AzaleaArt.BASES, AzaleaArt.BASE_Y)
+	_finish()
+
+
+## Torre Queimada: peças altas de BurnedArt.
+func scorched(buf: PackedFloat32Array) -> void:
+	_reset()
+	_placed(buf, BurnedArt.LOW, BurnedArt.BASES, BurnedArt.BASE_Y)
+	_finish()
+
+
+## Ginásio de Olivine: peças altas de OlivineArt.
+func beacon(buf: PackedFloat32Array) -> void:
+	_reset()
+	_placed(buf, OlivineArt.LOW, OlivineArt.bases(), OlivineArt.BASE_Y)
+	_finish()
+
+
+## Lago da Fúria: peças altas de RageArt.
+func flooded(buf: PackedFloat32Array) -> void:
+	_reset()
+	_placed(buf, RageArt.LOW, RageArt.BASES, RageArt.BASE_Y, 32) # a peça vem com 32 × a altura do chão (SceneryDeco)
+	_finish()
+
+
+## Ilhas Redemoinho: peças altas de WhirlArt.
+func whirls(buf: PackedFloat32Array) -> void:
+	_reset()
+	_placed(buf, WhirlArt.LOW, WhirlArt.BASES, WhirlArt.BASE_Y)
+	_finish()
+
+
+## Ginásio de Blackthorn: peças altas de BlackthornArt.
+func dragon_den(buf: PackedFloat32Array) -> void:
+	_reset()
+	_placed(buf, BlackthornArt.LOW, BlackthornArt.bases(), BlackthornArt.BASE_Y)
+	_finish()
+
+
+## Torre Sino: peças altas de BellArt.
+func belfry(buf: PackedFloat32Array) -> void:
+	_reset()
+	_placed(buf, BellArt.LOW, BellArt.BASES, BellArt.BASE_Y, BellArt.CODES) # a peça do sino vem com o número dele (SceneryDeco)
+	_finish()
+
+
+## Monte Prateado: peças altas de SilverArt.
+func mountain(buf: PackedFloat32Array) -> void:
+	_reset()
+	_placed(buf, SilverArt.LOW, SilverArt.bases(), SilverArt.BASE_Y)
 	_finish()
 
 
@@ -316,8 +494,20 @@ func _base(at: Vector2, radius: float) -> void:
 func resolve(at: Vector2, body: float, test_only: bool) -> Vector2:
 	if suspended or (body <= REACH and _near[_key(floori(at.x / CELL), floori(at.y / CELL))] == 0):
 		return at
-	var reach := body + 24.0
 	var result := at
+	if body <= REACH and not test_only:
+		# Corpo comum (a horda inteira): a lista de quem encosta neste tile, uma leitura em vez de até 16 células.
+		var k := _touch[(floori(at.y / CELL) & 255) * GRID + (floori(at.x / CELL) & 255)]
+		while k >= 0:
+			var b := _touch_id[k]
+			var room := body + radii[b]
+			var away := result - centers[b]
+			var gap := away.length_squared()
+			if gap < room * room:
+				result = centers[b] + (away / sqrt(gap) if gap > 0.0001 else Vector2.DOWN) * room
+			k = _touch_next[k]
+		return result
+	var reach := body + 24.0
 	for y in range(floori((at.y - reach) / CELL), floori((at.y + reach) / CELL) + 1):
 		for x in range(floori((at.x - reach) / CELL), floori((at.x + reach) / CELL) + 1):
 			var i := _heads[_key(x, y)]

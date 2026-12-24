@@ -35,6 +35,19 @@ uniform bool foam_set = false; // Ilhas Espuma: cd.y é só a peça (mais de 32,
 uniform int plant_lit = 0;
 // Estrada Vitória: a peça do braseiro (três quadros seguidos no atlas); alfa 0,85 é brasa, que pulsa sempre (-1 = outro mapa).
 uniform int fire_piece = -1;
+// Torre Sprout: a peça do sino (parado, pendendo a oeste, pendendo a leste). Os do lado `bell_ring` (rumo; zero = nenhum) do
+// pilar tocam; as folhas das lanternas (alfa 0,85) passam do fogo ao fogo-fátuo com `lamp_ghost`.
+uniform int bell_piece = -1;
+uniform vec2 bell_ring = vec2(0.0);
+uniform vec2 bell_mid = vec2(0.0);
+uniform float lamp_ghost = 0.0;
+// Lago da Fúria: o nível da água (-1 = outro mapa). cd.y = peça + 32 × altura do chão no pé (0 a 63: o dado da instância é meia precisão): o que está abaixo do
+// nível fica debaixo d'água, com a linha da superfície em volta da peça.
+uniform float rage_level = -1.0;
+// Torre Sino: cd.y = peça + 64 × número do sino (0 = outra peça). Estado de cada sino em bell_state: 0 pronto, 1 tocando, 2 descansando,
+// 3 aceso pelo fogo sagrado.
+uniform bool belfry = false;
+uniform float bell_state[24];
 const float CELL = 16.0;
 
 varying vec4 cd;
@@ -77,12 +90,36 @@ void fragment() {
 	bool cave = float_cell >= 0 && column >= 0 && column < 4;
 	if (cave && plant) {
 		int code = int(cd.y + 0.5);
+		float ground = float(code >> 5) / 63.0;
+		if (rage_level >= 0.0) code = code & 31;
+		int bell_no = belfry ? code >> 6 : 0;
+		if (belfry) code = code & 63;
 		int piece = foam_set ? code : code & 31;
 		int sector = foam_set ? 0 : code >> 5;
+		if (piece == bell_piece && dot(bell_ring, bell_ring) > 0.0 && dot(normalize(base - bell_mid), bell_ring) > 0.72) piece += int(mod(floor(t * 9.0 + ph), 4.0)) == 0 ? 0 : (int(mod(floor(t * 9.0 + ph), 4.0)) == 2 ? 0 : (int(mod(floor(t * 9.0 + ph), 4.0)) == 1 ? 1 : 2));
 		if (piece == fire_piece) piece += int(mod(floor(t * 7.0 + ph * 5.0), 3.0));
 		c = texelFetch(formations, ivec2(floor(UV * vec2(96.0, 80.0))) + ivec2((piece & 3) * 96, (piece >> 2) * 80), 0);
+		if (rage_level >= 0.0 && ground < rage_level) {
+			// Água em volta da peça: 0,01 de fundura = 0,55 px de arte de peça coberta.
+			vec2 q = floor(UV * vec2(96.0, 80.0));
+			float top = 58.0 - (rage_level - ground) * 55.0 + round(sin(t * 2.0 + q.x * 0.35 + ph) * 0.8);
+			if (q.y > top && c.a > 0.02) {
+				if (c.a > 0.5 && q.y < top + 2.0) c = vec4(0.70, 0.86, 0.84, 1.0);
+				else c = vec4(mix(c.rgb, vec3(0.075, 0.180, 0.225), 0.72), c.a > 0.5 ? max(0.0, 0.78 - (q.y - top) * 0.035) : 0.0);
+			}
+		}
+		if (bell_no > 0) {
+			float st = bell_state[bell_no - 1];
+			if (st > 0.5 && st < 1.5) piece += int[4](1, 0, 2, 0)[int(mod(floor(t * 11.0), 4.0))];
+			if (st > 0.5 && st < 1.5) c = texelFetch(formations, ivec2(floor(UV * vec2(96.0, 80.0))) + ivec2((piece & 3) * 96, (piece >> 2) * 80), 0);
+			if (st > 1.5 && st < 2.5 && c.a > 0.9) c.rgb = mix(vec3(dot(c.rgb, vec3(0.3, 0.55, 0.15))), c.rgb, 0.45) * 0.74;
+		}
 		bool live = sector > 0 && ((plant_lit >> (sector - 1)) & 1) != 0;
-		if (fire_piece >= 0) {
+		if (bell_piece >= 0) {
+			if (c.a > 0.8 && c.a < 0.9) c.rgb = mix(c.rgb, c.bgr * vec3(0.95, 0.95, 1.05) + vec3(0.12, 0.06, 0.0), lamp_ghost) * (0.90 + 0.14 * floor(sc_noise(vec2(ph * 9.0, floor(t * 7.0)), 66) * 3.0) * 0.5);
+			if (c.a > 0.7) c.a = 1.0;
+			c.rgb *= mix(vec3(1.0), vec3(0.74, 0.76, 1.02), lamp_ghost);
+		} else if (fire_piece >= 0) {
 			if (c.a > 0.8 && c.a < 0.9) c.rgb *= 0.78 + 0.30 * floor(sc_noise(floor(UV * vec2(24.0, 40.0)) + floor(t * 5.0) * 0.4, 65) * 3.0) * 0.5;
 			if (c.a > 0.7) c.a = 1.0;
 		} else if (c.a > 0.8 && c.a < 0.9) {

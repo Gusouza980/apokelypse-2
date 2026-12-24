@@ -195,7 +195,7 @@ func open(mode := "") -> void:
 
 func focus_default() -> void:
 	if _view == "world":
-		var first: Button = _cards.get(Regions.regions[0].id) if not Regions.regions.is_empty() else null
+		var first: Button = _cards.get(Regions.current_region(_save_data())) if not Regions.regions.is_empty() else null
 		if first:
 			first.grab_focus.call_deferred()
 	elif _nodes.has(_site_id):
@@ -1188,6 +1188,7 @@ func _show_view(which: String) -> void:
 
 func _refresh_world() -> void:
 	var save := _save_data()
+	_world_hint = KeyItems.world_hint(save)
 	for i in Regions.regions.size():
 		var r := Regions.regions[i]
 		var card: Button = _cards[r.id]
@@ -1208,6 +1209,8 @@ func _refresh_world() -> void:
 		elif done and r.champion_title != "":
 			body = "%d / %d locais vencidos · %d / %d insígnias\n%s · %s" % [Regions.sites_won(save, r.id), Regions.sites_total(save, r.id),
 				Regions.badge_count(save, r.id), r.gyms(), r.champion_title, r.done_text]
+		if _is_hint_gen(r.gen) and not open_now:
+			body += "\nBoato: " + _world_hint
 		_card_text(card, r.name, "Geração %d   ·   %s" % [r.gen, "ABERTA" if open_now else "BLOQUEADA"], body,
 			UiStyle.GOLD if open_now else LOCKED)
 	if not _soon_cards.is_empty() and not Regions.regions.is_empty():
@@ -1216,8 +1219,7 @@ func _refresh_world() -> void:
 		var done := Regions.region_done(save, last.id)
 		_card_text(_soon_cards[0], str(up[1]), "Geração %d" % int(up[0]),
 			("%s concluída.\n%s" % [last.name, Regions.next_region_text(last.id)]) if done else "Em breve.", UiStyle.GOLD if done else LOCKED)
-		# As três penas das aves (KeyItems.world_hint): o boato fica no marcador da região seguinte, sem abri-la.
-		_world_hint = KeyItems.world_hint(save)
+		# As três penas das aves (KeyItems.world_hint): se a região do boato ainda não existe, ele fica no marcador dela.
 		for i in _soon_meta.size():
 			if _is_hint_gen(int(_soon_meta[i]["gen"])):
 				_card_text(_soon_cards[i], str(_soon_meta[i]["name"]), "Boato", _world_hint, UiStyle.GOLD)
@@ -1245,7 +1247,7 @@ func _preview_upcoming(soon_id: String) -> void:
 
 func _reset_world_preview() -> void:
 	if not Regions.regions.is_empty():
-		_world_focus_id = Regions.regions[0].id
+		_world_focus_id = Regions.current_region(_save_data())
 		_paint_world_bar()
 
 

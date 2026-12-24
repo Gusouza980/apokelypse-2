@@ -43,6 +43,36 @@ static var tree_grove_fbm := 0.6
 static var foam := false
 ## Estrada Vitória: VictoryLayout (salões fechados, portas, desabamento).
 static var halls := false
+## Torre Sprout: SproutLayout (salão fechado, rombos do assoalho, pontes que correm).
+static var tower := false
+## Ginásio de Violet: VioletLayout (terraços no alto, céu entre eles, banco de nuvens em volta).
+static var aerie := false
+## Ruínas de Alph: AlphLayout (câmaras fechadas, cofres que abrem).
+static var ruins := false
+## Ginásio de Goldenrod: GoldenrodLayout (galeria fechada, vitrines que quebram).
+static var mall := false
+## Ginásio de Ecruteak: EcruteakLayout (teatro fechado, chão falso que as velas revelam).
+static var theater := false
+## Ginásio de Cianwood: CianwoodLayout (dojo entre o costão e o mar).
+static var dojo := false
+## Ginásio de Azalea: AzaleaLayout (estufa fechada).
+static var glasshouse := false
+## Ginásio de Olivine: OlivineLayout (a sala da lanterna do farol).
+static var beacon := false
+## Ginásio de Blackthorn: BlackthornLayout (a Toca dos Dragões, com as bacias no piso).
+static var dragon_den := false
+## Monte Prateado: SilverLayout (quatro trechos e três acampamentos; a subida não tem volta).
+static var mountain := false
+## Torre Queimada: BurnedLayout (salão e porão; piso que cede e portais que a viga fecha).
+static var burned := false
+## Ginásio de Mahogany: MahoganyLayout (casa de inverno fechada).
+static var winterhouse := false
+## Lago da Fúria: RageLayout (altura por tile e um nível de água que sobe e desce).
+static var lake := false
+## Ilhas Redemoinho: WhirlLayout (sete grutas, galerias e raios que alagam).
+static var whirl := false
+## Torre Sino: BellLayout (três andares e as escadas, com porta).
+static var bell := false
 ## Diagnóstico (checks e medição): pedaços calculados e o tempo gasto neles.
 static var chunks_made := 0
 static var gen_usec := 0
@@ -90,6 +120,88 @@ static func configure(theme: SiteTheme) -> void:
 	if halls_now or halls:
 		clear_cache()
 	halls = halls_now
+	var tower_now := theme.site == SproutLayout.SITE
+	if tower_now:
+		SproutLayout.begin()
+	if tower_now or tower:
+		clear_cache()
+	tower = tower_now
+	var aerie_now := theme.site == VioletLayout.SITE
+	if aerie_now or aerie:
+		clear_cache()
+	aerie = aerie_now
+	var ruins_now := theme.site == AlphLayout.SITE
+	if ruins_now:
+		AlphLayout.begin()
+	if ruins_now or ruins:
+		clear_cache()
+	ruins = ruins_now
+	var mall_now := theme.site == GoldenrodLayout.SITE
+	if mall_now:
+		GoldenrodLayout.begin()
+	if mall_now or mall:
+		clear_cache()
+	mall = mall_now
+	var theater_now := theme.site == EcruteakLayout.SITE
+	if theater_now:
+		EcruteakLayout.begin()
+	if theater_now or theater:
+		clear_cache()
+	theater = theater_now
+	var dojo_now := theme.site == CianwoodLayout.SITE
+	if dojo_now:
+		CianwoodLayout.begin()
+	if dojo_now or dojo:
+		clear_cache()
+	dojo = dojo_now
+	var glass_now := theme.site == AzaleaLayout.SITE
+	if glass_now or glasshouse:
+		clear_cache()
+	glasshouse = glass_now
+	var beacon_now := theme.site == OlivineLayout.SITE
+	if beacon_now != beacon:
+		clear_cache()
+	beacon = beacon_now
+	var den_now := theme.site == BlackthornLayout.SITE
+	if den_now != dragon_den:
+		clear_cache()
+	dragon_den = den_now
+	var mountain_now := theme.site == SilverLayout.SITE
+	if mountain_now:
+		SilverLayout.begin()
+	if mountain_now or mountain_now != mountain:
+		clear_cache()
+	mountain = mountain_now
+	var burned_now := theme.site == BurnedLayout.SITE
+	if burned_now:
+		BurnedLayout.begin()
+	if burned_now or burned:
+		clear_cache()
+	burned = burned_now
+	var winter_now := theme.site == MahoganyLayout.SITE
+	if winter_now:
+		MahoganyLayout.begin()
+	if winter_now or winterhouse:
+		clear_cache()
+	winterhouse = winter_now
+	var lake_now := theme.site == RageLayout.SITE
+	if lake_now:
+		RageLayout.begin()
+	if lake_now or lake:
+		clear_cache()
+	lake = lake_now
+	var whirl_now := theme.site == WhirlLayout.SITE
+	if whirl_now:
+		WhirlLayout.begin()
+	if whirl_now or whirl:
+		clear_cache()
+	whirl = whirl_now
+	var bell_now := theme.site == BellLayout.SITE
+	if bell_now:
+		BellLayout.begin()
+	if bell_now or bell:
+		clear_cache()
+	bell = bell_now
 	if theme.tree_lone == tree_lone and theme.tree_grove_hash == tree_grove_hash and theme.tree_grove_fbm == tree_grove_fbm:
 		return
 	tree_lone = theme.tree_lone
@@ -103,6 +215,13 @@ static func forget(cx: int, cy: int) -> void:
 	var s := ((cy & _CMASK) << _CBITS) | (cx & _CMASK)
 	if _kx[s] == cx and _ky[s] == cy:
 		_kx[s] = _NO_CHUNK
+
+
+## Troca o tipo de um tile já calculado, sem refazer o pedaço (a maré do Lago da Fúria). Fora do cache não há o que trocar.
+static func poke(tx: int, ty: int, kind: int) -> void:
+	var s := (((ty >> 4) & _CMASK) << _CBITS) | ((tx >> 4) & _CMASK)
+	if _kx[s] == tx >> 4 and _ky[s] == ty >> 4:
+		_kind[(s << 8) | ((ty & 15) << 4) | (tx & 15)] = kind
 
 
 ## O pedaço (cx, cy) já está no cache?
@@ -236,6 +355,36 @@ static func _make(s: int, cx: int, cy: int) -> void:
 static func _raw_terrain(tx: int, ty: int) -> int:
 	if halls:
 		return VictoryLayout.tile(tx, ty)
+	if tower:
+		return SproutLayout.tile(tx, ty)
+	if aerie:
+		return VioletLayout.tile(tx, ty)
+	if ruins:
+		return AlphLayout.tile(tx, ty)
+	if mall:
+		return GoldenrodLayout.tile(tx, ty)
+	if theater:
+		return EcruteakLayout.tile(tx, ty)
+	if dojo:
+		return CianwoodLayout.tile(tx, ty)
+	if glasshouse:
+		return AzaleaLayout.tile(tx, ty)
+	if beacon:
+		return OlivineLayout.tile(tx, ty)
+	if dragon_den:
+		return BlackthornLayout.tile(tx, ty)
+	if mountain:
+		return SilverLayout.tile(tx, ty)
+	if burned:
+		return BurnedLayout.tile(tx, ty)
+	if winterhouse:
+		return MahoganyLayout.tile(tx, ty)
+	if lake:
+		return RageLayout.tile(tx, ty)
+	if whirl:
+		return WhirlLayout.tile(tx, ty)
+	if bell:
+		return BellLayout.tile(tx, ty)
 	return SeafoamLayout.tile(tx, ty, base_terrain(tx, ty)) if foam else base_terrain(tx, ty)
 
 

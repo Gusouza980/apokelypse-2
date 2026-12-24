@@ -788,6 +788,16 @@ func ignite(stacks: int) -> void:
 	_burn_left = maxf(_burn_left, Balance.burn_first_tick)
 
 
+var _by_map := false ## o golpe em curso vem do cenário (hurt_share)
+
+
+## Golpe do cenário (viga, estátua, casca de gelo): fração da vida máxima, sem o teto por golpe dos líderes (Gyms.hit_cap_pct).
+func hurt_share(k: float, nome: String) -> void:
+	_by_map = true
+	hurt(max_hp * k, nome)
+	_by_map = false
+
+
 ## `echo`: cópia da Infestação (não se reparte de novo).
 func hurt(amount: float, nome: String = "", echo: bool = false) -> void:
 	# Lê e consome a marca de crítico já na entrada: uma morte em cadeia não a herda.
@@ -803,7 +813,7 @@ func hurt(amount: float, nome: String = "", echo: bool = false) -> void:
 		dealt_f = _legend_hit(amount)
 	if is_in_group("gym_member") and max_hp > 0.0:
 		Gyms.ensure()
-		if Gyms.hit_cap_pct > 0.0:
+		if Gyms.hit_cap_pct > 0.0 and not _by_map:
 			dealt_f = minf(dealt_f, maxf(1.0, max_hp * Gyms.hit_cap_pct))
 		if taken_k != 1.0:
 			dealt_f *= taken_k

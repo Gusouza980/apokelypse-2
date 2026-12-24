@@ -87,7 +87,7 @@ func use_relief(player := false, shadow: CanvasItem = null) -> void:
 	if shadow != null:
 		shadow.material = _relief_mat.duplicate()
 	_relief_mat.set_shader_parameter("behind", 0.40 if player else 0.0)
-	_relief_mat.set_shader_parameter("rim", player and SiteTheme.current().site in [PlantLayout.SITE, SafariLayout.SITE, SeafoamLayout.SITE, VictoryLayout.SITE])
+	_relief_mat.set_shader_parameter("rim", player and SiteTheme.current().site in [PlantLayout.SITE, SafariLayout.SITE, SeafoamLayout.SITE, VictoryLayout.SITE, SproutLayout.SITE, VioletLayout.SITE, AlphLayout.SITE, GoldenrodLayout.SITE, AzaleaLayout.SITE, EcruteakLayout.SITE, CianwoodLayout.SITE, BurnedLayout.SITE, MahoganyLayout.SITE, OlivineLayout.SITE, RageLayout.SITE, WhirlLayout.SITE, BlackthornLayout.SITE, BellLayout.SITE, SilverLayout.SITE])
 	_relief_mat.set_shader_parameter("meadow", SiteTheme.current().site == SafariLayout.SITE)
 	material = _relief_mat
 	_place()

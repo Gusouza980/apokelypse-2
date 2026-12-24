@@ -183,7 +183,7 @@ var _dug := false ## o corpo está escondido pelo Cavar (só o desenho)
 func _ready() -> void:
 	add_to_group("player")
 	body_sprite.use_relief(true, _shadow)
-	if SiteTheme.current().site in [SafariLayout.SITE, SeafoamLayout.SITE, VictoryLayout.SITE]:
+	if SiteTheme.current().site in [SafariLayout.SITE, SeafoamLayout.SITE, VictoryLayout.SITE, SproutLayout.SITE, VioletLayout.SITE, AlphLayout.SITE, GoldenrodLayout.SITE, AzaleaLayout.SITE, EcruteakLayout.SITE, CianwoodLayout.SITE, BurnedLayout.SITE, MahoganyLayout.SITE, OlivineLayout.SITE, RageLayout.SITE, WhirlLayout.SITE, BlackthornLayout.SITE, BellLayout.SITE, SilverLayout.SITE]:
 		BodyHalo.attach(body_sprite)
 	motion_mode = MOTION_MODE_FLOATING
 	bag = BagScript.new()
@@ -357,7 +357,7 @@ func speed_now() -> float:
 		var ta := Journal.types.find(str(ty[0])) if ty.size() > 0 else -1
 		var tb := Journal.types.find(str(ty[1])) if ty.size() > 1 else -1
 		wx = Weather.speed_of(ta, tb) * Weather.sand_speed_of(ta, tb) # nevada (−10%) e Tempestade de Areia (+10%)
-	return wx * (Specials.trap_player_slow if slow_t > 0.0 else 1.0) * wade_k * ground_k * (1.0 + float(Balance.evo["nitro_spd"]) * float(nitro_n)) * (1.0 + (float(Balance.evo["extreme_spd"]) if extreme_t > 0.0 else 0.0)) * speed_base * spd_mul * buffs.spd_factor * buffs.drag_factor * (1.0 + float(Balance.syn["frenzy_spd"]) * float(frenzy_n)) * (1.0 - float(Balance.dragon["tire_slow"]) if tire_t > 0.0 else 1.0) * (1.0 + float(Balance.dragon["shed_spd"]) * float(shed_n))
+	return wx * (Specials.trap_player_slow if slow_t > 0.0 else 1.0) * wade_k * ground_k * AlphWords.heavy * (1.0 + float(Balance.evo["nitro_spd"]) * float(nitro_n)) * (1.0 + (float(Balance.evo["extreme_spd"]) if extreme_t > 0.0 else 0.0)) * speed_base * spd_mul * buffs.spd_factor * buffs.drag_factor * (1.0 + float(Balance.syn["frenzy_spd"]) * float(frenzy_n)) * (1.0 - float(Balance.dragon["tire_slow"]) if tire_t > 0.0 else 1.0) * (1.0 + float(Balance.dragon["shed_spd"]) * float(shed_n))
 
 
 var _held_regen_pct := 0.0
@@ -563,7 +563,7 @@ func rebuild_stats() -> void:
 	aura_size = 1.0
 	cover_n = 0.0
 	shot_spd_mul = 1.0
-	max_hp = (base_hp + bonus_hp + 20.0 * stat_sum("hp") + bonus.hp + Vitamins.hp_bonus(vit_stacks) + Traits.hp) * mega_mul * gate_hp
+	max_hp = (base_hp + bonus_hp + 20.0 * stat_sum("hp") + bonus.hp + Vitamins.hp_bonus(vit_stacks) + Traits.hp) * mega_mul * gate_hp * Regions.set_hp
 	hp = minf(hp, max_hp)
 	for stat_id in stat_stacks.keys():
 		var sid := str(stat_id)

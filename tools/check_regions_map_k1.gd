@@ -87,8 +87,8 @@ func _menu_and_map() -> void:
 	_check(current_scene == null or str(current_scene.name) != "SliceClearing", "Partir não pode entrar direto na run")
 	var kanto := _map.find_child("Regiao_kanto", true, false) as Button
 	_check(kanto != null and not kanto.disabled, "cartão de Kanto aberto")
-	var johto := _map.find_child("Regiao_gen2", true, false) as Button
-	_check(johto != null and johto.disabled, "Johto ainda não existe (apagada)")
+	var johto := _map.find_child("Regiao_johto", true, false) as Button
+	_check(johto != null and johto.disabled, "Johto fechada até vencer Kanto")
 	kanto.pressed.emit()
 	_check(str(_map.call("view")) == "region" and str(_map.call("region_id")) == "kanto", "Kanto devia abrir o mapa regional")
 	var nodes := _map.find_children("Local_*", "Button", true, false)

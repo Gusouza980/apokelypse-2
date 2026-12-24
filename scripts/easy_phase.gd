@@ -100,7 +100,7 @@ func _spawn_one(angle: Variant = null) -> void:
 		spd_mul = cast.spd_mul(_time)
 	else:
 		sid = _rng.randi() % _horde.species_count()
-	var flies := (_horde.species_flags[sid] & HordeSystem.FLAG_HOVERS) != 0
+	var flies := (_horde.species_flags[sid] & HordeSystem.FLAG_HOVERS) != 0 or (WorldGen.lake and (_horde.species_flags[sid] & HordeSystem.FLAG_SWIMS) != 0)
 	var role := -1
 	if cast != null and _plain(_horde.species_kind[sid]):
 		role = int(HordeSystem.KIND_OF.get(cast.wild_role(_time, _rng, _horde.role_counts()), -1))
@@ -136,10 +136,44 @@ static func ring_point(tree: SceneTree, rng: RandomNumberGenerator, flies: bool,
 		var a := angle if i == 0 else angle + rng.randf_range(-0.9, 0.9)
 		var d := outer + rng.randf_range(Balance.ring_margin_min, Balance.ring_margin_max)
 		at = origin + Vector2(cos(a) * d, sin(a) * d * RING_Y)
-		if WorldGen.halls and not VictoryLayout.same_hall(at):
+		if (WorldGen.halls and not VictoryLayout.same_hall(at)) or (WorldGen.tower and not SproutLayout.inside(at)) or (WorldGen.aerie and not VioletLayout.fits(at, flies)) or (WorldGen.ruins and not AlphLayout.inside(at)) or (WorldGen.mall and not GoldenrodLayout.inside(at)) or (WorldGen.theater and not EcruteakLayout.inside(at)) \
+			or (WorldGen.glasshouse and not AzaleaLayout.inside(at)) or (WorldGen.dojo and not CianwoodLayout.inside(at)) or (WorldGen.burned and not BurnedLayout.inside(at)) or (WorldGen.winterhouse and not MahoganyLayout.inside(at)) \
+			or (WorldGen.beacon and not OlivineLayout.inside(at)) or (WorldGen.lake and not RageLayout.inside(at)) or (WorldGen.whirl and not WhirlLayout.inside(at)) \
+			or (WorldGen.dragon_den and not BlackthornLayout.inside(at)) or (WorldGen.bell and not BellLayout.inside(at)) \
+			or (WorldGen.mountain and not SilverLayout.same_stage(at)):
 			continue
 		if flies or map == null or not map.has_method("solid") or not map.solid(at):
 			return at
+	if WorldGen.tower:
+		return SproutLayout.spawn_point(origin, outer, rng)
+	if WorldGen.aerie:
+		return VioletLayout.spawn_point(origin, outer, rng)
+	if WorldGen.ruins:
+		return AlphLayout.spawn_point(origin, outer, rng)
+	if WorldGen.mall:
+		return GoldenrodLayout.spawn_point(origin, outer, rng)
+	if WorldGen.theater:
+		return EcruteakLayout.spawn_point(origin, outer, rng)
+	if WorldGen.dojo:
+		return CianwoodLayout.spawn_point(origin, outer, rng)
+	if WorldGen.glasshouse:
+		return AzaleaLayout.spawn_point(origin, outer, rng)
+	if WorldGen.beacon:
+		return OlivineLayout.spawn_point(origin, outer, rng)
+	if WorldGen.dragon_den:
+		return BlackthornLayout.spawn_point(origin, outer, rng)
+	if WorldGen.mountain:
+		return SilverLayout.spawn_point(origin, outer, rng)
+	if WorldGen.burned:
+		return BurnedLayout.spawn_point(origin, outer, rng)
+	if WorldGen.winterhouse:
+		return MahoganyLayout.spawn_point(origin, outer, rng)
+	if WorldGen.lake:
+		return RageLayout.spawn_point(origin, outer, rng)
+	if WorldGen.whirl:
+		return WhirlLayout.spawn_point(origin, outer, rng)
+	if WorldGen.bell:
+		return BellLayout.spawn_point(origin, outer, rng)
 	return VictoryLayout.spawn_point(origin, outer, rng) if WorldGen.halls else at
 
 

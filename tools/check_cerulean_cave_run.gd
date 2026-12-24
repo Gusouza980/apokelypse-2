@@ -10,7 +10,7 @@ extends SceneTree
 ##     santuário de cristal ("Fundo da Caverna Cerúlea", lab_arena `cave`), vida/toque/tiro × dificuldade × ameaça 1,35; vencer
 ##     grava o local e a região concluída (dificuldade da vitória), libera a captura, dá a MT Hiper-Raio, 2000 moedas e 1 ticket
 ##     ×10, captura o Mewtwo (garantido, origem "cave") e o fim de run mostra o selo "Campeão de Kanto", a captura liberada e
-##     "Johto: em breve.";
+##     "Johto aberta.";
 ##  5. com a captura liberada, a fenda vencida abre a Pokébola;
 ##  6. segunda vitória: sem o selo, sem a recompensa única de novo.
 
@@ -302,7 +302,7 @@ func _win_checks() -> void:
 		_check(text.contains("Local vencido: Caverna Cerúlea") and text.contains("Campeão de Kanto") and not text.contains("MT %s na Mochila" % Regions.tm_name("hyper-beam")),
 			"%s: resumo %s" % [MODES[_scenario], text])
 		return
-	_check(str(site.get("champion", "")) == "Campeão de Kanto" and str(site.get("next_text", "")) == "Johto: em breve." and str(site.get("tm", "")) == "hyper-beam"
+	_check(str(site.get("champion", "")) == "Campeão de Kanto" and str(site.get("next_text", "")) == "Johto aberta." and str(site.get("tm", "")) == "hyper-beam"
 		and int(site.get("coins", 0)) == 2000 and int(site.get("ticket10", 0)) == 1, "%s: pagamento do local %s" % [MODES[_scenario], site])
 	# O Difícil soma o ticket ×10 da vitória (data/difficulty.json reward.win_ticket10) ao do local.
 	var mode_t10 := Difficulty.of(MODES[_scenario]).win_ticket10
@@ -310,7 +310,7 @@ func _win_checks() -> void:
 		"%s: MT/ticket no save" % MODES[_scenario])
 	_check(int(data["coins"]) >= int(_before["coins"]) + 2000, "%s: moedas %d -> %d" % [MODES[_scenario], int(_before["coins"]), int(data["coins"])])
 	_check(text.contains("Local vencido: Caverna Cerúlea") and text.contains("Campeão de Kanto") and text.contains("Captura de lendários liberada.")
-		and text.contains("Johto: em breve.") and text.contains("MT %s na Mochila" % Regions.tm_name("hyper-beam")) and text.contains("+2000 moedas do local"),
+		and text.contains("Johto aberta.") and text.contains("MT %s na Mochila" % Regions.tm_name("hyper-beam")) and text.contains("+2000 moedas do local"),
 		"%s: resumo %s" % [MODES[_scenario], text])
 
 

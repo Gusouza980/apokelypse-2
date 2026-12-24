@@ -1223,6 +1223,4607 @@
           ]
         }
       ]
+    },
+    "azalea_gym": {
+      "trainer": true,
+      "leader": "Bugsy",
+      "title": "Líder do Ginásio de Azalea",
+      "type": "bug",
+      "portrait": "res://assets/trainers/bugsy.png",
+      "quote": "Minha pesquisa sobre insetos vai longe. Quer ver?",
+      "call_text": "",
+      "tiles": 20,
+      "enter": [
+        0,
+        -6
+      ],
+      "player": [
+        0,
+        7
+      ],
+      "arena": {
+        "mechanic": "azalea",
+        "text": "Estique a teia e se arremesse no Pokémon dele. O Scizor corta as teias.",
+        "rage_text": "As lâminas dançam em volta dele",
+        "pieces": {
+          "P": {
+            "style": "azaleapost",
+            "height": 96
+          },
+          "T": {
+            "style": "azaleatrunk",
+            "height": 60
+          }
+        },
+        "pillars": [
+          [
+            -14,
+            -5
+          ],
+          [
+            -8,
+            -9
+          ],
+          [
+            6,
+            -9
+          ],
+          [
+            12,
+            -5
+          ],
+          [
+            -14,
+            4
+          ],
+          [
+            -8,
+            8
+          ],
+          [
+            6,
+            8
+          ],
+          [
+            12,
+            4
+          ]
+        ],
+        "walls": {
+          "T": [
+            -3,
+            -15,
+            6,
+            2
+          ]
+        }
+      },
+      "rule": {
+        "id": "last_web",
+        "name": "Última teia",
+        "text": "Quando só restar uma, ela o arremessa no tronco e ele fica aberto."
+      },
+      "team": [
+        {
+          "dex": 166,
+          "hp": 22000,
+          "spd": 86,
+          "touch": 16,
+          "scale": 1.9,
+          "radius_k": 1.6,
+          "phases": 2,
+          "moves": {
+            "every": 1.6,
+            "dmg": 12,
+            "kit_k": 1.0
+          },
+          "kit": [
+            {
+              "id": "comet-fists",
+              "name": "Soco Cometa",
+              "type": "steel",
+              "cast": "arena",
+              "phase": 1,
+              "rest": 1.6,
+              "tele": 0.85,
+              "k": 1.4,
+              "n": 7,
+              "beat": 0.16,
+              "r": 46,
+              "recover": 1.1
+            },
+            {
+              "id": "ledian-swoop",
+              "name": "Rasante",
+              "type": "flying",
+              "cast": "arena",
+              "phase": 1,
+              "rest": 1.6,
+              "tele": 0.8,
+              "k": 1.5,
+              "n": 1,
+              "len": 620,
+              "speed": 620,
+              "width": 56,
+              "recover": 0.9
+            },
+            {
+              "id": "swift",
+              "name": "Estrelas",
+              "type": "normal",
+              "cast": "arena",
+              "phase": 2,
+              "rest": 1.6,
+              "tele": 0.65,
+              "k": 1.0,
+              "n": 7,
+              "waves": 3,
+              "beat": 0.45,
+              "spread": 0.42,
+              "speed": 300,
+              "r": 17,
+              "len": 560,
+              "recover": 1.0
+            }
+          ]
+        },
+        {
+          "dex": 127,
+          "hp": 27000,
+          "spd": 74,
+          "touch": 20,
+          "scale": 1.8,
+          "radius_k": 1.6,
+          "phases": 2,
+          "moves": {
+            "every": 1.6,
+            "dmg": 13,
+            "kit_k": 1.0
+          },
+          "kit": [
+            {
+              "id": "guillotine",
+              "name": "Guilhotina",
+              "type": "normal",
+              "cast": "arena",
+              "phase": 1,
+              "rest": 1.7,
+              "tele": 1.05,
+              "k": 1.9,
+              "recover": 1.5
+            },
+            {
+              "id": "log-throw",
+              "name": "Arremesso de Tora",
+              "type": "fighting",
+              "cast": "arena",
+              "phase": 1,
+              "rest": 1.7,
+              "tele": 0.8,
+              "k": 1.5,
+              "n": 5,
+              "beat": 0.24,
+              "spread": 150,
+              "speed": 330,
+              "r": 26,
+              "recover": 0.7
+            },
+            {
+              "id": "pinsir-charge",
+              "name": "Investida",
+              "type": "bug",
+              "cast": "arena",
+              "phase": 2,
+              "rest": 1.6,
+              "tele": 0.75,
+              "k": 1.6,
+              "n": 2,
+              "beat": 0.55,
+              "len": 560,
+              "speed": 640,
+              "width": 64,
+              "recover": 1.3
+            }
+          ]
+        },
+        {
+          "dex": 168,
+          "hp": 29500,
+          "spd": 70,
+          "touch": 17,
+          "scale": 1.7,
+          "radius_k": 1.7,
+          "phases": 2,
+          "moves": {
+            "every": 1.5,
+            "dmg": 14,
+            "kit_k": 1.0
+          },
+          "kit": [
+            {
+              "id": "orb-web",
+              "name": "Teia",
+              "type": "bug",
+              "cast": "arena",
+              "phase": 1,
+              "rest": 1.6,
+              "tele": 1.15,
+              "k": 1.2,
+              "act": 1.6,
+              "recover": 1.0
+            },
+            {
+              "id": "stingers",
+              "name": "Ferrões",
+              "type": "poison",
+              "cast": "arena",
+              "phase": 1,
+              "rest": 1.5,
+              "tele": 0.7,
+              "k": 1.3,
+              "n": 9,
+              "beat": 0.07,
+              "spread": 0.46,
+              "r": 26,
+              "recover": 0.8
+            },
+            {
+              "id": "spider-leap",
+              "name": "Salto da Aranha",
+              "type": "poison",
+              "cast": "arena",
+              "phase": 2,
+              "rest": 1.7,
+              "tele": 0.95,
+              "k": 1.6,
+              "waves": 2,
+              "beat": 0.55,
+              "r": 30,
+              "recover": 1.5
+            }
+          ]
+        },
+        {
+          "dex": 212,
+          "hp": 46500,
+          "spd": 90,
+          "touch": 24,
+          "scale": 1.8,
+          "radius_k": 1.6,
+          "phases": 2,
+          "moves": {
+            "every": 1.4,
+            "dmg": 17,
+            "kit_k": 1.0
+          },
+          "kit": [
+            {
+              "id": "bullet-punch",
+              "name": "Punho-Projétil",
+              "type": "steel",
+              "cast": "arena",
+              "phase": 1,
+              "rest": 1.4,
+              "tele": 0.7,
+              "k": 1.2,
+              "n": 3,
+              "beat": 0.42,
+              "len": 430,
+              "speed": 900,
+              "width": 52,
+              "recover": 1.1
+            },
+            {
+              "id": "x-scissor",
+              "name": "Tesoura X",
+              "type": "bug",
+              "cast": "arena",
+              "phase": 1,
+              "rest": 1.4,
+              "tele": 0.75,
+              "k": 1.4,
+              "n": 2,
+              "beat": 0.8,
+              "recover": 1.2
+            },
+            {
+              "id": "web-cut",
+              "name": "Corte de Teia",
+              "type": "bug",
+              "cast": "arena",
+              "phase": 1,
+              "rest": 1.5,
+              "tele": 0.95,
+              "k": 1.2,
+              "n": 3,
+              "spread": 0.5,
+              "speed": 340,
+              "r": 30,
+              "len": 420,
+              "weight": 1.5,
+              "recover": 1.0
+            },
+            {
+              "id": "blade-dance",
+              "name": "Dança das Lâminas",
+              "type": "steel",
+              "cast": "arena",
+              "phase": 1,
+              "rage": true,
+              "rest": 1.7,
+              "tele": 1.1,
+              "k": 1.3,
+              "n": 6,
+              "act": 4.0,
+              "r": 26,
+              "r1": 300,
+              "spin": 2.3,
+              "recover": 2.0
+            }
+          ]
+        }
+      ]
+    },
+    "ruins_of_alph": {
+      "leader": "O Enxame",
+      "title": "As vozes das ruínas",
+      "type": "psychic",
+      "quote": "L... E... I... A...",
+      "tiles": 20,
+      "enter": [
+        0,
+        -5
+      ],
+      "player": [
+        0,
+        6
+      ],
+      "call_text": "Os Unown se juntam: O ENXAME!",
+      "arena": {
+        "mechanic": "alph",
+        "text": "Escreva uma palavra no chão para espalhar o Enxame. O obelisco para o RAIO e o OLHO.",
+        "rage_text": "O Enxame escreve o FIM",
+        "pieces": {
+          "P": {
+            "style": "alphpost",
+            "height": 96
+          }
+        },
+        "pillars": [
+          [
+            -14,
+            -9
+          ],
+          [
+            13,
+            -9
+          ],
+          [
+            13,
+            8
+          ],
+          [
+            -14,
+            8
+          ]
+        ]
+      },
+      "rule": {
+        "id": "words",
+        "name": "Palavras",
+        "text": "Ele escreve golpes; você os desfaz."
+      },
+      "team": [
+        {
+          "dex": 201,
+          "hp": 118000,
+          "spd": 60,
+          "touch": 20,
+          "scale": 1.0,
+          "radius_k": 4.4,
+          "phases": 3,
+          "rage_at": 0.3,
+          "moves": {
+            "every": 1.6,
+            "dmg": 14,
+            "kit_k": 1.0
+          },
+          "kit": [
+            {
+              "id": "raio",
+              "name": "Palavra RAIO",
+              "type": "psychic",
+              "cast": "arena",
+              "phase": 1,
+              "rest": 1.5,
+              "tele": 1.0,
+              "k": 1.4,
+              "n": 2,
+              "beat": 0.55,
+              "spread": 0.9,
+              "width": 46,
+              "act": 0.35,
+              "recover": 1.3
+            },
+            {
+              "id": "chuva",
+              "name": "Palavra CHUVA",
+              "type": "psychic",
+              "cast": "arena",
+              "phase": 1,
+              "rest": 1.5,
+              "tele": 0.9,
+              "k": 1.2,
+              "n": 10,
+              "beat": 0.2,
+              "r": 50,
+              "recover": 1.2
+            },
+            {
+              "id": "anel",
+              "name": "Palavra ANEL",
+              "type": "psychic",
+              "cast": "arena",
+              "phase": 1,
+              "rest": 1.6,
+              "tele": 1.15,
+              "k": 1.3,
+              "r0": 300,
+              "r1": 36,
+              "speed": 130,
+              "width": 14,
+              "gap": 0.55,
+              "gap_spin": 0.35,
+              "recover": 1.6
+            },
+            {
+              "id": "onda",
+              "name": "Palavra ONDA",
+              "type": "psychic",
+              "cast": "arena",
+              "phase": 2,
+              "rest": 1.5,
+              "tele": 0.95,
+              "k": 1.2,
+              "n": 3,
+              "beat": 0.8,
+              "speed": 250,
+              "width": 22,
+              "gap": 0.42,
+              "recover": 1.2
+            },
+            {
+              "id": "muro",
+              "name": "Palavra MURO",
+              "type": "psychic",
+              "cast": "arena",
+              "phase": 2,
+              "rest": 1.6,
+              "tele": 1.35,
+              "k": 1.6,
+              "speed": 290,
+              "width": 26,
+              "gap": 150,
+              "recover": 1.7
+            },
+            {
+              "id": "olho",
+              "name": "Palavra OLHO",
+              "type": "psychic",
+              "cast": "arena",
+              "phase": 2,
+              "rest": 1.6,
+              "tele": 1.5,
+              "k": 1.7,
+              "half": 0.42,
+              "len": 620,
+              "act": 0.7,
+              "recover": 1.9
+            },
+            {
+              "id": "fim",
+              "name": "Palavra FIM",
+              "type": "psychic",
+              "cast": "arena",
+              "phase": 3,
+              "rage": true,
+              "weight": 1.3,
+              "rest": 1.8,
+              "tele": 4.2,
+              "k": 1.5,
+              "act": 3.6,
+              "recover": 1.4
+            }
+          ]
+        }
+      ]
+    },
+    "sprout_tower": {
+      "trainer": true,
+      "leader": "Ancião Li",
+      "title": "Guardião da Torre Sprout",
+      "type": "grass",
+      "portrait": "res://assets/trainers/elder_li.png",
+      "quote": "O pilar se curva e não quebra. E você?",
+      "call_text": "",
+      "tiles": 20,
+      "enter": [
+        0,
+        -6
+      ],
+      "player": [
+        0,
+        7
+      ],
+      "arena": {
+        "mechanic": "sprout",
+        "text": "O piso pende. Atrás de um poste você não escorrega.",
+        "rage_text": "O piso agora vai e volta",
+        "pieces": {
+          "P": {
+            "style": "sproutpost",
+            "height": 44
+          }
+        },
+        "pillars": [
+          [
+            -9,
+            -7
+          ],
+          [
+            8,
+            -7
+          ],
+          [
+            8,
+            6
+          ],
+          [
+            -9,
+            6
+          ],
+          [
+            -1,
+            -13
+          ],
+          [
+            12,
+            -1
+          ],
+          [
+            -1,
+            12
+          ],
+          [
+            -13,
+            -1
+          ]
+        ]
+      },
+      "rule": {
+        "id": "sway",
+        "name": "Balanço",
+        "text": "O sino que acerta o Pokémon dele o derruba."
+      },
+      "team": [
+        {
+          "dex": 69,
+          "hp": 29000,
+          "spd": 58,
+          "touch": 18,
+          "scale": 3.2,
+          "radius_k": 1.9,
+          "phases": 2,
+          "rage_at": 0.0,
+          "moves": {
+            "every": 1.7,
+            "dmg": 14,
+            "kit_k": 1.0
+          },
+          "kit": [
+            {
+              "id": "root-stomp",
+              "name": "Pisão de Raízes",
+              "type": "grass",
+              "cast": "pulse",
+              "phase": 1,
+              "rest": 1.7,
+              "tele": 0.85,
+              "k": 1.4,
+              "r": 150,
+              "recover": 1.1
+            },
+            {
+              "id": "vine-whip",
+              "name": "Chicote de Vinha",
+              "type": "grass",
+              "cast": "cross",
+              "phase": 1,
+              "rest": 1.7,
+              "tele": 0.7,
+              "k": 1.3,
+              "len": 340,
+              "width": 34
+            },
+            {
+              "id": "seed-rain",
+              "name": "Chuva de Sementes",
+              "type": "grass",
+              "cast": "rain",
+              "phase": 1,
+              "rest": 1.7,
+              "tele": 0.85,
+              "k": 1.1,
+              "n": 7,
+              "r": 50
+            },
+            {
+              "id": "entangle",
+              "name": "Enredar",
+              "type": "grass",
+              "cast": "cage",
+              "phase": 2,
+              "rest": 1.7,
+              "tele": 0.7,
+              "k": 0.7,
+              "r": 130,
+              "thick": 28,
+              "gap": 0.85,
+              "act": 2.2
+            }
+          ]
+        },
+        {
+          "dex": 164,
+          "hp": 35000,
+          "spd": 96,
+          "touch": 20,
+          "scale": 1.9,
+          "radius_k": 1.7,
+          "phases": 2,
+          "moves": {
+            "every": 1.6,
+            "dmg": 13,
+            "kit_k": 1.0
+          },
+          "kit": [
+            {
+              "id": "night-swoop",
+              "name": "Rasante",
+              "type": "flying",
+              "cast": "dash",
+              "phase": 1,
+              "rest": 1.7,
+              "tele": 0.8,
+              "k": 1.6,
+              "speed": 520,
+              "act": 0.95,
+              "recover": 0.7
+            },
+            {
+              "id": "feather-volley",
+              "name": "Salva de Penas",
+              "type": "flying",
+              "cast": "volley",
+              "phase": 1,
+              "rest": 1.7,
+              "tele": 0.6,
+              "k": 1.0,
+              "n": 5,
+              "spread": 0.24,
+              "speed": 310,
+              "r": 12,
+              "waves": 2
+            },
+            {
+              "id": "owl-hypnosis",
+              "name": "Hipnose",
+              "type": "psychic",
+              "cast": "cone",
+              "phase": 2,
+              "rest": 1.7,
+              "tele": 0.95,
+              "lock": 0.35,
+              "k": 0.9,
+              "half": 0.52,
+              "len": 360,
+              "act": 0.4,
+              "onhit": "slow",
+              "onhit_s": 1.6,
+              "recover": 1.2
+            },
+            {
+              "id": "feather-rain",
+              "name": "Penas Cravadas",
+              "type": "flying",
+              "cast": "rain",
+              "phase": 2,
+              "rest": 1.7,
+              "tele": 0.8,
+              "k": 1.2,
+              "n": 9,
+              "r": 44
+            }
+          ]
+        },
+        {
+          "dex": 71,
+          "hp": 50000,
+          "spd": 76,
+          "touch": 24,
+          "scale": 2.1,
+          "radius_k": 1.8,
+          "phases": 2,
+          "moves": {
+            "every": 1.4,
+            "dmg": 15,
+            "kit_k": 1.0
+          },
+          "kit": [
+            {
+              "id": "razor-leaf",
+              "name": "Folha Navalha",
+              "type": "grass",
+              "cast": "volley",
+              "phase": 1,
+              "rest": 1.5,
+              "tele": 0.55,
+              "k": 1.0,
+              "n": 5,
+              "spread": 0.24,
+              "speed": 310,
+              "r": 11,
+              "waves": 3
+            },
+            {
+              "id": "acid",
+              "name": "Ácido",
+              "type": "poison",
+              "cast": "burst",
+              "phase": 1,
+              "rest": 1.5,
+              "tele": 0.65,
+              "k": 1.3,
+              "n": 1,
+              "r": 66,
+              "leave": "poison_pool",
+              "leave_r": 50,
+              "leave_life": 3.5,
+              "leave_k": 0.3,
+              "recover": 0.8
+            },
+            {
+              "id": "vine-whip",
+              "name": "Chicote de Vinha",
+              "type": "grass",
+              "cast": "cross",
+              "phase": 1,
+              "rest": 1.5,
+              "tele": 0.6,
+              "k": 1.4,
+              "len": 360,
+              "width": 34
+            },
+            {
+              "id": "swallow",
+              "name": "Sucção",
+              "type": "grass",
+              "cast": "vortex",
+              "phase": 2,
+              "rest": 1.7,
+              "tele": 0.8,
+              "big": true,
+              "k": 1.1,
+              "r": 160,
+              "pull": 90,
+              "act": 1.4,
+              "on_body": true,
+              "recover": 1.8
+            },
+            {
+              "id": "tower-bow",
+              "name": "Torre Curvada",
+              "type": "grass",
+              "cast": "arena",
+              "rage": true,
+              "rest": 1.7,
+              "tele": 1.7,
+              "k": 1.0,
+              "act": 3.4,
+              "recover": 1.6
+            }
+          ]
+        }
+      ]
+    },
+    "violet_gym": {
+      "trainer": true,
+      "leader": "Falkner",
+      "title": "Líder do Ginásio de Violet",
+      "type": "flying",
+      "portrait": "res://assets/trainers/falkner.png",
+      "quote": "No céu, quem não lê o vento cai. Mostre que você sabe voar!",
+      "call_text": "",
+      "tiles": 20,
+      "enter": [
+        0,
+        -6
+      ],
+      "player": [
+        5,
+        7
+      ],
+      "arena": {
+        "mechanic": "violet",
+        "text": "Duas correntes cruzam o terraço. Sem vento, os vãos derrubam.",
+        "rage_text": "As duas correntes sopram juntas",
+        "pieces": {},
+        "pillars": []
+      },
+      "rule": {
+        "id": "gust",
+        "name": "Corrente",
+        "text": "Voe na corrente até o Pokémon dele para derrubá-lo."
+      },
+      "team": [
+        {
+          "dex": 164,
+          "hp": 20000,
+          "spd": 92,
+          "touch": 18,
+          "scale": 1.8,
+          "radius_k": 1.7,
+          "phases": 2,
+          "moves": {
+            "every": 1.6,
+            "dmg": 12,
+            "kit_k": 1.0
+          },
+          "kit": [
+            {
+              "id": "echoed-voice",
+              "name": "Voz Ecoada",
+              "type": "normal",
+              "cast": "mind_wave",
+              "phase": 1,
+              "rest": 1.7,
+              "tele": 0.8,
+              "k": 1.2,
+              "n": 2,
+              "r1": 330,
+              "width": 30,
+              "gap": 0.5,
+              "offset": 0.7,
+              "speed": 250,
+              "beat": 0.95,
+              "recover": 1.0
+            },
+            {
+              "id": "talon-pounce",
+              "name": "Bote",
+              "type": "flying",
+              "cast": "leap",
+              "phase": 1,
+              "rest": 1.7,
+              "tele": 0.85,
+              "lock": 0.3,
+              "k": 1.8,
+              "r": 84,
+              "recover": 1.3
+            },
+            {
+              "id": "owl-hypnosis",
+              "name": "Hipnose",
+              "type": "psychic",
+              "cast": "cone",
+              "phase": 2,
+              "rest": 1.7,
+              "tele": 0.95,
+              "lock": 0.35,
+              "k": 0.9,
+              "half": 0.52,
+              "len": 360,
+              "act": 0.4,
+              "onhit": "slow",
+              "onhit_s": 1.6,
+              "recover": 1.2
+            }
+          ]
+        },
+        {
+          "dex": 22,
+          "hp": 25000,
+          "spd": 104,
+          "touch": 19,
+          "scale": 1.8,
+          "radius_k": 1.7,
+          "phases": 2,
+          "moves": {
+            "every": 1.6,
+            "dmg": 13,
+            "kit_k": 1.0
+          },
+          "kit": [
+            {
+              "id": "drill-beak",
+              "name": "Bico Broca",
+              "type": "flying",
+              "cast": "dash",
+              "phase": 1,
+              "rest": 1.7,
+              "tele": 0.8,
+              "k": 1.7,
+              "speed": 560,
+              "act": 0.9,
+              "recover": 1.2
+            },
+            {
+              "id": "peck-fury",
+              "name": "Fúria de Bicadas",
+              "type": "flying",
+              "cast": "marks",
+              "phase": 1,
+              "rest": 1.7,
+              "tele": 0.75,
+              "k": 1.2,
+              "n": 5,
+              "r": 50,
+              "beat": 0.36,
+              "recover": 1.0
+            },
+            {
+              "id": "razor-wind",
+              "name": "Vento Cortante",
+              "type": "normal",
+              "cast": "volley",
+              "phase": 2,
+              "rest": 1.7,
+              "tele": 0.65,
+              "k": 1.1,
+              "n": 4,
+              "spread": 0.3,
+              "speed": 290,
+              "r": 20,
+              "waves": 3,
+              "beat": 0.4,
+              "recover": 0.9
+            }
+          ]
+        },
+        {
+          "dex": 227,
+          "hp": 29000,
+          "spd": 80,
+          "touch": 20,
+          "scale": 1.7,
+          "radius_k": 1.7,
+          "phases": 2,
+          "moves": {
+            "every": 1.6,
+            "dmg": 14,
+            "kit_k": 1.0
+          },
+          "kit": [
+            {
+              "id": "steel-wing",
+              "name": "Asa de Aço",
+              "type": "steel",
+              "cast": "cross",
+              "phase": 1,
+              "rest": 1.7,
+              "tele": 0.8,
+              "k": 1.6,
+              "len": 380,
+              "width": 42,
+              "act": 0.45,
+              "recover": 1.2
+            },
+            {
+              "id": "spikes",
+              "name": "Espinhos",
+              "type": "steel",
+              "cast": "mines",
+              "phase": 1,
+              "rest": 1.5,
+              "tele": 0.7,
+              "k": 0.9,
+              "n": 5,
+              "r": 36,
+              "life": 6.0
+            },
+            {
+              "id": "steel-plumes",
+              "name": "Penas de Aço",
+              "type": "steel",
+              "cast": "radial_waves",
+              "phase": 2,
+              "rest": 1.7,
+              "tele": 0.65,
+              "k": 1.0,
+              "n": 11,
+              "waves": 3,
+              "speed": 165,
+              "r": 12,
+              "spin": 0.29,
+              "beat": 0.6,
+              "life": 3.2,
+              "recover": 1.0
+            }
+          ]
+        },
+        {
+          "dex": 18,
+          "hp": 42500,
+          "spd": 98,
+          "touch": 24,
+          "scale": 2.4,
+          "radius_k": 1.9,
+          "phases": 2,
+          "moves": {
+            "every": 1.4,
+            "dmg": 16,
+            "kit_k": 1.0
+          },
+          "kit": [
+            {
+              "id": "gust",
+              "name": "Rajada",
+              "type": "flying",
+              "cast": "cone",
+              "phase": 1,
+              "rest": 1.4,
+              "tele": 0.75,
+              "lock": 0.3,
+              "k": 1.4,
+              "half": 0.55,
+              "len": 350,
+              "act": 0.4,
+              "onhit": "slow",
+              "onhit_s": 0.9,
+              "recover": 0.9
+            },
+            {
+              "id": "brave-bird",
+              "name": "Ave Brava",
+              "type": "flying",
+              "cast": "dash",
+              "phase": 1,
+              "rest": 1.5,
+              "tele": 0.8,
+              "big": true,
+              "k": 1.9,
+              "speed": 640,
+              "act": 0.95,
+              "recover": 1.7
+            },
+            {
+              "id": "feather-dance",
+              "name": "Dança das Penas",
+              "type": "flying",
+              "cast": "orbit_launch",
+              "phase": 1,
+              "rest": 1.5,
+              "tele": 0.65,
+              "k": 0.9,
+              "n": 14,
+              "orbit": 60,
+              "speed": 185,
+              "spin": 0.55,
+              "r": 12,
+              "life": 3.4,
+              "recover": 0.8
+            },
+            {
+              "id": "hurricane",
+              "name": "Furacão",
+              "type": "flying",
+              "cast": "vortex",
+              "phase": 2,
+              "rest": 1.7,
+              "tele": 0.85,
+              "big": true,
+              "k": 1.1,
+              "r": 104,
+              "pull": 80,
+              "act": 3.0,
+              "chase": 62,
+              "recover": 1.6
+            },
+            {
+              "id": "high-flight",
+              "name": "Voo Alto",
+              "type": "flying",
+              "cast": "arena",
+              "rage": true,
+              "rest": 1.7,
+              "tele": 1.1,
+              "k": 1.0,
+              "act": 4.4,
+              "recover": 1.8
+            }
+          ]
+        }
+      ]
+    },
+    "goldenrod_gym": {
+      "trainer": true,
+      "leader": "Whitney",
+      "title": "Líder do Ginásio de Goldenrod",
+      "type": "normal",
+      "portrait": "res://assets/trainers/whitney.png",
+      "quote": "Minha Miltank é uma gracinha! Só não fique na frente dela.",
+      "call_text": "",
+      "tiles": 20,
+      "enter": [
+        0,
+        -6
+      ],
+      "player": [
+        5,
+        7
+      ],
+      "arena": {
+        "mechanic": "goldenrod",
+        "text": "A bola mira em você e bate nas paredes: faça-a acertar o Pokémon dela.",
+        "rage_text": "Duas bolas por vez",
+        "pieces": {
+          "P": {
+            "style": "goldenrodpost",
+            "height": 44
+          }
+        },
+        "pillars": [
+          [
+            -8,
+            -6
+          ],
+          [
+            7,
+            -6
+          ],
+          [
+            7,
+            5
+          ],
+          [
+            -8,
+            5
+          ]
+        ]
+      },
+      "rule": {
+        "id": "toy_ball",
+        "name": "Bola de corda",
+        "text": "Atraia a bola para cima do Pokémon dela. De tabela, ele cai por mais tempo."
+      },
+      "team": [
+        {
+          "dex": 36,
+          "hp": 21000,
+          "spd": 84,
+          "touch": 18,
+          "scale": 1.8,
+          "radius_k": 1.7,
+          "phases": 2,
+          "moves": {
+            "every": 1.6,
+            "dmg": 13,
+            "kit_k": 1.0
+          },
+          "kit": [
+            {
+              "id": "sing",
+              "name": "Canto",
+              "type": "normal",
+              "cast": "mind_wave",
+              "phase": 1,
+              "rest": 1.7,
+              "tele": 0.8,
+              "k": 1.1,
+              "n": 2,
+              "r1": 340,
+              "width": 30,
+              "gap": 0.5,
+              "offset": 0.8,
+              "speed": 230,
+              "beat": 1.0,
+              "onhit": "slow",
+              "onhit_s": 1.4,
+              "recover": 1.1
+            },
+            {
+              "id": "moonblast",
+              "name": "Explosão Lunar",
+              "type": "fairy",
+              "cast": "marks",
+              "phase": 1,
+              "rest": 1.7,
+              "tele": 0.85,
+              "k": 1.4,
+              "n": 4,
+              "r": 62,
+              "beat": 0.5,
+              "recover": 1.1
+            },
+            {
+              "id": "meteor-mash",
+              "name": "Punho Meteoro",
+              "type": "steel",
+              "cast": "leap",
+              "phase": 2,
+              "rest": 1.7,
+              "tele": 0.85,
+              "lock": 0.3,
+              "k": 1.8,
+              "r": 82,
+              "recover": 1.4
+            }
+          ]
+        },
+        {
+          "dex": 210,
+          "hp": 26000,
+          "spd": 96,
+          "touch": 20,
+          "scale": 1.9,
+          "radius_k": 1.7,
+          "phases": 2,
+          "moves": {
+            "every": 1.6,
+            "dmg": 14,
+            "kit_k": 1.0
+          },
+          "kit": [
+            {
+              "id": "crunch",
+              "name": "Mordida",
+              "type": "dark",
+              "cast": "cone",
+              "phase": 1,
+              "rest": 1.6,
+              "tele": 0.75,
+              "lock": 0.25,
+              "k": 1.6,
+              "half": 0.66,
+              "len": 230,
+              "act": 0.4,
+              "recover": 1.2
+            },
+            {
+              "id": "headbutt",
+              "name": "Cabeçada",
+              "type": "normal",
+              "cast": "dash",
+              "phase": 1,
+              "rest": 1.7,
+              "tele": 0.8,
+              "k": 1.7,
+              "speed": 520,
+              "act": 0.85,
+              "recover": 1.3
+            },
+            {
+              "id": "play-rough",
+              "name": "Jogo Duro",
+              "type": "fairy",
+              "cast": "marks",
+              "phase": 2,
+              "rest": 1.7,
+              "tele": 0.8,
+              "k": 1.3,
+              "n": 5,
+              "r": 58,
+              "beat": 0.4,
+              "recover": 1.2
+            }
+          ]
+        },
+        {
+          "dex": 203,
+          "hp": 30500,
+          "spd": 92,
+          "touch": 20,
+          "scale": 1.8,
+          "radius_k": 1.7,
+          "phases": 2,
+          "moves": {
+            "every": 1.5,
+            "dmg": 15,
+            "kit_k": 1.0
+          },
+          "kit": [
+            {
+              "id": "psybeam",
+              "name": "Raio Psíquico",
+              "type": "psychic",
+              "cast": "beam",
+              "phase": 1,
+              "rest": 1.7,
+              "tele": 0.85,
+              "lock": 0.3,
+              "k": 1.5,
+              "len": 560,
+              "width": 44,
+              "act": 0.5,
+              "recover": 1.2
+            },
+            {
+              "id": "stomp",
+              "name": "Pisão",
+              "type": "normal",
+              "cast": "pulse",
+              "phase": 1,
+              "rest": 1.7,
+              "tele": 0.9,
+              "big": true,
+              "k": 1.6,
+              "r": 150,
+              "recover": 1.4
+            },
+            {
+              "id": "tail-heads",
+              "name": "Cauda que Morde",
+              "type": "dark",
+              "cast": "volley",
+              "phase": 2,
+              "rest": 1.7,
+              "tele": 0.65,
+              "k": 1.0,
+              "n": 3,
+              "spread": 0.44,
+              "speed": 280,
+              "r": 18,
+              "waves": 3,
+              "beat": 0.42,
+              "recover": 1.0
+            }
+          ]
+        },
+        {
+          "dex": 241,
+          "hp": 44500,
+          "spd": 98,
+          "touch": 24,
+          "scale": 2.4,
+          "radius_k": 1.9,
+          "phases": 2,
+          "moves": {
+            "every": 1.4,
+            "dmg": 16.5,
+            "kit_k": 1.0
+          },
+          "kit": [
+            {
+              "id": "body-slam",
+              "name": "Pancada Corporal",
+              "type": "normal",
+              "cast": "leap",
+              "phase": 1,
+              "rest": 1.4,
+              "tele": 0.85,
+              "big": true,
+              "lock": 0.3,
+              "k": 1.8,
+              "r": 96,
+              "recover": 1.6
+            },
+            {
+              "id": "attract",
+              "name": "Atração",
+              "type": "fairy",
+              "cast": "orbit_launch",
+              "phase": 1,
+              "rest": 1.5,
+              "tele": 0.65,
+              "k": 0.9,
+              "n": 12,
+              "orbit": 60,
+              "speed": 180,
+              "spin": 0.5,
+              "r": 12,
+              "life": 3.4,
+              "recover": 0.8
+            },
+            {
+              "id": "rollout",
+              "name": "Rolamento",
+              "type": "rock",
+              "cast": "arena",
+              "phase": 1,
+              "rest": 1.6,
+              "tele": 1.3,
+              "k": 1.2,
+              "act": 5.0,
+              "recover": 1.0
+            },
+            {
+              "id": "milk-drink",
+              "name": "Bebida de Leite",
+              "type": "normal",
+              "cast": "channel",
+              "phase": 2,
+              "rest": 1.7,
+              "tele": 0.6,
+              "channel": {
+                "secs": 3.0,
+                "break_pct": 0.04,
+                "done": "heal",
+                "value": 0.07
+              }
+            }
+          ]
+        }
+      ]
+    },
+    "ecruteak_gym": {
+      "trainer": true,
+      "leader": "Morty",
+      "title": "Líder do Ginásio de Ecruteak",
+      "type": "ghost",
+      "portrait": "res://assets/trainers/morty.png",
+      "quote": "Eu vejo o que os outros não veem. E você, sabe onde está pisando?",
+      "call_text": "",
+      "tiles": 20,
+      "enter": [
+        0,
+        -6
+      ],
+      "player": [
+        5,
+        7
+      ],
+      "arena": {
+        "mechanic": "ecruteak",
+        "text": "Acenda as quatro velas: a luz mostra os alçapões e prende o fantasma no corpo.",
+        "rage_text": "As velas queimam mais depressa",
+        "pieces": {
+          "P": {
+            "style": "ecruteakpost",
+            "height": 44
+          }
+        },
+        "pillars": [
+          [
+            -8,
+            -6
+          ],
+          [
+            7,
+            -6
+          ],
+          [
+            7,
+            5
+          ],
+          [
+            -8,
+            5
+          ]
+        ]
+      },
+      "rule": {
+        "id": "four_candles",
+        "name": "Quatro velas",
+        "text": "Com as quatro acesas, o Pokémon dele fica Exposto. Depois elas se apagam e os alçapões mudam."
+      },
+      "team": [
+        {
+          "dex": 200,
+          "hp": 21500,
+          "spd": 88,
+          "touch": 18,
+          "scale": 1.8,
+          "radius_k": 1.7,
+          "phases": 2,
+          "moves": {
+            "every": 1.6,
+            "dmg": 13.5,
+            "kit_k": 1.0
+          },
+          "kit": [
+            {
+              "id": "perish-wail",
+              "name": "Canto Lúgubre",
+              "type": "ghost",
+              "cast": "mind_wave",
+              "phase": 1,
+              "rest": 1.7,
+              "tele": 0.8,
+              "k": 1.1,
+              "n": 2,
+              "r1": 340,
+              "width": 30,
+              "gap": 0.5,
+              "offset": 0.8,
+              "speed": 230,
+              "beat": 1.0,
+              "recover": 1.1
+            },
+            {
+              "id": "pearls",
+              "name": "Colar de Pérolas",
+              "type": "fairy",
+              "cast": "volley",
+              "phase": 1,
+              "rest": 1.6,
+              "tele": 0.6,
+              "k": 1.0,
+              "n": 5,
+              "spread": 0.24,
+              "speed": 310,
+              "r": 12,
+              "waves": 2,
+              "beat": 0.42,
+              "recover": 1.0
+            },
+            {
+              "id": "will-o-wisp",
+              "name": "Fogo-Fátuo",
+              "type": "fire",
+              "cast": "orbit_launch",
+              "phase": 2,
+              "rest": 1.7,
+              "tele": 0.65,
+              "k": 0.9,
+              "n": 12,
+              "orbit": 60,
+              "speed": 180,
+              "spin": 0.5,
+              "r": 12,
+              "life": 3.4,
+              "recover": 0.9
+            }
+          ]
+        },
+        {
+          "dex": 93,
+          "hp": 27000,
+          "spd": 98,
+          "touch": 20,
+          "scale": 1.9,
+          "radius_k": 1.7,
+          "phases": 2,
+          "moves": {
+            "every": 1.6,
+            "dmg": 14.5,
+            "kit_k": 1.0
+          },
+          "kit": [
+            {
+              "id": "dark-hands",
+              "name": "Mãos no Escuro",
+              "type": "ghost",
+              "cast": "marks",
+              "phase": 1,
+              "rest": 1.7,
+              "tele": 0.9,
+              "k": 1.4,
+              "n": 4,
+              "r": 62,
+              "beat": 0.5,
+              "recover": 1.1
+            },
+            {
+              "id": "shadow-rush",
+              "name": "Investida Sombria",
+              "type": "ghost",
+              "cast": "dash",
+              "phase": 1,
+              "rest": 1.7,
+              "tele": 0.8,
+              "k": 1.7,
+              "speed": 520,
+              "act": 0.85,
+              "recover": 1.3
+            },
+            {
+              "id": "phantom-curtain",
+              "name": "Cortina Fantasma",
+              "type": "ghost",
+              "cast": "wave_wall",
+              "phase": 2,
+              "rest": 1.8,
+              "tele": 0.95,
+              "k": 1.5,
+              "width": 70,
+              "speed": 220,
+              "gap": 120,
+              "gap_min": 120,
+              "push": 0,
+              "n": 1,
+              "recover": 1.2
+            }
+          ]
+        },
+        {
+          "dex": 302,
+          "hp": 31500,
+          "spd": 96,
+          "touch": 20,
+          "scale": 1.8,
+          "radius_k": 1.7,
+          "phases": 2,
+          "moves": {
+            "every": 1.5,
+            "dmg": 15.5,
+            "kit_k": 1.0
+          },
+          "kit": [
+            {
+              "id": "power-gem",
+              "name": "Gema Poderosa",
+              "type": "rock",
+              "cast": "volley",
+              "phase": 1,
+              "rest": 1.6,
+              "tele": 0.65,
+              "k": 1.0,
+              "n": 5,
+              "spread": 0.3,
+              "speed": 330,
+              "r": 14,
+              "waves": 2,
+              "beat": 0.42,
+              "recover": 1.0
+            },
+            {
+              "id": "shadow-claw",
+              "name": "Garra Sombria",
+              "type": "ghost",
+              "cast": "cone",
+              "phase": 1,
+              "rest": 1.6,
+              "tele": 0.75,
+              "lock": 0.25,
+              "k": 1.6,
+              "half": 0.66,
+              "len": 230,
+              "act": 0.4,
+              "recover": 1.2
+            },
+            {
+              "id": "ambush",
+              "name": "Emboscada",
+              "type": "dark",
+              "cast": "leap",
+              "phase": 2,
+              "rest": 1.7,
+              "tele": 0.9,
+              "lock": 0.3,
+              "k": 1.8,
+              "r": 84,
+              "recover": 1.4
+            }
+          ]
+        },
+        {
+          "dex": 94,
+          "hp": 47000,
+          "spd": 100,
+          "touch": 24,
+          "scale": 2.4,
+          "radius_k": 1.9,
+          "phases": 2,
+          "moves": {
+            "every": 1.4,
+            "dmg": 17,
+            "kit_k": 1.0
+          },
+          "kit": [
+            {
+              "id": "shadow-ball",
+              "name": "Bola Sombria",
+              "type": "ghost",
+              "cast": "volley",
+              "phase": 1,
+              "rest": 1.4,
+              "tele": 0.65,
+              "k": 1.1,
+              "n": 3,
+              "spread": 0.44,
+              "speed": 280,
+              "r": 18,
+              "waves": 3,
+              "beat": 0.42,
+              "recover": 1.0
+            },
+            {
+              "id": "grin",
+              "name": "Sorriso",
+              "type": "dark",
+              "cast": "cone",
+              "phase": 1,
+              "rest": 1.5,
+              "tele": 0.85,
+              "big": true,
+              "lock": 0.3,
+              "k": 1.7,
+              "half": 0.7,
+              "len": 250,
+              "act": 0.45,
+              "recover": 1.5
+            },
+            {
+              "id": "shadow-dive",
+              "name": "Mergulho na Sombra",
+              "type": "ghost",
+              "cast": "arena",
+              "phase": 1,
+              "rest": 1.6,
+              "tele": 0.9,
+              "k": 1.5,
+              "act": 6.0,
+              "recover": 1.6
+            },
+            {
+              "id": "shadow-play",
+              "name": "Teatro de Sombras",
+              "type": "ghost",
+              "cast": "edge_lines",
+              "phase": 2,
+              "rest": 1.7,
+              "tele": 0.7,
+              "k": 1.4,
+              "n": 5,
+              "r": 220,
+              "len": 560,
+              "width": 44,
+              "beat": 0.5,
+              "recover": 1.2
+            }
+          ]
+        }
+      ]
+    },
+    "mahogany_gym": {
+      "trainer": true,
+      "leader": "Pryce",
+      "title": "Líder do Ginásio de Mahogany",
+      "type": "ice",
+      "portrait": "res://assets/trainers/pryce.png",
+      "quote": "Cinquenta invernos me ensinaram: o gelo espera você parar.",
+      "call_text": "",
+      "tiles": 20,
+      "enter": [
+        0,
+        -6
+      ],
+      "player": [
+        0,
+        7
+      ],
+      "arena": {
+        "mechanic": "mahogany",
+        "text": "Quem para, congela. Estoure a casca perto do Pokémon dele para prendê-lo no gelo.",
+        "rage_text": "As estalagmites coroam o Mamoswine",
+        "pieces": {
+          "P": {
+            "style": "mahoganypost",
+            "height": 44
+          }
+        },
+        "pillars": [
+          [
+            -11,
+            -7
+          ],
+          [
+            9,
+            -7
+          ],
+          [
+            -11,
+            6
+          ],
+          [
+            9,
+            6
+          ]
+        ]
+      },
+      "rule": {
+        "id": "thin_ice",
+        "name": "Gelo fino",
+        "text": "O pelo do Mamoswine aguenta o frio, mas o gelo em volta de um braseiro aceso cede sob a investida dele. Estoure a casca ali e ele fica preso."
+      },
+      "team": [
+        {
+          "dex": 87,
+          "hp": 25000,
+          "spd": 88,
+          "touch": 18,
+          "scale": 1.8,
+          "radius_k": 1.6,
+          "phases": 2,
+          "moves": {
+            "every": 1.6,
+            "dmg": 14.5,
+            "kit_k": 1.0
+          },
+          "kit": [
+            {
+              "id": "icicle-rain",
+              "name": "Estalactites",
+              "type": "ice",
+              "cast": "arena",
+              "phase": 1,
+              "rest": 1.6,
+              "tele": 0.95,
+              "k": 1.3,
+              "n": 8,
+              "beat": 0.17,
+              "r": 42,
+              "recover": 1.1
+            },
+            {
+              "id": "horn-slide",
+              "name": "Chifrada",
+              "type": "normal",
+              "cast": "arena",
+              "phase": 1,
+              "rest": 1.6,
+              "tele": 0.8,
+              "k": 1.5,
+              "n": 1,
+              "len": 640,
+              "speed": 700,
+              "width": 56,
+              "recover": 1.2
+            },
+            {
+              "id": "snowball",
+              "name": "Bola de Neve",
+              "type": "ice",
+              "cast": "arena",
+              "phase": 2,
+              "rest": 1.7,
+              "tele": 0.8,
+              "k": 1.6,
+              "waves": 2,
+              "beat": 0.95,
+              "spread": 0.42,
+              "r0": 20,
+              "r1": 56,
+              "len": 760,
+              "speed": 340,
+              "recover": 1.1
+            }
+          ]
+        },
+        {
+          "dex": 124,
+          "hp": 29000,
+          "spd": 84,
+          "touch": 17,
+          "scale": 1.8,
+          "radius_k": 1.6,
+          "phases": 2,
+          "moves": {
+            "every": 1.5,
+            "dmg": 15.5,
+            "kit_k": 1.0
+          },
+          "kit": [
+            {
+              "id": "sweet-kiss",
+              "name": "Beijo Doce",
+              "type": "fairy",
+              "cast": "arena",
+              "phase": 1,
+              "rest": 1.6,
+              "tele": 0.7,
+              "k": 1.0,
+              "n": 6,
+              "waves": 3,
+              "beat": 0.6,
+              "spread": 0.46,
+              "speed": 230,
+              "r": 20,
+              "len": 600,
+              "recover": 1.1
+            },
+            {
+              "id": "fan-dance",
+              "name": "Dança do Leque",
+              "type": "ice",
+              "cast": "arena",
+              "phase": 1,
+              "rest": 1.6,
+              "tele": 0.8,
+              "k": 1.3,
+              "n": 3,
+              "spread": 0.5,
+              "speed": 430,
+              "r": 30,
+              "len": 470,
+              "recover": 1.2
+            },
+            {
+              "id": "giant-flake",
+              "name": "Floco Gigante",
+              "type": "ice",
+              "cast": "arena",
+              "phase": 2,
+              "rest": 1.7,
+              "tele": 1.0,
+              "k": 1.7,
+              "n": 2,
+              "beat": 0.95,
+              "recover": 1.5
+            }
+          ]
+        },
+        {
+          "dex": 221,
+          "hp": 35000,
+          "spd": 76,
+          "touch": 21,
+          "scale": 1.8,
+          "radius_k": 1.6,
+          "phases": 2,
+          "moves": {
+            "every": 1.5,
+            "dmg": 16.5,
+            "kit_k": 1.0
+          },
+          "kit": [
+            {
+              "id": "ground-tusks",
+              "name": "Presas do Chão",
+              "type": "ground",
+              "cast": "arena",
+              "phase": 1,
+              "rest": 1.6,
+              "tele": 0.75,
+              "k": 1.4,
+              "n": 9,
+              "beat": 0.08,
+              "spread": 0.48,
+              "r": 30,
+              "recover": 1.1
+            },
+            {
+              "id": "fur-shake",
+              "name": "Sacudida",
+              "type": "ice",
+              "cast": "arena",
+              "phase": 1,
+              "rest": 1.6,
+              "tele": 0.75,
+              "k": 1.1,
+              "n": 12,
+              "waves": 2,
+              "beat": 0.65,
+              "speed": 250,
+              "r": 20,
+              "len": 460,
+              "recover": 1.1
+            },
+            {
+              "id": "pilo-charge",
+              "name": "Investida",
+              "type": "ground",
+              "cast": "arena",
+              "phase": 2,
+              "rest": 1.6,
+              "tele": 0.85,
+              "k": 1.6,
+              "n": 2,
+              "beat": 0.6,
+              "len": 620,
+              "speed": 640,
+              "width": 66,
+              "recover": 1.4
+            }
+          ]
+        },
+        {
+          "dex": 473,
+          "hp": 59000,
+          "spd": 80,
+          "touch": 25,
+          "scale": 1.8,
+          "radius_k": 1.6,
+          "phases": 2,
+          "moves": {
+            "every": 1.4,
+            "dmg": 18,
+            "kit_k": 1.0
+          },
+          "kit": [
+            {
+              "id": "mammoth-charge",
+              "name": "Investida do Mamute",
+              "type": "ground",
+              "cast": "arena",
+              "phase": 1,
+              "rest": 1.5,
+              "tele": 1.05,
+              "k": 1.7,
+              "n": 1,
+              "len": 980,
+              "speed": 760,
+              "width": 88,
+              "weight": 2.0,
+              "recover": 1.3
+            },
+            {
+              "id": "avalanche",
+              "name": "Avalanche",
+              "type": "ice",
+              "cast": "arena",
+              "phase": 1,
+              "rest": 1.6,
+              "tele": 1.2,
+              "k": 1.4,
+              "n": 13,
+              "spread": 96,
+              "speed": 330,
+              "recover": 1.0
+            },
+            {
+              "id": "ice-boulder",
+              "name": "Bloco de Gelo",
+              "type": "ice",
+              "cast": "arena",
+              "phase": 1,
+              "rest": 1.5,
+              "tele": 1.0,
+              "k": 1.7,
+              "n": 8,
+              "r": 84,
+              "speed": 300,
+              "len": 260,
+              "recover": 1.2
+            },
+            {
+              "id": "stalagmite-crown",
+              "name": "Coroa de Estalagmites",
+              "type": "ice",
+              "cast": "arena",
+              "phase": 1,
+              "rest": 1.7,
+              "tele": 1.1,
+              "k": 1.5,
+              "rage": true,
+              "waves": 4,
+              "beat": 0.5,
+              "r": 30,
+              "r0": 110,
+              "gap": 88,
+              "recover": 2.0
+            }
+          ]
+        }
+      ]
+    },
+    "cianwood_gym": {
+      "trainer": true,
+      "leader": "Chuck",
+      "title": "Líder do Ginásio de Cianwood",
+      "type": "fighting",
+      "portrait": "res://assets/trainers/chuck.png",
+      "quote": "Treino debaixo da cachoeira todo dia! E você, aguenta?",
+      "call_text": "",
+      "tiles": 20,
+      "enter": [
+        0,
+        -6
+      ],
+      "player": [
+        0,
+        7
+      ],
+      "arena": {
+        "mechanic": "cianwood",
+        "text": "Puxe a alavanca e a água desce pelo leito dela: derruba quem estiver ali, e leva você também.",
+        "rage_text": "A cachoeira não para mais",
+        "pieces": {
+          "P": {
+            "style": "cianwoodpost",
+            "height": 44
+          }
+        },
+        "pillars": [
+          [
+            -4,
+            5
+          ],
+          [
+            -12,
+            -6
+          ],
+          [
+            2,
+            -6
+          ],
+          [
+            10,
+            5
+          ]
+        ]
+      },
+      "rule": {
+        "id": "sluices",
+        "name": "Comportas",
+        "text": "A água protege o Poliwrath. Quando ele nadar num leito, feche a comporta e ele encalha."
+      },
+      "team": [
+        {
+          "dex": 57,
+          "hp": 22500,
+          "spd": 96,
+          "touch": 18,
+          "scale": 1.8,
+          "radius_k": 1.7,
+          "phases": 2,
+          "moves": {
+            "every": 1.6,
+            "dmg": 14,
+            "kit_k": 1.0
+          },
+          "kit": [
+            {
+              "id": "karate-chop",
+              "name": "Golpe de Caratê",
+              "type": "fighting",
+              "cast": "cross",
+              "phase": 1,
+              "rest": 1.7,
+              "tele": 0.8,
+              "k": 1.6,
+              "len": 400,
+              "width": 46,
+              "act": 0.5,
+              "recover": 1.2
+            },
+            {
+              "id": "rock-tomb",
+              "name": "Pedregulho",
+              "type": "rock",
+              "cast": "volley",
+              "phase": 1,
+              "rest": 1.6,
+              "tele": 0.65,
+              "k": 1.0,
+              "n": 5,
+              "spread": 0.28,
+              "speed": 320,
+              "r": 14,
+              "waves": 2,
+              "beat": 0.42,
+              "recover": 1.0
+            },
+            {
+              "id": "cross-chop",
+              "name": "Golpe Cruzado",
+              "type": "fighting",
+              "cast": "leap",
+              "phase": 2,
+              "rest": 1.7,
+              "tele": 0.9,
+              "k": 1.8,
+              "lock": 0.3,
+              "r": 88,
+              "recover": 1.4
+            }
+          ]
+        },
+        {
+          "dex": 237,
+          "hp": 28000,
+          "spd": 98,
+          "touch": 18,
+          "scale": 1.8,
+          "radius_k": 1.7,
+          "phases": 2,
+          "moves": {
+            "every": 1.6,
+            "dmg": 15,
+            "kit_k": 1.0
+          },
+          "kit": [
+            {
+              "id": "spinning-tops",
+              "name": "Piões",
+              "type": "fighting",
+              "cast": "orbit_launch",
+              "phase": 1,
+              "rest": 1.7,
+              "tele": 0.65,
+              "k": 0.9,
+              "n": 10,
+              "orbit": 62,
+              "speed": 190,
+              "spin": 0.5,
+              "r": 13,
+              "life": 3.4,
+              "recover": 0.9
+            },
+            {
+              "id": "rolling-kick",
+              "name": "Investida Giratória",
+              "type": "fighting",
+              "cast": "dash",
+              "phase": 1,
+              "rest": 1.7,
+              "tele": 0.8,
+              "k": 1.7,
+              "speed": 540,
+              "act": 0.85,
+              "recover": 1.3
+            },
+            {
+              "id": "sand-cyclone",
+              "name": "Ciclone de Areia",
+              "type": "ground",
+              "cast": "vortex",
+              "phase": 2,
+              "rest": 1.7,
+              "tele": 0.85,
+              "k": 1.0,
+              "r": 112,
+              "pull": 80,
+              "act": 2.6,
+              "chase": 62,
+              "recover": 1.5
+            }
+          ]
+        },
+        {
+          "dex": 214,
+          "hp": 33000,
+          "spd": 94,
+          "touch": 22,
+          "scale": 1.9,
+          "radius_k": 1.7,
+          "phases": 2,
+          "moves": {
+            "every": 1.5,
+            "dmg": 16,
+            "kit_k": 1.0
+          },
+          "kit": [
+            {
+              "id": "pin-missile",
+              "name": "Míssil de Agulhas",
+              "type": "bug",
+              "cast": "volley",
+              "phase": 1,
+              "rest": 1.6,
+              "tele": 0.6,
+              "k": 0.95,
+              "n": 5,
+              "spread": 0.2,
+              "speed": 360,
+              "r": 11,
+              "waves": 3,
+              "beat": 0.36,
+              "recover": 1.0
+            },
+            {
+              "id": "megahorn",
+              "name": "Megachifre",
+              "type": "bug",
+              "cast": "dash",
+              "phase": 1,
+              "rest": 1.7,
+              "tele": 0.85,
+              "k": 1.8,
+              "speed": 560,
+              "act": 0.85,
+              "recover": 1.4
+            },
+            {
+              "id": "ground-horns",
+              "name": "Chifres do Chão",
+              "type": "fighting",
+              "cast": "marks",
+              "phase": 2,
+              "rest": 1.7,
+              "tele": 0.9,
+              "k": 1.4,
+              "n": 5,
+              "r": 60,
+              "beat": 0.45,
+              "recover": 1.2
+            }
+          ]
+        },
+        {
+          "dex": 62,
+          "hp": 49000,
+          "spd": 96,
+          "touch": 24,
+          "scale": 2.4,
+          "radius_k": 1.9,
+          "phases": 2,
+          "moves": {
+            "every": 1.4,
+            "dmg": 17.5,
+            "kit_k": 1.0
+          },
+          "kit": [
+            {
+              "id": "bubble-spiral",
+              "name": "Bolhas em Espiral",
+              "type": "water",
+              "cast": "volley",
+              "phase": 1,
+              "rest": 1.4,
+              "tele": 0.65,
+              "k": 1.05,
+              "n": 4,
+              "spread": 0.38,
+              "speed": 270,
+              "r": 18,
+              "waves": 3,
+              "beat": 0.42,
+              "recover": 1.0
+            },
+            {
+              "id": "dynamic-punch",
+              "name": "Punho Dinâmico",
+              "type": "fighting",
+              "cast": "cone",
+              "phase": 1,
+              "rest": 1.5,
+              "tele": 0.85,
+              "k": 1.7,
+              "big": true,
+              "lock": 0.3,
+              "half": 0.62,
+              "len": 280,
+              "act": 0.45,
+              "recover": 1.5
+            },
+            {
+              "id": "waterfall-dive",
+              "name": "Mergulho na Cachoeira",
+              "type": "water",
+              "cast": "arena",
+              "phase": 1,
+              "rest": 1.6,
+              "tele": 0.95,
+              "k": 1.5,
+              "act": 6.0,
+              "recover": 1.6
+            },
+            {
+              "id": "belly-drum",
+              "name": "Tambor de Barriga",
+              "type": "fighting",
+              "cast": "mind_wave",
+              "phase": 2,
+              "rest": 1.7,
+              "tele": 0.9,
+              "k": 1.3,
+              "n": 3,
+              "r1": 360,
+              "width": 32,
+              "gap": 0.52,
+              "offset": 0.9,
+              "speed": 230,
+              "beat": 0.95,
+              "recover": 1.3
+            }
+          ]
+        }
+      ]
+    },
+    "burned_tower": {
+      "_doc": "Torre Queimada (Johto J6): a variante é a besta que sobrou da caçada (scripts/burned_hunt.gd). Golpes em scripts/arena_burned.gd.",
+      "tiles": 24,
+      "enter": [
+        0,
+        -6
+      ],
+      "player": [
+        0,
+        7
+      ],
+      "arena": {
+        "mechanic": "burned",
+        "text": "Derrube as vigas em cima da besta. Viga caída segura investida e anel.",
+        "rage_text": "A tempestade desce sobre a torre",
+        "gate_style": "hidden",
+        "pieces": {
+          "P": {
+            "style": "burnedpost",
+            "height": 24
+          }
+        },
+        "pillars": [
+          [
+            -10,
+            -9
+          ],
+          [
+            8,
+            -9
+          ],
+          [
+            8,
+            7
+          ],
+          [
+            -10,
+            7
+          ],
+          [
+            -1,
+            -17
+          ],
+          [
+            15,
+            -1
+          ],
+          [
+            -1,
+            15
+          ],
+          [
+            -17,
+            -1
+          ]
+        ],
+        "walls": {
+          "A": [
+            -8,
+            -9,
+            8,
+            2
+          ],
+          "B": [
+            8,
+            -7,
+            2,
+            7
+          ],
+          "C": [
+            0,
+            7,
+            8,
+            2
+          ],
+          "D": [
+            -10,
+            0,
+            2,
+            7
+          ],
+          "E": [
+            -9,
+            -17,
+            8,
+            2
+          ],
+          "F": [
+            15,
+            -8,
+            2,
+            7
+          ],
+          "G": [
+            1,
+            15,
+            8,
+            2
+          ],
+          "H": [
+            -17,
+            1,
+            2,
+            7
+          ]
+        }
+      },
+      "variants": [
+        {
+          "leader": "Raikou",
+          "title": "O trovão que ficou preso",
+          "type": "electric",
+          "quote": "O salão inteiro vibra. O trovão não gosta de paredes.",
+          "call_text": "Raikou rasga a tempestade!",
+          "rule": {
+            "id": "burned_beams",
+            "name": "Vigas",
+            "text": "Viga em cima dela a prende."
+          },
+          "team": [
+            {
+              "dex": 243,
+              "hp": 100000,
+              "spd": 96,
+              "touch": 30,
+              "scale": 2.1,
+              "radius_k": 1.8,
+              "phases": 3,
+              "rage_at": 0.25,
+              "moves": {
+                "every": 1.6,
+                "dmg": 17,
+                "kit_k": 1.0
+              },
+              "kit": [
+                {
+                  "id": "thunder-fangs",
+                  "name": "Presas de Trovão",
+                  "type": "electric",
+                  "cast": "arena",
+                  "phase": 1,
+                  "rest": 1.5,
+                  "tele": 0.7,
+                  "k": 1.5,
+                  "n": 3,
+                  "beat": 0.42,
+                  "len": 560,
+                  "speed": 1000,
+                  "width": 56,
+                  "recover": 1.0
+                },
+                {
+                  "id": "storm-spears",
+                  "name": "Lanças do Temporal",
+                  "type": "electric",
+                  "cast": "arena",
+                  "phase": 1,
+                  "rest": 1.5,
+                  "tele": 0.85,
+                  "k": 1.4,
+                  "n": 9,
+                  "beat": 0.16,
+                  "r": 46,
+                  "recover": 0.8
+                },
+                {
+                  "id": "static-orbs",
+                  "name": "Esferas Estáticas",
+                  "type": "electric",
+                  "cast": "arena",
+                  "phase": 1,
+                  "rest": 1.6,
+                  "tele": 0.7,
+                  "k": 1.2,
+                  "n": 6,
+                  "speed": 130,
+                  "life": 4.5,
+                  "r": 26,
+                  "recover": 0.7
+                },
+                {
+                  "id": "beam-chain",
+                  "name": "Corrente nas Vigas",
+                  "type": "electric",
+                  "cast": "arena",
+                  "phase": 2,
+                  "rest": 1.6,
+                  "tele": 1.25,
+                  "k": 1.7,
+                  "act": 2.8,
+                  "beat": 0.6,
+                  "width": 40,
+                  "weight": 1.3,
+                  "recover": 1.2
+                },
+                {
+                  "id": "thunder-ring",
+                  "name": "Anel do Trovão",
+                  "type": "electric",
+                  "cast": "arena",
+                  "phase": 2,
+                  "rest": 1.6,
+                  "tele": 0.95,
+                  "k": 1.6,
+                  "n": 3,
+                  "waves": 2,
+                  "beat": 0.8,
+                  "gap": 0.34,
+                  "spread": 0.4,
+                  "speed": 330,
+                  "width": 36,
+                  "recover": 1.2
+                },
+                {
+                  "id": "storm-run",
+                  "name": "Corrida da Tempestade",
+                  "type": "electric",
+                  "cast": "arena",
+                  "phase": 3,
+                  "rest": 1.8,
+                  "tele": 1.3,
+                  "k": 2.2,
+                  "n": 5,
+                  "beat": 0.62,
+                  "speed": 1900,
+                  "width": 72,
+                  "rage": true,
+                  "big": true,
+                  "recover": 3.0
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "leader": "Entei",
+          "title": "O vulcão que voltou das cinzas",
+          "type": "fire",
+          "quote": "As cinzas sobem do chão. Ele se lembra do incêndio.",
+          "call_text": "O piso ferve sob Entei!",
+          "rule": {
+            "id": "burned_beams",
+            "name": "Vigas",
+            "text": "Viga em cima dela a prende."
+          },
+          "team": [
+            {
+              "dex": 244,
+              "hp": 112000,
+              "spd": 82,
+              "touch": 32,
+              "scale": 2.1,
+              "radius_k": 1.8,
+              "phases": 3,
+              "rage_at": 0.25,
+              "moves": {
+                "every": 1.6,
+                "dmg": 17,
+                "kit_k": 1.0
+              },
+              "kit": [
+                {
+                  "id": "magma-charge",
+                  "name": "Investida de Magma",
+                  "type": "fire",
+                  "cast": "arena",
+                  "phase": 1,
+                  "rest": 1.6,
+                  "tele": 0.85,
+                  "k": 1.9,
+                  "n": 2,
+                  "beat": 0.6,
+                  "len": 620,
+                  "speed": 720,
+                  "width": 72,
+                  "recover": 1.3
+                },
+                {
+                  "id": "eruption",
+                  "name": "Erupção",
+                  "type": "fire",
+                  "cast": "arena",
+                  "phase": 1,
+                  "rest": 1.6,
+                  "tele": 0.95,
+                  "k": 1.6,
+                  "n": 8,
+                  "beat": 0.2,
+                  "r": 46,
+                  "recover": 0.9
+                },
+                {
+                  "id": "fissure",
+                  "name": "Fendas de Lava",
+                  "type": "fire",
+                  "cast": "arena",
+                  "phase": 1,
+                  "rest": 1.6,
+                  "tele": 0.8,
+                  "k": 1.5,
+                  "n": 7,
+                  "waves": 3,
+                  "beat": 0.1,
+                  "spread": 0.62,
+                  "r": 46,
+                  "recover": 0.9
+                },
+                {
+                  "id": "sacred-fire",
+                  "name": "Fogo Sagrado",
+                  "type": "fire",
+                  "cast": "arena",
+                  "phase": 2,
+                  "rest": 1.7,
+                  "tele": 1.0,
+                  "k": 1.8,
+                  "n": 2,
+                  "waves": 2,
+                  "beat": 1.0,
+                  "gap": 0.38,
+                  "speed": 270,
+                  "width": 40,
+                  "recover": 1.3,
+                  "spread": 0.5
+                },
+                {
+                  "id": "burn-beams",
+                  "name": "Queima das Vigas",
+                  "type": "fire",
+                  "cast": "arena",
+                  "phase": 2,
+                  "rest": 1.7,
+                  "tele": 1.5,
+                  "k": 2.0,
+                  "n": 3,
+                  "beat": 0.45,
+                  "recover": 1.4
+                },
+                {
+                  "id": "cataclysm",
+                  "name": "Cataclismo",
+                  "type": "fire",
+                  "cast": "arena",
+                  "phase": 3,
+                  "rest": 1.9,
+                  "tele": 1.6,
+                  "k": 2.4,
+                  "waves": 5,
+                  "beat": 1.5,
+                  "rage": true,
+                  "big": true,
+                  "recover": 3.2
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "leader": "Suicune",
+          "title": "O vento do norte",
+          "type": "water",
+          "quote": "A chuva para no ar. A água das poças se levanta.",
+          "call_text": "Suicune chama o vento norte!",
+          "rule": {
+            "id": "burned_beams",
+            "name": "Vigas",
+            "text": "Viga em cima dela a prende."
+          },
+          "team": [
+            {
+              "dex": 245,
+              "hp": 106000,
+              "spd": 88,
+              "touch": 30,
+              "scale": 2.1,
+              "radius_k": 1.8,
+              "phases": 3,
+              "rage_at": 0.25,
+              "moves": {
+                "every": 1.6,
+                "dmg": 17,
+                "kit_k": 1.0
+              },
+              "kit": [
+                {
+                  "id": "aurora-crest",
+                  "name": "Crista da Aurora",
+                  "type": "water",
+                  "cast": "arena",
+                  "phase": 1,
+                  "rest": 1.6,
+                  "tele": 1.15,
+                  "k": 1.6,
+                  "waves": 2,
+                  "beat": 1.5,
+                  "gap": 96,
+                  "speed": 360,
+                  "width": 44,
+                  "recover": 0.9
+                },
+                {
+                  "id": "ice-spikes",
+                  "name": "Lanças de Gelo",
+                  "type": "ice",
+                  "cast": "arena",
+                  "phase": 1,
+                  "rest": 1.5,
+                  "tele": 0.8,
+                  "k": 1.5,
+                  "n": 7,
+                  "waves": 5,
+                  "beat": 0.09,
+                  "spread": 0.5,
+                  "r": 46,
+                  "recover": 0.9
+                },
+                {
+                  "id": "north-wind",
+                  "name": "Vento Norte",
+                  "type": "ice",
+                  "cast": "arena",
+                  "phase": 1,
+                  "rest": 1.5,
+                  "tele": 0.75,
+                  "k": 1.5,
+                  "n": 2,
+                  "beat": 0.5,
+                  "len": 600,
+                  "speed": 860,
+                  "width": 60,
+                  "recover": 1.1
+                },
+                {
+                  "id": "whirls",
+                  "name": "Redemoinhos",
+                  "type": "water",
+                  "cast": "arena",
+                  "phase": 2,
+                  "rest": 1.7,
+                  "tele": 0.8,
+                  "k": 1.3,
+                  "n": 4,
+                  "speed": 125,
+                  "life": 5.0,
+                  "r": 26,
+                  "recover": 0.8
+                },
+                {
+                  "id": "freeze-beams",
+                  "name": "Geada nas Vigas",
+                  "type": "ice",
+                  "cast": "arena",
+                  "phase": 2,
+                  "rest": 1.6,
+                  "tele": 1.2,
+                  "k": 1.8,
+                  "n": 4,
+                  "beat": 0.32,
+                  "r": 46,
+                  "recover": 1.3
+                },
+                {
+                  "id": "crystal-wheel",
+                  "name": "Roda de Cristal",
+                  "type": "ice",
+                  "cast": "arena",
+                  "phase": 3,
+                  "rest": 1.9,
+                  "tele": 1.4,
+                  "k": 2.2,
+                  "n": 4,
+                  "act": 5.0,
+                  "width": 44,
+                  "rage": true,
+                  "big": true,
+                  "recover": 3.0
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    "olivine_gym": {
+      "trainer": true,
+      "leader": "Jasmine",
+      "title": "Líder do Ginásio de Olivine",
+      "type": "steel",
+      "portrait": "res://assets/trainers/jasmine.png",
+      "quote": "O Amphy me ensinou: luz fraca, repetida, ainda guia um navio.",
+      "call_text": "",
+      "tiles": 20,
+      "enter": [
+        0,
+        -6
+      ],
+      "player": [
+        0,
+        7
+      ],
+      "arena": {
+        "mechanic": "olivine",
+        "text": "Vire os espelhos: a luz dourada derrete a armadura. No facho branco ela fica polida.",
+        "rage_text": "O Steelix se enrola na lanterna: aponte três espelhos para ele",
+        "pieces": {
+          "P": {
+            "style": "olivinepost",
+            "height": 60
+          },
+          "L": {
+            "style": "hidden",
+            "height": 120
+          }
+        },
+        "pillars": [
+          [
+            8,
+            8
+          ],
+          [
+            -9,
+            8
+          ],
+          [
+            -9,
+            -9
+          ],
+          [
+            8,
+            -9
+          ]
+        ],
+        "walls": {
+          "L": [
+            -2,
+            -1,
+            5,
+            3
+          ]
+        }
+      },
+      "rule": {
+        "id": "olivine_light",
+        "name": "Farol",
+        "text": "Empurre um espelho e a luz sai pela seta. Luz dourada em cima do Pokémon enche o calor e o deixa Exposto."
+      },
+      "team": [
+        {
+          "dex": 82,
+          "hp": 24000,
+          "spd": 78,
+          "touch": 19,
+          "scale": 2.0,
+          "radius_k": 1.6,
+          "phases": 2,
+          "moves": {
+            "every": 1.6,
+            "dmg": 14,
+            "kit_k": 1.0
+          },
+          "kit": [
+            {
+              "id": "magnet-bomb",
+              "name": "Bomba Ímã",
+              "type": "steel",
+              "cast": "arena",
+              "phase": 1,
+              "rest": 1.6,
+              "tele": 0.85,
+              "k": 1.4,
+              "n": 7,
+              "beat": 0.17,
+              "r": 46,
+              "recover": 1.0
+            },
+            {
+              "id": "tri-arc",
+              "name": "Triângulo Elétrico",
+              "type": "electric",
+              "cast": "arena",
+              "phase": 1,
+              "rest": 1.6,
+              "tele": 1.0,
+              "k": 1.4,
+              "r": 170,
+              "width": 20,
+              "act": 1.5,
+              "spin": 0.7,
+              "recover": 1.0
+            },
+            {
+              "id": "electro-ball",
+              "name": "Bola Elétrica",
+              "type": "electric",
+              "cast": "arena",
+              "phase": 2,
+              "rest": 1.5,
+              "tele": 0.75,
+              "k": 1.2,
+              "n": 7,
+              "waves": 2,
+              "beat": 0.55,
+              "spread": 0.34,
+              "speed": 300,
+              "len": 620,
+              "r": 17,
+              "recover": 0.8
+            }
+          ]
+        },
+        {
+          "dex": 227,
+          "hp": 29500,
+          "spd": 92,
+          "touch": 21,
+          "scale": 1.8,
+          "radius_k": 1.6,
+          "phases": 2,
+          "moves": {
+            "every": 1.5,
+            "dmg": 14.5,
+            "kit_k": 1.0
+          },
+          "kit": [
+            {
+              "id": "steel-wing",
+              "name": "Rasante de Aço",
+              "type": "steel",
+              "cast": "arena",
+              "phase": 1,
+              "rest": 1.5,
+              "tele": 0.8,
+              "k": 1.5,
+              "n": 2,
+              "beat": 0.55,
+              "len": 620,
+              "speed": 680,
+              "width": 60,
+              "recover": 1.1
+            },
+            {
+              "id": "feather-rain",
+              "name": "Chuva de Penas",
+              "type": "steel",
+              "cast": "arena",
+              "phase": 1,
+              "rest": 1.5,
+              "tele": 0.8,
+              "k": 1.3,
+              "n": 9,
+              "waves": 3,
+              "beat": 0.42,
+              "spread": 62,
+              "r": 26,
+              "recover": 0.9
+            },
+            {
+              "id": "feather-return",
+              "name": "Penas que Voltam",
+              "type": "steel",
+              "cast": "arena",
+              "phase": 2,
+              "rest": 1.5,
+              "tele": 0.8,
+              "k": 1.3,
+              "n": 5,
+              "spread": 0.42,
+              "speed": 560,
+              "len": 380,
+              "r": 20,
+              "act": 1.7,
+              "recover": 1.1
+            }
+          ]
+        },
+        {
+          "dex": 205,
+          "hp": 35000,
+          "spd": 58,
+          "touch": 23,
+          "scale": 2.1,
+          "radius_k": 1.6,
+          "phases": 2,
+          "moves": {
+            "every": 1.6,
+            "dmg": 15.5,
+            "kit_k": 1.0
+          },
+          "kit": [
+            {
+              "id": "spikes",
+              "name": "Espinhos",
+              "type": "ground",
+              "cast": "arena",
+              "phase": 1,
+              "rest": 1.4,
+              "tele": 0.9,
+              "k": 1.1,
+              "n": 13,
+              "beat": 0.05,
+              "r": 17,
+              "life": 10,
+              "recover": 0.7
+            },
+            {
+              "id": "rapid-spin",
+              "name": "Giro Rápido",
+              "type": "normal",
+              "cast": "arena",
+              "phase": 1,
+              "rest": 1.5,
+              "tele": 0.75,
+              "k": 1.4,
+              "n": 3,
+              "beat": 0.5,
+              "len": 520,
+              "speed": 640,
+              "width": 64,
+              "recover": 1.3
+            },
+            {
+              "id": "shell-plates",
+              "name": "Casca Aberta",
+              "type": "steel",
+              "cast": "arena",
+              "phase": 2,
+              "rest": 1.6,
+              "tele": 0.95,
+              "k": 1.5,
+              "n": 5,
+              "waves": 2,
+              "beat": 0.1,
+              "spread": 66,
+              "r": 30,
+              "recover": 1.4
+            }
+          ]
+        },
+        {
+          "dex": 208,
+          "hp": 52500,
+          "spd": 70,
+          "touch": 27,
+          "scale": 1.7,
+          "radius_k": 2.0,
+          "phases": 3,
+          "moves": {
+            "every": 1.4,
+            "dmg": 18,
+            "kit_k": 1.0,
+            "rage_at": 0.3
+          },
+          "kit": [
+            {
+              "id": "iron-tail",
+              "name": "Cauda de Ferro",
+              "type": "steel",
+              "cast": "arena",
+              "phase": 1,
+              "rest": 1.4,
+              "tele": 0.85,
+              "k": 1.5,
+              "n": 2,
+              "beat": 0.75,
+              "len": 440,
+              "width": 62,
+              "recover": 1.3
+            },
+            {
+              "id": "dig",
+              "name": "Escavar",
+              "type": "ground",
+              "cast": "arena",
+              "phase": 1,
+              "rest": 1.5,
+              "tele": 1.7,
+              "k": 1.6,
+              "n": 6,
+              "r": 74,
+              "spread": 150,
+              "speed": 250,
+              "recover": 1.5
+            },
+            {
+              "id": "iron-bind",
+              "name": "Abraço de Ferro",
+              "type": "steel",
+              "cast": "arena",
+              "phase": 2,
+              "rest": 1.5,
+              "tele": 0.9,
+              "k": 1.5,
+              "n": 14,
+              "r0": 250,
+              "r1": 84,
+              "width": 26,
+              "gap": 0.95,
+              "gap_spin": 0.45,
+              "act": 2.0,
+              "recover": 1.4
+            },
+            {
+              "id": "coil-lens",
+              "name": "Enrolar na Lente",
+              "type": "steel",
+              "cast": "arena",
+              "phase": 3,
+              "rest": 1.6,
+              "tele": 1.1,
+              "k": 1.4,
+              "rage": true,
+              "weight": 0.7,
+              "r": 54,
+              "beat": 1.7,
+              "act": 17.0,
+              "recover": 1.2
+            }
+          ]
+        }
+      ]
+    },
+    "lake_of_rage": {
+      "_doc": "Lago da Fúria (Johto J10): o Gyarados vermelho, sozinho. Golpes e maré em scripts/arena_rage.gd; a folha é a do brilhante.",
+      "leader": "Gyarados Vermelho",
+      "title": "O sinal que não o deixa dormir",
+      "type": "water",
+      "quote": "Ele não queria sair da água. Alguém o obrigou.",
+      "tiles": 24,
+      "enter": [
+        0,
+        -12
+      ],
+      "player": [
+        0,
+        1
+      ],
+      "call_text": "O Gyarados vermelho rompe a superfície!",
+      "arena": {
+        "mechanic": "rage",
+        "text": "Na cheia ele nada. Quando a água baixa, ele encalha: ataque.",
+        "rage_text": "O lago inteiro sobe com a fúria dele",
+        "gate_style": "hidden",
+        "pieces": {
+          "P": {
+            "style": "hidden",
+            "height": 84
+          }
+        },
+        "pillars": [
+          [
+            4,
+            1
+          ],
+          [
+            -3,
+            4
+          ],
+          [
+            -6,
+            -3
+          ],
+          [
+            1,
+            -6
+          ],
+          [
+            18,
+            -6
+          ],
+          [
+            4,
+            18
+          ],
+          [
+            -20,
+            4
+          ],
+          [
+            -6,
+            -20
+          ]
+        ]
+      },
+      "rule": {
+        "id": "tide",
+        "name": "Maré",
+        "text": "Saia das listras. Baixou, ele encalha."
+      },
+      "team": [
+        {
+          "dex": 130,
+          "hp": 150000,
+          "spd": 78,
+          "touch": 32,
+          "scale": 2.6,
+          "radius_k": 2.2,
+          "phases": 3,
+          "rage_at": 0.25,
+          "moves": {
+            "every": 1.6,
+            "dmg": 17,
+            "kit_k": 1.0
+          },
+          "kit": [
+            {
+              "id": "hydro-jet",
+              "name": "Hidro Bomba",
+              "type": "water",
+              "cast": "arena",
+              "phase": 1,
+              "rest": 1.5,
+              "tele": 1.0,
+              "k": 1.6,
+              "n": 2,
+              "beat": 0.75,
+              "len": 900,
+              "width": 46,
+              "act": 0.5,
+              "recover": 1.2
+            },
+            {
+              "id": "jaws",
+              "name": "Mandíbulas",
+              "type": "dark",
+              "cast": "arena",
+              "phase": 1,
+              "rest": 1.5,
+              "tele": 0.95,
+              "k": 1.5,
+              "n": 6,
+              "beat": 0.6,
+              "width": 50,
+              "recover": 1.0
+            },
+            {
+              "id": "tail-wave",
+              "name": "Cauda de Água",
+              "type": "water",
+              "cast": "arena",
+              "phase": 1,
+              "rest": 1.6,
+              "tele": 0.9,
+              "k": 1.4,
+              "n": 4,
+              "waves": 2,
+              "beat": 1.2,
+              "spread": 0.75,
+              "speed": 270,
+              "width": 44,
+              "len": 820,
+              "recover": 1.2
+            },
+            {
+              "id": "whirls",
+              "name": "Redemoinhos",
+              "type": "water",
+              "cast": "arena",
+              "phase": 2,
+              "rest": 1.4,
+              "tele": 1.0,
+              "k": 1.3,
+              "n": 3,
+              "width": 80,
+              "speed": 95,
+              "life": 6.5,
+              "weight": 1.4,
+              "recover": 0.6
+            },
+            {
+              "id": "dragon-rage",
+              "name": "Fúria do Dragão",
+              "type": "dragon",
+              "cast": "arena",
+              "phase": 2,
+              "rest": 1.6,
+              "tele": 0.9,
+              "k": 1.5,
+              "n": 3,
+              "spread": 0.8,
+              "speed": 235,
+              "life": 4.2,
+              "recover": 1.3
+            },
+            {
+              "id": "lake-leap",
+              "name": "Salto do Lago",
+              "type": "water",
+              "cast": "arena",
+              "phase": 2,
+              "rest": 1.7,
+              "tele": 0.8,
+              "k": 2.1,
+              "act": 2.7,
+              "speed": 240,
+              "width": 100,
+              "weight": 1.2,
+              "recover": 0.8
+            },
+            {
+              "id": "hyper-beam",
+              "name": "Hiper Raio",
+              "type": "normal",
+              "cast": "arena",
+              "phase": 3,
+              "rest": 1.8,
+              "tele": 1.5,
+              "k": 2.3,
+              "act": 3.0,
+              "speed": 0.62,
+              "width": 58,
+              "len": 1000,
+              "rage": true,
+              "big": true,
+              "recover": 4.0
+            }
+          ]
+        }
+      ]
+    },
+    "whirl_islands": {
+      "_doc": "Ilhas Redemoinho (Johto J14): o Lugia, sozinho. Golpes e redemoinhos em scripts/arena_whirl.gd. Vida: 175.000 × 1,75 (ameaça) = 306.250, × 2,6 no Normal = 796.250; Gyarados 150.000 × 1,52 e Moltres 140.000 antes da ameaça deles.",
+      "leader": "Lugia",
+      "title": "Guardião do mar",
+      "type": "flying",
+      "quote": "Ele dorme no fundo para que o mar não acorde.",
+      "tiles": 26,
+      "enter": [
+        0,
+        -10
+      ],
+      "player": [
+        0,
+        4
+      ],
+      "call_text": "O Lugia abre as asas no fundo do poço!",
+      "arena": {
+        "mechanic": "whirl",
+        "text": "O que entra num redemoinho sai no outro de mesmo símbolo. Faça o Aeroblasto voltar nele.",
+        "rage_text": "A tempestade desce ao fundo do mar",
+        "gate_style": "hidden",
+        "pieces": {
+          "P": {
+            "style": "hidden",
+            "height": 84
+          }
+        },
+        "pillars": [
+          [
+            -1,
+            -14
+          ],
+          [
+            1,
+            13
+          ],
+          [
+            -20,
+            -1
+          ],
+          [
+            19,
+            1
+          ],
+          [
+            9,
+            -20
+          ],
+          [
+            -10,
+            19
+          ]
+        ]
+      },
+      "rule": {
+        "id": "whirl",
+        "name": "Mesma água",
+        "text": "Símbolo igual liga dois redemoinhos. Ponha um entre você e ele."
+      },
+      "team": [
+        {
+          "dex": 249,
+          "hp": 175000,
+          "spd": 80,
+          "touch": 32,
+          "scale": 2.5,
+          "radius_k": 2.0,
+          "phases": 3,
+          "rage_at": 0.25,
+          "moves": {
+            "every": 1.6,
+            "dmg": 17,
+            "kit_k": 1.0
+          },
+          "kit": [
+            {
+              "id": "aeroblast",
+              "name": "Aeroblasto",
+              "type": "flying",
+              "cast": "arena",
+              "phase": 1,
+              "rest": 1.5,
+              "tele": 1.25,
+              "k": 1.9,
+              "len": 1500,
+              "width": 52,
+              "act": 0.55,
+              "weight": 1.3,
+              "recover": 1.0
+            },
+            {
+              "id": "silver-feathers",
+              "name": "Penas de Prata",
+              "type": "flying",
+              "cast": "arena",
+              "phase": 1,
+              "rest": 1.4,
+              "tele": 0.85,
+              "k": 1.3,
+              "n": 7,
+              "waves": 3,
+              "beat": 0.7,
+              "spread": 0.3,
+              "speed": 360,
+              "width": 34,
+              "len": 900,
+              "recover": 1.2
+            },
+            {
+              "id": "abyss-dive",
+              "name": "Mergulho do Abismo",
+              "type": "water",
+              "cast": "arena",
+              "phase": 1,
+              "rest": 1.6,
+              "tele": 0.8,
+              "k": 2.1,
+              "act": 2.9,
+              "speed": 235,
+              "width": 98,
+              "weight": 1.1,
+              "recover": 1.0
+            },
+            {
+              "id": "surge",
+              "name": "Ressaca",
+              "type": "water",
+              "cast": "arena",
+              "phase": 2,
+              "rest": 1.4,
+              "tele": 1.4,
+              "k": 1.6,
+              "n": 2,
+              "beat": 3.0,
+              "speed": 330,
+              "width": 210,
+              "recover": 1.2
+            },
+            {
+              "id": "abyss-song",
+              "name": "Canto do Abismo",
+              "type": "psychic",
+              "cast": "arena",
+              "phase": 2,
+              "rest": 1.6,
+              "tele": 1.2,
+              "k": 1.5,
+              "n": 4,
+              "beat": 1.15,
+              "spread": 0.36,
+              "speed": 215,
+              "width": 0.3,
+              "len": 900,
+              "recover": 1.8
+            },
+            {
+              "id": "waterspouts",
+              "name": "Trombas d'Água",
+              "type": "water",
+              "cast": "arena",
+              "phase": 2,
+              "rest": 1.4,
+              "tele": 1.1,
+              "k": 1.6,
+              "n": 3,
+              "speed": 0.62,
+              "width": 84,
+              "life": 6.0,
+              "recover": 1.0
+            },
+            {
+              "id": "storm-eye",
+              "name": "Olho da Tempestade",
+              "type": "flying",
+              "cast": "arena",
+              "phase": 3,
+              "rest": 1.8,
+              "tele": 3.4,
+              "k": 2.6,
+              "act": 0.6,
+              "width": 112,
+              "rage": true,
+              "big": true,
+              "recover": 4.0,
+              "weight": 0.7
+            }
+          ]
+        }
+      ]
+    },
+    "blackthorn_gym": {
+      "trainer": true,
+      "leader": "Clair",
+      "title": "Líder do Ginásio de Blackthorn",
+      "type": "dragon",
+      "portrait": "res://assets/trainers/clair.png",
+      "quote": "Dragão não se doma: se merece. Mostre que a Toca te aceita.",
+      "call_text": "",
+      "tiles": 20,
+      "enter": [
+        0,
+        -5
+      ],
+      "player": [
+        0,
+        7
+      ],
+      "arena": {
+        "mechanic": "blackthorn",
+        "text": "O selo diz o elemento dele: cuspa o outro com as estátuas.",
+        "rage_text": "Dois dragões giram com o Kingdra: três jatos do outro elemento o derrubam",
+        "pieces": {
+          "A": {
+            "style": "blackthornpost_w",
+            "height": 60
+          },
+          "B": {
+            "style": "blackthornpost_e",
+            "height": 60
+          },
+          "C": {
+            "style": "blackthornpost_e",
+            "height": 60
+          },
+          "D": {
+            "style": "blackthornpost_w",
+            "height": 60
+          }
+        },
+        "pillars": [],
+        "walls": {
+          "A": [
+            10,
+            10,
+            2,
+            2
+          ],
+          "B": [
+            -11,
+            10,
+            2,
+            2
+          ],
+          "C": [
+            -11,
+            -11,
+            2,
+            2
+          ],
+          "D": [
+            10,
+            -11,
+            2,
+            2
+          ]
+        }
+      },
+      "rule": {
+        "id": "blackthorn_tide",
+        "name": "Lava e água",
+        "text": "Pise na laje e a estátua cospe a bacia do lado dela. O elemento contrário racha o Pokémon; o segundo jato o deixa Exposto."
+      },
+      "team": [
+        {
+          "dex": 130,
+          "hp": 30000,
+          "spd": 74,
+          "touch": 23,
+          "scale": 1.7,
+          "radius_k": 2.0,
+          "phases": 2,
+          "moves": {
+            "every": 1.5,
+            "dmg": 15,
+            "kit_k": 1.0
+          },
+          "kit": [
+            {
+              "id": "crunch",
+              "name": "Bocarra",
+              "type": "dark",
+              "cast": "arena",
+              "phase": 1,
+              "rest": 1.4,
+              "tele": 0.95,
+              "k": 1.5,
+              "n": 3,
+              "beat": 0.85,
+              "r": 58,
+              "recover": 1.2
+            },
+            {
+              "id": "fin-wave",
+              "name": "Maré de Barbatanas",
+              "type": "water",
+              "cast": "arena",
+              "phase": 1,
+              "rest": 1.4,
+              "tele": 1.0,
+              "k": 1.4,
+              "n": 5,
+              "waves": 2,
+              "beat": 1.0,
+              "spread": 118,
+              "speed": 440,
+              "len": 900,
+              "r": 24,
+              "recover": 1.0
+            },
+            {
+              "id": "dragon-rage",
+              "name": "Fúria do Dragão",
+              "type": "dragon",
+              "cast": "arena",
+              "phase": 2,
+              "rest": 1.4,
+              "tele": 0.85,
+              "k": 1.3,
+              "n": 8,
+              "waves": 2,
+              "beat": 0.16,
+              "spread": 0.42,
+              "speed": 290,
+              "len": 560,
+              "spin": 1.0,
+              "r": 18,
+              "recover": 1.2
+            }
+          ]
+        },
+        {
+          "dex": 6,
+          "hp": 33000,
+          "spd": 90,
+          "touch": 24,
+          "scale": 1.8,
+          "radius_k": 1.7,
+          "phases": 2,
+          "moves": {
+            "every": 1.4,
+            "dmg": 15.5,
+            "kit_k": 1.0
+          },
+          "kit": [
+            {
+              "id": "flame-dash",
+              "name": "Rasante em Chamas",
+              "type": "fire",
+              "cast": "arena",
+              "phase": 1,
+              "rest": 1.4,
+              "tele": 0.8,
+              "k": 1.5,
+              "n": 2,
+              "beat": 0.55,
+              "len": 640,
+              "speed": 720,
+              "width": 64,
+              "recover": 1.2
+            },
+            {
+              "id": "fire-wheel",
+              "name": "Roda de Fogo",
+              "type": "fire",
+              "cast": "arena",
+              "phase": 1,
+              "rest": 1.4,
+              "tele": 1.0,
+              "k": 1.5,
+              "n": 12,
+              "beat": 1.15,
+              "r": 30,
+              "r0": 138,
+              "r1": 80,
+              "recover": 1.1
+            },
+            {
+              "id": "sky-claws",
+              "name": "Garras do Céu",
+              "type": "flying",
+              "cast": "arena",
+              "phase": 2,
+              "rest": 1.4,
+              "tele": 0.9,
+              "k": 1.4,
+              "n": 3,
+              "waves": 2,
+              "beat": 0.6,
+              "spread": 88,
+              "len": 380,
+              "width": 26,
+              "recover": 1.3
+            }
+          ]
+        },
+        {
+          "dex": 148,
+          "hp": 37000,
+          "spd": 82,
+          "touch": 25,
+          "scale": 1.9,
+          "radius_k": 1.7,
+          "phases": 2,
+          "moves": {
+            "every": 1.4,
+            "dmg": 16.5,
+            "kit_k": 1.0
+          },
+          "kit": [
+            {
+              "id": "serpent-wrap",
+              "name": "Laço da Serpente",
+              "type": "dragon",
+              "cast": "arena",
+              "phase": 1,
+              "rest": 1.4,
+              "tele": 1.05,
+              "k": 1.5,
+              "width": 30,
+              "act": 1.3,
+              "recover": 1.2
+            },
+            {
+              "id": "dragon-pearls",
+              "name": "Pérolas do Dragão",
+              "type": "dragon",
+              "cast": "arena",
+              "phase": 1,
+              "rest": 1.4,
+              "tele": 0.9,
+              "k": 1.3,
+              "n": 5,
+              "waves": 5,
+              "beat": 0.36,
+              "spread": 0.46,
+              "len": 96,
+              "r": 28,
+              "recover": 1.0
+            },
+            {
+              "id": "draco-meteor",
+              "name": "Cometa Dracônico",
+              "type": "dragon",
+              "cast": "arena",
+              "phase": 2,
+              "rest": 1.4,
+              "tele": 0.95,
+              "k": 1.6,
+              "n": 10,
+              "beat": 0.16,
+              "r": 42,
+              "recover": 1.5
+            }
+          ]
+        },
+        {
+          "dex": 230,
+          "hp": 58000,
+          "spd": 84,
+          "touch": 28,
+          "scale": 1.9,
+          "radius_k": 1.8,
+          "phases": 3,
+          "moves": {
+            "every": 1.3,
+            "dmg": 18.5,
+            "kit_k": 1.0,
+            "rage_at": 0.3
+          },
+          "kit": [
+            {
+              "id": "twister",
+              "name": "Tufão de Dragão",
+              "type": "dragon",
+              "cast": "arena",
+              "phase": 1,
+              "rest": 1.4,
+              "tele": 0.95,
+              "k": 1.4,
+              "n": 4,
+              "speed": 130,
+              "spin": 1.05,
+              "act": 3.0,
+              "r": 26,
+              "recover": 1.1
+            },
+            {
+              "id": "tide-cannon",
+              "name": "Canhão das Marés",
+              "type": "water",
+              "cast": "arena",
+              "phase": 1,
+              "rest": 1.4,
+              "tele": 1.0,
+              "k": 1.6,
+              "spread": 1.0,
+              "spin": 1.0,
+              "len": 640,
+              "width": 46,
+              "act": 1.2,
+              "recover": 1.4
+            },
+            {
+              "id": "scale-cut",
+              "name": "Escamas Cortantes",
+              "type": "dragon",
+              "cast": "arena",
+              "phase": 2,
+              "rest": 1.4,
+              "tele": 0.95,
+              "k": 1.4,
+              "n": 12,
+              "waves": 2,
+              "beat": 0.5,
+              "speed": 380,
+              "len": 520,
+              "r": 15,
+              "recover": 1.2
+            },
+            {
+              "id": "twin-dragons",
+              "name": "Dois Dragões",
+              "type": "dragon",
+              "cast": "arena",
+              "phase": 3,
+              "rest": 1.4,
+              "tele": 1.3,
+              "k": 1.5,
+              "rage": true,
+              "weight": 0.7,
+              "r": 52,
+              "beat": 1.7,
+              "spin": 0.42,
+              "width": 44,
+              "act": 20.0,
+              "recover": 1.4
+            }
+          ]
+        }
+      ]
+    },
+    "bell_tower": {
+      "_doc": "Torre Sino (Johto J13): o Ho-Oh, sozinho. Golpes e sinos em scripts/arena_bell.gd. pillars: seis bases de 3 × 2 tiles (dois quadrados que se cobrem), em hexágono de raio 400 px.",
+      "leader": "Ho-Oh",
+      "title": "O arco-íris que voltou à torre",
+      "type": "fire",
+      "quote": "Dizem que ele só desce para quem os sinos chamam.",
+      "tiles": 24,
+      "enter": [
+        0,
+        -11
+      ],
+      "player": [
+        0,
+        2
+      ],
+      "call_text": "O Ho-Oh desce com o arco-íris!",
+      "arena": {
+        "mechanic": "bell",
+        "text": "Toque um sino longe dele: a terceira onda o derruba.",
+        "rage_text": "O arco-íris vira o único caminho",
+        "gate_style": "hidden",
+        "pieces": {
+          "P": {
+            "style": "hidden",
+            "height": 104
+          }
+        },
+        "pillars": [
+          [
+            12,
+            0
+          ],
+          [
+            13,
+            0
+          ],
+          [
+            5,
+            10
+          ],
+          [
+            6,
+            10
+          ],
+          [
+            -7,
+            10
+          ],
+          [
+            -6,
+            10
+          ],
+          [
+            -14,
+            0
+          ],
+          [
+            -13,
+            0
+          ],
+          [
+            -7,
+            -11
+          ],
+          [
+            -6,
+            -11
+          ],
+          [
+            5,
+            -11
+          ],
+          [
+            6,
+            -11
+          ]
+        ]
+      },
+      "rule": {
+        "id": "bells",
+        "name": "Corrente de sinos",
+        "text": "Ande contra um sino, longe dele: 3 ondas o derrubam."
+      },
+      "team": [
+        {
+          "dex": 250,
+          "hp": 165000,
+          "spd": 80,
+          "touch": 32,
+          "scale": 2.2,
+          "radius_k": 2.0,
+          "phases": 3,
+          "rage_at": 0.25,
+          "moves": {
+            "every": 1.6,
+            "dmg": 17,
+            "kit_k": 1.0
+          },
+          "kit": [
+            {
+              "id": "rainbow-feathers",
+              "name": "Penas do Arco-Íris",
+              "type": "flying",
+              "cast": "arena",
+              "phase": 1,
+              "rest": 1.5,
+              "tele": 0.95,
+              "k": 1.5,
+              "n": 7,
+              "spread": 0.34,
+              "speed": 430,
+              "len": 520,
+              "width": 26,
+              "life": 0.8,
+              "recover": 1.2
+            },
+            {
+              "id": "sacred-fire",
+              "name": "Fogo Sagrado",
+              "type": "fire",
+              "cast": "arena",
+              "phase": 1,
+              "rest": 1.5,
+              "tele": 1.0,
+              "k": 1.6,
+              "n": 6,
+              "beat": 0.35,
+              "life": 3.2,
+              "width": 44,
+              "recover": 1.0
+            },
+            {
+              "id": "golden-pass",
+              "name": "Voo Dourado",
+              "type": "flying",
+              "cast": "arena",
+              "phase": 1,
+              "rest": 1.6,
+              "tele": 0.95,
+              "k": 1.8,
+              "len": 860,
+              "width": 96,
+              "speed": 640,
+              "recover": 2.0
+            },
+            {
+              "id": "carillon",
+              "name": "Carrilhão",
+              "type": "psychic",
+              "cast": "arena",
+              "phase": 2,
+              "rest": 1.6,
+              "tele": 1.3,
+              "k": 1.6,
+              "len": 300,
+              "width": 36,
+              "speed": 230,
+              "weight": 1.2,
+              "recover": 1.4
+            },
+            {
+              "id": "sacred-ash",
+              "name": "Cinza Sagrada",
+              "type": "fire",
+              "cast": "arena",
+              "phase": 2,
+              "rest": 1.6,
+              "tele": 0.8,
+              "k": 1.7,
+              "beat": 4.0,
+              "len": 760,
+              "width": 72,
+              "speed": 520,
+              "weight": 1.2,
+              "recover": 1.2
+            },
+            {
+              "id": "sky-star",
+              "name": "Ataque do Céu",
+              "type": "flying",
+              "cast": "arena",
+              "phase": 3,
+              "rest": 1.7,
+              "tele": 1.2,
+              "k": 2.1,
+              "n": 3,
+              "beat": 0.75,
+              "len": 1300,
+              "width": 100,
+              "speed": 980,
+              "weight": 1.2,
+              "recover": 2.8
+            },
+            {
+              "id": "rainbow-road",
+              "name": "Caminho do Arco-Íris",
+              "type": "fire",
+              "cast": "arena",
+              "phase": 3,
+              "rest": 1.8,
+              "tele": 2.6,
+              "k": 1.5,
+              "act": 5.0,
+              "width": 92,
+              "speed": 0.42,
+              "rage": true,
+              "big": true,
+              "recover": 4.0
+            }
+          ]
+        }
+      ]
+    },
+    "mt_silver": {
+      "trainer": true,
+      "leader": "Red",
+      "title": "Campeão que não voltou",
+      "type": "electric",
+      "portrait": "res://assets/trainers/red.png",
+      "quote": "......",
+      "call_text": "",
+      "tiles": 20,
+      "enter": [
+        0,
+        -5
+      ],
+      "player": [
+        0,
+        7
+      ],
+      "arena": {
+        "mechanic": "silver",
+        "text": "Suas pegadas são a arma: feche o rastro em volta do Pokémon.",
+        "rage_text": "A rocha à mostra aterra o raio; feche o rastro duas vezes em volta dele",
+        "pieces": {},
+        "pillars": [],
+        "walls": {}
+      },
+      "rule": {
+        "id": "silver_climb",
+        "name": "Pegadas",
+        "text": "Feche o rastro em volta do Pokémon e a neve debaixo dele desce: o golpe para e ele fica Exposto. Na rocha descoberta não há pegadas."
+      },
+      "team": [
+        {
+          "dex": 143,
+          "hp": 42000,
+          "spd": 58,
+          "touch": 28,
+          "scale": 2.0,
+          "radius_k": 2.2,
+          "phases": 2,
+          "moves": {
+            "every": 1.5,
+            "dmg": 28,
+            "kit_k": 1.0
+          },
+          "kit": [
+            {
+              "id": "body-slam",
+              "name": "Corpo Pesado",
+              "type": "normal",
+              "cast": "arena",
+              "phase": 1,
+              "rest": 1.4,
+              "tele": 1.05,
+              "k": 1.5,
+              "n": 3,
+              "beat": 1.0,
+              "r": 84,
+              "speed": 250,
+              "len": 250,
+              "recover": 1.6
+            },
+            {
+              "id": "gulp",
+              "name": "Engolir",
+              "type": "normal",
+              "cast": "arena",
+              "phase": 1,
+              "rest": 1.4,
+              "tele": 0.9,
+              "k": 1.6,
+              "act": 1.7,
+              "r": 66,
+              "spread": 330,
+              "speed": 82,
+              "recover": 1.5
+            },
+            {
+              "id": "rest",
+              "name": "Descanso",
+              "type": "psychic",
+              "cast": "arena",
+              "phase": 2,
+              "rest": 1.4,
+              "tele": 0.8,
+              "k": 1.2,
+              "act": 5.5,
+              "beat": 1.25,
+              "r": 17,
+              "speed": 135,
+              "weight": 0.8,
+              "recover": 0.6
+            }
+          ]
+        },
+        {
+          "dex": 131,
+          "hp": 36000,
+          "spd": 72,
+          "touch": 25,
+          "scale": 1.9,
+          "radius_k": 2.0,
+          "phases": 2,
+          "moves": {
+            "every": 1.4,
+            "dmg": 28,
+            "kit_k": 1.0
+          },
+          "kit": [
+            {
+              "id": "lapras-song",
+              "name": "Canção",
+              "type": "normal",
+              "cast": "arena",
+              "phase": 1,
+              "rest": 1.4,
+              "tele": 0.95,
+              "k": 1.3,
+              "n": 15,
+              "waves": 3,
+              "beat": 0.95,
+              "speed": 185,
+              "len": 520,
+              "r": 15,
+              "spin": 0.75,
+              "recover": 1.3
+            },
+            {
+              "id": "surf",
+              "name": "Surfar",
+              "type": "water",
+              "cast": "arena",
+              "phase": 1,
+              "rest": 1.4,
+              "tele": 1.2,
+              "k": 1.5,
+              "n": 17,
+              "waves": 2,
+              "beat": 1.35,
+              "spread": 72,
+              "speed": 430,
+              "len": 1240,
+              "r": 27,
+              "recover": 1.4
+            },
+            {
+              "id": "ice-spires",
+              "name": "Agulhas de Gelo",
+              "type": "ice",
+              "cast": "arena",
+              "phase": 2,
+              "rest": 1.4,
+              "tele": 0.9,
+              "k": 1.4,
+              "n": 5,
+              "beat": 0.55,
+              "spread": 0.42,
+              "len": 620,
+              "r": 22,
+              "recover": 1.4
+            }
+          ]
+        },
+        {
+          "dex": 3,
+          "hp": 40000,
+          "spd": 62,
+          "touch": 26,
+          "scale": 1.9,
+          "radius_k": 2.0,
+          "phases": 2,
+          "moves": {
+            "every": 1.4,
+            "dmg": 30,
+            "kit_k": 1.0
+          },
+          "kit": [
+            {
+              "id": "vine-whip",
+              "name": "Chicote de Cipó",
+              "type": "grass",
+              "cast": "arena",
+              "phase": 1,
+              "rest": 1.4,
+              "tele": 1.0,
+              "k": 1.3,
+              "n": 4,
+              "beat": 0.62,
+              "len": 520,
+              "width": 34,
+              "recover": 1.2
+            },
+            {
+              "id": "leech-seed",
+              "name": "Semente Sanguessuga",
+              "type": "grass",
+              "cast": "arena",
+              "phase": 1,
+              "rest": 1.4,
+              "tele": 0.95,
+              "k": 1.2,
+              "n": 8,
+              "spread": 92,
+              "act": 6.0,
+              "r": 25,
+              "recover": 1.0
+            },
+            {
+              "id": "solar-beam",
+              "name": "Raio Solar",
+              "type": "grass",
+              "cast": "arena",
+              "phase": 2,
+              "rest": 1.4,
+              "tele": 2.3,
+              "k": 1.8,
+              "act": 1.3,
+              "spin": 0.42,
+              "len": 900,
+              "width": 58,
+              "recover": 1.6
+            }
+          ]
+        },
+        {
+          "dex": 9,
+          "hp": 43000,
+          "spd": 64,
+          "touch": 27,
+          "scale": 1.9,
+          "radius_k": 2.0,
+          "phases": 2,
+          "moves": {
+            "every": 1.4,
+            "dmg": 31,
+            "kit_k": 1.0
+          },
+          "kit": [
+            {
+              "id": "twin-jets",
+              "name": "Canhões Duplos",
+              "type": "water",
+              "cast": "arena",
+              "phase": 1,
+              "rest": 1.4,
+              "tele": 1.0,
+              "k": 1.5,
+              "act": 0.7,
+              "beat": 0.75,
+              "spread": 84,
+              "len": 900,
+              "width": 52,
+              "recover": 1.4
+            },
+            {
+              "id": "shell-spin",
+              "name": "Casco Giratório",
+              "type": "steel",
+              "cast": "arena",
+              "phase": 1,
+              "rest": 1.4,
+              "tele": 1.05,
+              "k": 1.5,
+              "n": 5,
+              "speed": 640,
+              "len": 2100,
+              "width": 54,
+              "recover": 1.8
+            },
+            {
+              "id": "geysers",
+              "name": "Gêiseres",
+              "type": "water",
+              "cast": "arena",
+              "phase": 2,
+              "rest": 1.4,
+              "tele": 1.0,
+              "k": 1.4,
+              "beat": 1.0,
+              "spread": 104,
+              "r": 36,
+              "recover": 1.3
+            }
+          ]
+        },
+        {
+          "dex": 6,
+          "hp": 45000,
+          "spd": 86,
+          "touch": 29,
+          "scale": 1.9,
+          "radius_k": 1.8,
+          "phases": 2,
+          "moves": {
+            "every": 1.4,
+            "dmg": 33,
+            "kit_k": 1.0
+          },
+          "kit": [
+            {
+              "id": "sky-dive",
+              "name": "Mergulho em Chamas",
+              "type": "fire",
+              "cast": "arena",
+              "phase": 1,
+              "rest": 1.4,
+              "tele": 1.8,
+              "k": 1.7,
+              "r": 76,
+              "recover": 2.6
+            },
+            {
+              "id": "flame-sweep",
+              "name": "Lança-chamas",
+              "type": "fire",
+              "cast": "arena",
+              "phase": 1,
+              "rest": 1.4,
+              "tele": 1.0,
+              "k": 1.5,
+              "act": 1.35,
+              "spread": 1.25,
+              "spin": 1.0,
+              "len": 520,
+              "width": 50,
+              "recover": 1.3
+            },
+            {
+              "id": "fire-ring",
+              "name": "Círculo de Fogo",
+              "type": "fire",
+              "cast": "arena",
+              "phase": 2,
+              "rest": 1.4,
+              "tele": 1.1,
+              "k": 1.5,
+              "waves": 3,
+              "beat": 0.9,
+              "r": 25,
+              "r0": 230,
+              "r1": 46,
+              "act": 0.55,
+              "recover": 1.4
+            }
+          ]
+        },
+        {
+          "dex": 25,
+          "hp": 58000,
+          "spd": 96,
+          "touch": 30,
+          "scale": 1.7,
+          "radius_k": 1.9,
+          "phases": 3,
+          "moves": {
+            "every": 1.25,
+            "dmg": 35,
+            "kit_k": 1.0,
+            "rage_at": 0.32
+          },
+          "kit": [
+            {
+              "id": "thunder-loop",
+              "name": "Laço Relâmpago",
+              "type": "electric",
+              "cast": "arena",
+              "phase": 1,
+              "rest": 1.4,
+              "tele": 0.95,
+              "k": 1.7,
+              "act": 1.15,
+              "r0": 165,
+              "recover": 1.4
+            },
+            {
+              "id": "thunder-steps",
+              "name": "Raio nas Pegadas",
+              "type": "electric",
+              "cast": "arena",
+              "phase": 1,
+              "rest": 1.4,
+              "tele": 0.9,
+              "k": 1.4,
+              "n": 12,
+              "beat": 0.075,
+              "r": 27,
+              "recover": 1.2
+            },
+            {
+              "id": "volt-tackle",
+              "name": "Volt Tackle",
+              "type": "electric",
+              "cast": "arena",
+              "phase": 1,
+              "rest": 1.4,
+              "tele": 1.0,
+              "k": 1.7,
+              "n": 4,
+              "spread": 130,
+              "speed": 760,
+              "len": 780,
+              "width": 46,
+              "recover": 2.4
+            },
+            {
+              "id": "iron-tail",
+              "name": "Cauda de Ferro",
+              "type": "steel",
+              "cast": "arena",
+              "phase": 2,
+              "rest": 1.4,
+              "tele": 1.0,
+              "k": 1.6,
+              "n": 4,
+              "beat": 0.45,
+              "r": 58,
+              "len": 330,
+              "width": 30,
+              "recover": 1.5
+            },
+            {
+              "id": "summit-storm",
+              "name": "Tempestade do Cume",
+              "type": "electric",
+              "cast": "arena",
+              "phase": 3,
+              "rest": 1.4,
+              "tele": 1.3,
+              "k": 1.5,
+              "rage": true,
+              "weight": 0.3,
+              "n": 5,
+              "beat": 1.35,
+              "spin": 0.36,
+              "r": 30,
+              "act": 17.0,
+              "recover": 1.5
+            }
+          ]
+        }
+      ]
     }
   },
   "arenas": {
@@ -1333,6 +5934,823 @@
           "#c4ae84"
         ],
         "ink": "#2a1f12"
+      }
+    },
+    "azalea": {
+      "_doc": "scripts/arena_azalea.gd. sling: o estilingue, como em site_themes.json events.azalea_webs. smash: r, folga do contato em px; boss_k, fração da vida (o teto por golpe vale); push, px que o corpo voa; expose_s, Exposto; trunk_s, Exposto no tronco (última teia); tangle_s, Exposto de quem investe contra uma teia; again_s, s até valer de novo. regrow_s: s sem corte novo até as teias voltarem.",
+      "sling": {
+        "min_pull": 24,
+        "max_pull": 90,
+        "fly_min": 260,
+        "fly_max": 640,
+        "speed": 1150,
+        "rest_s": 4.0,
+        "drag": 0.55,
+        "swing": 0.45,
+        "lock": 0.65
+      },
+      "smash": {
+        "r": 40,
+        "boss_k": 0.01,
+        "push": 130,
+        "expose_s": 2.4,
+        "trunk_s": 4.6,
+        "tangle_s": 2.6,
+        "again_s": 7.0
+      },
+      "regrow_s": 24.0,
+      "height": {
+        "rock": 60,
+        "gate": 34
+      },
+      "floor": {
+        "shader": "res://shaders/azalea_floor.gdshader",
+        "hall": "#0a1c18",
+        "f_moss": [
+          "#33433f",
+          "#566a62",
+          "#72877b",
+          "#8ea395",
+          "#aebfa8"
+        ],
+        "f_litter": [
+          "#23402c",
+          "#2f5535",
+          "#41703e",
+          "#5c8a4b"
+        ],
+        "ink": "#13201f"
+      }
+    },
+    "alph": {
+      "_doc": "scripts/arena_alph.gd. first: s até as letras do chão acordarem; rest_s: descanso delas depois de uma palavra. secs, expose_s e boon: por palavra (LUZ, PESO, ECO), duração, Exposto do núcleo e dano a mais. peso_k: × no ritmo dos golpes com o PESO. raio_s: s de feixe; olho_lock_s: s travado antes de queimar. undo_s: Exposto de quem desfaz o FIM; fim_grace_s: folga depois da última letra; rocks, rock_r, rock_tell_s: pedras do FIM, em salvas de 6.",
+      "first": 7.0,
+      "rest_s": 11.0,
+      "secs": [
+        8,
+        9,
+        10
+      ],
+      "expose_s": [
+        4.2,
+        3.0,
+        2.6
+      ],
+      "boon": [
+        0.15,
+        0.3
+      ],
+      "peso_k": 0.6,
+      "raio_s": 0.3,
+      "olho_lock_s": 0.5,
+      "undo_s": 5.0,
+      "fim_grace_s": 0.9,
+      "rocks": 18,
+      "rock_r": 58,
+      "rock_tell_s": 1.1,
+      "height": {
+        "rock": 96,
+        "gate": 34
+      },
+      "floor": {
+        "shader": "res://shaders/alph_floor.gdshader",
+        "hall": "#0e1024",
+        "f_moss": [
+          "#452c25",
+          "#6b4933",
+          "#916844",
+          "#b48956",
+          "#dcb67e"
+        ],
+        "f_litter": [
+          "#a07a46",
+          "#c39957",
+          "#dcb56e",
+          "#f2d998"
+        ],
+        "ink": "#1c1110"
+      }
+    },
+    "sprout": {
+      "_doc": "scripts/arena_sprout.gd. first e calm: s até a primeira inclinação e entre elas; warn_s: sinos tocando; hold_s: piso inclinado; back_warn_s: aviso da volta (fúria: o piso vai e volta). player: px/s da escorregada. grip: folga (px) e cosseno mínimo para se firmar num poste. bell: sinos por inclinação (n; rage_n na fúria), px entre pistas, aceleração e teto em px/s, dano (× ameaça × dificuldade), Exposto de quem é atingido e s até valer de novo. knock_s, knock_pad, rest_s: rasante contra o poste, como no recinto da Safari.",
+      "first": 8.0,
+      "calm": [
+        8.0,
+        11.0
+      ],
+      "warn_s": 1.7,
+      "hold_s": 3.0,
+      "back_warn_s": 1.2,
+      "player": 95,
+      "grip": {
+        "room": 26,
+        "dot": 0.35
+      },
+      "bell": {
+        "n": 2,
+        "rage_n": 3,
+        "gap": 190,
+        "accel": 420,
+        "max": 330,
+        "dmg": 14,
+        "expose_s": 2.4,
+        "again_s": 7.0
+      },
+      "knock_s": 2.4,
+      "knock_pad": 14,
+      "rest_s": 14.0,
+      "height": {
+        "rock": 44,
+        "gate": 34
+      },
+      "floor": {
+        "shader": "res://shaders/sprout_floor.gdshader",
+        "hall": "#150e14",
+        "f_moss": [
+          "#2a1a15",
+          "#44291d",
+          "#5f3a26",
+          "#7a4d31",
+          "#a0703f"
+        ],
+        "ink": "#1c0c08"
+      }
+    },
+    "violet": {
+      "_doc": "scripts/arena_violet.gd. first e calm: s até a primeira rajada e entre elas (× rage_calm_k na fúria, com as duas correntes juntas); warn_s, blow_s, ramp_s, ease_s: aviso, sopro, subida e folga. void: px do meio da arena até o começo e o fim de cada vão e meia largura dele (a corrente tem a mesma). player: px/s de quem voa na corrente (ride), do empurrão no piso (floor) e de quem já voa (flier); fall_pct: fração da vida na queda. knock: folga do contato em px, s de embalo depois de pousar, Exposto comum e no Voo Alto, s até valer de novo. high (Voo Alto): dano que ele sente lá em cima, s entre levas, penas por leva, raio e aviso delas, s até o vento depois que ele sobe, mergulho (s, raio, × dano).",
+      "first": 7.0,
+      "calm": [
+        7.0,
+        10.0
+      ],
+      "rage_calm_k": 0.8,
+      "warn_s": 1.7,
+      "blow_s": 4.2,
+      "ramp_s": 0.35,
+      "ease_s": 0.6,
+      "void": {
+        "near": 208,
+        "far": 400,
+        "half": 80
+      },
+      "player": {
+        "ride": 330,
+        "floor": 70,
+        "flier": 150,
+        "fall_pct": 0.08
+      },
+      "knock": {
+        "reach": 26,
+        "carry_s": 0.35,
+        "expose_s": 2.6,
+        "high_s": 3.4,
+        "again_s": 7.0
+      },
+      "high": {
+        "taken": 0.35,
+        "beat": 0.8,
+        "plumes": 3,
+        "r": 42,
+        "tele": 0.8,
+        "wind_after_s": 0.6,
+        "dive_s": 1.1,
+        "dive_r": 116,
+        "dive_k": 2.0
+      },
+      "height": {},
+      "floor": {
+        "shader": "res://shaders/violet_floor.gdshader",
+        "hall": "#8fc4e8",
+        "f_moss": [
+          "#5a4230",
+          "#8a6a4c",
+          "#b08c66",
+          "#ccaa80",
+          "#ecd4a6"
+        ],
+        "ink": "#2a2140"
+      }
+    },
+    "goldenrod": {
+      "_doc": "scripts/arena_goldenrod.gd. first e calm: s até a primeira bola de corda e entre elas (× rage_calm_k na fúria, com duas por vez). toy: s de mira e de rumo travado, px/s por batida, batidas até estourar, dano (× ameaça × dificuldade), Exposto direto e de tabela. again_s: s até a bola valer de novo. hurt_s: s entre dois golpes da mesma bola. roll (Rolamento): px/s por batida, batidas, s de rumo travado, dano a mais por batida, tontura de quem não acertou pilar. knock_s: Exposto contra o pilar aceso; rest_s: s até ele acender de novo.",
+      "first": 6.0,
+      "calm": [
+        8.0,
+        10.0
+      ],
+      "rage_calm_k": 0.85,
+      "hurt_s": 0.9,
+      "again_s": 6.0,
+      "rest_s": 18.0,
+      "knock_s": 3.4,
+      "toy": {
+        "warn_s": 1.8,
+        "lock_s": 0.5,
+        "speeds": [
+          380,
+          430,
+          480,
+          520
+        ],
+        "hits": 4,
+        "dmg": 13,
+        "direct_s": 1.8,
+        "bank_s": 3.2
+      },
+      "roll": {
+        "speeds": [
+          360,
+          420,
+          480,
+          530,
+          570
+        ],
+        "rage_speeds": [
+          410,
+          470,
+          530,
+          580,
+          620
+        ],
+        "hits": 5,
+        "rage_hits": 7,
+        "lock_s": 0.5,
+        "dmg_grow": 0.1,
+        "tired_s": 1.3
+      },
+      "height": {
+        "rock": 44,
+        "gate": 34
+      },
+      "floor": {
+        "shader": "res://shaders/goldenrod_floor.gdshader",
+        "hall": "#1c0f22",
+        "f_moss": [
+          "#4a2443",
+          "#74395f",
+          "#8d4a70",
+          "#a45c80",
+          "#c98aa2"
+        ],
+        "ink": "#22101f"
+      }
+    },
+    "ecruteak": {
+      "_doc": "scripts/arena_ecruteak.gd. light_r: px do centro do castiçal em que o jogador o acende; burn_s: s que a vela queima (rage_burn_s na fúria); open_s: s até a luz abrir; glow_r: px da luz. bind_s: Exposto com as quatro acesas (bind_dive_s se a sombra estava mergulhada); rest_s: s até as velas pegarem de novo. trap_half: px de meio lado do alçapão; traps: por castiçal, as posições (px a partir do centro) que se revezam. fall: rachadura, fração da vida e s sem queda depois da troca. dive (Mergulho na Sombra): px/s da sombra, body_r e safe_r (a luz que ela não cruza), mãos (every, hand_r, hand_wait, hand_k × dano), bote (bite_r, bite_wait) e a vela que a arranca (yank_r px, yank_s de Exposto).",
+      "light_r": 84,
+      "burn_s": 15.0,
+      "rage_burn_s": 12.0,
+      "open_s": 0.4,
+      "glow_r": 250,
+      "bind_s": 2.8,
+      "bind_dive_s": 4.4,
+      "rest_s": 9.0,
+      "trap_half": 48,
+      "traps": [
+        [
+          [
+            -122,
+            -246
+          ],
+          [
+            -214,
+            -52
+          ],
+          [
+            -330,
+            -60
+          ]
+        ],
+        [
+          [
+            214,
+            -52
+          ],
+          [
+            330,
+            -190
+          ],
+          [
+            122,
+            -246
+          ]
+        ],
+        [
+          [
+            336,
+            60
+          ],
+          [
+            214,
+            66
+          ],
+          [
+            122,
+            258
+          ]
+        ],
+        [
+          [
+            -122,
+            258
+          ],
+          [
+            -336,
+            190
+          ],
+          [
+            -214,
+            66
+          ]
+        ]
+      ],
+      "fall": {
+        "warn_s": 0.34,
+        "pct": 0.08,
+        "grace_s": 1.5
+      },
+      "dive": {
+        "speed": 118,
+        "rage_speed": 138,
+        "body_r": 34,
+        "safe_r": 104,
+        "every": 1.15,
+        "rage_every": 0.95,
+        "hand_r": 54,
+        "hand_wait": 0.85,
+        "hand_k": 0.8,
+        "bite_r": 96,
+        "bite_wait": 0.95,
+        "yank_r": 230,
+        "yank_s": 3.0
+      },
+      "height": {
+        "rock": 44,
+        "gate": 34
+      },
+      "floor": {
+        "shader": "res://shaders/ecruteak_floor.gdshader",
+        "hall": "#100d20",
+        "f_moss": [
+          "#1f1a34",
+          "#332a48",
+          "#4c3f5c",
+          "#6c5c78",
+          "#a290a4"
+        ],
+        "ink": "#100d20"
+      }
+    },
+    "mahogany": {
+      "_doc": "scripts/arena_mahogany.gd. shell: a casca de gelo, como em site_themes.json events.mahogany_cold. burst: r do estouro por estágio (2 e 3) em px; boss_k da vida e expose_s de Exposto por estágio; again_s até valer de novo; sink_s, Exposto de quem afunda no gelo fino; lock_s e lock_k, Exposto e dano se o estouro o prende afundado. reach: px a mais em que o estouro alcança a poça; thin_r: px do braseiro aceso em que o gelo cede; touch_s perto dele para reacender; relight_s até reacender sozinho.",
+      "shell": {
+        "step_s": 1.05,
+        "last_s": 1.8,
+        "melt_per_s": 2.4,
+        "still_speed": 40,
+        "frozen_s": 1.3,
+        "pct": 0.08,
+        "struggle_s": 0.14,
+        "rest_s": 2.6,
+        "immune_s": 5.0,
+        "tough_k": 1.6
+      },
+      "burst": {
+        "r": [
+          100,
+          165
+        ],
+        "boss_k": [
+          0.008,
+          0.012
+        ],
+        "expose_s": [
+          1.6,
+          2.6
+        ],
+        "again_s": 6.0,
+        "sink_s": 2.4,
+        "lock_s": 4.6,
+        "lock_k": 0.02
+      },
+      "reach": 70,
+      "thin_r": 88,
+      "touch_s": 0.6,
+      "relight_s": 14,
+      "height": {
+        "rock": 44,
+        "gate": 34
+      },
+      "floor": {
+        "shader": "res://shaders/mahogany_floor.gdshader",
+        "hall": "#1a1018",
+        "f_moss": [
+          "#35131a",
+          "#5e2222",
+          "#8c3b2c",
+          "#b9603e",
+          "#e6a070"
+        ],
+        "f_litter": [
+          "#4e2c14",
+          "#90601e",
+          "#cc9634",
+          "#f0c860"
+        ],
+        "ink": "#1b101a"
+      }
+    },
+    "cianwood": {
+      "_doc": "scripts/arena_cianwood.gd. bed_x e bed_half: px do centro ao meio de cada leito e meia largura. hold_r e hold_s: px e s para puxar a alavanca; warn_s: aviso; speed: px/s da frente; flow_s: s de água até começar a secar; rest_s: s até a alavanca voltar; rage_every: s entre cheias sozinhas na fúria. knock_s: Exposto de quem a frente derruba. swimmer: espécie que a água protege, com armor_k do dano. hero: push px/s e fração da vida, uma vez por cheia. dive (Mergulho na Cachoeira): px/s nadando, taken_k dentro d'água, gêiseres (every, jet_r, jet_wait, jet_k × dano), salto final (splash_r, splash_wait) e strand_s, o Exposto de encalhado.",
+      "bed_x": 224,
+      "bed_half": 72,
+      "hold_r": 84,
+      "hold_s": 0.35,
+      "warn_s": 1.2,
+      "speed": 620,
+      "flow_s": 1.5,
+      "rest_s": 7.0,
+      "rage_every": 13.0,
+      "knock_s": 2.6,
+      "swimmer": 62,
+      "armor_k": 0.6,
+      "hero": {
+        "push": 230,
+        "pct": 0.06
+      },
+      "dive": {
+        "speed": 190,
+        "rage_speed": 225,
+        "taken_k": 0.35,
+        "every": 1.3,
+        "rage_every": 1.05,
+        "jet_r": 58,
+        "jet_wait": 0.9,
+        "jet_k": 0.8,
+        "splash_r": 108,
+        "splash_wait": 0.95,
+        "strand_s": 4.0
+      },
+      "height": {
+        "rock": 44,
+        "gate": 34
+      },
+      "floor": {
+        "shader": "res://shaders/cianwood_floor.gdshader",
+        "hall": "#2c2a34",
+        "f_moss": [
+          "#1c2c2c",
+          "#2c4a36",
+          "#416a3c",
+          "#64904a",
+          "#a4bc6c"
+        ],
+        "ink": "#181620"
+      }
+    },
+    "burned": {
+      "_doc": "scripts/arena_burned.gd. beam: as vigas (BurnedBeams), como em site_themes.json events.burned_hunt. pin_s: Exposto da besta que leva a viga; pin_k, fração da vida; pin_again_s, s até prender de novo; crash_s, Exposto de quem investe contra uma viga caída. trail_s e trail_k: vida do rastro das investidas e fração do dano do golpe. marks: vantagem de cada marca da caçada (iguais às de burned_hunt).",
+      "beam": {
+        "push_s": 0.45,
+        "fall_s": 0.42,
+        "down_s": 9.0,
+        "back_s": 14.0,
+        "foe_k": 1.0,
+        "boss_k": 0.0
+      },
+      "pin_s": 4.2,
+      "pin_k": 0.02,
+      "pin_again_s": 6.0,
+      "crash_s": 2.8,
+      "trail_s": 2.4,
+      "trail_k": 0.45,
+      "marks": {
+        "speed": 0.1,
+        "damage": 0.12,
+        "heal": 0.3,
+        "heal_below": 0.35
+      },
+      "height": {
+        "rock": 24,
+        "gate": 34
+      },
+      "floor": {
+        "shader": "res://shaders/burned_floor.gdshader",
+        "hall": "#0c1220",
+        "f_moss": [
+          "#3a434e",
+          "#525e6a",
+          "#687582",
+          "#7f8c97",
+          "#9ca8ae"
+        ],
+        "f_litter": [
+          "#5d636c",
+          "#848a90",
+          "#acafaf",
+          "#d2d1ca"
+        ],
+        "ink": "#0a0b10"
+      }
+    },
+    "olivine": {
+      "_doc": "scripts/arena_olivine.gd. lamp: dwell_s, s com o facho parado; warn_s, aviso; swing_s, giro (90 graus, de uma dupla de espelhos à outra); raw_half e gold_half, meias larguras em px. mirror: como em site_themes.json events.olivine_beacon. heat: rate, calor por s nos níveis 1, 2 e 3 da luz concentrada; cool, quanto esfria por s; expose_s, Exposto quando enche; again_s, s até encher de novo; polish, dano que ele leva no facho cru. coil: melt_s, s com três espelhos apontados até a armadura derreter; armor, dano que ele leva enrolado; expose_s, Exposto longo; r, raio dos gomos.",
+      "lamp": {
+        "dwell_s": 5.2,
+        "warn_s": 1.6,
+        "swing_s": 0.9,
+        "raw_half": 28,
+        "gold_half": 24
+      },
+      "mirror": {
+        "push_s": 0.24,
+        "wait_s": 0.4,
+        "reach": 68,
+        "look": 170
+      },
+      "heat": {
+        "rate": [
+          0.34,
+          0.55,
+          0.85
+        ],
+        "cool": 0.05,
+        "expose_s": 2.8,
+        "again_s": 7.0,
+        "polish": 0.6
+      },
+      "coil": {
+        "melt_s": 1.0,
+        "armor": 0.2,
+        "expose_s": 5.0,
+        "r": 124
+      },
+      "height": {
+        "rock": 60,
+        "gate": 34
+      },
+      "floor": {
+        "shader": "res://shaders/olivine_floor.gdshader",
+        "hall": "#0a1330",
+        "f_moss": [
+          "#2a3350",
+          "#4a5874",
+          "#7488a0",
+          "#a2b2bc",
+          "#d6dcd2"
+        ],
+        "ink": "#0e1226"
+      }
+    },
+    "rage": {
+      "_doc": "scripts/arena_rage.gd. tide: a maré da luta (s); a altura é a do mapa (RageLayout.LOW, HIGH e, na fúria, FLOOD). strand_s: Exposto de quem encalha quando a água desce; leap_beach_s, de quem cai no seco. antenna_k: vida a menos por antena desligada no mapa. wave_k e wave_px: custo e velocidade da onda que leva o jogador. swim_w: giro dele no fosso (rad/s). jet_*: jato aberto e trava da mira; lock_s: a sombra para antes de cair. pull_*: puxão do redemoinho (menor que o passo do jogador). dragon_turn: giro das cabeças (rad/s).",
+      "tide": {
+        "first_s": 13.0,
+        "warn_up": 4.0,
+        "rise_s": 3.0,
+        "high_s": 13.0,
+        "warn_down": 2.5,
+        "fall_s": 2.5,
+        "low_s": 15.0
+      },
+      "strand_s": 4.5,
+      "leap_beach_s": 2.4,
+      "antenna_k": 0.07,
+      "wave_k": 0.08,
+      "wave_px": 520,
+      "swim_w": 0.75,
+      "swim_px": 300,
+      "jet_s": 0.5,
+      "jet_lock_s": 0.42,
+      "lock_s": 1.35,
+      "pull_r": 190,
+      "pull_px": 70,
+      "dragon_turn": 1.5,
+      "height": {
+        "rock": 84,
+        "gate": 34
+      },
+      "floor": {
+        "shader": "res://shaders/rage_floor.gdshader",
+        "f_moss": [
+          "#1b2a26",
+          "#283c31",
+          "#385241",
+          "#4e6d4f",
+          "#718c63"
+        ],
+        "f_litter": [
+          "#564c41",
+          "#766854",
+          "#988768",
+          "#bba983"
+        ]
+      }
+    },
+    "whirl": {
+      "_doc": "scripts/arena_whirl.gd. lock_s: mira travada antes do Aeroblasto; return_s: Exposto do Aeroblasto devolvido; catch_s, do Mergulho pego por um redemoinho; dive_lock_s: o vulto parado antes de irromper. whirl: run_s girando, fade_s perdendo força e still_s parado até trocar de par; spin, rad/s; pull_r e core_r, alcance do puxão e do olho; pull_px e drag_px, puxão e arrasto (menores que o passo do jogador); ride_s e grace_s, viagem e folga; gulp_r, raio que engole o Aeroblasto; catch_r, o que pega o Mergulho; calm_w, faixa calma atrás dele na Ressaca; choke_s, engasgado. feather: ready_s, s até cada pena apanhada no mapa; late_s, a mais para as que não foram; back_s, até voltar; boss_k, vida a menos por pena do mapa; shock_s Exposto, ice_s preso, burn_n queimaduras de burn_k da vida, uma a cada 0,5 s (cada golpe num líder tem teto de 1%).",
+      "lock_s": 0.38,
+      "return_s": 4.2,
+      "catch_s": 3.8,
+      "dive_lock_s": 1.25,
+      "whirl": {
+        "run_s": 17.0,
+        "fade_s": 2.6,
+        "still_s": 0.9,
+        "spin": 1.9,
+        "pull_r": 126,
+        "core_r": 34,
+        "pull_px": 46,
+        "drag_px": 26,
+        "ride_s": 0.5,
+        "grace_s": 0.9,
+        "gulp_r": 52,
+        "catch_r": 124,
+        "calm_w": 150,
+        "choke_s": 12.0
+      },
+      "feather": {
+        "ready_s": 12.0,
+        "late_s": 34.0,
+        "back_s": 46.0,
+        "boss_k": 0.05,
+        "shock_s": 2.6,
+        "ice_s": 2.6,
+        "burn_k": 0.008,
+        "burn_n": 5
+      },
+      "height": {
+        "rock": 84,
+        "gate": 34
+      },
+      "floor": {
+        "shader": "res://shaders/whirl_floor.gdshader",
+        "f_moss": [
+          "#1a1730",
+          "#2d2848",
+          "#443d66",
+          "#5f5784",
+          "#8780ab"
+        ],
+        "f_litter": [
+          "#3a3556",
+          "#575178",
+          "#7a7497",
+          "#a5a0b8"
+        ]
+      }
+    },
+    "blackthorn": {
+      "_doc": "scripts/arena_blackthorn.gd. clock: o relógio das bacias, como pools em site_themes.json events.blackthorn_tide. statue: inhale_s, s puxando o ar; blow_s, s de jato; rest_s, descanso; half, meia largura (px); speed, px/s; len, alcance. aura: team, por integrante [elemento (0 fogo, 1 água), troca?]; every_s, s entre trocas; hit_k, fração da vida que o jato certo tira; cut_s, s parado no primeiro; expose_s, Exposto no segundo; drunk_s e drunk_k, s e dano que ele leva depois de beber o jato igual. shock: dmg no jogador (× ameaça × dificuldade); expose_s, Exposto de quem está na bacia na troca. lava: player_k, fração da vida por s; linger_s, queimadura depois de sair. water: player_k, × no passo. twins (fúria): need, jatos certos; aura_s, s entre trocas; armor, dano que ele leva; expose_s; r0 e r1, px onde começam e acabam os dois dragões.",
+      "clock": {
+        "first_s": 7.0,
+        "dwell_s": 9.0,
+        "warn_s": 2.6,
+        "flip_s": 1.3
+      },
+      "statue": {
+        "inhale_s": 0.35,
+        "blow_s": 0.8,
+        "rest_s": 4.5,
+        "half": 36,
+        "speed": 1300,
+        "len": 760
+      },
+      "aura": {
+        "team": [
+          [
+            1,
+            false
+          ],
+          [
+            0,
+            false
+          ],
+          [
+            1,
+            true
+          ],
+          [
+            0,
+            true
+          ]
+        ],
+        "every_s": 9.0,
+        "hit_k": 0.02,
+        "cut_s": 0.9,
+        "expose_s": 3.2,
+        "drunk_s": 4.0,
+        "drunk_k": 0.6
+      },
+      "shock": {
+        "dmg": 16,
+        "expose_s": 3.4
+      },
+      "lava": {
+        "player_k": 0.07,
+        "linger_s": 1.6
+      },
+      "water": {
+        "player_k": 0.72
+      },
+      "twins": {
+        "need": 3,
+        "aura_s": 5.5,
+        "armor": 0.2,
+        "expose_s": 5.0,
+        "r0": 96,
+        "r1": 470
+      },
+      "height": {
+        "rock": 60,
+        "gate": 34
+      },
+      "floor": {
+        "shader": "res://shaders/blackthorn_floor.gdshader",
+        "hall": "#150f21",
+        "f_moss": [
+          "#3a3348",
+          "#5c526a",
+          "#847a8c",
+          "#aea4aa",
+          "#dcd0c6"
+        ],
+        "ink": "#1c1226"
+      }
+    },
+    "bell": {
+      "_doc": "scripts/arena_bell.gd. chime (BellChime): alcance e velocidade da onda, descanso dos sinos. great_k: descanso a menos por Grande Sino acordado no mapa. stag_step: passo da onda que o derruba; stag_s, Exposto; stag_k e nibble_k, fração da vida que a onda forte e a fraca tiram. suzu_*: os guizos (cura, dano a mais por passo, s). lotus_r: raio do fogo sagrado. mute_*: abaixo desta fração da vida, o Fogo Sagrado cala mute_n sinos por mute_s s. ash_r: raio dos montes; ash_touch, a que distância se espalha um; beast_aim_s, aviso da besta. sun_r: miolo que queima no Caminho do Arco-Íris.",
+      "chime": {
+        "reach": 440,
+        "speed": 480,
+        "rest_s": 16,
+        "push_s": 0.22
+      },
+      "great_k": 0.12,
+      "stag_step": 3,
+      "stag_s": 4.2,
+      "stag_k": 0.02,
+      "nibble_k": 0.004,
+      "suzu_heal": 0.03,
+      "suzu_boon": 0.04,
+      "suzu_s": 10,
+      "lotus_r": 44,
+      "mute_below": 0.66,
+      "mute_n": 2,
+      "mute_s": 10,
+      "ash_r": 250,
+      "ash_touch": 36,
+      "beast_aim_s": 0.8,
+      "sun_r": 130,
+      "height": {
+        "rock": 104,
+        "gate": 34
+      },
+      "floor": {
+        "shader": "res://shaders/bell_floor.gdshader"
+      }
+    },
+    "silver": {
+      "_doc": "scripts/arena_silver.gd. trail: como em site_themes.json events.silver_climb (bare_s: s de rocha à mostra). hit_k: fração da vida que a placa tira. expose: s de Exposto no caso comum (base), dormindo, juntando sol, virado de costas (flip) e no fim da tempestade; cut, s parado quando perde as raízes. firm_s: s de pés firmes depois do Exposto. roots: raízes do Venusaur. shell_k: dano que passa pelo casco. fly_px: altura do Charizard. sleep_heal: fração da vida por s dormindo. leech_k: a cada mordida da semente. storm_need: placas que acabam com a tempestade. breath_s e breath_heal: pausa e vida entre um Pokémon e outro. silent: o Red não fala.",
+      "silent": true,
+      "trail": {
+        "life_s": 8.0,
+        "crack_s": 0.3,
+        "bare_s": 9.0
+      },
+      "hit_k": 0.02,
+      "expose": {
+        "base": 3.2,
+        "asleep": 5.0,
+        "solar": 4.6,
+        "flip": 4.2,
+        "storm": 5.0,
+        "cut": 0.9
+      },
+      "firm_s": 6.0,
+      "roots": 2,
+      "shell_k": 0.6,
+      "fly_px": 46,
+      "sleep_heal": 0.006,
+      "leech_k": 0.004,
+      "storm_need": 2,
+      "breath_s": 5.0,
+      "breath_heal": 0.08,
+      "height": {
+        "rock": 60,
+        "gate": 34
+      },
+      "floor": {
+        "shader": "res://shaders/silver_floor.gdshader",
+        "hall": "#614a7a",
+        "f_moss": [
+          "#8a6e98",
+          "#bd8ea2",
+          "#e6b09c",
+          "#f8d2a6",
+          "#fff1cc"
+        ],
+        "ink": "#1a1428"
       }
     }
   }

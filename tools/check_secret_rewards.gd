@@ -89,8 +89,8 @@ func _world() -> void:
 	var map: Control = (load("res://scripts/region_map_ui.gd") as GDScript).new()
 	root.add_child(map)
 	map.call("open", "normal")
-	map.call("_preview_upcoming", "gen%d" % KeyItems.hint_gen)
-	_check(str((map.get("_wb_summary") as Label).text) == hint, "mapa-múndi: %s" % (map.get("_wb_summary") as Label).text)
+	map.call("_focus_world_region", "johto")
+	_check(str((map.get("_wb_summary") as Label).text).contains(hint), "mapa-múndi: %s" % (map.get("_wb_summary") as Label).text)
 	map.free()
 
 

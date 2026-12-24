@@ -53,6 +53,62 @@ func _ready() -> void:
 		# Gelo e espuma são brancos e a horda é azul: aqui o fio é da cor da luz da subida e o corpo aparece quase inteiro.
 		mat.set_shader_parameter("line", Color(1.0, 0.90, 0.42, 1.0))
 		mat.set_shader_parameter("ghost", 0.86)
+	elif SiteTheme.current().site in [SproutLayout.SITE, AlphLayout.SITE]:
+		# Madeira, lanternas e arenito são cor de âmbar: o fio é branco e o corpo aparece quase inteiro.
+		mat.set_shader_parameter("line", Color(1.0, 0.98, 0.92, 1.0))
+		mat.set_shader_parameter("ghost", 0.9)
+	elif SiteTheme.current().site == VioletLayout.SITE:
+		# Madeira clara e céu: o fio é violeta escuro, a cor do beiral.
+		mat.set_shader_parameter("line", Color(0.17, 0.10, 0.42, 1.0))
+		mat.set_shader_parameter("ghost", 0.92)
+	elif SiteTheme.current().site == GoldenrodLayout.SITE:
+		# Rosa, roxo e néon por toda parte: o fio é verde-água claro, a única cor que as lojas quase não usam.
+		mat.set_shader_parameter("line", Color(0.62, 1.0, 0.78, 1.0))
+		mat.set_shader_parameter("ghost", 0.92)
+	elif SiteTheme.current().site == EcruteakLayout.SITE:
+		# Penumbra azul, velas âmbar e cortina carmim: o fio é ciano claro, que o teatro não usa.
+		mat.set_shader_parameter("line", Color(0.55, 1.0, 0.98, 1.0))
+		mat.set_shader_parameter("ghost", 0.92)
+	elif SiteTheme.current().site == CianwoodLayout.SITE:
+		# Rocha, cedro e bambu são ocres e verdes, a água é ciano: o fio é rosa vivo, que o dojo não usa.
+		mat.set_shader_parameter("line", Color(1.0, 0.62, 0.90, 1.0))
+		mat.set_shader_parameter("ghost", 0.92)
+	elif SiteTheme.current().site == AzaleaLayout.SITE:
+		# Seda e ladrilho são claros e a mata é verde: o fio é laranja, que não existe na estufa.
+		mat.set_shader_parameter("line", Color(1.0, 0.72, 0.32, 1.0))
+		mat.set_shader_parameter("ghost", 0.9)
+	elif SiteTheme.current().site == MahoganyLayout.SITE:
+		# Mogno vermelho, neve e gelo azul: o fio é verde-limão, que a casa não usa.
+		mat.set_shader_parameter("line", Color(0.80, 1.0, 0.45, 1.0))
+		mat.set_shader_parameter("ghost", 0.92)
+	elif SiteTheme.current().site == BlackthornLayout.SITE:
+		# Pedra lilás, lava coral e água azul: o fio é marfim, com o fantasma cheio.
+		mat.set_shader_parameter("line", Color(1.0, 0.96, 0.80, 1.0))
+		mat.set_shader_parameter("ghost", 0.9)
+	elif SiteTheme.current().site == SilverLayout.SITE:
+		# Neve clara de todo tom: o fio é azul-noite cheio, que só o corpo do jogador tem.
+		mat.set_shader_parameter("line", Color(0.10, 0.12, 0.42, 1.0))
+		mat.set_shader_parameter("ghost", 0.9)
+	elif SiteTheme.current().site == OlivineLayout.SITE:
+		# Azul de noite e ouro do facho: o fio é coral, que só o corpo do jogador tem.
+		mat.set_shader_parameter("line", Color(1.0, 0.50, 0.44, 1.0))
+		mat.set_shader_parameter("ghost", 0.9)
+	elif SiteTheme.current().site == BurnedLayout.SITE:
+		# Tudo é cinza e azul de chuva: o fio é âmbar, que só o corpo do jogador tem.
+		mat.set_shader_parameter("line", Color(1.0, 0.80, 0.36, 1.0))
+		mat.set_shader_parameter("ghost", 0.9)
+	elif SiteTheme.current().site == RageLayout.SITE:
+		# Água, areia molhada e chuva são frias; o vermelho é da Equipe Rocket: o fio é amarelo-claro.
+		mat.set_shader_parameter("line", Color(1.0, 0.90, 0.46, 1.0))
+		mat.set_shader_parameter("ghost", 0.9)
+	elif SiteTheme.current().site == WhirlLayout.SITE:
+		# Rocha violeta, água e limo que brilha: o fio é laranja-claro, que só o corpo do jogador tem.
+		mat.set_shader_parameter("line", Color(1.0, 0.74, 0.40, 1.0))
+		mat.set_shader_parameter("ghost", 0.9)
+	elif SiteTheme.current().site == BellLayout.SITE:
+		# Bordo, bronze e palha são quentes; a laca e a laje são verde-petróleo: o fio é branco-gelo.
+		mat.set_shader_parameter("line", Color(0.90, 0.98, 1.0, 1.0))
+		mat.set_shader_parameter("ghost", 0.9)
 	elif SiteTheme.current().site == VictoryLayout.SITE:
 		# Pedra e brasa são quentes como o Charmander, há Charmanders na horda, o escudo dela é ciano e o reforço, dourado: o fio
 		# é branco, o corpo aparece inteiro e a flâmula da Liga paira sobre ele. Liga com gente em volta, não só quando tampado.

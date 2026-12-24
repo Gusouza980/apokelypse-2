@@ -9,7 +9,7 @@ extends SceneTree
 ## a região concluída e libera a captura, com a recompensa uma vez só; a derrota não grava; os saves antigos (Difícil vencido
 ## antes da K7 continua liberado, os outros começam do zero, vencer o Difícil depois não libera, `done` vindo do local final
 ## já vencido, ida e volta pelo JSON); o painel do mapa regional (sem a prévia de 15 min, trava, dica, recompensa), o
-## mapa-múndi (Kanto concluída e "Johto: em breve.") e o selo no estojo de insígnias.
+## mapa-múndi (Kanto concluída e "Johto aberta.") e o selo no estojo de insígnias.
 
 const Deco := preload("res://scripts/scenery_deco.gd")
 const SITE := "cerulean_cave"
@@ -56,9 +56,9 @@ func _site_data() -> void:
 	_check(s.reward_tm == "hyper-beam" and s.reward_coins == 2000 and s.reward_t10 == 1, "recompensa da primeira vitória")
 	var tm := KecleonShop.move_info("hyper-beam")
 	_check(not tm.is_empty() and str(tm.get("name", "")) != "", "MT Hiper-Raio existe no port: %s" % [tm])
-	_check(k.champion_title == "Campeão de Kanto" and k.unlocks == Regions.UNLOCK_LEGEND and k.next_text == "Johto: em breve." and k.done_text != "",
+	_check(k.champion_title == "Campeão de Kanto" and k.unlocks == Regions.UNLOCK_LEGEND and k.next_text == "Johto aberta." and k.done_text != "",
 		"região: selo, mecânica e aviso")
-	_check(Regions.next_region_text("kanto") == "Johto: em breve.", "sem Johto nos dados, o aviso")
+	_check(Regions.next_region_text("kanto") == "Johto aberta.", "sem Johto nos dados, o aviso")
 	var text := Regions.reward_text(SITE)
 	_check(text.begins_with("a captura de lendários, o selo Campeão de Kanto") and text.contains("MT %s" % Regions.tm_name("hyper-beam")) and text.contains("2000 moedas")
 		and text.contains("1 ticket ×10"), "texto da recompensa: %s" % text)
@@ -150,7 +150,7 @@ func _lock_and_wins() -> void:
 		_check(Regions.region_done(d, "kanto") and int(d["regions"]["kanto"]["done"]["mode"]) == idx and int(d["regions"]["kanto"]["done"]["at"]) == 5000,
 			"%s: região concluída" % mode)
 		_check(Regions.legend_capture_open(d) and Regions.champion_titles(d) == ["Campeão de Kanto"], "%s: captura e selo" % mode)
-		_check(str(out["champion"]) == "Campeão de Kanto" and str(out["done_text"]) != "" and str(out["next_text"]) == "Johto: em breve." and str(out["tm"]) == "hyper-beam"
+		_check(str(out["champion"]) == "Campeão de Kanto" and str(out["done_text"]) != "" and str(out["next_text"]) == "Johto aberta." and str(out["tm"]) == "hyper-beam"
 			and int(out["coins"]) == 2000 and int(out["ticket10"]) == 1 and str(out["badge"]) == "", "%s: resumo %s" % [mode, out])
 		_check(int(d["coins"]) == coins + 2000 and KecleonShop.tm_count(d, "hyper-beam") == 1 and int(d["tickets"]["t10"]) == 1, "%s: recompensa no save" % mode)
 		var again := Regions.record_win(d, SITE, "hard", 9000)
@@ -200,9 +200,9 @@ func _ui() -> void:
 	_check(reward.contains("captura de lendários") and reward.contains("Campeão de Kanto") and reward.contains(Regions.tm_name("hyper-beam")), "recompensa no painel: %s" % reward)
 	_check(str((_map.get("_p_state") as Label).text).contains("Exige 8 insígnias") and bool((_map.get("_start") as Button).disabled), "trava no painel")
 	_check(_map.get("_p_note") == null, "o aviso de prévia devia ter saído do mapa")
-	var soon: Array = _map.get("_soon_cards")
+	var johto_card: Button = (_map.get("_cards") as Dictionary)["johto"]
 	_map.call("_refresh_world")
-	_check(str((soon[0].get_node("Corpo") as Label).text) == "Em breve.", "Johto antes de vencer Kanto")
+	_check(johto_card.disabled and str((johto_card.get_node("Corpo") as Label).text).contains("Vença o final de Kanto"), "Johto antes de vencer Kanto")
 	Regions.record_win(data, "viridian_forest", "normal", 10)
 	Regions.grant_badges_for_test(data, "kanto", 8)
 	_map.call("select_site", SITE)
@@ -213,7 +213,7 @@ func _ui() -> void:
 	_map.call("_refresh_world")
 	var kanto_card: Button = (_map.get("_cards") as Dictionary)["kanto"]
 	_check(str((kanto_card.get_node("Corpo") as Label).text).contains("Campeão de Kanto"), "Kanto concluída no mapa-múndi: %s" % (kanto_card.get_node("Corpo") as Label).text)
-	_check(str((soon[0].get_node("Corpo") as Label).text) == "Kanto concluída.\nJohto: em breve.", "Johto depois: %s" % (soon[0].get_node("Corpo") as Label).text)
+	_check(not johto_card.disabled and Regions.current_region(data) == "johto", "Johto abre: %s" % (johto_card.get_node("Corpo") as Label).text)
 	_case.call("open", "kanto")
 	_check(str(_case.call("champion_text")).begins_with("CAMPEÃO DE KANTO"), "selo no estojo: %s" % _case.call("champion_text"))
 

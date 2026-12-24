@@ -98,12 +98,22 @@ static func final_win(tree: SceneTree) -> AllyMeta:
 	return _win_roll(tree, int(hw["dex"]), bool(hw["first_guaranteed"]), str(data()["from_final"]))
 
 
-## A ave que é o chefe final do local (mapas secretos); 0 = nenhuma.
+## O local cuja vitória rola a captura do Mewtwo (o final de outra região não rola).
+static func final_site() -> String:
+	return str(data()["final_win"]["site"])
+
+
+## O lendário que é o chefe final do local; 0 = nenhum. Com mais de um possível (Torre Queimada), o que lutou nesta run.
 static func site_boss(site_id: String) -> int:
-	return int((data()["site_win"]["sites"] as Dictionary).get(site_id, 0))
+	var v: Variant = (data()["site_win"]["sites"] as Dictionary).get(site_id, 0)
+	if v is Array:
+		var fight := Gyms.legend_of(site_id)
+		var foe := fight.team[0].dex if fight != null else 0
+		return foe if (v as Array).any(func(d: float) -> bool: return int(d) == foe) else 0
+	return int(v)
 
 
-## Vitória num mapa secreto com ave: a mesma rolagem do Mewtwo, garantida se o jogador ainda não a tem.
+## Vitória num mapa com lendário próprio: a mesma rolagem do Mewtwo, garantida se o jogador ainda não a tem.
 static func site_win(tree: SceneTree, site_id: String) -> AllyMeta:
 	var boss := site_boss(site_id)
 	if boss == 0:

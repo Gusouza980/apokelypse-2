@@ -139,12 +139,47 @@ func _warm_up(tree: SceneTree) -> void:
 		world.add_child(quad)
 		quad.global_position = player.global_position if player else Vector2.ZERO
 		warm_quads.append(quad)
+	var pad := _warm_boss()
 	for i in WARM_FRAMES:
 		_set_progress(LOAD_SHARE + BUILD_SHARE + CAST_SHARE + (1.0 - LOAD_SHARE - BUILD_SHARE - CAST_SHARE) * float(i) / float(WARM_FRAMES), "Acordando a horda")
 		await tree.process_frame
+	_boss_art = null
+	if pad != null:
+		pad.queue_free()
 	horde.call("clear")
 	for quad in warm_quads:
 		quad.queue_free()
 	await tree.process_frame
 	for node in nodes:
 		node.process_mode = Node.PROCESS_MODE_INHERIT
+
+
+var _boss_art: LegendHazardArt
+static var _boss_sheets: Array[Resource] = [] ## folhas do chefe do local, seguras até a partida seguinte
+
+
+## O chefe que encerra o local (líder ou lendário): os shaders dos golpes comuns dele e as folhas de animação. Sem isso, o
+## quadro em que ele nascia levava ~200 ms.
+func _warm_boss() -> Control:
+	_boss_sheets.clear()
+	var fight := Gyms.fight_of(RunConfig.site)
+	if fight == null or fight.team.is_empty():
+		return null
+	var stage := GymMon.skin_stage(fight)
+	var fams := PackedInt32Array()
+	for m in fight.team:
+		for f in GymMon.kit_families(m, stage):
+			if not fams.has(f):
+				fams.append(f)
+		for anim: String in ["Idle", "Walk", "Attack", "Shoot", "Charge"]:
+			var path := "res://assets/pokemon/%d/%s.png" % [m.dex, anim]
+			if ResourceLoader.exists(path):
+				_boss_sheets.append(load(path))
+	var pad := Control.new()
+	pad.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	pad.set_anchors_preset(Control.PRESET_FULL_RECT)
+	add_child(pad)
+	_boss_art = LegendHazardArt.new()
+	_boss_art.set_elite_stage(maxi(stage, 0))
+	_boss_art.prewarm(pad, fams)
+	return pad

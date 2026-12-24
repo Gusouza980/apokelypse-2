@@ -273,6 +273,10 @@ func _badge_rows(col: VBoxContainer) -> bool:
 			state = "usado" if Regions.second_wind_used else "pronto"
 		elif b.id == Regions.SET_CHAMPION:
 			state = "+%d vaga" % b.slot_dmg
+		elif b.hp_k > 0.0:
+			state = "+%d%% vida" % roundi(b.hp_k * 100.0)
+		elif b.dmg_k > 0.0:
+			state = "+%d%% dano" % roundi(b.dmg_k * 100.0)
 		sets.append("%s %s" % [b.name, state])
 		tips.append("%s (%d insígnias): %s" % [b.name, b.need, b.text])
 	if not sets.is_empty():

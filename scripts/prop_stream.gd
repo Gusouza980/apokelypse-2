@@ -142,7 +142,12 @@ func _load(cx: int, cy: int) -> void:
 			var ty := cy * WorldGen.CHUNK + j
 			var tile_key := _key(tx, ty)
 			var st: float = _state.get(tile_key, 0.0)
-			if st == GONE or _held(tx, ty) or (WorldGen.halls and VictoryLayout.in_gate(ty)): # salas de duelo: arena sem peças
+			if st == GONE or _held(tx, ty) or (WorldGen.halls and VictoryLayout.in_gate(ty)) \
+				or (WorldGen.tower and SproutArt.taken(tx, ty)) or (WorldGen.aerie and VioletArt.taken(tx, ty)) or (WorldGen.ruins and AlphArt.taken(tx, ty)) or (WorldGen.mall and GoldenrodArt.taken(tx, ty)) or (WorldGen.theater and EcruteakArt.taken(tx, ty)) \
+				or (WorldGen.glasshouse and AzaleaArt.taken(tx, ty)) or (WorldGen.dojo and CianwoodArt.taken(tx, ty)) or (WorldGen.burned and BurnedArt.taken(tx, ty)) or (WorldGen.winterhouse and MahoganyArt.taken(tx, ty)) \
+				or (WorldGen.beacon and OlivineArt.taken(tx, ty)) or (WorldGen.lake and RageArt.taken(tx, ty)) or (WorldGen.whirl and WhirlArt.taken(tx, ty)) \
+				or (WorldGen.dragon_den and BlackthornArt.taken(tx, ty)) or (WorldGen.bell and BellArt.taken(tx, ty)) \
+				or (WorldGen.mountain and SilverArt.taken(tx, ty)): # salas de duelo e peças da torre
 				continue
 			if chests_on:
 				var kind := WorldGen.chest_at(tx, ty, chest_mul)

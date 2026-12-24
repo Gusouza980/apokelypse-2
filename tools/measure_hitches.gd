@@ -4,12 +4,15 @@ extends SceneTree
 ## o bot gira, mira no inimigo mais perto e escolhe a primeira carta. Lista cada quadro acima de --over ms com os
 ## nós que nasceram nele. Rodar com o cache de shaders vazio e com ele cheio (plano 2026-12-23-travada-primeiro-tiro):
 ##   XDG_DATA_HOME=<pasta vazia> MESA_SHADER_CACHE_DISABLE=true godot --disable-vsync --path . --script res://tools/measure_hitches.gd -- --secs=25
+## --boss: depois de 3 s pula para 1 s antes do chefe do local (e a entrada dele); --secs conta desde o começo.
 ## --loader=0: monta a cena direto, como as capturas e os checks fazem.
 
 var _secs := 25.0
 var _over := 40.0
 var _dex := 4
 var _site := ""
+var _boss := false
+var _hop := false
 var _loader := true
 var _scene: Node
 var _director: Node
@@ -34,6 +37,8 @@ func _initialize() -> void:
 			_dex = int(arg.substr(6))
 		elif arg.begins_with("--site="):
 			_site = arg.substr(7)
+		elif arg == "--boss":
+			_boss = true
 		elif arg == "--loader=0":
 			_loader = false
 	_begin.call_deferred()
@@ -88,6 +93,14 @@ func _process(_delta: float) -> bool:
 	if str(_director.get("state")) == "levelup" and _scene.get_node_or_null("LevelUI") != null:
 		_scene.get_node("LevelUI").call("_choose", 0)
 	_player.set("hp", _player.get("max_hp"))
+	if _boss and not _hop and now - _t0 > 3000000:
+		_hop = true
+		var end := float((load("res://scripts/regions.gd").call("site", _site) as Object).get("duration_s")) - 1.0
+		_director.set("time", end)
+		_director.set("_mark_cursor", end)
+	var gym := _director.get_node_or_null("Gym")
+	if gym != null and str(gym.get("phase")) == "intro" and gym.call("intro") != null and Engine.get_process_frames() % 60 == 0:
+		(gym.call("intro") as Node).call("skip")
 	if float(now - _t0) / 1.0e6 >= _secs:
 		print("HITCHES total=%d pior=%.0f ms quadros=%d media=%.1f ms" % [_slow, _worst, _frames, _secs * 1000.0 / float(_frames)])
 		quit(0)

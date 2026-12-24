@@ -52,6 +52,36 @@ static func make(id: String) -> SiteEvent:
 			ev = SeafoamTide.new()
 		"victory_climb":
 			ev = VictoryClimb.new()
+		"sprout_sway":
+			ev = SproutSway.new()
+		"violet_wind":
+			ev = VioletWind.new()
+		"alph_words":
+			ev = AlphWords.new()
+		"goldenrod_roll":
+			ev = GoldenrodRoll.new()
+		"ecruteak_candles":
+			ev = EcruteakCandles.new()
+		"cianwood_sluice":
+			ev = CianwoodSluice.new()
+		"azalea_webs":
+			ev = AzaleaWebs.new()
+		"burned_hunt":
+			ev = BurnedHunt.new()
+		"mahogany_cold":
+			ev = MahoganyCold.new()
+		"olivine_beacon":
+			ev = OlivineBeacon.new()
+		"rage_tide":
+			ev = RageTide.new()
+		"whirl_tide":
+			ev = WhirlTide.new()
+		"blackthorn_tide":
+			ev = BlackthornTide.new()
+		"bell_song":
+			ev = BellSong.new()
+		"silver_climb":
+			ev = SilverClimb.new()
 	if ev != null:
 		ev.name = "Hive" if id == "hive" else NAME
 		ev.ticks_boon = true

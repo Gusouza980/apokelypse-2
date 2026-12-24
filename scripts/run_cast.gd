@@ -232,7 +232,9 @@ func _read_config() -> void:
 
 
 func _roll(rng: RandomNumberGenerator, region_gen: int, theme: SiteTheme) -> void:
-	var gen := int(_cfg["region_gen"]) if region_gen < 0 else region_gen
+	var gens := PackedInt32Array([int(_cfg["region_gen"]) if region_gen < 0 else region_gen])
+	if theme != null and not theme.cast_gens.is_empty():
+		gens = theme.cast_gens
 	var dex_list: Array = JSON.parse_string(FileAccess.get_file_as_string(DEX_PATH))
 	var sheets: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(SHEETS_PATH))
 	var dex_by := {}
@@ -252,15 +254,17 @@ func _roll(rng: RandomNumberGenerator, region_gen: int, theme: SiteTheme) -> voi
 		var tier: Dictionary = tiers[ti]
 		# Tema com elenco de alto nível (Caverna Cerúlea, fatia K7): os tramos chegam antes (cast.tier_k < 1).
 		tier_from.append(float(tier["from"]) * (theme.cast_tier_k if theme != null else 1.0))
-		var pool := _candidates(dex_list, sheets, gen, float(tier["bst_lo"]), float(tier["bst_hi"]))
+		var pool := _candidates(dex_list, sheets, gens, float(tier["bst_lo"]), float(tier["bst_hi"]))
 		if ti == 0:
 			var plain: Array = _cfg["plain_behaviors"]
 			pool = pool.filter(func(p: Dictionary) -> bool: return plain.has(behavior_of(p)))
 		var entries: Array = []
 		var picked := _pick_quota(pool, size, rng, theme) if theme != null and not theme.cast_types.is_empty() else _pick_n(pool, size, rng)
+		if theme != null and not theme.cast_stars.is_empty():
+			_seat_stars(picked, dex_by, sheets, theme, float(tier["bst_lo"]), float(tier["bst_hi"]))
 		for p: Dictionary in picked:
 			entries.append(p.duplicate())
-		_stamp_roles(entries, rng)
+		_stamp_roles(entries, rng, theme)
 		for p: Dictionary in entries:
 			# Sem curandeiros por ora (enemies.js:151, NO_HEAL): o papel ocupa a vaga e a espécie nunca nasce.
 			if str(p.get("role", "")) == "healer":
@@ -269,7 +273,7 @@ func _roll(rng: RandomNumberGenerator, region_gen: int, theme: SiteTheme) -> voi
 			defs.append(def)
 			species_tier.append(ti)
 			species_bag.append(BAG_SUPPORT if def["behavior"] in ["shielder", "summoner"] else BAG_NORMAL)
-			species_weight.append(theme.weight_of(p["types"]) if theme != null else 1.0)
+			species_weight.append(theme.weight_of(p["types"]) * theme.star_weight(int(p["dex"])) if theme != null else 1.0)
 	# A cria de cada invocador é uma espécie à parte (a folha da forma básica), fora da sacola, com os stats do
 	# invocador: o nascimento aplica os fatores da cria (vida 0,35, dano 0,6, velocidade 1,1).
 	var base_count := defs.size()
@@ -338,7 +342,7 @@ func set_league_wave(stage: int, wave: int) -> void:
 
 ## Papéis do elenco de um tramo (enemies.js:146-190): `1 + extra` apoios distintos em espécies sorteadas e, entre as
 ## que sobram, o corredor: a mais rápida das que perseguem, investem ou são tanques.
-func _stamp_roles(entries: Array, rng: RandomNumberGenerator) -> void:
+func _stamp_roles(entries: Array, rng: RandomNumberGenerator, theme: SiteTheme = null) -> void:
 	var roles: Dictionary = behaviors["roles"]
 	var kinds: Array = ["healer", "shielder", "summoner"]
 	for i in range(kinds.size() - 1, 0, -1):
@@ -350,7 +354,7 @@ func _stamp_roles(entries: Array, rng: RandomNumberGenerator) -> void:
 	for k in mini(int(roles["support_kinds"]), 1 + support_extra):
 		var free: Array = []
 		for i in entries.size():
-			if not used.has(i):
+			if not used.has(i) and not (theme != null and theme.cast_stars.has(int(entries[i]["dex"]))): # destaque é sempre comum
 				free.append(i)
 		if free.is_empty():
 			break
@@ -388,11 +392,11 @@ func _minion_dex(dex: int, dex_by: Dictionary, sheets: Dictionary) -> int:
 
 
 ## Pokémon da região, não lendários, com folha, num intervalo de `bst`. Se a região deixar menos de 4, alarga em 80.
-func _candidates(dex_list: Array, sheets: Dictionary, gen: int, lo: float, hi: float) -> Array:
+func _candidates(dex_list: Array, sheets: Dictionary, gens: PackedInt32Array, lo: float, hi: float) -> Array:
 	var ok := func(p: Dictionary) -> bool:
-		return int(p["rarity"]) < 5 and sheets.has(str(int(p["dex"]))) and (gen == 0 or int(p["gen"]) == gen)
+		return int(p["rarity"]) < 5 and sheets.has(str(int(p["dex"]))) and (gens.has(0) or gens.has(int(p["gen"])))
 	var list := dex_list.filter(func(p: Dictionary) -> bool: return ok.call(p) and float(p["bst"]) >= lo and float(p["bst"]) <= hi)
-	if gen != 0 and list.size() < 4:
+	if not gens.has(0) and list.size() < 4:
 		list = dex_list.filter(func(p: Dictionary) -> bool: return ok.call(p) and float(p["bst"]) >= lo - 80.0 and float(p["bst"]) <= hi + 80.0)
 	return list
 
@@ -417,6 +421,18 @@ func _pick_quota(pool: Array, n: int, rng: RandomNumberGenerator, theme: SiteThe
 		var left := inn.filter(func(p: Dictionary) -> bool: return not got.has(p))
 		got.append_array(_pick_n(left, n - got.size(), rng))
 	return got
+
+
+## Destaques do local (`cast.stars`): cada um entra no tramo em que o `bst` dele cabe, na vaga do último sorteado comum.
+func _seat_stars(picked: Array, dex_by: Dictionary, sheets: Dictionary, theme: SiteTheme, lo: float, hi: float) -> void:
+	for dex: int in theme.cast_stars:
+		var p: Dictionary = dex_by.get(dex, {})
+		if p.is_empty() or not sheets.has(str(dex)) or float(p["bst"]) < lo or float(p["bst"]) > hi or picked.has(p):
+			continue
+		for i in range(picked.size() - 1, -1, -1):
+			if not theme.cast_stars.has(int(picked[i]["dex"])):
+				picked[i] = p
+				break
 
 
 ## n distintos do pool, sem repetir (sorteio parcial, na ordem do dex para a seed valer).

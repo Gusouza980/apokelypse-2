@@ -2087,10 +2087,10 @@ KT_ROOFS = {
 }
 
 
-def load_kanto_sites() -> tuple[dict[str, tuple[int, int]], dict[str, list[str]]]:
+def load_region_sites(region_id: str) -> tuple[dict[str, tuple[int, int]], dict[str, list[str]]]:
     """Pontos dos locais em px de arte (pos / 2) e os locais que cada um exige, de data/regions.json."""
     data = json.loads(REGIONS_JSON.read_text(encoding="utf-8"))
-    region = next(r for r in data["regions"] if r["id"] == "kanto")
+    region = next(r for r in data["regions"] if r["id"] == region_id)
     # Local secreto (requires.keys) não entra: sem estrada nem clareira, para o mapa não o entregar antes da hora.
     open_sites = [s for s in region["sites"] if not s["requires"].get("keys")]
     pos = {s["id"]: (int(s["pos"][0]) // 2, int(s["pos"][1]) // 2) for s in open_sites}
@@ -2122,11 +2122,11 @@ def smooth_path(pts: list[tuple[float, float]], step: float = 0.5) -> list[tuple
 class KantoRoads:
     """Malha de estradas de Kanto: curvas, pixels de cada trecho, desenho por tipo e o grafo das trilhas."""
 
-    def __init__(self, sites: dict[str, tuple[int, int]]) -> None:
-        self.nodes: dict[str, tuple[int, int]] = dict(KT_NODES)
+    def __init__(self, sites: dict[str, tuple[int, int]], nodes: dict | None = None, edges: list | None = None) -> None:
+        self.nodes: dict[str, tuple[int, int]] = dict(KT_NODES if nodes is None else nodes)
         self.nodes.update(sites)
         self.edges: list[tuple[str, str, str, list[tuple[float, float]]]] = []
-        for a, b, kind, mid in KT_EDGES:
+        for a, b, kind, mid in (KT_EDGES if edges is None else edges):
             ctrl = [self.nodes[a]] + list(mid) + [self.nodes[b]]
             self.edges.append((a, b, kind, smooth_path(ctrl)))
 
@@ -2578,7 +2578,7 @@ def _kt_sea_details(p: WorldPainter, d_land: list[int]) -> None:
 def build_kanto_map() -> tuple[PixelCanvas, dict[str, dict[str, list[int]]]]:
     W, H = 400, 280
     c = PixelCanvas(W, H)
-    sites, requires = load_kanto_sites()
+    sites, requires = load_region_sites("kanto")
     roads = KantoRoads(sites)
 
     # 1. Contorno, recorte orgânico e mar (a terra sai do quadro a oeste e ao norte, sem contorno na borda)
@@ -2604,6 +2604,219 @@ def build_kanto_map() -> tuple[PixelCanvas, dict[str, dict[str, list[int]]]]:
     return c, roads.trails(requires)
 
 
+# ---------------------------------------------------------------------------
+# Mapa de Johto (plano 2026-12-24-johto, J0): as mesmas rotinas do de Kanto, com litoral, matas de outono,
+# lagos e marcos próprios.
+# ---------------------------------------------------------------------------
+
+JT_NODES = {
+    "new_bark": (296, 186), "cherry": (252, 186), "r30": (240, 160), "r32": (212, 200), "well": (182, 226),
+    "ilex": (140, 222), "park": (118, 128), "r38": (100, 104), "moomoo": (82, 104), "r42": (206, 96),
+    "ice_w": (270, 84), "ice_e": (292, 82), "r45": (322, 134), "r27": (338, 178), "r28": (356, 160),
+    "sea_40": (52, 150), "sea_41": (44, 172),
+}
+JT_EDGES = [
+    ("new_bark", "cherry", "dirt", [(276, 189)]),
+    ("cherry", "r30", "dirt", [(248, 174)]),
+    ("r30", "violet_gym", "dirt", [(230, 152)]),
+    ("violet_gym", "sprout_tower", "dirt", [(230, 136)]),
+    ("violet_gym", "ruins_of_alph", "dirt", [(206, 162)]),
+    ("violet_gym", "r32", "dirt", [(220, 168), (216, 184)]),
+    ("r32", "well", "dirt", [(204, 216), (194, 225)]),
+    ("well", "azalea_gym", "dirt", []),
+    ("azalea_gym", "ilex", "dirt", [(152, 228)]),
+    ("ilex", "goldenrod_gym", "dirt", [(126, 210), (118, 192)]),
+    ("goldenrod_gym", "park", "dirt", [(114, 150)]),
+    ("park", "ecruteak_gym", "dirt", [(136, 120), (150, 110)]),
+    ("ecruteak_gym", "burned_tower", "dirt", [(144, 90)]),
+    ("ecruteak_gym", "bell_tower", "dirt", [(174, 88), (184, 80)]),
+    ("ecruteak_gym", "r38", "dirt", [(130, 106)]),
+    ("r38", "moomoo", "dirt", []),
+    ("moomoo", "olivine_gym", "dirt", [(76, 110)]),
+    ("olivine_gym", "sea_40", "sea", [(64, 138)]),
+    ("sea_40", "sea_41", "sea", []),
+    ("sea_41", "cianwood_gym", "sea", [(40, 186)]),
+    ("ecruteak_gym", "r42", "dirt", [(184, 98)]),
+    ("r42", "mahogany_gym", "dirt", [(228, 92)]),
+    ("mahogany_gym", "lake_of_rage", "dirt", [(256, 70), (248, 56)]),
+    ("mahogany_gym", "ice_w", "dirt", []),
+    ("ice_w", "ice_e", "tunnel", []),
+    ("ice_e", "blackthorn_gym", "dirt", []),
+    ("blackthorn_gym", "r45", "dirt", [(322, 108)]),
+    ("r45", "new_bark", "dirt", [(318, 158), (308, 176)]),
+    ("new_bark", "r27", "dirt", [(318, 184)]),
+    ("r27", "r28", "dirt", []),
+    ("r28", "mt_silver", "dirt", [(364, 146)]),
+]
+JT_LIGHTHOUSE = ["..kyk..", "..kyk..", ".kkkkk.", "..kwk..", "..krk..", "..kwk..", ".kwwwk.", ".krrrk.", ".kwwwk.", "kwwwwwk"]
+JT_BELL = [
+    "......y......", "......k......", "....kkkkk....", "..kkRRRRRkk..", "....kwdwk....", "...kkkkkkk...", ".kkRRRRRRRkk.",
+    "...kwdwdwk...", "..kkkkkkkkk..", "kkRRRRRRRRRkk", "..kwdwkwdwk..", "..kwdwkwdwk..",
+]
+JT_SPROUT = ["....k....", "..kkbkk..", "kkbbbbbkk", "..kwdwk..", ".kkkkkkk.", "kbbbbbbbk", ".kwdkdwk.", ".kwwkwwk."]
+JT_BURNED = ["..k...k..", ".kSk.kSk.", ".kSkkkSk.", "kSkSSSkSk", "kSSkdkSSk", "kSkSSSkSk", "kSSkkkSSk"]
+JT_RUIN = [".kkk.kkk.", "kglk.kglk", "kgdkkkgdk", "kggggggdk", "kgkgkgkdk"]
+JT_RADIO = ["...y...", "...k...", "..kkk..", "..kpk..", ".kpppk.", ".kpWpk.", ".kpppk.", ".kpWpk.", "kpppppk", "kpWpWpk", "kpppppk"]
+JT_SWIRL = [".fff..", "f...f.", "f.ff.f", ".f..f.", "..ff.."]
+JT_WHIRL_ISLES = [(56, 234, 9, 6), (80, 228, 8, 5), (52, 252, 8, 5), (78, 250, 9, 6)]
+
+
+def _jt_landmasses(c: PixelCanvas, sites: dict[str, tuple[int, int]]) -> None:
+    """Johto é a parte oeste do continente: a terra segue para fora do quadro ao norte e a leste (Kanto); mar a oeste e ao sul."""
+    c.add_poly([
+        (22, -6), (406, -6), (406, 190), (392, 196), (372, 190), (352, 194), (330, 196), (310, 202), (288, 202), (266, 198),
+        (250, 202), (236, 212), (222, 224), (208, 236), (186, 244), (160, 244), (136, 238), (122, 226), (108, 208),
+        (98, 190), (92, 172), (90, 154), (94, 140), (86, 134), (66, 132), (54, 122), (52, 104), (44, 86), (30, 70), (24, 40),
+    ])
+    c.add_ellipse(36, 198, 21, 16)
+    c.protect_land_ellipse(36, 198, 17, 12)
+    for ix, iy, rx, ry in JT_WHIRL_ISLES:
+        c.add_ellipse(ix, iy, rx, ry)
+        c.protect_land_ellipse(ix, iy, rx - 2, ry - 2)
+    for ix, iy, rx, ry in [(150, 264, 5, 4), (250, 238, 6, 4), (318, 236, 7, 5), (380, 238, 5, 4), (12, 130, 5, 4), (14, 250, 4, 4)]:
+        c.add_ellipse(ix, iy, rx, ry)
+    for sid, (sx, sy) in sites.items():
+        if sid != "lake_of_rage":
+            c.protect_land_ellipse(sx, sy, 13, 10)
+    for name, (nx, ny) in JT_NODES.items():
+        if not name.startswith("sea"):
+            c.protect_land_ellipse(nx, ny, 5, 4)
+    for cx, cy, rx, ry in [(36, 200, 32, 24), (66, 242, 36, 24), (96, 168, 14, 30), (250, 226, 60, 16), (330, 214, 40, 12)]:
+        c.add_reef_zone(cx, cy, rx, ry)
+
+
+def _jt_biomes(p: WorldPainter, roads: KantoRoads, sites: dict[str, tuple[int, int]]) -> None:
+    z, c = p.zone, p.c
+    for y in range(c.h):
+        for x in range(c.w):
+            i = y * c.w + x
+            if c.land[i] and fbm(x * 0.07, y * 0.07, 8207, 3) > 0.6:
+                p.bio[i] = WB_TAIGA if y < 40 or x > 290 else WB_FOREST
+    p.zone_cap(WB_HIGHLAND, 30, 6, 400, 6, 20, 0.3, 0.4)
+    z(WB_HIGHLAND, 280, 80, 24, 30, soft=0.4)
+    z(WB_HIGHLAND, 366, 110, 40, 50, soft=0.4)
+    z(WB_SNOW, 366, 104, 26, 24, 0.3)
+    z(WB_SNOW, 282, 66, 14, 14, 0.3)
+    z(WB_AUTUMN, 160, 92, 44, 28, 0.3)                             # Ecruteak: a mata sempre de outono
+    z(WB_AUTUMN, 189, 58, 20, 16, 0.2)
+    z(WB_FOREST, 140, 220, 24, 15, 0.2)                            # Floresta Ilex
+    z(WB_FOREST, 238, 116, 20, 14, 0.2)
+    z(WB_FOREST, 190, 200, 14, 12)
+    z(WB_TAIGA, 250, 44, 28, 22, 0.25)
+    z(WB_MEADOW, 118, 134, 10, 7, soft=0.3)                        # Parque Nacional
+    z(WB_MEADOW, 280, 180, 12, 7, soft=0.4)
+    z(WB_FIELDS, 84, 96, 13, 8)                                    # Fazenda Moomoo
+    z(WB_FIELDS, 232, 178, 9, 7)
+    p.beach(74, 128, 24, 9)
+    p.beach(290, 200, 50, 5)
+    p.beach(180, 242, 40, 6)
+    p.beach(36, 198, 26, 20)
+    for ix, iy, rx, ry in JT_WHIRL_ISLES:
+        z(WB_HIGHLAND, ix, iy, rx, ry, 0.1)
+    for ix, iy in [(150, 264), (250, 238), (318, 236), (380, 238), (12, 130), (14, 250)]:
+        p.beach(ix, iy, 9, 7, thin=True)
+        z(WB_JUNGLE, ix, iy, 3, 2)
+    for name, (sx, sy) in sorted(sites.items()):
+        if name in ("lake_of_rage", "mt_silver"):
+            continue
+        z(WB_GRASS, sx, sy, 16, 12, 0.2)
+    for name in ("new_bark", "cherry"):
+        z(WB_GRASS, *JT_NODES[name], 14, 10, 0.2)
+        z(WB_PAVED, *JT_NODES[name], 6, 4, 0.18)
+    for name, rx, ry in [("violet_gym", 8, 5), ("azalea_gym", 7, 5), ("goldenrod_gym", 16, 12), ("ecruteak_gym", 10, 6),
+                         ("olivine_gym", 8, 5), ("cianwood_gym", 6, 4), ("mahogany_gym", 7, 5), ("blackthorn_gym", 8, 5),
+                         ("ruins_of_alph", 8, 5), ("burned_tower", 5, 4), ("sprout_tower", 5, 4), ("bell_tower", 5, 4)]:
+        z(WB_PAVED, sites[name][0], sites[name][1], rx, ry, 0.18)
+    roads.carve(p)
+
+
+def _jt_water_and_relief(p: WorldPainter) -> None:
+    rg, grey = p.sierra, WM_ROCK_GREY
+    p.lake(250, 34, 15, 7)                                         # Lago da Fúria
+    p.lake(210, 86, 5, 2.5)
+    p.lake(168, 214, 4, 2)
+    p.lake(300, 74, 4, 2)                                          # Covil do Dragão
+    p.river([(262, 36), (272, 48), (268, 60)])
+    p.river([(208, 90), (200, 110), (204, 130), (198, 150), (202, 180), (216, 206), (222, 226)])
+    p.river([(330, 92), (334, 120), (330, 150), (336, 198)])
+    rg([(34, 8), (90, 12), (140, 8), (196, 12)], 13, 7, 14, grey, seed=401, spread=3.5)
+    rg([(292, 10), (340, 14), (396, 8)], 11, 8, 16, grey, 13, seed=402, spread=4.0)
+    rg([(216, 74), (226, 78)], 4, 8, 13, grey, seed=403, spread=2.0)              # Monte Mortar
+    rg([(276, 70), (284, 78)], 5, 11, 17, grey, 12, seed=404, spread=2.5)         # Caminho de Gelo
+    rg([(262, 118), (290, 122), (296, 148)], 9, 7, 13, grey, seed=405, spread=4.0)
+    rg([(376, 80), (392, 110), (388, 150), (394, 180)], 13, 9, 17, grey, 12, seed=406, spread=4.0)
+    rg([(346, 96), (344, 122)], 5, 8, 13, grey, seed=407, spread=2.5)
+    rg([(356, 116), (366, 114), (376, 118)], 5, 18, 30, grey, 14, seed=408, spread=1.2)   # Monte Prateado
+    rg([(194, 236), (202, 230)], 2, 6, 8, grey, seed=409)
+    for k, (ix, iy, _, _) in enumerate(JT_WHIRL_ISLES):
+        rg([(ix, iy), (ix + 1, iy + 1)], 1, 8, 9, grey, seed=410 + k)
+    p.flush_peaks()
+
+
+def _jt_landmarks(p: WorldPainter, sites: dict[str, tuple[int, int]]) -> None:
+    c = p.c
+
+    def put(cx: int, cy: int, rows: list[str]) -> None:
+        c.stamp(cx, cy, rows, KT_CMAP, land_only=False, skip_outline=False)
+
+    def house(site: str, dx: int, dy: int, w: int, floors: int, roof: str, lit: bool = False, emblem: bool = False) -> None:
+        x, y = sites[site] if site in sites else JT_NODES[site]
+        _kt_house(p, x + dx, y + dy, w, floors, roof, lit, emblem)
+
+    for nx, ny in [(270, 81), (292, 79), (182, 222), (214, 82), (330, 130)]:
+        put(nx, ny, KT_CAVE_MOUTH)
+    house("new_bark", -18, -4, 7, 1, "pallet"); house("new_bark", 9, -3, 11, 1, "pewter")
+    house("cherry", -17, -5, 7, 1, "fuchsia"); house("cherry", 9, 9, 7, 1, "fuchsia")
+    house("violet_gym", -20, -4, 9, 1, "lavender", emblem=True); house("violet_gym", 10, 9, 7, 1, "lavender")
+    house("violet_gym", -17, 11, 7, 1, "lavender")
+    put(sites["sprout_tower"][0] + 13, sites["sprout_tower"][1] - 4, JT_SPROUT)
+    put(sites["ruins_of_alph"][0] - 13, sites["ruins_of_alph"][1] - 3, JT_RUIN)
+    put(sites["ruins_of_alph"][0] + 12, sites["ruins_of_alph"][1] + 8, JT_RUIN)
+    house("azalea_gym", -19, -4, 7, 1, "viridian"); house("azalea_gym", 9, -5, 9, 1, "viridian", emblem=True)
+    house("azalea_gym", 8, 10, 7, 1, "pewter")
+    put(sites["goldenrod_gym"][0] + 14, sites["goldenrod_gym"][1] - 7, JT_RADIO)
+    for dx, dy, w, f, roof in [(-20, -4, 7, 3, "saffron"), (-12, -11, 6, 2, "vermilion"), (-21, 10, 8, 2, "saffron"),
+                               (-11, 13, 6, 3, "vermilion"), (10, 12, 9, 5, "saffron")]:
+        house("goldenrod_gym", dx, dy, w, f, roof, lit=True)
+    put(sites["burned_tower"][0] - 12, sites["burned_tower"][1] - 3, JT_BURNED)
+    put(sites["bell_tower"][0] + 14, sites["bell_tower"][1] - 6, JT_BELL)
+    house("ecruteak_gym", -20, -3, 7, 1, "cinnabar"); house("ecruteak_gym", 10, -4, 9, 1, "lavender", emblem=True)
+    house("ecruteak_gym", 11, 10, 7, 1, "cinnabar"); house("ecruteak_gym", -14, 12, 7, 1, "cinnabar")
+    put(sites["olivine_gym"][0] - 15, sites["olivine_gym"][1] - 2, JT_LIGHTHOUSE)
+    house("olivine_gym", 9, -4, 9, 1, "cerulean", emblem=True); house("olivine_gym", 8, 9, 7, 1, "cerulean")
+    put(sites["olivine_gym"][0] - 2, sites["olivine_gym"][1] + 20, KT_SHIP)
+    house("cianwood_gym", -14, -5, 7, 1, "vermilion"); house("cianwood_gym", 7, 8, 7, 1, "vermilion")
+    house("mahogany_gym", -18, -4, 7, 1, "dark"); house("mahogany_gym", 9, 10, 9, 1, "cerulean", emblem=True)
+    house("blackthorn_gym", -18, 10, 7, 1, "dark"); house("blackthorn_gym", 9, -4, 9, 1, "cerulean", emblem=True)
+    house("moomoo", -14, 9, 9, 1, "cinnabar")
+    for x, y in [(66, 243), (91, 239), (40, 244), (66, 259)]:
+        c.stamp(x, y, JT_SWIRL, KT_CMAP, land_only=False, skip_outline=False)
+
+
+def build_johto_map() -> tuple[PixelCanvas, dict[str, dict[str, list[int]]]]:
+    c = PixelCanvas(400, 280)
+    sites, requires = load_region_sites("johto")
+    roads = KantoRoads(sites, JT_NODES, JT_EDGES)
+    _jt_landmasses(c, sites)
+    c.roughen_coast(seed=2207, scale=0.14)
+    d_land, d_water = c.paint_ocean_and_coast(wave_seed=509, edge_outline=False)
+    p = WorldPainter(c, d_water)
+    _jt_biomes(p, roads, sites)
+    p.paint_terrain()
+    _jt_water_and_relief(p)
+    roads.draw(p)
+    _jt_landmarks(p, sites)
+    for bx, by in [(110, 256), (290, 226), (18, 160), (350, 244)]:
+        if d_land[by * c.w + bx] > 6:
+            c.stamp(bx, by, KT_SAILBOAT, KT_CMAP, land_only=False, skip_outline=False)
+    c.stamp(20, 262, COMPASS_KANTO, WM_COMPASS_CMAP, land_only=False, skip_outline=False)
+    p.audit_shader_rules()
+    for sid, (sx, sy) in sites.items():
+        if not c.is_land(sx, sy):
+            raise AssertionError(f"Local {sid} ({sx}, {sy}) caiu na água!")
+    return c, roads.trails(requires)
+
+
 def main() -> None:
     world = build_world_map()
     world_path = OUT_DIR / "world_map.png"
@@ -2617,12 +2830,15 @@ def main() -> None:
     kanto_path = OUT_DIR / "kanto_map.png"
     kanto.save(kanto_path)
     assert (kanto.w, kanto.h) == (400, 280)
+    johto, johto_trails = build_johto_map()
+    johto.save(OUT_DIR / "johto_map.png")
     trails = {
         "_doc": "Gerado por tools/paint_maps.py (não editar à mão). Por região: local -> local exigido -> caminho "
                 "pela estrada desenhada no mapa regional, do exigido até o local, como lista plana [x0, y0, x1, y1, "
                 "...] em px do quadro de map_size (o mesmo de pos em data/regions.json). A tela do mapa "
                 "(scripts/region_map_ui.gd) acende esse trecho quando o local é escolhido.",
         "kanto": kanto_trails,
+        "johto": johto_trails,
     }
     TRAILS_JSON.write_text(json.dumps(trails, ensure_ascii=False, sort_keys=True, separators=(",", ":")) + "\n",
                            encoding="utf-8")

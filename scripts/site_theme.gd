@@ -31,6 +31,10 @@ var cast_min := 3
 var cast_weight: Dictionary = {} ## tipo -> peso extra na sacola (lido só no sorteio do elenco)
 ## Fator nos inícios dos tramos de enemies.json (fatia K7): < 1 = espécies de BST maior chegam antes (elenco de alto nível).
 var cast_tier_k := 1.0
+## Destaques do elenco: dex -> peso extra; entram sempre no tramo em que cabem (RunCast._seat_stars).
+var cast_stars: Dictionary[int, float] = {}
+## Gerações do sorteio (`cast.gens`): Johto mistura as duas. Vazio: a de data/waves.json.
+var cast_gens := PackedInt32Array()
 ## Árvores (WorldGen) e conjunto assado.
 var tree_lone := 0.006
 var tree_grove_hash := 0.07
@@ -280,6 +284,10 @@ func weight_of(types: Array) -> float:
 	return w
 
 
+func star_weight(dex: int) -> float:
+	return cast_stars.get(dex, 1.0)
+
+
 ## A espécie de tipos `types` entra no tema do elenco?
 func matches(types: Array) -> bool:
 	for ty: Variant in types:
@@ -303,9 +311,12 @@ func _fill(site_id: String, base: Dictionary, over: Dictionary) -> void:
 	for ty: Variant in cast.get("types", []):
 		cast_types.append(str(ty))
 	cast_quota = float(cast.get("quota", 0.0))
+	cast_gens = PackedInt32Array(cast.get("gens", []))
 	cast_min = int(cast.get("min", 3))
 	cast_weight = cast.get("weight", {})
 	cast_tier_k = float(cast.get("tier_k", 1.0))
+	for star: String in cast.get("stars", {}):
+		cast_stars[int(star)] = float(cast["stars"][star])
 	var trees := _block(base, over, "trees")
 	tree_lone = float(trees["lone"])
 	tree_grove_hash = float(trees["grove_hash"])

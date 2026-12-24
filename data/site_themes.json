@@ -137,6 +137,171 @@
 		}
 	},
 	"sites": {
+		"sprout_tower": {
+			"_doc": "Torre Sprout (plano 2026-12-24-johto, J1). Um andar da torre em scripts/sprout_layout.gd. Chão 18 (shaders/terrain_sprout.gdshaderinc): cedro em moss e palha do tatame em litter; as peças são de scripts/sprout_art.gd. cast.stars: dex -> peso extra de quem entra sempre no tramo em que cabe; cast.gens: gerações do sorteio (Johto mistura as duas).",
+			"run": {"finale": "legend", "horde_k": 0.9},
+			"cast": {"types": ["grass", "ghost"], "quota": 0.85, "min": 3, "gens": [1, 2], "weight": {}, "stars": {"69": 2.0, "92": 1.8, "163": 1.6, "70": 2.0, "93": 1.8, "164": 1.3, "71": 1.5}},
+			"trees": {"lone": 0.0, "grove_hash": 0.0, "grove_fbm": 0.66, "set": ""},
+			"deco": {"grass_fbm": 0.74, "grass_hash": 0.0, "mushroom": 0.0, "fern": 0.0, "loose_tuft": 0.0, "flowers": 0.0, "reeds": 0.0, "pebbles": 0.0},
+			"terrain": {"style": 18, "moss": ["#2a1a15", "#44291d", "#5f3a26", "#7a4d31", "#a0703f"], "litter": ["#6f6238", "#8c7d49", "#a5965a", "#c0b074"], "dapple": 0.0, "shade": 0.9, "wall_moss": 0.9, "water_tint": "#ffffff", "deco_tint": "#ffffff"},
+			"air": {"fog": 0.0, "shafts": 0.0, "spores": 0, "pollen": 0, "dark": 0.16, "dark_color": "#150c14", "light_r": 400},
+			"sound": {"layers": {"tower_wind": 0.6}},
+			"event": {"id": "sprout_sway"}
+		},
+		"violet_gym": {
+			"_doc": "Ginásio de Violet (plano 2026-12-24-johto, J2). Terraços no alto da torre em scripts/violet_layout.gd. Chão 19 (shaders/terrain_violet.gdshaderinc): madeira clara em moss; litter não é usado (o beiral vidrado e o céu são do shader). As peças são de scripts/violet_art.gd. Elenco: metade voa (o vento só desvia) e metade anda (o vento joga no céu).",
+			"run": {"finale": "legend", "horde_k": 0.9},
+			"cast": {"types": ["flying", "normal"], "quota": 0.9, "min": 3, "gens": [1, 2], "weight": {}, "stars": {"16": 1.8, "163": 1.6, "161": 1.8, "21": 1.4, "17": 1.8, "162": 1.8, "164": 1.4, "84": 1.4, "19": 1.4, "22": 1.4}},
+			"trees": {"lone": 0.0, "grove_hash": 0.0, "grove_fbm": 0.66, "set": ""},
+			"deco": {"grass_fbm": 0.74, "grass_hash": 0.0, "mushroom": 0.0, "fern": 0.0, "loose_tuft": 0.0, "flowers": 0.0, "reeds": 0.0, "pebbles": 0.0},
+			"terrain": {"style": 19, "moss": ["#8a6a54", "#c4a27c", "#dabb90", "#e8cfa4", "#f8e8c4"], "litter": ["#342c74", "#4f47a0", "#7269c4", "#a09be2"], "dapple": 0.0, "shade": 1.0, "wall_moss": 0.9, "water_tint": "#ffffff", "deco_tint": "#ffffff"},
+			"air": {"fog": 0.0, "shafts": 0.0, "spores": 0, "pollen": 0},
+			"sound": {"layers": {"wind": 0.45}},
+			"event": {"id": "violet_wind"}
+		},
+		"azalea_gym": {
+			"_doc": "Ginásio de Azalea (plano 2026-12-24-johto, J4). A estufa em scripts/azalea_layout.gd. Chão 21 (shaders/terrain_azalea.gdshaderinc): ladrilho em moss e musgo em litter; as peças são de scripts/azalea_art.gd.",
+			"run": {"finale": "legend", "horde_k": 0.9},
+			"cast": {"types": ["bug", "poison"], "quota": 0.85, "min": 3, "gens": [1, 2], "weight": {"bug": 1.5}, "stars": {"167": 2.0, "165": 1.8, "13": 1.6, "10": 1.4, "14": 1.6, "11": 1.4, "48": 1.4, "168": 2.0, "166": 1.6, "15": 1.4, "49": 1.4, "205": 1.2, "193": 1.2}},
+			"trees": {"lone": 0.0, "grove_hash": 0.0, "grove_fbm": 0.66, "set": ""},
+			"deco": {"grass_fbm": 0.74, "grass_hash": 0.0, "mushroom": 0.0, "fern": 0.0, "loose_tuft": 0.0, "flowers": 0.0, "reeds": 0.0, "pebbles": 0.0},
+			"terrain": {"style": 21, "moss": ["#364344", "#5c6b69", "#7c8b84", "#99a79c", "#bcc8b2"], "litter": ["#23402c", "#356138", "#4f8444", "#7cab57"], "dapple": 0.0, "shade": 0.9, "wall_moss": 0.0, "water_tint": "#ffffff", "deco_tint": "#ffffff"},
+			"air": {"fog": 0.0, "shafts": 0.0, "spores": 0, "pollen": 0, "dark": 0.12, "dark_color": "#0a1c18", "light_r": 420},
+			"sound": {"layers": {"camp_crickets": 0.4, "camp_water": 0.25}},
+			"event": {"id": "azalea_webs"}
+		},
+		"olivine_gym": {
+			"_doc": "Ginásio de Olivine (plano 2026-12-24-johto, J9). A sala da lanterna do farol em scripts/olivine_layout.gd. Chão 26 (shaders/terrain_olivine.gdshaderinc), com pisos e faces de assets/maps/olivine_house.png; as peças são de scripts/olivine_art.gd.",
+			"run": {"finale": "legend", "horde_k": 0.9},
+			"cast": {"types": ["steel", "electric"], "quota": 0.85, "min": 3, "gens": [1, 2], "weight": {"steel": 1.5}, "stars": {"81": 2.4, "82": 1.8, "100": 1.4, "101": 1.2, "125": 1.2, "179": 1.6, "180": 1.6, "205": 1.6, "227": 1.6, "208": 1.2, "25": 1.0, "170": 1.4, "171": 1.2}},
+			"trees": {"lone": 0.0, "grove_hash": 0.0, "grove_fbm": 0.66, "set": ""},
+			"deco": {"grass_fbm": 0.74, "grass_hash": 0.0, "mushroom": 0.0, "fern": 0.0, "loose_tuft": 0.0, "flowers": 0.0, "reeds": 0.0, "pebbles": 0.0},
+			"terrain": {"style": 26, "moss": ["#2a3350", "#4a5874", "#7488a0", "#a2b2bc", "#d6dcd2"], "litter": ["#122448", "#1c3a66", "#2f6088", "#6aa4b8"], "dapple": 0.0, "shade": 0.9, "wall_moss": 0.0, "water_tint": "#ffffff", "deco_tint": "#ffffff"},
+			"air": {"fog": 0.0, "shafts": 0.0, "spores": 0, "pollen": 0, "dark": 0.10, "dark_color": "#0a1330", "light_r": 460},
+			"sound": {"layers": {"camp_water": 0.5, "tower_wind": 0.35}},
+			"event": {"id": "olivine_beacon"}
+		},
+		"mt_silver": {
+			"_doc": "Monte Prateado (plano 2026-12-24-johto, J15). Quatro trechos e três acampamentos em scripts/silver_layout.gd. Chão 32 (shaders/terrain_silver.gdshaderinc), com neve, rocha e faces de assets/maps/silver_house.png; as peças são de scripts/silver_art.gd. O elenco de cada trecho sai de events.silver_climb.stages.",
+			"run": {"finale": "legend", "horde_k": 1.0},
+			"cast": {"types": ["ice", "rock", "dark", "fire"], "quota": 0.85, "min": 3, "gens": [1, 2], "weight": {"rock": 1.4}, "stars": {"215": 2.4, "220": 1.4, "221": 1.6, "225": 1.2, "246": 2.0, "247": 1.6, "248": 0.8, "200": 1.4, "42": 1.4, "217": 1.8, "216": 1.4, "77": 1.6, "78": 1.2, "95": 1.0, "198": 1.2}},
+			"trees": {"lone": 0.0, "grove_hash": 0.0, "grove_fbm": 0.66, "set": ""},
+			"deco": {"grass_fbm": 0.74, "grass_hash": 0.0, "mushroom": 0.0, "fern": 0.0, "loose_tuft": 0.0, "flowers": 0.0, "reeds": 0.0, "pebbles": 0.0},
+			"terrain": {"style": 32, "moss": ["#1f1b28", "#332a34", "#4c3e42", "#6a5750", "#8c7664"], "litter": ["#475a8c", "#6d84b6", "#94abd4", "#bccfea"], "dapple": 0.0, "shade": 0.9, "wall_moss": 0.0, "water_tint": "#ffffff", "deco_tint": "#ffffff"},
+			"air": {"fog": 0.0, "shafts": 0.0, "spores": 0, "pollen": 0, "dark": 0.0, "dark_color": "#141a30", "light_r": 460},
+			"sound": {"layers": {"tower_wind": 0.6}},
+			"event": {"id": "silver_climb"}
+		},
+		"blackthorn_gym": {
+			"_doc": "Ginásio de Blackthorn (plano 2026-12-24-johto, J12). A Toca dos Dragões em scripts/blackthorn_layout.gd. Chão 29 (shaders/terrain_blackthorn.gdshaderinc), com pisos e faces de assets/maps/blackthorn_house.png e as bacias de blackthorn_liquid.png; as peças são de scripts/blackthorn_art.gd.",
+			"run": {"finale": "legend", "horde_k": 0.9},
+			"cast": {"types": ["dragon", "water", "fire"], "quota": 0.85, "min": 3, "gens": [1, 2], "weight": {"dragon": 2.2}, "stars": {"147": 2.6, "148": 2.2, "149": 1.2, "116": 1.6, "117": 1.6, "230": 1.2, "129": 1.2, "130": 1.4, "4": 1.2, "5": 1.4, "6": 1.2, "218": 1.2, "219": 1.2, "158": 1.2, "159": 1.2, "160": 1.2, "142": 1.0}},
+			"trees": {"lone": 0.0, "grove_hash": 0.0, "grove_fbm": 0.66, "set": ""},
+			"deco": {"grass_fbm": 0.74, "grass_hash": 0.0, "mushroom": 0.0, "fern": 0.0, "loose_tuft": 0.0, "flowers": 0.0, "reeds": 0.0, "pebbles": 0.0},
+			"terrain": {"style": 29, "moss": ["#3a3348", "#5c526a", "#847a8c", "#aea4aa", "#dcd0c6"], "litter": ["#10383a", "#1c5e58", "#3a8e7c", "#78c0a0"], "dapple": 0.0, "shade": 0.9, "wall_moss": 0.0, "water_tint": "#ffffff", "deco_tint": "#ffffff"},
+			"air": {"fog": 0.0, "shafts": 0.0, "spores": 0, "pollen": 0, "dark": 0.1, "dark_color": "#150f21", "light_r": 460},
+			"sound": {"layers": {"camp_water": 0.45, "tower_wind": 0.2}},
+			"event": {"id": "blackthorn_tide"}
+		},
+		"burned_tower": {
+			"_doc": "Torre Queimada (plano 2026-12-24-johto, J6). Salão e porão em scripts/burned_layout.gd. Chão 23 (shaders/terrain_burned.gdshaderinc): madeira em moss e cinza em litter; as peças são de scripts/burned_art.gd.",
+			"run": {"finale": "legend", "horde_k": 0.9},
+			"cast": {"types": ["fire", "ghost"], "quota": 0.85, "min": 3, "gens": [1, 2], "weight": {"ghost": 1.3}, "stars": {"92": 2.0, "93": 1.8, "200": 1.6, "58": 1.6, "37": 1.6, "218": 1.4, "109": 1.8, "110": 1.4, "228": 1.6, "77": 1.4, "126": 1.2, "240": 1.4}},
+			"trees": {"lone": 0.0, "grove_hash": 0.0, "grove_fbm": 0.66, "set": ""},
+			"deco": {"grass_fbm": 0.74, "grass_hash": 0.0, "mushroom": 0.0, "fern": 0.0, "loose_tuft": 0.0, "flowers": 0.0, "reeds": 0.0, "pebbles": 0.0},
+			"terrain": {"style": 23, "moss": ["#3a434e", "#525e6a", "#687582", "#7f8c97", "#9ca8ae"], "litter": ["#5d636c", "#848a90", "#acafaf", "#d2d1ca"], "dapple": 0.0, "shade": 0.9, "wall_moss": 0.0, "water_tint": "#ffffff", "deco_tint": "#ffffff"},
+			"air": {"fog": 0.0, "shafts": 0.0, "spores": 0, "pollen": 0, "dark": 0.10, "dark_color": "#0c1220", "light_r": 440},
+			"sound": {"layers": {"tower_wind": 0.5, "camp_water": 0.3}},
+			"event": {"id": "burned_hunt"}
+		},
+		"whirl_islands": {
+			"_doc": "Ilhas Redemoinho (plano 2026-12-24-johto, J14). Sete grutas em scripts/whirl_layout.gd. Chão 31 (shaders/terrain_whirl.gdshaderinc): rocha em moss, lodo em litter; as peças e a luz delas são de scripts/whirl_art.gd.",
+			"run": {"finale": "legend", "horde_k": 0.9},
+			"cast": {"types": ["water", "flying"], "quota": 0.85, "min": 3, "gens": [1, 2], "weight": {"flying": 1.3}, "stars": {"72": 1.8, "73": 1.4, "170": 1.8, "171": 1.4, "120": 1.6, "121": 1.2, "90": 1.6, "138": 1.6, "140": 1.4, "222": 1.6, "226": 1.6, "41": 1.4, "116": 1.4, "223": 1.4, "86": 1.4}},
+			"trees": {"lone": 0.0, "grove_hash": 0.0, "grove_fbm": 0.66, "set": ""},
+			"deco": {"grass_fbm": 0.74, "grass_hash": 0.0, "mushroom": 0.0, "fern": 0.0, "loose_tuft": 0.0, "flowers": 0.0, "reeds": 0.0, "pebbles": 0.0},
+			"terrain": {"style": 31, "moss": ["#1a1730", "#2d2848", "#443d66", "#5f5784", "#8780ab"], "litter": ["#3a3556", "#575178", "#7a7497", "#a5a0b8"], "dapple": 0.0, "shade": 0.9, "wall_moss": 0.0, "water_tint": "#ffffff", "deco_tint": "#ffffff"},
+			"air": {"fog": 0.0, "shafts": 0.0, "spores": 0, "pollen": 0, "dark": 0.08, "dark_color": "#080a22", "light_r": 460},
+			"sound": {"layers": {"camp_water": 0.7, "tower_wind": 0.3}},
+			"event": {"id": "whirl_tide"}
+		},
+		"bell_tower": {
+			"_doc": "Torre Sino (plano 2026-12-24-johto, J13). Três andares em scripts/bell_layout.gd. Chão 30 (shaders/terrain_bell.gdshaderinc, com as cores próprias): cascalho, tacos e laje vidrada; as peças são de scripts/bell_art.gd.",
+			"run": {"finale": "legend", "horde_k": 0.9},
+			"cast": {"types": ["fire", "flying"], "quota": 0.85, "min": 3, "gens": [1, 2], "weight": {"flying": 1.2}, "stars": {"16": 1.6, "17": 1.8, "18": 1.4, "163": 1.8, "164": 1.8, "37": 1.4, "38": 1.4, "58": 1.4, "198": 1.4, "155": 1.6, "156": 1.4, "77": 1.6, "78": 1.4, "227": 1.4, "207": 1.4, "176": 1.4}},
+			"trees": {"lone": 0.0, "grove_hash": 0.0, "grove_fbm": 0.66, "set": ""},
+			"deco": {"grass_fbm": 0.74, "grass_hash": 0.0, "mushroom": 0.0, "fern": 0.0, "loose_tuft": 0.0, "flowers": 0.0, "reeds": 0.0, "pebbles": 0.0},
+			"terrain": {"style": 30, "moss": ["#26301d", "#394928", "#4f6133", "#697944", "#8b985d"], "litter": ["#605c54", "#7a766b", "#8f8a7c", "#b8b3a2"], "dapple": 0.0, "shade": 0.9, "wall_moss": 0.0, "water_tint": "#ffffff", "deco_tint": "#ffffff"},
+			"air": {"fog": 0.0, "shafts": 0.0, "spores": 0, "pollen": 0, "dark": 0.0, "dark_color": "#1a1426", "light_r": 520},
+			"sound": {"layers": {"tower_wind": 0.55}},
+			"event": {"id": "bell_song"}
+		},
+		"lake_of_rage": {
+			"_doc": "Lago da Fúria (plano 2026-12-24-johto, J10). Terreno com altura em scripts/rage_layout.gd. Chão 27 (shaders/terrain_rage.gdshaderinc): capim e lama em moss, areia em litter; as peças são de scripts/rage_art.gd.",
+			"run": {"finale": "legend", "horde_k": 0.9},
+			"cast": {"types": ["water", "dragon"], "quota": 0.85, "min": 3, "gens": [1, 2], "weight": {"dragon": 1.4}, "stars": {"129": 2.0, "60": 1.6, "61": 1.4, "54": 1.4, "147": 1.8, "148": 1.4, "116": 1.4, "118": 1.4, "183": 1.4, "194": 1.6, "158": 1.4, "159": 1.2, "223": 1.4}},
+			"trees": {"lone": 0.0, "grove_hash": 0.0, "grove_fbm": 0.66, "set": ""},
+			"deco": {"grass_fbm": 0.74, "grass_hash": 0.0, "mushroom": 0.0, "fern": 0.0, "loose_tuft": 0.0, "flowers": 0.0, "reeds": 0.0, "pebbles": 0.0},
+			"terrain": {"style": 27, "moss": ["#1b2a26", "#283c31", "#385241", "#4e6d4f", "#718c63"], "litter": ["#564c41", "#766854", "#988768", "#bba983"], "dapple": 0.0, "shade": 0.9, "wall_moss": 0.0, "water_tint": "#ffffff", "deco_tint": "#ffffff"},
+			"air": {"fog": 0.0, "shafts": 0.0, "spores": 0, "pollen": 0, "dark": 0.08, "dark_color": "#0a1822", "light_r": 460},
+			"sound": {"layers": {"camp_water": 0.6, "tower_wind": 0.45}},
+			"event": {"id": "rage_tide"}
+		},
+		"ruins_of_alph": {
+			"_doc": "Ruínas de Alph (plano 2026-12-24-johto, J3). Câmaras em scripts/alph_layout.gd. Chão 20 (shaders/terrain_alph.gdshaderinc): arenito em moss e areia em litter; as peças são de scripts/alph_art.gd. Unown (201) só aparece como letra: não entra no elenco.",
+			"run": {"finale": "legend", "horde_k": 0.9},
+			"cast": {"types": ["psychic", "rock"], "quota": 0.85, "min": 3, "gens": [1, 2], "weight": {}, "stars": {"74": 2.0, "96": 1.8, "177": 1.8, "138": 1.6, "140": 1.6, "246": 1.4, "64": 1.4, "75": 1.6, "97": 1.6, "178": 1.4, "139": 1.4, "141": 1.4, "142": 1.2, "185": 1.0}},
+			"trees": {"lone": 0.0, "grove_hash": 0.0, "grove_fbm": 0.66, "set": ""},
+			"deco": {"grass_fbm": 0.74, "grass_hash": 0.0, "mushroom": 0.0, "fern": 0.0, "loose_tuft": 0.0, "flowers": 0.0, "reeds": 0.0, "pebbles": 0.0},
+			"terrain": {"style": 20, "moss": ["#452c25", "#6b4933", "#916844", "#b48956", "#dcb67e"], "litter": ["#a07a46", "#c39957", "#dcb56e", "#f2d998"], "dapple": 0.0, "shade": 0.9, "wall_moss": 0.0, "water_tint": "#ffffff", "deco_tint": "#ffffff"},
+			"air": {"fog": 0.0, "shafts": 0.0, "spores": 0, "pollen": 0, "dark": 0.18, "dark_color": "#0e1024", "light_r": 400},
+			"sound": {"layers": {"tower_wind": 0.6}},
+			"event": {"id": "alph_words"}
+		},
+		"goldenrod_gym": {
+			"_doc": "Ginásio de Goldenrod (plano 2026-12-24-johto, J5). Galeria em scripts/goldenrod_layout.gd. Chão 22 (shaders/terrain_goldenrod.gdshaderinc): moss são os rosas e ameixas de junta, laje e beira; litter, os dourados e o creme da estrela do átrio. As peças são de scripts/goldenrod_art.gd.",
+			"run": {"finale": "legend", "horde_k": 0.9},
+			"cast": {"types": ["normal", "fairy"], "quota": 0.9, "min": 3, "gens": [1, 2], "weight": {}, "stars": {"35": 2.0, "39": 1.8, "209": 1.8, "190": 1.6, "161": 1.4, "52": 1.4, "203": 1.4, "206": 1.4, "36": 1.4, "40": 1.4, "210": 1.4, "128": 1.2}},
+			"trees": {"lone": 0.0, "grove_hash": 0.0, "grove_fbm": 0.66, "set": ""},
+			"deco": {"grass_fbm": 0.74, "grass_hash": 0.0, "mushroom": 0.0, "fern": 0.0, "loose_tuft": 0.0, "flowers": 0.0, "reeds": 0.0, "pebbles": 0.0},
+			"terrain": {"style": 22, "moss": ["#36203a", "#55324f", "#7d4668", "#a85a80", "#e58cae"], "litter": ["#80592e", "#b98a4a", "#dcb868", "#f0e2c8"], "dapple": 0.0, "shade": 0.9, "wall_moss": 0.0, "water_tint": "#ffffff", "deco_tint": "#ffffff"},
+			"air": {"fog": 0.0, "shafts": 0.0, "spores": 0, "pollen": 0, "dark": 0.12, "dark_color": "#1a0c2c", "light_r": 420},
+			"sound": {"layers": {}},
+			"event": {"id": "goldenrod_roll"}
+		},
+		"ecruteak_gym": {
+			"_doc": "Ginásio de Ecruteak (plano 2026-12-24-johto, J7). Teatro em scripts/ecruteak_layout.gd. Chão 24 (shaders/terrain_ecruteak.gdshaderinc): moss são as madeiras frias de soleira, viga e pó; litter, os dourados da ribalta. As peças são de scripts/ecruteak_art.gd.",
+			"run": {"finale": "legend", "horde_k": 0.9},
+			"cast": {"types": ["ghost", "dark"], "quota": 0.9, "min": 3, "gens": [1, 2], "weight": {}, "stars": {"92": 2.0, "93": 1.6, "200": 2.0, "198": 1.8, "228": 1.4, "215": 1.2, "197": 1.2, "353": 1.4, "355": 1.4, "302": 1.2}},
+			"trees": {"lone": 0.0, "grove_hash": 0.0, "grove_fbm": 0.66, "set": ""},
+			"deco": {"grass_fbm": 0.74, "grass_hash": 0.0, "mushroom": 0.0, "fern": 0.0, "loose_tuft": 0.0, "flowers": 0.0, "reeds": 0.0, "pebbles": 0.0},
+			"terrain": {"style": 24, "moss": ["#1f1a34", "#332a48", "#4c3f5c", "#6c5c78", "#a290a4"], "litter": ["#573a30", "#a87434", "#e8c05c", "#fff0b0"], "dapple": 0.0, "shade": 0.9, "wall_moss": 0.0, "water_tint": "#ffffff", "deco_tint": "#ffffff"},
+			"air": {"fog": 0.0, "shafts": 0.0, "spores": 0, "pollen": 0, "dark": 0.38, "dark_color": "#0d0a26", "light_r": 330},
+			"sound": {"layers": {}},
+			"event": {"id": "ecruteak_candles"}
+		},
+		"mahogany_gym": {
+			"_doc": "Ginásio de Mahogany (plano 2026-12-24-johto, J11). Casa de inverno em scripts/mahogany_layout.gd. Chão 28 (shaders/terrain_mahogany.gdshaderinc): moss são os mognos de soleira e viga; litter, os dourados. As peças são de scripts/mahogany_art.gd.",
+			"run": {"finale": "legend", "horde_k": 0.9},
+			"cast": {"types": ["ice", "water"], "quota": 0.9, "min": 4, "gens": [1, 2, 3], "weight": {}, "stars": {"220": 2.0, "221": 1.4, "215": 1.8, "225": 1.6, "86": 1.8, "87": 1.2, "238": 1.6, "124": 1.2, "361": 1.4, "363": 1.4, "90": 1.2, "60": 1.0}},
+			"trees": {"lone": 0.0, "grove_hash": 0.0, "grove_fbm": 0.66, "set": ""},
+			"deco": {"grass_fbm": 0.74, "grass_hash": 0.0, "mushroom": 0.0, "fern": 0.0, "loose_tuft": 0.0, "flowers": 0.0, "reeds": 0.0, "pebbles": 0.0},
+			"terrain": {"style": 28, "moss": ["#35131a", "#5e2222", "#8c3b2c", "#b9603e", "#e6a070"], "litter": ["#4e2c14", "#cc9634", "#f0c860", "#fff4b8"], "dapple": 0.0, "shade": 0.9, "wall_moss": 0.0, "water_tint": "#ffffff", "deco_tint": "#ffffff"},
+			"air": {"fog": 0.0, "shafts": 0.0, "spores": 0, "pollen": 0},
+			"sound": {"layers": {}},
+			"event": {"id": "mahogany_cold"}
+		},
+		"cianwood_gym": {
+			"_doc": "Ginásio de Cianwood (plano 2026-12-24-johto, J8). Dojo em scripts/cianwood_layout.gd. Chão 25 (shaders/terrain_cianwood.gdshaderinc): moss são os verdes do capim no alto do costão; litter não entra no desenho. As peças são de scripts/cianwood_art.gd.",
+			"run": {"finale": "legend", "horde_k": 0.9},
+			"cast": {"types": ["fighting", "water"], "quota": 0.9, "min": 3, "gens": [1, 2], "weight": {}, "stars": {"56": 2.0, "66": 1.8, "60": 1.8, "236": 1.6, "57": 1.4, "67": 1.4, "61": 1.4, "98": 1.3, "106": 1.2, "107": 1.2, "118": 1.2, "194": 1.2}},
+			"trees": {"lone": 0.0, "grove_hash": 0.0, "grove_fbm": 0.66, "set": ""},
+			"deco": {"grass_fbm": 0.74, "grass_hash": 0.0, "mushroom": 0.0, "fern": 0.0, "loose_tuft": 0.0, "flowers": 0.0, "reeds": 0.0, "pebbles": 0.0},
+			"terrain": {"style": 25, "moss": ["#1c2c2c", "#2c4a36", "#416a3c", "#64904a", "#a4bc6c"], "litter": ["#5a3628", "#8c5a3a", "#bb875a", "#e6bc8c"], "dapple": 0.0, "shade": 0.94, "wall_moss": 0.0, "water_tint": "#ffffff", "deco_tint": "#ffffff"},
+			"air": {"fog": 0.0, "shafts": 0.0, "spores": 0, "pollen": 0},
+			"sound": {"layers": {}},
+			"event": {"id": "cianwood_sluice"}
+		},
 		"elite_four": {"run": {"finale": "league"}, "trees": {"lone": 0, "grove_hash": 0}, "air": {"fog": 0.04, "shafts": 0.12, "spores": 0, "pollen": 0}, "cast": {"types": ["water", "ice"], "quota": 0.8, "min": 3}},
 		"viridian_forest": {
 			"run": {"finale": "hive_king"},
@@ -309,6 +474,181 @@
   }
 	},
 	"events": {
+		"goldenrod_roll": {
+			"_doc": "Ginásio de Goldenrod (scripts/goldenrod_roll.gd). start: onde a Miltank espera (px); first: s da primeira mira; warn_s: caminho desenhado, seguindo o jogador até faltar lock_s; hits: batidas até sentar tonta, com teto de max_s; speeds: px/s por batida dada; foe_k: fração da vida da horda por atropelo, por batida dada; dmg: dano no jogador (× ameaça × dificuldade), + dmg_grow por batida, a cada hurt_s; dizzy_s: tontura; calm: folga depois dela; trot: passo da Miltank que ficou longe e até onde chega. milk: garrafas da batida entre as duas (fração da vida). twist: aos `at` s entra a segunda; reach: folga (px) para contar como batida entre elas; blast: dano na horda em volta.",
+			"name": "Miltank rolando",
+			"start": [0, -420], "first": 14, "calm": [3.0, 5.0], "warn_s": 2.1, "lock_s": 0.6, "hits": 5, "max_s": 11.0,
+			"speeds": [370, 430, 490, 550, 610, 640], "foe_k": [0.45, 0.7, 1.0, 1.4, 2.0],
+			"dmg": 18, "dmg_grow": 0.12, "hurt_s": 0.9, "dizzy_s": 2.6, "trot": {"speed": 135, "near": 380},
+			"milk": {"n": 3, "heal": 0.06, "life_s": 14, "spread": 78},
+			"twist": {"at": 270, "wait_s": 45, "tell_s": 3.0, "calm_k": 0.8, "reach": 26, "dizzy_s": 4.5, "blast_r": 190, "blast_k": 1.5}
+		},
+		"ecruteak_candles": {
+			"_doc": "Ginásio de Ecruteak (scripts/ecruteak_candles.gd). light_r: px em que passar acende o castiçal; blow_r e blow_s: fantasma da horda a até blow_r apaga uma das três chamas a cada blow_s; mend_s: s sem ninguém por perto para uma chama voltar; smoke_s: s de fumaça até poder reacender; open_s: s até a luz abrir por inteiro. fall: warn_s de rachadura no chão falso, pct da vida, grace_s sem perigo depois de cada troca. hand: vela de mão: secs, reach (px que revela), light (raio da luz), touch (px em que acende castiçal), speed (× na velocidade, o custo) e back_s até o suporte ter outra. foe_fall: a horda que flutua cai no vão aberto; per_s é o teto de quedas por segundo. twist: aos `at` s os biombos e parte do chão falso trocam a cada every_s, com warn_s de aviso; keep_r: px do jogador em que a vela aguenta o vento da troca.",
+			"name": "Velas do teatro", "first": 0,
+			"light_r": 70, "blow_r": 58, "blow_s": 2.0, "mend_s": 3.0, "smoke_s": 1.6, "open_s": 0.45,
+			"fall": {"warn_s": 0.32, "pct": 0.08, "grace_s": 1.5},
+			"hand": {"secs": 22, "reach": 250, "light": 560, "touch": 170, "speed": 0.9, "back_s": 34},
+			"foe_fall": {"per_s": 5},
+			"twist": {"at": 270, "wait_s": 45, "every_s": 27, "warn_s": 2.6, "keep_r": 360}
+		},
+		"mahogany_cold": {
+			"_doc": "Ginásio de Mahogany (scripts/mahogany_cold.gd). shell (MahoganyShell): step_s, s por estágio parado; last_s, s no último antes de congelar (× tough_k para Fogo e Gelo); melt_per_s, estágios que somem por s andando ou no calor; still_speed, px/s abaixo dos quais está parado; frozen_s congelado e pct da vida que custa; struggle_s, s a menos por tecla nova; rest_s sem gelar depois de estourar e immune_s depois de congelar. burst, por estágio 2 e 3: r em px e foe_k da vida da horda; foe_s em bloco e snap_k ao se partir; boss_k nos chefes. hearth: fuel_s de lenha com o jogador perto, heal_per_s da vida, relight_s até reacender só, touch_s com o jogador perto, reach px a mais em que o estouro alcança a poça. gust: aos `at` s os geradores estouram; rajada a cada every_s, com warn_s de aviso e blow_s de vento; keep_r px do jogador em que o fogo aguenta. gems e xp: carga de cristais.",
+			"name": "Casca de gelo", "first": 0,
+			"shell": {"step_s": 1.05, "last_s": 1.8, "melt_per_s": 2.4, "still_speed": 40, "frozen_s": 1.3, "pct": 0.08, "struggle_s": 0.14, "rest_s": 2.6, "immune_s": 5.0, "tough_k": 1.6},
+			"burst": {"r": [100, 165], "foe_k": [0.35, 0.6], "foe_s": 2.4, "snap_k": 0.45, "boss_k": 0.012},
+			"hearth": {"fuel_s": 10, "heal_per_s": 0.012, "relight_s": 22, "touch_s": 0.6, "reach": 70},
+			"gust": {"at": 270, "wait_s": 45, "every_s": 16, "warn_s": 1.8, "blow_s": 5.0, "keep_r": 220},
+			"gems": 9, "xp": 4
+		},
+		"cianwood_sluice": {
+			"_doc": "Ginásio de Cianwood (scripts/cianwood_sluice.gd). fill_s: s por marca da represa (até 3); brim_s: s cheia até transbordar sozinha; warn_s: aviso antes da água; hold_s e hold_r: s e px para puxar a alavanca. speed: tiles/s da frente no Bambuzal e no Rochedo. long e foe_k, por marcas gastas (0 a 3): tiles de água e fração da vida que a frente tira da horda; drag: quanto da velocidade da água o corpo pega. hero: push em px/s e pct da vida, uma vez por cheia. cargo: at e land, tiles da represa em que a carga espera e em que encosta na margem (por leito); back_s até a próxima; chests, teto de baús por run; gems e xp da carga de cristais. twist: aos `at` s as comportas quebram; every_s entre cheias, × faster a cada uma, até least_s.",
+			"name": "Comportas do dojo", "first": 0,
+			"fill_s": 9.0, "brim_s": 16.0, "warn_s": 1.5, "hold_s": 0.55, "hold_r": 62,
+			"speed": [15, 17], "long": [0, 8, 14, 22], "foe_k": [0, 0.5, 1.0, 1.6], "drag": 0.9,
+			"hero": {"push": 240, "pct": 0.07},
+			"cargo": {"at": [21, 25], "land": [65, 42], "back_s": 20, "chests": 4, "gems": 9, "xp": 4},
+			"twist": {"at": 270, "wait_s": 45, "every_s": 15, "faster": 0.9, "least_s": 8.5}
+		},
+		"azalea_webs": {
+			"_doc": "Ginásio de Azalea (scripts/azalea_webs.gd). sling (AzaleaSling): min_pull e max_pull, px que a teia estica (o mínimo dispara); fly_min e fly_max, px do voo; speed, px/s; rest_s, s com a teia frouxa; drag, quanto ela segura; swing, quanto andar de lado gira a mira; lock, rad até o casulo em que a mira trava nele. hit: raio do voo, fração da vida da horda e dos chefes, atordoamento. snare: cap, presos por teia; hold_s preso; free_s imune depois; snap_k, fração da vida no estalo. loose: casulo solto (px/s, alcance, raio e dano rolando, estouro, s até outro nascer). ripe: aos `at` s, um casulo grande amadurece a cada every_s, a near-far px do jogador, e eclode em warn_s; burst_*, boon e heal: prêmio de quem o rompe; brood: ninhada; prey_*: raio, teto e vida a mais por presa devorada; again_s: até o casulo se refazer.",
+			"name": "Teias da estufa",
+			"sling": {"min_pull": 24, "max_pull": 90, "fly_min": 240, "fly_max": 620, "speed": 1150, "rest_s": 5.0, "drag": 0.55, "swing": 0.45, "lock": 0.5},
+			"hit": {"r": 46, "foe_k": 0.9, "boss_k": 0.04, "stun": 1.2},
+			"snare": {"cap": 14, "hold_s": 3.5, "free_s": 4.0, "snap_k": 0.6},
+			"loose": {"speed": 760, "range": 560, "r": 42, "foe_k": 0.7, "burst_r": 130, "burst_k": 0.8, "back_s": 22},
+			"ripe": {"at": 240, "wait_s": 40, "every_s": 14, "warn_s": 6.0, "near": 170, "far": 640, "burst_r": 260, "burst_k": 1.0, "boon": 0.2, "boon_s": 10, "heal": 0.05, "brood": 4, "prey_r": 420, "prey_cap": 6, "prey_hp": 0.25, "again_s": 40}
+		},
+		"silver_climb": {
+			"_doc": "Monte Prateado (scripts/silver_climb.gd). trail: life_s, vida de cada pegada; crack_s, s entre fechar o rastro e a placa descer; bare_s, s de rocha à mostra. slab: foe_k e boss_k, fração da vida; stun_s; heal, vida que o jogador ganha. pine: first e every, s; warn; r e loop_r (pinheiro laçado), px; dmg (× ameaça × dificuldade); foe_k. spike (estalactite): n em fila, a cada gap px; loop_n, as que a placa chama. gust: every, warn, secs. avalanche: every, warn, s; width e gap (vão entre faixas), px; speed; step_s, s de encosta para ganhar mais uma faixa. camps: at, s em que a passagem abre; wait, espera máxima por chefe vivo; force, s em que a nevasca leva quem ficou; offers. camp: pick_s, s em cima; stay_s, s até a primeira oferta valer sozinha; push_s, s até a nevasca empurrar; lose e heal, frações da vida. offers: perks = [vantagem, fator], até o fim da run. stages: elenco e horda de cada trecho.",
+			"name": "A subida",
+			"trail": {"life_s": 8.0, "crack_s": 0.35, "bare_s": 13.0},
+			"slab": {"foe_k": 0.55, "boss_k": 0.02, "stun_s": 1.2, "heal": 0.015},
+			"pine": {"first": 9.0, "every": 5.0, "warn": 1.15, "r": 58, "loop_r": 118, "dmg": 11, "foe_k": 0.4},
+			"spike": {"every": 4.6, "warn": 1.1, "r": 36, "n": 3, "gap": 92, "loop_n": 6, "dmg": 14, "foe_k": 0.35},
+			"gust": {"every": 17, "warn": 2.0, "secs": 3.0},
+			"avalanche": {"every": 12, "warn": 2.6, "width": 208, "gap": 124, "speed": 820, "dmg": 21, "foe_k": 0.95, "step_s": 70},
+			"camps": [
+				{"at": 262, "wait": 40, "force": 345, "offers": ["broth", "claw", "wind"]},
+				{"at": 556, "wait": 40, "force": 640, "offers": ["boots", "clock", "wind"]},
+				{"at": 760, "wait": 40, "force": 838, "offers": ["broth", "claw", "wind"]}
+			],
+			"camp": {"pick_s": 1.1, "stay_s": 22, "push_s": 18, "lose": 0.15, "heal": 0.12},
+			"offers": {
+				"broth": {"name": "Caldo quente", "text": "+15% de vida", "icon": 0, "perks": [["hp", 1.15]]},
+				"claw": {"name": "Garra de pedra", "text": "+10% de dano", "icon": 1, "perks": [["atk", 1.1]]},
+				"wind": {"name": "Vento cortante", "text": "+20% de dano, -12% de vida", "icon": 2, "perks": [["atk", 1.2], ["hp", 0.88]]},
+				"boots": {"name": "Botas de neve", "text": "+10% de velocidade", "icon": 3, "perks": [["spd", 1.1]]},
+				"clock": {"name": "Relógio parado", "text": "-8% de recarga", "icon": 4, "perks": [["cd", 0.92]]}
+			},
+			"stages": [
+				{"types": ["ice", "dark"], "horde_k": 1.0},
+				{"types": ["rock", "dark"], "horde_k": 1.0},
+				{"types": ["ice", "fire", "rock"], "horde_k": 0.9},
+				{"types": [], "horde_k": 0.0}
+			]
+		},
+		"blackthorn_tide": {
+			"_doc": "Ginásio de Blackthorn (scripts/blackthorn_tide.gd). pools: first_s, s até a primeira troca; dwell_s, s com o mesmo elemento; warn_s, aviso; flip_s, s de casca. lava: player_k, fração da vida do jogador por s; linger_s, queimadura depois de sair (a água apaga); foe_k, fração da vida da horda por s; boss_k, a dos chefes. water: player_k e foe_slow, × no passo; fire_k, fração da vida por s no tipo Fogo. shock: foe_k, fração da vida da horda no choque da troca; stun_s; dmg no jogador (× ameaça × dificuldade). statue: inhale_s, blow_s e rest_s; half, meia largura (px); speed, px/s; foe_k, fração da vida (0,35 disso em quem resiste); boss_k; burst_r e burst_k, o estouro do dragão banhado no outro elemento. dragon: bath_s, s com o elemento; charge_s, aviso do tiro; every_s, folga entre dois; near e far, px; dmg (× ameaça × dificuldade); speed, × na velocidade (lava, água). nest: first e every_s; stay_s, s que o ovo espera; boon, boon_s e heal: prêmio. turn (virada): aos `at` s; dwell_s, nova espera de cada bacia; pack, inimigos do bando; pack_every, trocas entre dois bandos.",
+			"name": "A maré da toca",
+			"pools": {"first_s": 14.0, "dwell_s": 12.5, "warn_s": 3.2, "flip_s": 1.4},
+			"lava": {"player_k": 0.07, "linger_s": 1.6, "foe_k": 0.14, "boss_k": 0.008},
+			"water": {"player_k": 0.72, "foe_slow": 0.6, "fire_k": 0.08},
+			"shock": {"foe_k": 0.6, "stun_s": 1.2, "dmg": 14},
+			"statue": {"inhale_s": 0.35, "blow_s": 0.9, "rest_s": 7.0, "half": 38, "speed": 1100, "foe_k": 0.55, "boss_k": 0.02, "burst_r": 110, "burst_k": 0.4},
+			"dragon": {"bath_s": 9.0, "charge_s": 0.85, "every_s": 1.0, "near": 100, "far": 460, "dmg": 12, "speed": [1.0, 0.7]},
+			"nest": {"first": 40, "every_s": 55, "stay_s": 55, "boon": 0.22, "boon_s": 15, "heal": 0.06},
+			"turn": {"at": 270, "wait_s": 40, "dwell_s": 11.4, "pack": 6, "pack_every": 4}
+		},
+		"olivine_beacon": {
+			"_doc": "Ginásio de Olivine (scripts/olivine_beacon.gd). lamp: dwell_s, s com o facho parado num rumo; warn_s, s de aviso do rumo seguinte; swing_s, s do giro de 45 graus; raw_half, meia largura (px) do facho cru. mirror: push_s empurrando até girar; wait_s até girar de novo; reach, px do contato; look, px em que a prévia aparece. burn: gold_half, meia largura da luz concentrada; foe_k, fração da vida da horda por s nos níveis 1, 2 e 3; boss_k, a dos chefes. steel: guard, dano que o Aço leva no facho cru; open e open_s, dano e s da guarda aberta depois dele; charge_s, aviso do tiro devolvido; every_s, folga entre dois; near e far, px; dmg (× ameaça × dificuldade); slow, × na velocidade do tiro. ship: first e every_s; stay_s, s que o barco espera; hold_s, s de luz na janela; boon, boon_s e heal: prêmio. sick (virada): aos `at` s; lit, paradas com luz entre dois apagões; dark_s; pack, inimigos de cada apagão; cure_s, s de lanterna forte com o remédio; cure_k, × no dano da luz.",
+			"name": "O facho do farol",
+			"lamp": {"dwell_s": 6.4, "warn_s": 1.8, "swing_s": 0.9, "raw_half": 28},
+			"mirror": {"push_s": 0.26, "wait_s": 0.45, "reach": 46, "look": 150},
+			"burn": {"gold_half": 24, "foe_k": [0.55, 1.0, 1.7], "boss_k": 0.006},
+			"steel": {"guard": 0.55, "open": 1.4, "open_s": 3.0, "charge_s": 0.8, "every_s": 0.9, "near": 90, "far": 440, "dmg": 11, "slow": 0.7},
+			"ship": {"first": 45, "every_s": 62, "stay_s": 58, "hold_s": 1.5, "boon": 0.2, "boon_s": 14, "heal": 0.05},
+			"sick": {"at": 270, "wait_s": 40, "lit": 3, "dark_s": 6.0, "pack": 9, "cure_s": 26, "cure_k": 1.6}
+		},
+		"whirl_tide": {
+			"_doc": "Ilhas Redemoinho (scripts/whirl_tide.gd). whirl: first_s e run_s, s girando até a troca de pares; fade_s perdendo força e still_s parado (é o aviso); spin, rad/s; pull_r e core_r, alcance do puxão e do olho que leva; pull_px e drag_px, puxão e arrasto (menores que o passo do jogador); ride_s, s girando antes de sumir; grace_s sem dano ao chegar; out_*: a onda da chegada na horda (raio, atordoa, fração da vida); foe_px e foe_stun_s: a horda levada. storm: at, s da virada; warn_s, aviso de cada alagamento; hold_s, s entre um e outro; px, velocidade da corrente. feather: first_s e every_s, quando cada pena aparece; r, stun_s e foe_k, o que ela faz na chegada; boon por boon_s s de dano a mais; boss_k, vida que o Lugia perde por pena (o mesmo número está em legend_finales arenas.whirl).",
+			"name": "Redemoinhos",
+			"whirl": {"first_s": 45, "run_s": 38, "fade_s": 4.0, "still_s": 1.5, "spin": 1.9, "pull_r": 130, "core_r": 34, "pull_px": 48, "drag_px": 28, "ride_s": 0.45, "grace_s": 1.4, "out_r": 210, "out_stun_s": 1.2, "out_k": 0.12, "foe_px": 95, "foe_stun_s": 1.0},
+			"storm": {"at": 300, "warn_s": 6.0, "hold_s": 40, "px": 460},
+			"feather": {"first_s": 25, "every_s": 45, "r": 420, "stun_s": 2.4, "foe_k": 0.45, "boon": 0.12, "boon_s": 20, "boss_k": 0.05}
+		},
+		"bell_song": {
+			"_doc": "Torre Sino (scripts/bell_song.gd). need: sinos em corrente para acordar o Grande Sino de cada andar. open_at: s em que a porta da escada abre sozinha. chime (BellChime): reach e speed da onda (px, px/s); rest_s, descanso; push_s andando contra; great_*: o Grande Sino. kinds: gold foe_k fração da vida da horda, step_k a mais por passo, boss_k fração de chefe; glass stun_s e step_s; suzu boon (dano) por boon_s s, step_k a mais por passo, heal fração da vida. shade: a sombra do Ho-Oh, de at em diante a cada every s, põe um sino em fogo sagrado por fire_s s; heal de quem o toca.",
+			"name": "Os sinos da torre", "need": [3, 4, 4], "open_at": [200, 400],
+			"chime": {"reach": 390, "speed": 460, "rest_s": 14, "push_s": 0.22, "great_r": 900, "great_rest_s": 45},
+			"kinds": {
+				"gold": {"foe_k": 0.45, "step_k": 0.12, "boss_k": 0.012},
+				"glass": {"stun_s": 1.8, "step_s": 0.35},
+				"suzu": {"boon": 0.10, "step_k": 0.03, "boon_s": 10, "heal": 0.03},
+				"great": {"foe_k": 0.75, "stun_s": 1.6, "boon": 0.15, "boon_s": 25}
+			},
+			"shade": {"at": 300, "every": 42, "cross_s": 2.6, "fire_s": 12, "heal": 0.06}
+		},
+		"rage_tide": {
+			"_doc": "Lago da Fúria (scripts/rage_tide.gd). tide: s de cada parte do ciclo; first_s, a primeira baixa, para aprender; turn_at, quando a cheia fica maior e o ciclo aperta (low2_s); warn_*: aviso antes de subir e de descer. wave: quem é pego pela subida; k = fração da vida do jogador, px/s do arrasto, grace_s sem dano, foe_k = fração da vida dos inimigos que não nadam nem voam, stun_s. antenna: at, s em que o sinal começa; hold_s parado no painel; r, alcance do painel; haste, px/s a mais da horda por antena ligada; near, até onde vale; boss_k, vida que o Gyarados perde por antena; boon, dano a mais por boon_s s; shock_r e shock_s, curto que atordoa em volta. gem: px/s com que a correnteza leva as gemas da água funda à margem.",
+			"name": "Maré do lago",
+			"tide": {"first_s": 48, "low_s": 27, "low2_s": 23, "warn_up": 5.0, "rise_s": 4.0, "high_s": 20, "warn_down": 3.0, "fall_s": 4.0, "turn_at": 300},
+			"wave": {"k": 0.08, "px": 560, "grace_s": 1.2, "foe_k": 0.7, "stun_s": 1.5},
+			"antenna": {"at": 25, "hold_s": 2.4, "r": 58, "haste": 9.0, "near": 760, "boss_k": 0.07, "boon": 0.12, "boon_s": 20, "shock_r": 380, "shock_s": 2.0},
+			"gem": 70
+		},
+		"burned_hunt": {
+			"_doc": "Torre Queimada (scripts/burned_hunt.gd). guard_s: s antes de um chefe em que o piso não cede. leave_s: a esta distância do fim, quem está no porão sobe. ramp_s: s na rampa. floor (BurnedFloor): player_s, s de pé até ceder; horde_n inimigos em cima cedem o piso em horde_s; ease_s, alívio; crack e sag, carga de cada estágio; warn_s, s mínimos afundando antes do buraco; mend_s e mend_far, quando e a que distância ele se tapa. beam (BurnedBeams): s empurrando, caindo, no chão e até a próxima; fração da vida tirada da horda e dos chefes. hunt: at, início; first_gap e gap_s, folgas; run_s, s por corrida; last, última largada; boss_s, quanto uma corrida espera pelo chefe vivo; show_px, a que distância aparece. beast: call_s parada antes de correr, px/s de Raikou, Entei e Suicune, derrapada, dano (× ameaça × dificuldade), raio e fração da vida na horda, vida do rastro. marks: vantagem de cada marca na arena (heal_below: fração da vida em que o fôlego vem; heal_now: cura ao encurralar).",
+			"name": "As três bestas", "guard_s": 6, "leave_s": 14, "ramp_s": 0.8, "base_dark": 0.34, "base_light": 420,
+			"floor": {"player_s": 2.0, "horde_n": 10, "horde_s": 7.0, "ease_s": 14.0, "crack": 0.28, "sag": 0.6, "warn_s": 0.9, "mend_s": 40, "mend_far": 560},
+			"beam": {"push_s": 0.5, "fall_s": 0.42, "down_s": 15, "back_s": 12, "foe_k": 1.3, "boss_k": 0.03},
+			"hunt": {"at": 210, "first_gap": 5, "gap_s": 6, "run_s": 52, "last": 540, "show_px": 560, "boss_s": 15},
+			"beast": {"call_s": 3.0, "spd": [430, 280, 345], "skid_s": 0.7, "dmg": 20, "r": 46, "foe_k": 1.0, "trail_s": 1.8},
+			"marks": {"speed": 0.10, "damage": 0.12, "heal": 0.30, "heal_below": 0.35, "heal_now": 0.10}
+		},
+		"alph_words": {
+			"_doc": "Ruínas de Alph (scripts/alph_words.gd). rest_s: s com as letras apagadas depois de uma palavra. luz, peso, eco: secs de efeito; slow: lentidão da horda; boon: dano a mais; player e shots: × na velocidade do jogador e dos tiros inimigos; k e delay_s: parte do golpe que se repete e quando. sand: wear, areia por s e por inimigo em cima da laje (até 4); heal, limpeza por s sem ninguém; sweep_s, s que o jogador leva para varrer. twist: aos `at` s os Unown escrevem a cada `every_s`: uma letra por `letter_s`, mais `grace_s` até valer. rocks, rock_*: pedras do FIM (dano × ameaça × dificuldade; rock_foe_k: fração da vida da horda). fury_*: DOR, px/s a mais. hush_s: NÃO. burst_*: estouro de quem desfaz a palavra.",
+			"name": "Letras das ruínas", "rest_s": 8.0,
+			"luz": {"secs": 25, "slow": 0.45, "boon": 0.15, "light_r": 620},
+			"peso": {"secs": 25, "slow": 0.35, "boon": 0.5, "player": 0.85, "shots": 0.55},
+			"eco": {"secs": 25, "k": 0.4, "delay_s": 0.3},
+			"sand": {"wear": 0.4, "heal": 0.3, "sweep_s": 0.7},
+			"twist": {"at": 300, "wait_s": 45, "first": 3.0, "every_s": 26, "letter_s": 2.6, "grace_s": 1.6, "dark": 0.4, "light_r": 340,
+				"rocks": 7, "rock_r": 56, "rock_tell_s": 1.1, "rock_dmg": 22, "rock_foe_k": 1.2, "fury_s": 10, "fury_px": 46, "hush_s": 12, "burst_r": 280, "burst_s": 2.5}
+		},
+		"sprout_sway": {
+			"_doc": "Torre Sprout (scripts/sprout_sway.gd). first: s da primeira inclinação; calm: folga entre elas; warn_s: sinos tocando; hold_s: piso inclinado (ramp_s para pender, ease_s para voltar). player, foe, gem: px/s da escorregada. grip: folga (px) e cosseno mínimo para se firmar atrás de uma peça. fall_pct: fração da vida perdida ao cair. bridge_back_s: s que a ponte espera depois da queda do piso. loose: peças pesadas (x, y, peça 0 sino, 1 barril, 2 coruja), aceleração, teto e atrito em px/s, dano no jogador (× ameaça × dificuldade) e fração da vida tirada da horda. twist: aos `at` s o pilar racha; a inclinação passa a girar `turn` graus em `hold_s`, a luz cai e cada sino que toca solta Gastly.",
+			"name": "Balanço do pilar",
+			"first": 24,
+			"calm": [14, 20],
+			"warn_s": 2.3,
+			"hold_s": 4.6,
+			"ramp_s": 0.5,
+			"ease_s": 0.6,
+			"player": 100,
+			"foe": 150,
+			"gem": 120,
+			"grip": {"room": 26, "dot": 0.35},
+			"fall_pct": 0.1,
+			"bridge_back_s": 3.0,
+			"loose": {"accel": 260, "max": 250, "drag": 420, "dmg": 20, "foe_k": 1.2, "every_s": 0.8, "list": [[-190, -330, 0], [210, -90, 1], [-200, -20, 2], [70, 170, 1], [470, -420, 0], [-470, -400, 1], [-560, 170, 2], [620, 120, 0], [-840, -700, 1], [840, -680, 2], [60, -560, 2], [-60, 652, 0], [840, 330, 1], [-466, 440, 0]]},
+			"twist": {"at": 300, "wait_s": 45, "turn": 270, "hold_s": 8.0, "ghosts": 2, "ghost_cap": 12, "dark": 0.4, "light_r": 330}
+		},
+		"violet_wind": {
+			"_doc": "Ginásio de Violet (scripts/violet_wind.gd). first: s do primeiro aviso; calm: folga entre rajadas; warn_s: birutas e divisas; blow_s: rajada (ramp_s para subir, ease_s para sumir). player: px/s em cima do vão (ride), no piso (floor) e de quem voa (flier), e a fração da vida perdida ao cair (fall_pct). foe, foe_flier, gem: px/s da horda que anda, da que voa e do cristal que volta do céu. twist: aos `at` s o vento inverte (tell_s de birutas viradas antes da primeira rajada), as calmas encolhem para calm_k e até `flock` voadores entram por rajada.",
+			"name": "Correntes de ar",
+			"first": 18,
+			"calm": [6, 9],
+			"warn_s": 1.7,
+			"blow_s": 5.0,
+			"ramp_s": 0.35,
+			"ease_s": 0.6,
+			"player": {"ride": 330, "floor": 85, "flier": 150, "fall_pct": 0.08},
+			"foe": 230,
+			"foe_flier": 90,
+			"gem": 110,
+			"twist": {"at": 270, "wait_s": 45, "tell_s": 3.4, "calm_k": 0.75, "flock": 8}
+		},
 		"hive": {
 			"_doc": "Colmeia (só do port; plano kanto, K2): um Beedrill-rei (elite em nó, Elite.spawn, sem afixos) surge perto do jogador e solta enxames de Beedrill da horda em lote (HordeSystem.spawn, espécie extra do elenco fora da sacola) e ferrões em leque (EnemyShots) por `secs` s; morto dentro do tempo, solta o espólio de elite e um baú pequeno; vivo no fim, voa embora sem espólio. Calendário: o 1º em `first` s, depois a cada every_lo..every_hi s; nunca com chefe vivo (marco, final, fenda), nem a menos de `clear_of_mark` s de um chefe de marco ou do final; se não pode, tenta de novo em `retry` s. Tempos em s, distâncias em px de mundo.",
 			"name": "Colmeia",

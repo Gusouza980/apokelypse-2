@@ -566,14 +566,14 @@ func _refresh_partner() -> void:
 		_camp.set_partner(dex, book)
 
 
-## Resumo de Kanto na aba Jogar: locais vencidos, insígnias e o próximo local aberto na ordem sugerida.
+## Resumo da região atual (Regions.current_region) na aba Jogar: locais vencidos, insígnias e o próximo local aberto na ordem sugerida.
 func _refresh_region() -> void:
 	Regions.ensure()
 	var save := get_node_or_null("/root/SaveGame")
 	if save == null or Regions.regions.is_empty():
 		return
 	var data: Dictionary = save.call("data")
-	var r := Regions.regions[0]
+	var r := Regions.region(Regions.current_region(data))
 	var next := ""
 	for s in r.sites:
 		if Regions.is_open(data, s.id) and not Regions.site_won(data, s.id):

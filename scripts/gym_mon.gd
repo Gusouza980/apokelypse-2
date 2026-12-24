@@ -134,6 +134,31 @@ const E4_SKINS: Array[Dictionary] = [
 	# Moltres da Estrada Vitória (PYRE; mesmo plano, S4g): ordem ZM_* de shaders/gym_pyre.gdshaderinc. O Voo Rasante ganha a
 	# pista desenhada. Os golpes da arena (`cast: "arena"`), as asas apagadas e o fogo do renascido são do PyreMovesArt.
 	{"low-pass": 0, "air-slash": 1, "meteor-dive": 2, "heat-wave": 3, "fire-rain": 4},
+	# Ancião Li da Torre Sprout (SPROUT; plano 2026-12-24-johto, J1): os da Erika (a vinha em verde) e, depois, a ordem SO_K_*
+	# de shaders/gym_sprout.gdshaderinc. O Rasante ganha a pista desenhada. A Torre Curvada (`cast: "arena"`) é da ArenaSprout.
+	{"vine-whip": 0, "entangle": 1, "razor-leaf": 3, "acid": 4, "@poison_pool": 5, "swallow": 6, "root-stomp": 7,
+		"seed-rain": 8, "night-swoop": 9, "owl-hypnosis": 10, "feather-volley": 11, "feather-rain": 12},
+	# Falkner do Ginásio de Violet (VIOLET; mesmo plano, J2): ordem VF_K_* de shaders/gym_violet.gdshaderinc. O Bico Broca e a
+	# Ave Brava ganham a pista desenhada. O Voo Alto (`cast: "arena"`) é da ArenaViolet, que usa as skins dele por estas chaves.
+	{"echoed-voice": 0, "owl-hypnosis": 1, "talon-pounce": 2, "drill-beak": 3, "peck-fury": 4, "razor-wind": 5, "steel-wing": 6,
+		"spikes": 7, "steel-plumes": 8, "gust": 9, "hurricane": 10, "brave-bird": 11, "feather-dance": 12, "@plume": 13, "@dive": 14},
+	# 18: reservado ao Ginásio de Azalea.
+	{},
+	# Whitney do Ginásio de Goldenrod (GOLDENROD; mesmo plano, J5): ordem GF_K_* de shaders/gym_goldenrod.gdshaderinc. A Cabeçada
+	# ganha a pista desenhada. O Rolamento (`cast: "arena"`) é da arena_goldenrod.gd; o canal (CHARGE_KEY) é a garrafa de leite.
+	{"sing": 0, "moonblast": 1, "meteor-mash": 2, "crunch": 3, "play-rough": 4, "headbutt": 5, "psybeam": 6, "stomp": 7,
+		"tail-heads": 8, "body-slam": 9, "@charge": 10, "attract": 11},
+	# 20: reservado à Torre Queimada.
+	{},
+	# Morty do Ginásio de Ecruteak (ECRUTEAK; mesmo plano, J7): ordem EK_K_* de shaders/gym_ecruteak.gdshaderinc. A Investida
+	# Sombria ganha a pista desenhada. O Mergulho na Sombra (`cast: "arena"`) é da arena_ecruteak.gd, que usa "@reach" e "@bite".
+	{"perish-wail": 0, "pearls": 1, "will-o-wisp": 2, "dark-hands": 3, "phantom-curtain": 4, "shadow-rush": 5, "power-gem": 6,
+		"shadow-claw": 7, "ambush": 8, "shadow-ball": 9, "grin": 10, "@reach": 11, "@bite": 12, "shadow-play": 13},
+	# Chuck do Ginásio de Cianwood (CIANWOOD; mesmo plano, J8): ordem CN_K_* de shaders/gym_cianwood.gdshaderinc. A Investida
+	# Giratória e o Megachifre ganham a pista desenhada. O Mergulho na Cachoeira (`cast: "arena"`) é da arena_cianwood.gd, que usa
+	# "@geyser" e "@splash".
+	{"karate-chop": 0, "rock-tomb": 1, "cross-chop": 2, "spinning-tops": 3, "rolling-kick": 4, "sand-cyclone": 5, "pin-missile": 6,
+		"megahorn": 7, "ground-horns": 8, "dynamic-punch": 9, "bubble-spiral": 10, "belly-drum": 11, "@geyser": 12, "@splash": 13},
 ]
 ## Líderes de ginásio com os golpes desenhados (plano 2026-12-14): o lugar deles nas tabelas da Liga (skins, shader e
 ## atlas em LegendHazardArt.ELITE_SHADERS / ELITE_ATLAS), depois dos quatro integrantes.
@@ -149,14 +174,21 @@ const PLANT := 12
 const SAFARI := 13
 const FROST := 14
 const PYRE := 15
+const SPROUT := 16
+const VIOLET := 17
+const GOLDENROD := 19
+const ECRUTEAK := 21
+const CIANWOOD := 22
 const PASS_DIP := 30.0 ## Voo Rasante: px que o corpo desce para voar rente ao chão
+const SWOOP_DIP := 34.0 ## Rasante do Noctowl e investidas da equipe do Falkner: o mesmo
 const GLIDE_DIP := 26.0 ## Investida Glacial: px que o corpo desce para rasgar o chão no meio da pista
 const SAFARI_DIP := 32.0 ## investidas dos raros da Safari: o mesmo, para o corpo correr dentro da pista
 const DRILL_DIP := 36.0 ## Bico Broca: px que o desenho do corpo desce para o bico encontrar a broca
 const LEADER_STAGE := {"pewter_gym": BROCK, "cerulean_gym": MISTY, "vermilion_gym": SURGE, "celadon_gym": ERIKA,
 	"fuchsia_gym": KOGA, "saffron_gym": SABRINA, "cinnabar_gym": BLAINE, "viridian_gym": GIOVANNI,
 	"power_plant": PLANT, "safari_zone": SAFARI, "seafoam_islands": FROST,
-	"victory_road": PYRE}
+	"victory_road": PYRE, "sprout_tower": SPROUT, "violet_gym": VIOLET, "goldenrod_gym": GOLDENROD,
+	"ecruteak_gym": ECRUTEAK, "cianwood_gym": CIANWOOD}
 const CHARGE_KEY := "@charge"
 const GUARD_KEY := "@guard" ## película da guarda em volta do corpo (Armadura Ácida do Muk): círculo de dano 0, só desenho
 const VANISH_KEY := "@vanish" ## o corpo que se desmancha onde estava antes do Teletransporte: círculo de dano 0, só desenho
@@ -203,7 +235,7 @@ const BLAINE_BODY_R := 11.0
 ## Integrantes com os golpes desenhados (fatia §17 do plano 2026-12-12: cada golpe tem um desenho reconhecível): os
 ## perigos ganham o eco de E4_ECHO s (poeira, cratera; LegendHazards.echo), os círculos levam de onde vem o golpe
 ## (`_face`) e o corpo faz a pose do golpe (`_pose_*`).
-const E4_DRAWN: Array[bool] = [false, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true]
+const E4_DRAWN: Array[bool] = [false, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true]
 const E4_ECHO := 0.45
 ## Pose do corpo por golpe (§17), feita por transformação do sprite (avanço, achatamento, inclinação) e cópias
 ## residuais: soco (recua o punho e avança), chute (inclina para trás e estica), cauda (ergue e gira), pisão (sobe e
@@ -1705,6 +1737,8 @@ func _pose_now(fr: int) -> void:
 			_po_off.y += snappedf(GLIDE_DIP * w, 2.0)
 		elif _stage == PYRE:
 			_po_off.y += snappedf(PASS_DIP * w * 0.6, 2.0)
+		elif _stage == SPROUT or _stage == VIOLET or _stage == GOLDENROD or _stage == ECRUTEAK or _stage == CIANWOOD:
+			_po_off.y += snappedf(SWOOP_DIP * w, 2.0)
 		return
 	if _dash_phase == 2:
 		_po_sq = Vector2(1.1, 0.92)
@@ -1718,6 +1752,8 @@ func _pose_now(fr: int) -> void:
 		elif _stage == PYRE:
 			_po_off.y = PASS_DIP
 			_po_sq = Vector2(1.14, 0.82)
+		elif _stage == SPROUT or _stage == VIOLET or _stage == GOLDENROD or _stage == ECRUTEAK or _stage == CIANWOOD:
+			_po_off.y = SWOOP_DIP
 		return
 	if _stage == PYRE and op == OP_RECOVER:
 		# Asas apagadas: pousado, ofegante; o Sol o joga para trás
@@ -1984,6 +2020,83 @@ func _pose_of(mv: Gyms.Move) -> int:
 				return PO_SPIN
 			Gyms.C_CONE:
 				return PO_KICK
+		return PO_NONE
+	if _stage == CIANWOOD:
+		# O Primeape desce o cutelo e atira a pedra girando; o Hitmontop gira em tudo; o Heracross sacode as agulhas e crava o
+		# chifre no chão; o Poliwrath avança no soco e bate na barriga. Salto, investida e mergulho têm o seu.
+		match mv.cast:
+			Gyms.C_CROSS:
+				return PO_CHOP
+			Gyms.C_CONE:
+				return PO_PUNCH
+			Gyms.C_MARKS:
+				return PO_STOMP
+			Gyms.C_MIND_WAVE:
+				return PO_ACHE
+			Gyms.C_VORTEX, Gyms.C_ORBIT_LAUNCH:
+				return PO_SPIN
+			Gyms.C_VOLLEY:
+				return PO_CHOP if mv.id == "rock-tomb" else PO_LOOM
+		return PO_NONE
+	if _stage == ECRUTEAK:
+		# A Misdreavus incha para chorar e gira o colar; o Haunter bate as mãos e assoma para puxar a cortina; o Sableye gira as gemas
+		# e rasga; o Gengar assoma antes do sorriso e do teatro. Salto, investida e mergulho têm o seu.
+		match mv.cast:
+			Gyms.C_MIND_WAVE:
+				return PO_BURST
+			Gyms.C_MARKS:
+				return PO_STOMP
+			Gyms.C_CONE:
+				return PO_PUNCH if mv.id == "shadow-claw" else PO_LOOM
+			Gyms.C_WAVE_WALL, Gyms.C_EDGE_LINES:
+				return PO_LOOM
+			Gyms.C_VOLLEY, Gyms.C_ORBIT_LAUNCH:
+				return PO_SPIN
+		return PO_NONE
+	if _stage == GOLDENROD:
+		# A Clefable incha para cantar e chama a lua; o Granbull avança mordendo e pula na briga; o Girafarig empina, joga o
+		# pescoço no raio e gira soltando a cauda; a Miltank rebola soltando corações. Salto, investida e canal têm o seu.
+		match mv.cast:
+			Gyms.C_MIND_WAVE:
+				return PO_BURST
+			Gyms.C_MARKS:
+				return PO_LOOM if mv.id == "moonblast" else PO_STOMP
+			Gyms.C_CONE:
+				return PO_PUNCH
+			Gyms.C_BEAM:
+				return PO_BEAM
+			Gyms.C_PULSE:
+				return PO_STOMP
+			Gyms.C_VOLLEY, Gyms.C_ORBIT_LAUNCH:
+				return PO_SPIN
+		return PO_NONE
+	if _stage == VIOLET:
+		# O Noctowl incha para piar e assoma para hipnotizar; o Fearow bica e gira a asa; o Skarmory corta de cima e sacode os
+		# estrepes; o Pidgeot se ergue batendo as asas. Salto, investida e Voo Alto têm o seu movimento.
+		match mv.cast:
+			Gyms.C_MIND_WAVE:
+				return PO_BURST
+			Gyms.C_CONE, Gyms.C_VORTEX:
+				return PO_LOOM
+			Gyms.C_MARKS, Gyms.C_MINES:
+				return PO_STOMP
+			Gyms.C_CROSS:
+				return PO_CHOP
+			Gyms.C_VOLLEY, Gyms.C_RADIAL_WAVES, Gyms.C_ORBIT_LAUNCH:
+				return PO_SPIN
+		return PO_NONE
+	if _stage == SPROUT:
+		# O Bellsprout pula e crava as raízes, desce o chicote e sacode a cabeça largando sementes; o Noctowl assoma para
+		# hipnotizar e gira largando penas; o Victreebel dá o coice das folhas, se joga para cuspir e incha abrindo a boca.
+		match mv.cast:
+			Gyms.C_PULSE, Gyms.C_CAGE:
+				return PO_STOMP
+			Gyms.C_CROSS, Gyms.C_BURST:
+				return PO_CHOP
+			Gyms.C_RAIN, Gyms.C_CONE, Gyms.C_VORTEX, Gyms.C_ARENA:
+				return PO_LOOM
+			Gyms.C_VOLLEY:
+				return PO_BEAM if member.dex == 71 else PO_SPIN
 		return PO_NONE
 	if _stage == SURGE:
 		# O Voltorb incha e se joga para soltar a esfera, e treme e salta aberto na explosão; o Pikachu se ergue chamando o
@@ -2433,6 +2546,25 @@ func _kit_end() -> void:
 	_cur = -1
 
 
+## Peça da arena que acerta o corpo fora da investida (sinos do Ancião Li): larga o golpe e fica Exposto `secs` s. Já no
+## chão, não vale de novo.
+func stagger(secs: float) -> bool:
+	if op == OP_RECOVER or secs <= 0.0:
+		return false
+	var mv := moves[_cur] if _cur >= 0 else moves[0]
+	var hidden := op == OP_BLINK
+	halt()
+	if hidden:
+		_hide(false)
+	knocks += 1
+	knocked = true
+	_rest = _rest_of(mv)
+	_begin_op(OP_RECOVER, mv, secs)
+	body.set("taken_k", Gyms.exposed_k * _taken_base)
+	body.set("hold_t", maxf(float(body.get("hold_t")), secs))
+	return true
+
+
 ## Interrompe o golpe em curso (o Moltres vira brasa): corpo à vista, sem perigo pendente e pronto para outro golpe.
 func halt() -> void:
 	hazards.clear()
@@ -2864,7 +2996,7 @@ func _kit_cast(i: int) -> float:
 			if hazards.kind[j] == LegendHazards.CIRCLE:
 				hazards.reach[j] = SURGE_BALL_UP * _art_px()
 				hazards.thick[j] = SURGE_BALL_R * _art_px()
-	elif _stage == ERIKA and (mv.cast == Gyms.C_CHANNEL or mv.cast == Gyms.C_VORTEX or mv.cast == Gyms.C_BURST or mv.cast == Gyms.C_BEAM):
+	elif (_stage == ERIKA or _stage == SPROUT) and (mv.cast == Gyms.C_CHANNEL or mv.cast == Gyms.C_VORTEX or mv.cast == Gyms.C_BURST or mv.cast == Gyms.C_BEAM):
 		# O desenho nasce no corpo: o meio e o raio da Tangela (canal), a boca do Victreebel (a Sucção abre nela; o Ácido
 		# sai dela) e a flor do Vileplume (o Raio Solar carrega nela). Vão em campos que a conta do perigo não usa: `reach`
 		# do círculo preso ao corpo, `thick` do círculo sem puxão e da linha sem empurrão.

@@ -79,6 +79,23 @@ uniform vec3 veil = vec3(0.0, 0.0, -1.0);
 // correnteza (terrain_seafoam.gdshaderinc).
 // 17 = Estrada Vitória (S4v do mesmo plano): via cerimonial de pedra clara dentro da montanha, salas do portão e entulho
 // (terrain_victory.gdshaderinc).
+// 20 = Ruínas de Alph (J3): arenito, areia que escorre e friso de letras (terrain_alph.gdshaderinc).
+// 22 = Ginásio de Goldenrod (J5): galeria de lojas, piso encerado e néon (terrain_goldenrod.gdshaderinc).
+// 24 = Ginásio de Ecruteak (J7): teatro abandonado, chão falso e luz das velas (terrain_ecruteak.gdshaderinc).
+// 25 = Ginásio de Cianwood (J8): dojo na rocha, leitos que enchem e a represa (terrain_cianwood.gdshaderinc).
+// 21 = Ginásio de Azalea (J4): estufa de vidro quebrado, seda e luz do telhado (terrain_azalea.gdshaderinc).
+// 23 = Torre Queimada (J6): tábua carbonizada, cinza, poças, piso que cede e porão de laje (terrain_burned.gdshaderinc).
+// 28 = Ginásio de Mahogany (J11): a casa de inverno do Pryce, poças em volta dos fogareiros (terrain_mahogany.gdshaderinc).
+// 29 = Ginásio de Blackthorn (J12): templo da Toca dos Dragões, com bacias de lava e água que trocam (terrain_blackthorn.gdshaderinc).
+// 32 = Monte Prateado (J15): neve que se solta e descobre a rocha, gruta de prata e bordas sobre as nuvens (terrain_silver.gdshaderinc).
+// 26 = Ginásio de Olivine (J9): sala da lanterna do farol, janelas e mar de noite (terrain_olivine.gdshaderinc).
+// 31 = Ilhas Redemoinho (J14): o fundo de sete grutas marinhas, redemoinhos e raios que alagam (terrain_whirl.gdshaderinc).
+// 30 = Torre Sino (J13): cascalho penteado, tacos com tapete, laje vidrada, telhado e copas de bordo (terrain_bell.gdshaderinc).
+// 27 = Lago da Fúria (J10): margem de capim e lodo, bancos de areia, cais e a água com nível (terrain_rage.gdshaderinc).
+// 18 = Torre Sprout (J1 do plano 2026-12-24-johto): assoalho de cedro, tatames, rombos e parede de papel
+// (terrain_sprout.gdshaderinc).
+// 19 = Ginásio de Violet (J2 do mesmo plano): terraços de madeira clara, o céu com a cidade lá embaixo e o banco de nuvens
+// (terrain_violet.gdshaderinc). A sombra das nuvens passa por eles.
 uniform int ground_style = 0;
 uniform vec3 f_moss[5];
 uniform vec3 f_litter[4];
@@ -1680,6 +1697,21 @@ vec3 cerulean_wall(vec3 col, ivec2 ap, ivec2 tile, ivec2 lp, float t) {
 #include "res://shaders/terrain_safari.gdshaderinc"
 #include "res://shaders/terrain_seafoam.gdshaderinc"
 #include "res://shaders/terrain_victory.gdshaderinc"
+#include "res://shaders/terrain_sprout.gdshaderinc"
+#include "res://shaders/terrain_violet.gdshaderinc"
+#include "res://shaders/terrain_alph.gdshaderinc"
+#include "res://shaders/terrain_goldenrod.gdshaderinc"
+#include "res://shaders/terrain_ecruteak.gdshaderinc"
+#include "res://shaders/terrain_cianwood.gdshaderinc"
+#include "res://shaders/terrain_azalea.gdshaderinc"
+#include "res://shaders/terrain_burned.gdshaderinc"
+#include "res://shaders/terrain_mahogany.gdshaderinc"
+#include "res://shaders/terrain_olivine.gdshaderinc"
+#include "res://shaders/terrain_rage.gdshaderinc"
+#include "res://shaders/terrain_whirl.gdshaderinc"
+#include "res://shaders/terrain_blackthorn.gdshaderinc"
+#include "res://shaders/terrain_bell.gdshaderinc"
+#include "res://shaders/terrain_silver.gdshaderinc"
 
 vec3 wall(ivec2 ap, ivec2 tile, ivec2 lp, out bool hole) {
 	hole = false;
@@ -2173,6 +2205,21 @@ void fragment() {
 	bool safari = ground_style == 15;
 	bool seafoam = ground_style == 16;
 	bool victory = ground_style == 17;
+	bool sprout = ground_style == 18;
+	bool violet = ground_style == 19;
+	bool alph = ground_style == 20;
+	bool goldenrod = ground_style == 22;
+	bool ecruteak = ground_style == 24;
+	bool cianwood = ground_style == 25;
+	bool azalea = ground_style == 21;
+	bool burned = ground_style == 23;
+	bool mahogany = ground_style == 28;
+	bool olivine = ground_style == 26;
+	bool lake = ground_style == 27;
+	bool whirl = ground_style == 31;
+	bool blackthorn = ground_style == 29;
+	bool bell = ground_style == 30;
+	bool silver = ground_style == 32;
 	if (kind == WALL && safari) {
 		col = safari_wall(ap, tile, lp, t, hole);
 	} else if (kind == WALL && seafoam) {
@@ -2185,6 +2232,41 @@ void fragment() {
 			hole = true;
 			col = vec3(99.0);
 		}
+	} else if (kind == WALL && goldenrod) {
+		col = gd_wall(ap, tile, lp, t);
+	} else if (cianwood && kind != FLOOR) {
+		col = kind == WALL ? cw_wall(ap, tile, lp, t) : cw_still(ap, tile, lp, t);
+	} else if (ecruteak && kind != FLOOR) {
+		col = kind == WALL ? ec_wall(ap, tile, lp, t) : ec_floor(ap, tile, lp, true, t);
+	} else if (kind == WALL && alph) {
+		col = al_wall(ap, tile, lp, t);
+	} else if (kind == WALL && azalea) {
+		col = az_wall(ap, tile, lp, t);
+	} else if (kind == WALL && mahogany) {
+		col = mh_wall(ap, tile, lp, t);
+	} else if (kind == WALL && blackthorn) {
+		col = bt_wall(ap, tile, lp, t);
+	} else if (kind == WALL && silver) {
+		col = sv_wall(ap, tile, lp, t);
+	} else if (kind == WALL && olivine) {
+		col = ol_wall(ap, tile, lp, t);
+	} else if (lake) {
+		col = kind == WALL ? rg_wood(ap, tile, lp, t) : rg_ground(ap, tile, lp, t);
+	} else if (whirl) {
+		col = kind == WALL ? wl_wall(ap, tile, lp, t) : wl_floor(ap, tile, lp, t);
+	} else if (bell) {
+		col = kind == WALL ? bl_wall(ap, tile, lp, t) : bl_floor(ap, tile, lp, t);
+	} else if (kind == WALL && burned) {
+		col = bu_wall(ap, tile, lp, t);
+	} else if (kind == LIQUID && burned) {
+		col = bu_hole(ap, tile, lp, t);
+	} else if (kind == WALL && sprout) {
+		col = sp_wall(ap, tile, lp, t);
+	} else if (kind == LIQUID && sprout) {
+		col = sp_gap(ap, tile, lp, t, hole);
+		if (hole && col.x < 0.0) col = sp_floor(ap, tile, lp, t);
+	} else if (kind != FLOOR && violet) {
+		col = kind == WALL ? va_bank(ap, t) : va_sky(ap, tile, lp, t);
 	} else if (kind == WALL) {
 		col = wall(ap, tile, lp, hole);
 	} else if (kind == LIQUID && !seafoam) {
@@ -2205,7 +2287,8 @@ void fragment() {
 	bool tower = ground_style == 12;
 	bool cerulean = ground_style == 13;
 	bool plant = ground_style == 14;
-	if (wet) {
+	if (lake || whirl || bell) {
+	} else if (wet && !burned) {
 		col *= water_tint;
 	} else if (kind == WALL && pooly && !hole) {
 		col = tile_wall(col, ap, tile, lp);
@@ -2250,16 +2333,40 @@ void fragment() {
 		col = foam_floor(ap, tile, lp, wet, t);
 	} else if (victory && (kind == FLOOR || hole)) {
 		col = vi_floor(ap, tile, lp, t, hole ? col.x : 99.0);
-	} else if (kind == FLOOR || hole) {
+	} else if (cianwood && kind == FLOOR) {
+		col = cw_floor(ap, tile, lp, t);
+	} else if (ecruteak && kind == FLOOR) {
+		col = ec_floor(ap, tile, lp, false, t);
+	} else if (goldenrod && kind == FLOOR) {
+		col = gd_floor(ap, tile, lp, t);
+	} else if (alph && kind == FLOOR) {
+		col = al_floor(ap, tile, lp, t);
+	} else if (azalea && kind == FLOOR) {
+		col = az_floor(ap, tile, lp, t);
+	} else if (mahogany && kind == FLOOR) {
+		col = mh_floor(ap, tile, lp, t);
+	} else if (blackthorn && kind == FLOOR) {
+		col = bt_ground(ap, tile, lp, t);
+	} else if (silver && kind == FLOOR) {
+		col = sv_ground(ap, tile, lp, t);
+	} else if (olivine && kind == FLOOR) {
+		col = ol_floor(ap, tile, lp, t);
+	} else if (burned && kind == FLOOR) {
+		col = bu_floor(ap, tile, lp, t);
+	} else if (sprout && (kind == FLOOR || hole)) {
+		if (kind == FLOOR) col = sp_floor(ap, tile, lp, t);
+	} else if (violet && kind == FLOOR) {
+		col = va_floor(ap, tile, lp, t);
+	} else if ((kind == FLOOR || hole) && !lake && !whirl && !bell) {
 		col = forest ? forest_ground(ap, tile, lp, t) : (rocky ? rock_ground(ap, tile, lp) : (pooly ? pool_ground(ap, tile, lp, t) : (steel ? steel_ground(ap, tile, lp, t) : (garden ? garden_ground(ap, tile, lp, t) : (swamp ? swamp_ground(ap, tile, lp, t) : (city ? city_ground(ap, tile, lp, t) : (volcano ? volcano_ground(ap, tile, lp, t) : (quarry ? quarry_ground(ap, tile, lp, t) : (cave ? cave_ground(ap, tile, lp, t) : (hideout ? hideout_ground(ap, tile, lp, t) : (tower ? tower_ground(ap, tile, lp, t) : (cerulean ? cerulean_ground(ap, tile, lp, t) : ground(ap, tile, lp, kind, t)))))))))))));
 	}
 	if (hall >= 0) col = league_relief(col, vec2(ap), t);
 	// Clima no mapa (neve, seca, areia, molhado): só em terra e muro; a água fica como está.
-	if (!wet) {
+	if (!wet && !(violet && kind == WALL) && !lake && !whirl && !bell) {
 		col = sc_weather(col, ap, kind == WALL ? 0.35 : 0.0, true, t);
 	}
 	// Sombra de nuvem em terra (na água vira reflexo, acima). Na mata a copa já cobre o céu.
-	if (!wet && !forest && !pooly && !steel && !garden && !swamp && !city && !volcano && !quarry && !cave && !hideout && !tower && !cerulean && !plant && !safari && !seafoam && !victory && sc_cloud(vec2(ap) * SC_PX, t) > sc_bayer(ap + ivec2(2, 1))) {
+	if (!wet && !forest && !pooly && !steel && !garden && !swamp && !city && !volcano && !quarry && !cave && !hideout && !tower && !cerulean && !plant && !safari && !seafoam && !victory && !sprout && !alph && !goldenrod && !ecruteak && !mahogany && !cianwood && !burned && !azalea && !(violet && kind == WALL) && !olivine && !lake && !whirl && !blackthorn && !bell && !silver && sc_cloud(vec2(ap) * SC_PX, t) > sc_bayer(ap + ivec2(2, 1))) {
 		col *= CLOUD_SHADE;
 	}
 	COLOR = vec4(col, 1.0);

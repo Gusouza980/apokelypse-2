@@ -209,7 +209,7 @@ func _world() -> void:
 		map.call("open", "normal")
 		await _frames(20)
 		await _snap("mundo-%s" % ("kanto" if with_hint else "antes"))
-		map.call("_preview_upcoming", "gen%d" % KeyItems.hint_gen)
+		map.call("_focus_world_region", "johto")
 		await _frames(2)
 		await _snap("mundo-%s" % ("johto" if with_hint else "antes-johto"))
 		if with_hint:

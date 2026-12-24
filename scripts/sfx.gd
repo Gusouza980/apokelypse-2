@@ -10,12 +10,13 @@ extends RefCounted
 ## Desligado (`on` = false) em headless e nos checks: as chamadas voltam na primeira linha.
 
 enum { HIT, HURT, FAINT, BOSS_DOWN, BREAK, XP, COIN, HEAL, LEVELUP, EVOLVE, CHEST, SHINY, SHINY_GET, BALL, SHAKE, BOSS,
-	LEGEND, RIFT, SURGE, QUAKE, LAND, PAUSE, BUY, SELECT, CONFIRM, CLICK, BACK, ERROR, HOVER, GAMEOVER, COUNT }
+	LEGEND, RIFT, SURGE, QUAKE, LAND, PAUSE, BUY, SELECT, CONFIRM, CLICK, BACK, ERROR, HOVER, GAMEOVER, TEMPLE_BELL,
+	TEMPLE_CREAK, WIND_GUST, FLOOD, COUNT }
 
 ## Arquivo (assets/audio/sfx/<nome>_<v>.wav) de cada efeito, na ordem do enum.
 const NAMES: Array[String] = ["hit", "hurt", "faint", "boss_down", "break", "xp", "coin", "heal", "levelup", "evolve",
 	"chest", "shiny", "shiny_get", "ball", "shake", "boss", "legend", "rift", "surge", "quake", "land", "pause", "buy",
-	"select", "confirm", "click", "back", "error", "hover", "gameover"]
+	"select", "confirm", "click", "back", "error", "hover", "gameover", "temple_bell", "temple_creak", "wind_gust", "flood_roar"]
 ## Formas de som do golpe (7) e tipos (18): o golpe lançado vira o id SHOT_BASE + forma × 18 + tipo.
 const KINDS: Array[String] = ["projectile", "melee", "beam", "nova", "aura", "buff", "orbit"]
 const TYPES: Array[String] = ["normal", "fire", "water", "grass", "electric", "ice", "fighting", "poison", "ground",
@@ -31,7 +32,7 @@ const SND := {
 }
 ## Sem som (como o web: `if (m.kind !== 'trail')`).
 const SILENT_KINDS: Array[String] = ["trail"]
-const SHOT_BASE := 32
+const SHOT_BASE := 48 ## acima de COUNT, com folga para efeitos novos
 const TOTAL := SHOT_BASE + 7 * 18
 const VIEW_MARGIN := 48.0 ## px de mundo além da tela que ainda soam
 

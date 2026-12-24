@@ -706,6 +706,8 @@ func strike(ref: int, dmg: float, nome: String, prof: int, sure_crit := false, r
 	crit_now = crit
 	root_hit_now = root_mul > ROOT_NUM_AT
 	hurt(ref, dmg, nome, _p_cat[prof] if prof >= 0 else Stats.NONE)
+	if AlphWords.echo_on: # palavra ECO das Ruínas de Alph
+		AlphWords.note(ref, dmg)
 	# Par Sopro Gélido + Avalanche: o Sopro em quem está congelado solta uma avalanche menor ali.
 	if was_frozen and owns("avalanche"):
 		var area := AreaSystem.of(get_tree())
@@ -2165,7 +2167,7 @@ func attack_mul(cat: int, type: String = "") -> float:
 	# Insígnia do tipo (plano kanto, K3): multiplicador separado, depois dos tetos de maestria e traits (decisão do dono:
 	# ignora o teto); vale para o jogador e para os companheiros (estes também em RunAlly.attack_factor).
 	if type != "":
-		m *= Regions.badge_mul(type)
+		m *= Regions.badge_mul(type) * (1.0 if by_ally else Regions.set_dmg)
 		m *= SiteBoon.mul(type) # bênção de evento de local (Dança da Lua, Marowak fantasma; plano kanto K6)
 	return m
 

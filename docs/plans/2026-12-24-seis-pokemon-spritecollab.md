@@ -24,3 +24,5 @@ contra 83, 91, 837, 878 e 1024: atributos e habilidade iguais aos do jogo.
 - [x] `node supabase/tests/economy.mjs`: `ECONOMY_OK`.
 - [x] Suíte inteira: 352 checks; 2 falharam por contagem fixa (87 lendários, último nº 1024), foram atualizados e passaram ao rodar de novo.
 - [ ] Função `economy` publicada.
+
+- 2026-12-24: v0.1.24 publicada; função `economy` publicada logo antes de a release ficar pública, e conferida igual ao projeto.

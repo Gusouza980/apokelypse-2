@@ -6,6 +6,9 @@ extends Node
 ## clique). A cena é de `capture_cine.gd`; o resultado (captura ou fuga) é sorteado aqui, com seed, antes da cena, que
 ## só o encena. Um por mundo, criado sob demanda.
 
+## Fim de uma tentativa: o Pokémon (que sai logo depois) e se foi capturado.
+signal attempted(mon: StunnedMon, success: bool)
+
 static var _inst: AllyCapture
 
 ## Não sorteia atordoamento nas próximas mortes elegíveis enquanto > 0 (testes e painel DEV usam `force`).
@@ -154,8 +157,10 @@ func start_capture(s: StunnedMon) -> bool:
 		return false
 	if _player.global_position.distance_to(s.global_position) > float(cfg()["grab_reach"]):
 		return false
+	if not s.spend_ball():
+		return false
 	var perks = Upgrades.perks_for(int(_player.get("species")))
-	var out := roll_outcome(s.dex, perks.ally_capture + _lure_capture())
+	var out := roll_outcome(s.dex, perks.ally_capture + _lure_capture() + s.bonus)
 	_meta = out["meta"]
 	_active = s
 	var info := {
@@ -182,6 +187,7 @@ func _on_cine_finished(success: bool) -> void:
 	stunned.erase(s)
 	if near == s:
 		near = null
+	attempted.emit(s, success)
 	s.queue_free()
 	if success and _meta != null:
 		var meta := _meta

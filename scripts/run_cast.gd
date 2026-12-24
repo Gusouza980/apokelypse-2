@@ -133,6 +133,12 @@ func tier_at(t: float) -> int:
 	return ti
 
 
+## Salões da Estrada Vitória: as espécies dos tipos `types` pesam `k` vezes mais, e as outras `off`, na sacola.
+func favor(types: Array, k: float, off: float) -> void:
+	for sid in defs.size():
+		species_weight[sid] = k if _has(Stats.mon_of(int(defs[sid]["dex"])).get("types", []), types) else off
+
+
 func _weight(sid: int, t: float) -> int:
 	var from := tier_from[species_tier[sid]]
 	if t < from or species_bag[sid] == BAG_NEVER:

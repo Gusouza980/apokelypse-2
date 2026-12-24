@@ -14,6 +14,8 @@ static var liquid_slow_imm := 0
 static var liquid_swim := 1.0
 static var liquid_swim_types := 0
 static var liquid_push := Vector2.ZERO
+## Correnteza cheia (Ilhas Espuma): quem não nada nem voa não entra na água; já dentro dela, sai.
+static var liquid_wall := false
 const FLOATER_OFFSET := Vector2(-28, -62)
 const FLOATER_COLOR := Color(1.0, 0.9, 0.45)
 const FLASH_TINT := Color(1.0, 0.45, 0.4)
@@ -60,6 +62,7 @@ var hold_t := 0.0
 ## Dano recebido × isto, DEPOIS do teto de 1% por acerto dos Pokémon do líder: Exposto (× Gyms.exposed_k) e Guarda
 ## (× guard_k) dos kits da Liga (GymMon). 1 = normal.
 var taken_k := 1.0
+var on_lethal := Callable() ## chefe que pode não cair: true = a mecânica dele já cuidou da vida
 ## Ladrão (Meowth do Esconderijo Rocket, plano kanto K6; web enemy.js behavior 'thief'): foge em zigue-zague enquanto
 ## flee_t > 0 (longe do jogador, além de flee_r px, anda a flee_slow da velocidade). harmless: não fere pelo toque.
 var flee_t := 0.0
@@ -820,6 +823,8 @@ func hurt(amount: float, nome: String = "", echo: bool = false) -> void:
 			DamageNumbers.emit(get_tree(), global_position + FLOATER_OFFSET, "-%d" % int(taken), 14, Combat.Infestation.COLOR, true)
 	else:
 		_floater(dealt, nome, crit, brown)
+	if hp <= 0.0 and on_lethal.is_valid() and bool(on_lethal.call()):
+		return # renasceu (Moltres da Estrada Vitória)
 	if hp <= 0.0:
 		# Quem morre sai do grupo na hora; o golpe que mata ainda se reparte.
 		if group != 0:
@@ -1208,6 +1213,8 @@ static func free_step(at: Vector2, wish: Vector2, spd: float, hover: bool, delta
 			spd *= liquid_swim
 		drift = liquid_push * delta
 	var full := wish * spd * delta + drift
+	if liquid_wall and not swims and not air and not hover and not ArenaGrid.active and not _wet(at):
+		return _dry_step(at, full)
 	if can_step(at + full, hover):
 		return full
 	# Já está dentro de árvore, muro ou obstáculo (nasceu ali ou foi empurrado): sai em linha reta, senão fica preso.
@@ -1227,6 +1234,23 @@ static func free_step(at: Vector2, wish: Vector2, spd: float, hover: bool, delta
 	var gy := Vector2(0.0, full.y)
 	if gy != Vector2.ZERO and can_step(at + gy, hover):
 		return gy
+	return Vector2.ZERO
+
+
+static func _wet(p: Vector2) -> bool:
+	return Gen.terrain(int(floor(p.x / float(Gen.TILE))), int(floor(p.y / float(Gen.TILE)))) == Gen.LIQUID
+
+
+## Passo de quem não entra na água: o desejo, os desvios alternados e, no fim, um eixo só (como o free_step).
+static func _dry_step(at: Vector2, full: Vector2) -> Vector2:
+	if not _wet(at + full) and can_step(at + full, false):
+		return full
+	if not can_step(at, false):
+		return full
+	for k in 7:
+		var alt := full.rotated((1.0 if k % 2 == 0 else -1.0) * (float(int(k / 2) + 1) * 0.55))
+		if not _wet(at + alt) and can_step(at + alt, false):
+			return alt
 	return Vector2.ZERO
 
 

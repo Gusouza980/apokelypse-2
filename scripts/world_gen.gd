@@ -39,6 +39,10 @@ static var _ring := PackedByteArray()
 static var tree_lone := 0.006
 static var tree_grove_hash := 0.07
 static var tree_grove_fbm := 0.6
+## Ilhas Espuma: SeafoamLayout manda por cima do sorteio (canais, gelo dos lagos, galeria).
+static var foam := false
+## Estrada Vitória: VictoryLayout (salões fechados, portas, desabamento).
+static var halls := false
 ## Diagnóstico (checks e medição): pedaços calculados e o tempo gasto neles.
 static var chunks_made := 0
 static var gen_usec := 0
@@ -74,12 +78,31 @@ static func is_tree(tx: int, ty: int) -> bool:
 
 ## Regras de árvore do tema do local. Se mudou, o cache é esvaziado (o terreno é refeito com as regras novas).
 static func configure(theme: SiteTheme) -> void:
+	var foam_now := theme.site == SeafoamLayout.SITE
+	if foam_now:
+		SeafoamLayout.begin() # run nova: canais cheios e gelo inteiro
+	if foam_now or foam:
+		clear_cache()
+	foam = foam_now
+	var halls_now := theme.site == VictoryLayout.SITE
+	if halls_now:
+		VictoryLayout.begin()
+	if halls_now or halls:
+		clear_cache()
+	halls = halls_now
 	if theme.tree_lone == tree_lone and theme.tree_grove_hash == tree_grove_hash and theme.tree_grove_fbm == tree_grove_fbm:
 		return
 	tree_lone = theme.tree_lone
 	tree_grove_hash = theme.tree_grove_hash
 	tree_grove_fbm = theme.tree_grove_fbm
 	clear_cache()
+
+
+## Esquece o pedaço (o terreno dele mudou: SeafoamLayout). A próxima consulta refaz.
+static func forget(cx: int, cy: int) -> void:
+	var s := ((cy & _CMASK) << _CBITS) | (cx & _CMASK)
+	if _kx[s] == cx and _ky[s] == cy:
+		_kx[s] = _NO_CHUNK
 
 
 ## O pedaço (cx, cy) já está no cache?
@@ -211,6 +234,13 @@ static func _make(s: int, cx: int, cy: int) -> void:
 ## Tipo do tile pela regra do web (world.js terrainRaw, sem fenda): claro de 9 tiles; depois, lagos e muros por fbm
 ## com uma rampa de 8 tiles.
 static func _raw_terrain(tx: int, ty: int) -> int:
+	if halls:
+		return VictoryLayout.tile(tx, ty)
+	return SeafoamLayout.tile(tx, ty, base_terrain(tx, ty)) if foam else base_terrain(tx, ty)
+
+
+## O sorteio do web, sem o SeafoamLayout e sem cache.
+static func base_terrain(tx: int, ty: int) -> int:
 	var d2 := tx * tx + ty * ty
 	if d2 < 81:
 		return FLOOR
@@ -238,6 +268,11 @@ static func _raw_tree(tx: int, ty: int, r: int) -> bool:
 	if h < tree_lone:
 		return true
 	return _fbm(float(tx) / 10.0, float(ty) / 10.0, SEED + 505) > tree_grove_fbm
+
+
+## Ruído de duas oitavas (0..1) do terreno, para quem distribui coisas por tile.
+static func fbm(x: float, y: float, s: int) -> float:
+	return _fbm(x, y, s)
 
 
 static func _fbm(x: float, y: float, s: int) -> float:

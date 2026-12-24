@@ -27,6 +27,8 @@ var body: Node2D
 var brain: GymMon
 var phase := "" ## "intro", "gap", "fight", "done"
 var raged := false
+## Fração da vida com que a equipe entra (os geradores religados da Usina tiram energia do Zapdos).
+var start_hp_k := 1.0
 var _run: Node
 var _gap := 0.0
 var _intro: GymIntro
@@ -48,7 +50,7 @@ func _ready() -> void:
 
 ## Começa a luta do líder do local `site_id`. false se o local não tem luta (o RunDirector cai no Mewtwo).
 func begin(site_id: String, league_stage := -1) -> bool:
-	gym = Gyms.league[league_stage] if league_stage >= 0 else Gyms.of(site_id)
+	gym = Gyms.league[league_stage] if league_stage >= 0 else Gyms.fight_of(site_id)
 	_run = get_parent()
 	var player := get_tree().get_first_node_in_group("player") as Node2D
 	var world := get_tree().get_first_node_in_group("world")
@@ -76,13 +78,20 @@ func begin(site_id: String, league_stage := -1) -> bool:
 	arena.name = "GymArena"
 	world.add_child(arena)
 	arena.build(gym, center_tile, _dmg_k)
+	if gym.legend and arena.mechanic != null and arena.mechanic.has_method("hp_factor"):
+		start_hp_k = float(arena.mechanic.call("hp_factor"))
+	get_tree().call_group("power_grid", "stop") # Usina: geradores e Pokébolas saem do mapa (a contagem já foi lida)
+	get_tree().call_group("safari_hunt", "stop")
+	get_tree().call_group("seafoam_tide", "stop")
+	get_tree().call_group("victory_climb", "stop")
 	_hide_props()
-	player.global_position = arena.center + Vector2(Gyms.player_tile * TILE)
+	player.global_position = arena.center + Vector2((gym.player if gym.legend else Gyms.player_tile) * TILE)
 	player.set("velocity", Vector2.ZERO)
 	var map := get_tree().get_first_node_in_group("clearing_map")
 	if map != null and map.has_method("warp_to"):
 		map.call("warp_to", player.global_position)
-	_announce("%s entra na arena!" % gym.leader, 3.0)
+	if not gym.legend: # a entrada do lendário já conta a chegada
+		_announce("%s entra na arena!" % gym.leader, 3.0)
 	_start_intro()
 	return true
 
@@ -132,7 +141,7 @@ func _hide_props() -> void:
 	var props := get_tree().get_first_node_in_group("prop_stream")
 	if props != null:
 		# A câmera da Liga enquadra também as arquibancadas.
-		props.call("hold", arena.center, GymArena.FLOOR_HALF if gym.league_stage >= 0 else arena.radius + 48.0)
+		props.call("hold", arena.center, GymArena.FLOOR_HALF if gym.league_stage >= 0 or gym.legend else arena.radius + 48.0)
 
 
 func _start_intro() -> void:
@@ -142,7 +151,12 @@ func _start_intro() -> void:
 	_layer.layer = 41
 	_layer.process_mode = Node.PROCESS_MODE_ALWAYS
 	add_child(_layer)
-	_intro = IntroScript.new()
+	# Final com lendário: a cena de entrada própria da arena (scripts/intro_<mecânica>.gd, uma GymIntro) no lugar do cartão.
+	var scene_path := "res://scripts/intro_%s.gd" % gym.mechanic
+	if gym.legend and ResourceLoader.exists(scene_path):
+		_intro = (load(scene_path) as GDScript).new() as GymIntro
+	else:
+		_intro = IntroScript.new()
 	_intro.name = "GymIntro"
 	_layer.add_child(_intro)
 	_intro.finished.connect(_on_intro_done)
@@ -213,7 +227,7 @@ func _spawn(i: int) -> void:
 	var info := {
 		"dex": m.dex,
 		"name": m.name,
-		"hp": m.hp * _hp_k,
+		"hp": m.hp * _hp_k * start_hp_k,
 		"spd": m.spd * _spd_k,
 		"dmg": m.touch * _dmg_k,
 		"xp": Gyms.member_xp,
@@ -223,7 +237,7 @@ func _spawn(i: int) -> void:
 	var b := Node2D.new()
 	b.set_script(load("res://scripts/wild_enemy.gd"))
 	world.add_child(b)
-	b.global_position = arena.center + Vector2(Gyms.enter_tile * TILE)
+	b.global_position = arena.center + Vector2((gym.enter if gym.legend else Gyms.enter_tile) * TILE)
 	b.call("setup", info)
 	var sprite: Node = b.get_node_or_null("Sprite")
 	if sprite != null and sprite.has_method("use_line") and not book.is_empty():
@@ -233,8 +247,8 @@ func _spawn(i: int) -> void:
 	if m.ace:
 		if not _another_chamber():
 			b.add_to_group("finale")
-		b.set_meta("hud_tag", "ÁS DE %s" % gym.leader.to_upper())
-		b.set_meta("hud_marks", PackedFloat32Array([Gyms.rage_at]))
+		b.set_meta("hud_tag", gym.title.to_upper() if gym.legend else "ÁS DE %s" % gym.leader.to_upper())
+		b.set_meta("hud_marks", _phase_marks(m.phases) if gym.legend else PackedFloat32Array([Gyms.rage_at]))
 	else:
 		b.set_meta("hud_tag", "%s %d/%d" % [gym.leader.to_upper(), i + 1, gym.team.size()])
 	if gym.league_stage >= 0:
@@ -246,7 +260,7 @@ func _spawn(i: int) -> void:
 	var g := GymMon.new()
 	g.name = "Gym"
 	b.add_child(g)
-	g.setup(m, _dmg_k, _cd_k, _shot_col, _type_ix, arena if gym.league_stage >= 0 else null)
+	g.setup(m, _dmg_k, _cd_k, _shot_col, _type_ix, arena if gym.league_stage >= 0 or gym.legend else null)
 	g.enraged.connect(_on_rage)
 	b.tree_exiting.connect(_on_body_exit.bind(b))
 	body = b
@@ -258,7 +272,9 @@ func _spawn(i: int) -> void:
 	Parts.burst(get_tree(), Parts.DUST, at, 4, 70.0, -PI * 0.5, TAU, Color(0.82, 0.76, 0.62), 14.0, 0.6)
 	Sfx.ui(Sfx.BOSS)
 	var line := "%s: vai, %s!" % [gym.leader, m.name]
-	if m.ace:
+	if gym.legend:
+		line = gym.call_text
+	elif m.ace:
 		line = "%s manda o ás: %s!" % [gym.leader, m.name]
 	_announce(line, 2.4)
 	member_spawned.emit(i, b)
@@ -333,3 +349,11 @@ func _announce(text: String, secs: float) -> void:
 func debug_next() -> void:
 	if phase == "gap":
 		_gap = 0.0
+
+
+## Traços da barra de vida nas trocas de fase (1/3 e 2/3 com três fases; 1/2 com duas).
+func _phase_marks(phases: int) -> PackedFloat32Array:
+	var out := PackedFloat32Array()
+	for k in range(1, phases):
+		out.append(float(k) / float(phases))
+	return out

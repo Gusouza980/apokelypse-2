@@ -43,6 +43,12 @@ extends Node2D
 ## - "vault": cofre de aço do chefe (porta grossa com o disco do segredo, o volante de três raios, dobradiças e rebites);
 ## - "crate": caixotes da Equipe Rocket (tábuas, cantoneiras de aço, o X de reforço e o R vermelho pintado);
 ## - "scaffold": andaime baixo de tubos (pranchas em cima, montantes e diagonais vazados na frente).
+## Estilo do final da Usina (plano 2026-12-23-zapdos-usina-entrada, S1f):
+## Estilo do final das Ilhas Espuma (S3f): "tidewall", muro de grupo pintado em assets/arena/frost/wall.png
+## (tools/paint_frost_arena.py); o estado (inteira, rachada) é do FrostArenaArt.
+## - "pylon": isolador de porcelana sobre bloco de concreto. Não é pintado aqui: os quadros vêm de
+##   assets/arena/plant/pylon.png (tools/paint_plant_arena.gd) e `set_frame` escolhe o estado (0 livre, 1 e 2 carregado,
+##   3 e 4 queimado). A sombra e o colar estão pintados no piso.
 
 const PX := 2
 const TILE := 32
@@ -55,7 +61,7 @@ var letter := ""
 var height := 40.0
 ## 0 = no chão (aberto), 1 = de pé.
 var rise := 1.0
-var _tex: ImageTexture
+var _tex: Texture2D
 var _w := 0 ## px de arte
 var _top := 0
 var _face := 0
@@ -68,6 +74,31 @@ var _lamp := Color(1.0, 0.3, 0.2)
 var _lamp_on := false
 var _blink := 0.0
 var _glow := Color(1.0, 0.6, 0.85)
+## Quadro da folha (só o estilo "pylon").
+var frame := 0
+const PYLON := preload("res://assets/arena/plant/pylon.png")
+## Pilha de pedras do recinto da Safari (estilo "boulder"): quadros maiores que o tile, com o pé em BOULDER_FOOT.
+const BOULDER := preload("res://assets/arena/paddock/rock.png")
+const BOULDER_CELL := Vector2(64, 72)
+const BOULDER_FOOT := Vector2(32, 58)
+## Muralha do Articuno (estilo "tidewall"): crista de gelo do mar que rompe a junta do basalto. Em cima da folha, 2 quadros
+## deitada (inteira, rachada); embaixo, 2 de pé. Os quadros têm folga em volta da área sólida (a silhueta passa uns px dela)
+## e TIDEWALL_FOOT linhas abaixo do pé. `set_frame` escolhe; a sombra e a geada do chão são do FrostArenaArt.
+const TIDEWALL := preload("res://assets/arena/frost/wall.png")
+const TIDEWALL_LYING := Vector2i(160, 78)
+const TIDEWALL_STANDING := Vector2i(48, 190)
+const TIDEWALL_FOOT := 6
+## Coluna de lava do Moltres (estilo "lavacol", S4f; tools/paint_pyre_sprites.py): 3 quadros quente (a lava escorre e as labaredas da coroa trocam, em passos)
+## e 1 fria. Sai da boca do encaixe em LAVACOL_STEPS degraus e afunda do mesmo jeito (só desenho: a colisão é a do grupo).
+## `set_frame(1)` mostra a fria. O chão em volta é do PyreArenaArt.
+const LAVACOL := preload("res://assets/arena/pyre/column.png")
+const LAVACOL_CELL := Vector2i(56, 128)
+const LAVACOL_FOOT := 8 ## linhas abaixo do pé da área sólida
+const LAVACOL_FRONT := 115 ## linha da frente da boca: daqui para baixo a coluna ainda está dentro dela
+const LAVACOL_TALL := 62.0 ## altura do corpo no desenho, em px de arte (mais alta que a frente dos muros comuns)
+const LAVACOL_STEPS := 5.0
+var _vis := 0.0
+var _anim := 0
 
 
 ## `pal`: 4 tons da pedra, do escuro ao claro, e a cor da junta.
@@ -95,6 +126,20 @@ func setup(rect: Rect2i, is_gate: bool, group: String, face_px: float, pal: Pack
 	_w = rect.size.x * TILE / PX
 	_top = rect.size.y * TILE / PX
 	_face = int(face_px) / PX
+	texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	if style == "pylon":
+		_tex = PYLON
+		return
+	if style == "boulder":
+		_tex = BOULDER
+		add_to_group("arena_block") # BodyHalo: a pilha tampa o jogador
+		return
+	if style == "tidewall":
+		_tex = TIDEWALL
+		return
+	if style == "lavacol":
+		_tex = LAVACOL
+		return
 	var img: Image
 	match style:
 		"machine":
@@ -134,7 +179,12 @@ func setup(rect: Rect2i, is_gate: bool, group: String, face_px: float, pal: Pack
 		_:
 			img = _paint(pal, ink)
 	_tex = ImageTexture.create_from_image(img)
-	texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+
+
+func set_frame(f: int) -> void:
+	if f != frame:
+		frame = f
+		queue_redraw()
 
 
 ## A mecânica energiza a peça (0 apagada .. 1 carregada).
@@ -156,10 +206,22 @@ func set_rise(v: float) -> void:
 		if nv > rise and nv < 1.0:
 			_shake = 1.0
 		rise = nv
+		if style == "lavacol" and get_tree().paused:
+			_vis = nv # a entrada, com a árvore parada, manda os degraus ela mesma
 		queue_redraw()
 
 
 func _process(delta: float) -> void:
+	if style == "lavacol":
+		if _vis != rise:
+			_vis = move_toward(_vis, rise, delta * 3.6)
+			queue_redraw()
+		if _vis > 0.0:
+			_blink = fmod(_blink + delta * 5.0, 3.0)
+			if int(_blink) != _anim:
+				_anim = int(_blink)
+				queue_redraw()
+		return
 	if _shake > 0.0:
 		_shake = maxf(0.0, _shake - delta * 4.0)
 		queue_redraw()
@@ -180,6 +242,16 @@ func _process(delta: float) -> void:
 
 
 func _draw() -> void:
+	if style == "lavacol":
+		# Sobe de dentro da boca: a coroa aparece primeiro, no nível do chão, e o corpo vem atrás.
+		var v := ceilf(_vis * LAVACOL_STEPS) / LAVACOL_STEPS
+		if v > 0.0:
+			var sunk := roundf(LAVACOL_TALL * (1.0 - v))
+			var rows := float(LAVACOL_FRONT) - sunk
+			var cold := frame == 1 or rise <= 0.0
+			draw_texture_rect_region(_tex, Rect2(-float(LAVACOL_CELL.x * PX) * 0.5, (sunk - float(LAVACOL_CELL.y - LAVACOL_FOOT)) * PX, float(LAVACOL_CELL.x * PX), rows * PX),
+				Rect2((3 if cold else _anim) * LAVACOL_CELL.x, 0, LAVACOL_CELL.x, rows))
+		return
 	if _tex == null or rise <= 0.0:
 		return
 	var w := float(_w * PX)
@@ -188,6 +260,20 @@ func _draw() -> void:
 	var x0 := -w * 0.5
 	var jitter := roundf(sin(float(Engine.get_process_frames()) * 1.7) * 2.0 * _shake)
 	# Sombra no chão, para baixo e à direita (sol de cima-esquerda, como as árvores); a lata e a bobina são redondas.
+	if style == "boulder":
+		draw_texture_rect_region(_tex, Rect2(-BOULDER_FOOT * PX, BOULDER_CELL * PX), Rect2(Vector2(frame * BOULDER_CELL.x, 0), BOULDER_CELL))
+		return
+	if style == "pylon":
+		draw_texture_rect_region(_tex, Rect2(x0, -float((_top + _face) * PX), w, float((_top + _face) * PX)), Rect2(frame * _w, 0, _w, _top + _face))
+		return
+	if style == "tidewall":
+		# Sai da junta: aparece de cima para baixo, com o pé no lugar.
+		var lying := tiles.size.x >= tiles.size.y
+		var cell := TIDEWALL_LYING if lying else TIDEWALL_STANDING
+		var rows := roundf(float(cell.y) * rise)
+		draw_texture_rect_region(_tex, Rect2(-float(cell.x * PX) * 0.5 + jitter, float(TIDEWALL_FOOT * PX) - rows * PX, float(cell.x * PX), rows * PX),
+			Rect2(frame * cell.x, 0 if lying else TIDEWALL_LYING.y, cell.x, rows))
+		return
 	if style == "can" or style == "coil" or style == "bloom" or style == "barrel" or style == "crystal" or style == "spoon" or style == "obsidian" or style == "geyser":
 		draw_circle(Vector2(4.0, -top * 0.3 + 2.0), w * 0.45, Color(0.05, 0.04, 0.03, 0.35 * rise))
 	else:

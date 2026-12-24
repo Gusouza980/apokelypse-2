@@ -78,4 +78,73 @@ for(const mode of Object.keys(rules.modes)){
     assert(test.items.some(i=>i.kind==="coins"&&i.amount));
   }
 }
+// Itens-chave dos mapas secretos (plano 2026-12-22-kanto-mapas-secretos.md, seção 5.4).
+const keyed = structuredClone(starter);
+keyed.state.regions = {kanto:{sites:{vermilion_gym:{wins:1,best:1,at:now},celadon_gym:{wins:1,best:1,at:now}},badges:{}}};
+const found = {kind:"key",id:"plant_card"}, card = {key_items:{plant_card:{at:now}}};
+const plant = {...start,site:"power_plant"};
+const wip = rules.sites.power_plant.wip;
+delete rules.sites.power_plant.wip;
+assert.throws(()=>execute(keyed,[plant]),/locked/);
+assert.throws(()=>execute(keyed,[],card),/mismatch/);
+assert.throws(()=>execute(keyed,[found],card),/missing_run/);
+const hideout = execute(keyed,[{...start,site:"rocket_hideout"}]);
+assert.throws(()=>execute(next(hideout,60),[found],card),/key_item/);
+assert.throws(()=>execute(next(hideout,200),[found],card,"other"),/missing_run/);
+assert.throws(()=>execute(next(hideout,200),[{...found,id:"no"}],card),/key_item/);
+assert.throws(()=>execute(next(begun,200),[found],card),/key_item/);
+const got = execute(next(hideout,200),[found],card);
+assert.deepEqual(got.doc.key_items,card.key_items);
+assert.deepEqual(execute(next(got,210),[found],card).doc.key_items,card.key_items);
+assert.throws(()=>execute(next(got,210),[],{key_items:{}}),/mismatch/);
+assert.equal(execute(next(got,220),[plant]).metadata.run.site,"power_plant");
+rules.sites.power_plant.wip = true;
+assert.throws(()=>execute(next(got,220),[plant]),/locked/);
+if (!wip) delete rules.sites.power_plant.wip;
+// Dentes de Ouro (S2): exigem Fuchsia vencido e abrem a Zona Safari.
+const teeth = {kind:"key",id:"gold_teeth"}, bite = {key_items:{gold_teeth:{at:now}}}, safari = {...start,site:"safari_zone"};
+const forest = execute(keyed,[{...start,site:"viridian_forest"}]);
+assert.throws(()=>execute(next(forest,60),[teeth],bite),/key_item/);
+const fuchsia = structuredClone(keyed);
+fuchsia.state.regions.kanto.sites.fuchsia_gym = {wins:1,best:1,at:now};
+assert.throws(()=>execute(fuchsia,[safari]),/locked/);
+const mata = execute(fuchsia,[{...start,site:"viridian_forest"}]);
+const dug = execute(next(mata,60),[teeth],bite);
+assert.equal(execute(next(dug,120),[safari]).metadata.run.site,"safari_zone");
+// Carta das Marés (S3): achada em Cerulean, abre as Ilhas Espuma.
+const chart = {kind:"key",id:"tide_chart"}, wave = {key_items:{tide_chart:{at:now}}}, foam = {...start,site:"seafoam_islands"};
+assert.throws(()=>execute(next(execute(keyed,[{...start,site:"viridian_forest"}]),200),[chart],wave),/key_item/);
+const misty = structuredClone(keyed);
+misty.state.regions.kanto.sites.cerulean_gym = {wins:1,best:1,at:now};
+misty.state.regions.kanto.sites.pewter_gym = {wins:1,best:1,at:now};
+assert.throws(()=>execute(misty,[foam]),/locked/);
+const pool = execute(misty,[{...start,site:"cerulean_gym"}]);
+assert.throws(()=>execute(next(pool,60),[chart],wave),/key_item/);
+const mapped = execute(next(pool,160),[chart],wave);
+assert.equal(execute(next(mapped,220),[foam]).metadata.run.site,"seafoam_islands");
+// Três selos (S4): cada um no seu evento; a Estrada Vitória exige os três e o ginásio de Viridian.
+const road = {...start,site:"victory_road"};
+let climb = structuredClone(keyed);
+for (const id of Object.keys(rules.sites).filter((s)=>!["power_plant","safari_zone","seafoam_islands","victory_road"].includes(s))) climb.state.regions.kanto.sites[id] = {wins:1,best:1,at:now};
+assert.throws(()=>execute(next(execute(climb,[{...start,site:"mt_moon"}]),200),[{kind:"key",id:"seal_hive"}],{key_items:{seal_hive:{at:now}}}),/key_item/);
+assert.throws(()=>execute(climb,[road]),/locked/);
+let secs = 0;
+for (const [id,site] of [["seal_hive","viridian_forest"],["seal_moon","mt_moon"],["seal_ghost","pokemon_tower"]]) {
+	if (secs) assert.throws(()=>execute(next(climb,secs),[road]),/locked/);
+	const run = execute(secs ? next(climb,secs) : climb,[{...start,site}]);
+	climb = execute(next(run,secs+160),[{kind:"key",id}],{key_items:{...climb.state?.key_items,...climb.doc?.key_items,[id]:{at:now}}});
+	secs += 260;
+}
+assert.equal(execute(next(climb,secs),[road]).metadata.run.site,"victory_road");
+// Penas das aves (S5): só a vitória entrega; o cliente não as pede nem as escreve sozinho.
+climb = execute(next(climb,secs),[road]);
+const plume = {...climb.doc.key_items,feather_flame:{at:now+(secs+720)*1000}};
+assert.throws(()=>execute(next(climb,secs+200),[{kind:"key",id:"feather_flame"}],{key_items:{...climb.doc.key_items,feather_flame:{at:now}}}),/key_item/);
+assert.throws(()=>execute(next(climb,secs+200),[],{key_items:plume}),/mismatch/);
+for(let i=30;i<720;i+=30) climb=execute(next(climb,secs+i),[tick(i)]);
+const peak = (gift) => ({key_items:plume,regions:{kanto:{...climb.doc.regions.kanto,sites:{...climb.doc.regions.kanto.sites,
+	victory_road:{wins:1,best:["easy","normal","hard"].indexOf(climb.metadata.run.mode),at:now+(secs+720)*1000,...(gift?{gift:true}:{})}}}}});
+const top = execute(next(climb,secs+720),[win],peak(rules.modes[climb.metadata.run.mode].site_gift));
+assert.deepEqual(top.doc.key_items,plume);
+assert.throws(()=>execute(next(climb,secs+720),[win],{...peak(rules.modes[climb.metadata.run.mode].site_gift),key_items:climb.doc.key_items}),/mismatch/);
 console.log("ECONOMY_OK");

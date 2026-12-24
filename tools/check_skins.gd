@@ -55,7 +55,7 @@ func _data() -> void:
 	var ids: Array[String] = []
 	for sk in Skins.all():
 		ids.append(sk.id)
-	_check(ids == ["halloween", "pao-de-mel", "boneco-de-neve", "sueter-natalino", "floco-de-neve", "toxico-aurora", "gelo-aurora"], "as 7 skins do web, na ordem (%s)" % [ids])
+	_check(ids == ["halloween", "pao-de-mel", "boneco-de-neve", "sueter-natalino", "floco-de-neve", "toxico-aurora", "gelo-aurora", "cobre", "savana", "aurora", "campeao"], "as 7 skins do web e as 4 do port, na ordem (%s)" % [ids])
 	_check(Skins.shiny_only("gelo-aurora") and Skins.shiny_only("toxico-aurora") and not Skins.shiny_only("halloween"), "variantes do brilhante")
 	_check(Skins.has_mega("gelo-aurora", 6) and not Skins.has_mega("halloween", 6), "só a Aurora Boreal tem folha mega")
 	var of4: Array[String] = []
@@ -94,7 +94,7 @@ func _paths() -> void:
 					_check(tex != null and tex.get_width() == int(spec["w"]) * int(spec["n"]) and tex.get_height() == int(spec["h"]) * int(spec["r"]),
 						"geometria da folha %s (%dx%d)" % [lit, tex.get_width() if tex else 0, tex.get_height() if tex else 0])
 				checked += 1
-	_check(checked == 33 * 4, "33 formas com skin × 4 animações (%d)" % checked)
+	_check(checked == 41 * 4, "41 formas com skin × 4 animações (%d)" % checked)
 	_check(Skins.sheet_path(6, "gelo-aurora", "Idle", true, true) == "res://assets/pokemon/6/gelo-aurora/mega/s/Idle.png" and ResourceLoader.exists("res://assets/pokemon/6/gelo-aurora/mega/s/Idle.png"), "mega da Aurora Boreal")
 	_check(Skins.sheet_path(6, "halloween", "Idle", true, true) == MegaSprites.sheet_path(6, "Idle", true), "mega com skin sem folha mega usa a mega comum")
 	_check(Skins.sheet_path(7, "halloween", "Idle", false) == "res://assets/pokemon/7/halloween/Idle.png", "Squirtle Halloween")

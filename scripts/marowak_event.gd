@@ -191,6 +191,7 @@ func _finish(peace: bool, why: String) -> void:
 		SiteBoon.grant("", 0.0, _boon_all_k, _boon_s, "Paz do Marowak")
 		_announce("O Marowak encontrou a paz: +%d%% de dano por %d s" % [roundi(_boon_all_k * 100.0), roundi(_boon_s)], 3.2, "shiny")
 		Sfx.ui(Sfx.LEGEND)
+		KeyItems.find(get_tree(), "seal_ghost") # Estrada Vitória
 	else:
 		rage_n += 1
 		if why != "":

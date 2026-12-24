@@ -19,6 +19,8 @@ extends Node2D
 ## (o shader do chão desenha; o lago de Celadon). Marca de chão (fatia K5f): `mark: true` não bloqueia nem monta bloco.
 ## Grupo com desenho (fatia K5g, `dynamic: true`): abre e fecha pelo `set_group` como os muros; chato, não monta bloco (a
 ## terra solta de Viridian que desaba em fosso é desenhada pelo chão).
+## Muro com desenho próprio (S3f): `gate_style` nos dados da arena troca a pedra em fiadas por um estilo da ArenaBlock (as
+## muralhas "tidewall" do Articuno); a colisão e o `set_group` são os mesmos.
 
 signal group_changed(letter: String, closed: bool)
 
@@ -30,6 +32,7 @@ var center := Vector2.ZERO
 var radius := 416.0
 var gym: Gyms.Gym
 var mechanic: Node
+var own_warn := false ## a mecânica desenha o aviso dos muros que sobem (Articuno): o comum fica apagado
 var blocks: Array[ArenaBlock] = []
 var _floor: Polygon2D
 var _floor_mat: ShaderMaterial
@@ -44,7 +47,7 @@ var _warn_color := Color("ffb347")
 ## Monta tudo. `center_tile`: tile do centro do layout no mundo. `dmg_k`: dificuldade × ameaça para o dano da mecânica.
 func build(g: Gyms.Gym, center_tile: Vector2i, dmg_k: float) -> void:
 	gym = g
-	radius = float(Gyms.arena_tiles * TILE)
+	radius = float((g.tiles if g.tiles > 0 else Gyms.arena_tiles) * TILE)
 	ArenaGrid.build(center_tile, radius, g.layout, g.fixed_chars(), g.pass_chars(), g.mark_chars())
 	center = ArenaGrid.center
 	var map := get_tree().get_first_node_in_group("clearing_map")
@@ -149,6 +152,7 @@ func _make_blocks() -> void:
 	var heights: Dictionary = gym.arena_cfg.get("height", {})
 	var rock_h := float(heights.get("rock", 44))
 	var gate_h := float(heights.get("gate", 34))
+	var gate_look := str(gym.arena_cfg.get("gate_style", "")) # desenho próprio dos muros (o padrão é a pedra em fiadas)
 	var seen := PackedByteArray()
 	seen.resize(ArenaGrid.cols * ArenaGrid.rows)
 	seen.fill(0)
@@ -183,7 +187,7 @@ func _make_blocks() -> void:
 			if piece != null and piece.flat:
 				continue
 			var b := ArenaBlock.new()
-			var look := piece.style if piece != null else ""
+			var look := piece.style if piece != null else (gate_look if gate else "")
 			var tall := gate_h if gate else (piece.height if piece != null else rock_h)
 			b.name = "Block_%s_%d_%d" % [letter if gate else (key if piece != null else "rock"), x, y]
 			b.piece = "" if gate else key
@@ -211,6 +215,11 @@ func rise_group(letter: String, v: float) -> void:
 	for b in blocks:
 		if b.gate and b.letter == letter:
 			b.set_rise(v)
+
+
+## Quanto do aviso do grupo `letter` já passou (0 = sem aviso); para a mecânica que desenha o próprio (`own_warn`).
+func warn_of(letter: String) -> float:
+	return float(_warn.get(letter, 0.0))
 
 
 ## Aviso no chão do muro que vai subir (0 = sem aviso).
@@ -258,6 +267,8 @@ func stop() -> void:
 
 ## Aviso dos muros: o contorno dos tiles do grupo pisca em âmbar e rachaduras atravessam o chão.
 func _draw_decal() -> void:
+	if own_warn:
+		return
 	for b in blocks:
 		if not b.gate:
 			continue

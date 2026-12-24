@@ -1,7 +1,6 @@
 extends Node2D
 
 const Gen := preload("res://scripts/world_gen.gd")
-const TERRAIN_SHADER := preload("res://shaders/terrain.gdshader")
 const TREE_SHADER := preload("res://shaders/tree_sway.gdshader")
 const DECO := preload("res://scripts/scenery_deco.gd")
 ## Tronco: raio e altura do pé no tile, os de PROP.tree no web (r 13, p.y = fundo do tile − 4).
@@ -58,6 +57,14 @@ var _tree_h := 0
 ## arte da janela, a linha (codificada, DEPTH_WRAP) do pé da árvore mais à frente que cobre o pixel.
 var _depth_img: Image
 var relief: Obstacles.Relief
+## Usina (PlantLayout): cabos do piso nos canais B e A da textura de tiles, e o estado dos geradores para os shaders.
+var _plant := false
+var _plant_gen := PackedVector4Array()
+## Zona Safari (SafariLayout): decoração, trilhas, capinzal, bases e profundidade saem do pedaço de lá.
+var _safari := false
+var _foam := false ## Ilhas Espuma: efeito de chão por tile (SeafoamLayout.ground)
+var _climb := false ## Estrada Vitória: o que se vê, a sala e o entulho de cada tile (VictoryArt)
+var _slot_land: Array[SafariLayout.Chunk] = []
 var _relief_dirty := false
 var _depth_tex: ImageTexture
 var _depth_users: Array[ShaderMaterial] = []
@@ -130,9 +137,25 @@ func _ready() -> void:
 	_tree_tex = _pixel_trees()
 	_tree_mat = ShaderMaterial.new()
 	_tree_mat.shader = TREE_SHADER
+	_plant = theme.site == PlantLayout.SITE
+	if _plant:
+		PlantLayout.ensure()
+	_safari = theme.site == SafariLayout.SITE
+	if _safari:
+		SafariLayout.begin()
+	_foam = theme.site == SeafoamLayout.SITE
+	_climb = theme.site == VictoryLayout.SITE
+	if _climb:
+		VictoryArt.begin()
 	_build_terrain()
-	if theme.site == "cerulean_cave" or theme.site == "elite_four":
-		relief = Obstacles.Relief.new(_depth_img, theme.site == "elite_four")
+	if theme.site == "cerulean_cave" or theme.site == "elite_four" or _plant:
+		relief = Obstacles.Relief.new(_depth_img, theme.site == "elite_four", _plant)
+	elif _foam:
+		relief = Obstacles.Relief.seafoam(_depth_img)
+	elif _climb:
+		relief = Obstacles.Relief.victory(_depth_img)
+	elif _safari:
+		relief = Obstacles.Relief.bare(_depth_img)
 	Obstacles.relief = relief
 	_slot_cx.resize(SLOTS)
 	_slot_cy.resize(SLOTS)
@@ -148,6 +171,7 @@ func _ready() -> void:
 		_slot_leaf.append(PackedVector2Array())
 		_slot_mist.append(PackedVector2Array())
 		_slot_fly.append(PackedVector2Array())
+		_slot_land.append(null)
 	shot_grid.resize(shot_cols * shot_rows)
 	shot_grid.fill(0)
 	weather_map = WeatherMap.new()
@@ -187,6 +211,8 @@ func _process(delta: float) -> void:
 			_vel = _vel.lerp(step / delta, minf(1.0, delta * 2.0))
 	_focus = focus
 	_focus_ok = true
+	if _foam:
+		SeafoamArt.warm(focus)
 	_move_window(focus, false)
 	_pump(t0, STREAM_USEC)
 	if Obstacles.version != _props_seen:
@@ -216,6 +242,25 @@ func warp_to(point: Vector2) -> void:
 	_vel = Vector2.ZERO
 	_move_window(point, true)
 	_stamp_props()
+
+
+## O terreno dos tiles de `area` mudou (SeafoamLayout): o chão, o efeito e a colisão mudam agora; a decoração, nos quadros
+## seguintes. O campo de caminho relê o terreno sozinho.
+func retile(area: Rect2i) -> void:
+	var c0 := Vector2i(area.position.x >> 4, area.position.y >> 4)
+	var c1 := Vector2i((area.end.x - 1) >> 4, (area.end.y - 1) >> 4)
+	for cy in range(c0.y, c1.y + 1):
+		for cx in range(c0.x, c1.x + 1):
+			Gen.forget(cx, cy)
+	for s in SLOTS:
+		if _slot_cx[s] < c0.x or _slot_cx[s] > c1.x or _slot_cy[s] < c0.y or _slot_cy[s] > c1.y:
+			continue
+		MapFx.clear_slot(s, _slot_cx[s], _slot_cy[s])
+		_stamp_ground(s, _slot_cx[s] * Gen.CHUNK, _slot_cy[s] * Gen.CHUNK)
+		_slot_ready[s] = 0
+		_slot_phase[s] = 1
+		if not _queue.has(s):
+			_queue.append(s)
 
 
 func hold_disc(center: Vector2, radius: float) -> void:
@@ -258,6 +303,9 @@ func _suspend_relief(value: bool) -> void:
 		_depth_img.fill(Color.BLACK)
 		_depth_tex.update(_depth_img)
 	else:
+		if _safari:
+			for s in SLOTS:
+				SafariLayout.stamp_depth(_slot_cx[s], _slot_cy[s], _depth_img)
 		_apply_deco()
 	_props_seen = -1
 
@@ -456,12 +504,24 @@ func _pump(t0: int, budget: int) -> void:
 		stamped = true
 		if Time.get_ticks_usec() - t0 >= budget:
 			break
-	if _queue.is_empty() and Time.get_ticks_usec() - t0 < budget:
+	if _queue.is_empty() and Time.get_ticks_usec() - t0 < budget and not (_safari and (_depth_dirty or _relief_dirty)):
 		_prefetch(t0, budget)
 	if _map_dirty:
 		_map_dirty = false
 		_map_img.set_data(WIN_TW, WIN_TH, false, Image.FORMAT_RGBA8, _map_bytes)
 		_map_tex.update(_map_img)
+	# Zona Safari: a textura da profundidade (5 MB) e a decoração da janela sobem uma vez só, com a fila vazia, cada uma no seu
+	# quadro. O que entra está a mais de 600 px da vista, e estes poucos quadros de atraso não aparecem.
+	if _safari and budget <= STREAM_USEC and (_depth_dirty or _relief_dirty):
+		if stamped or not _queue.is_empty():
+			return
+		if _relief_dirty:
+			_relief_dirty = false
+			_apply_deco()
+		else:
+			_depth_dirty = false
+			_depth_tex.update(_depth_img)
+		return
 	if _depth_dirty:
 		_depth_dirty = false
 		_depth_tex.update(_depth_img)
@@ -497,6 +557,7 @@ func _release(s: int) -> void:
 		sprite.visible = false
 		_tree_pool.append(sprite)
 	list.clear()
+	_slot_land[s] = null
 	if not _slot_deco[s].is_empty():
 		_slot_deco[s] = PackedFloat32Array()
 		_deco_dirty = true
@@ -511,6 +572,7 @@ func _release(s: int) -> void:
 ## 1 a DECO_STEPS decoração (DECO_ROWS linhas de tiles por etapa); depois a profundidade das árvores e as árvores.
 ## Devolve true quando a vaga fica pronta.
 const DECO_STEPS := 4
+const SAFARI_NEAR: Array[Vector2i] = [Vector2i.ZERO, Vector2i.LEFT, Vector2i.RIGHT, Vector2i(-1, 1), Vector2i(0, 1), Vector2i(1, 1)]
 const DECO_ROWS := Gen.CHUNK / DECO_STEPS
 
 
@@ -520,19 +582,33 @@ func _stamp_step(s: int) -> bool:
 	var tx0 := cx * Gen.CHUNK
 	var ty0 := cy * Gen.CHUNK
 	var phase := int(_slot_phase[s])
+	# Zona Safari: antes do chão, o pedaço; antes da profundidade, os vizinhos que entram pela borda. Poucas filas por vez.
+	if _safari and phase <= DECO_STEPS + 1:
+		var near := SAFARI_NEAR[phase]
+		if not SafariLayout.warm(cx + near.x, cy + near.y):
+			return false
 	if phase == 0:
 		_stamp_ground(s, tx0, ty0)
+	elif _safari and phase <= DECO_STEPS:
+		if phase == 1:
+			_slot_land[s] = SafariLayout.chunk(cx, cy)
 	elif phase <= DECO_STEPS:
 		_stamp_deco(s, tx0, ty0, phase - 1)
 	elif phase == DECO_STEPS + 1:
-		if relief == null:
+		if _safari:
+			if not relief.suspended:
+				if not SafariLayout.stamp_step(cx, cy, _depth_img):
+					return false
+				_depth_dirty = true
+			_relief_dirty = true
+		elif relief == null:
 			_stamp_depth(tx0, ty0)
 			_depth_dirty = true
 		else:
 			_relief_dirty = true
 	else:
 			var trees: Array = _slot_trees[s]
-			if not _tree_tex.is_empty():
+			if not _tree_tex.is_empty() and not _safari:
 				for j in Gen.CHUNK:
 					for i in Gen.CHUNK:
 						if Gen.is_tree(tx0 + i, ty0 + j):
@@ -554,6 +630,7 @@ func _stamp_ground(s: int, tx0: int, ty0: int) -> void:
 	var leaf := PackedVector2Array()
 	var mist := PackedVector2Array()
 	var fly := PackedVector2Array()
+	var land: SafariLayout.Chunk = SafariLayout.chunk(tx0 / Gen.CHUNK, ty0 / Gen.CHUNK) if _safari else null
 	var c0 := (tx0 - _win.x * Gen.CHUNK) * _SHOT_PER
 	var r0 := (ty0 - _win.y * Gen.CHUNK) * _SHOT_PER
 	for j in Gen.CHUNK:
@@ -565,18 +642,37 @@ func _stamp_ground(s: int, tx0: int, ty0: int) -> void:
 			var tree := Gen.is_tree(tx, ty)
 			var o := (my * WIN_TW + (tx & (WIN_TW - 1))) * 4
 			_map_bytes[o] = kind
-			_map_bytes[o + 1] = 255 if tree else 0
+			_map_bytes[o + 1] = (255 if tree else 0) if not _safari else land.land[j * Gen.CHUNK + i]
+			if _plant:
+				_map_bytes[o + 2] = PlantLayout.cable(tx, ty)
+				_map_bytes[o + 3] = PlantLayout.cable_step(tx, ty)
+			elif _safari:
+				_map_bytes[o + 2] = land.trail[j * Gen.CHUNK + i]
+				_map_bytes[o + 3] = land.tall[j * Gen.CHUNK + i]
+			elif _climb:
+				if VictoryArt.unseen(tx, ty):
+					_map_bytes[o] = Gen.WALL
+				_map_bytes[o + 2] = VictoryArt.room_of(tx, ty) + 1
+				_map_bytes[o + 3] = VictoryArt.mark(tx, ty)
 			if kind == Gen.WALL:
 				for r in _SHOT_PER:
 					var row := (r0 + j * _SHOT_PER + r) * shot_cols + c0 + i * _SHOT_PER
 					for c in _SHOT_PER:
 						shot_grid[row + c] = SHOT_WALL
 			elif kind == Gen.LIQUID:
-				mist.append(Vector2(tx * Gen.TILE + 16, ty * Gen.TILE + 16))
-				MapFx.stamp_liquid(tx, ty)
+				if not _safari: # tarde seca: sem névoa sobre o lago
+					mist.append(Vector2(tx * Gen.TILE + 16, ty * Gen.TILE + 16))
+				if not _foam:
+					MapFx.stamp_liquid(tx, ty)
 			elif tree or Gen.terrain(tx, ty - 1) == Gen.LIQUID:
 				fly.append(Vector2(tx * Gen.TILE + 16 + 20, ty * Gen.TILE + 4))
 				fly.append(Vector2(tx * Gen.TILE - 12, ty * Gen.TILE + 24))
+			if _foam:
+				var g := SeafoamLayout.ground(tx, ty)
+				_map_bytes[o + 2] = g * 32
+				_map_bytes[o + 3] = SeafoamArt.mark(tx, ty)
+				if g != SeafoamLayout.G_NONE:
+					MapFx.stamp_tile(tx, ty, g)
 			if tree:
 				for k in 4:
 					var x := tx * Gen.TILE + 16 + int((PmdHash.unit(tx, ty, 300 + k) - 0.5) * 48.0)
@@ -584,8 +680,9 @@ func _stamp_ground(s: int, tx0: int, ty0: int) -> void:
 					leaf.append(Vector2(x, y))
 	_stamp_trunks(tx0, ty0, c0, r0)
 	_slot_leaf[s] = leaf
-	_slot_mist[s] = mist
-	_slot_fly[s] = fly
+	# Gruta das Ilhas Espuma: a espuma já é o ar do canal; névoa macia e vagalume de lagoa não são daqui.
+	_slot_mist[s] = PackedVector2Array() if _foam or _climb else mist
+	_slot_fly[s] = PackedVector2Array() if _foam or _climb else fly
 	_map_dirty = true
 	_atmo_dirty = true
 	shot_version += 1
@@ -727,7 +824,9 @@ func atmo_spots(kind: String) -> PackedVector2Array:
 ## Junta a decoração das vagas, de cima para baixo por linha de pedaços (dentro do pedaço já vem ordenada por y).
 func _apply_deco() -> void:
 	var buf := PackedFloat32Array()
-	for row in WIN_CH:
+	if _safari:
+		_safari_deco(buf)
+	for row in (0 if _safari else WIN_CH):
 		var cy := _win.y + row
 		for col in WIN_CW:
 			var cx := _win.x + col
@@ -738,9 +837,57 @@ func _apply_deco() -> void:
 	if relief != null and not relief.suspended and not relief.sanctuary and _queue.is_empty():
 		if theme.site == "elite_four":
 			relief.league(window_rect())
+		elif _safari:
+			relief.fixed(_safari_bases())
+		elif _plant:
+			relief.plant(buf)
+		elif _foam:
+			relief.foam(buf, window_rect())
+		elif _climb:
+			relief.climb(buf)
+			relief.stamp_gates(window_rect())
 		else:
 			relief.cave(buf)
-		_depth_tex.update(_depth_img)
+		if not _safari:
+			_depth_tex.update(_depth_img)
+		_props_seen = -1
+
+
+## Fila de tiles por fila de tiles, atravessando os pedaços: as copas largas não ficam por baixo do capim do pedaço vizinho.
+func _safari_deco(buf: PackedFloat32Array) -> void:
+	for row in WIN_CH:
+		for j in Gen.CHUNK:
+			for col in WIN_CW:
+				var land := _slot_land[posmod(_win.y + row, WIN_CH) * WIN_CW + posmod(_win.x + col, WIN_CW)]
+				if land != null:
+					buf.append_array(land.buf.slice(land.rows[j], land.rows[j + 1]))
+
+
+func _safari_bases() -> PackedVector3Array:
+	var out := PackedVector3Array()
+	for land in _slot_land:
+		if land != null:
+			out.append_array(land.bases)
+	return out
+
+
+## Cercas que a manada derrubou (SafariLayout.fell): desenho e bases mudam agora; a silhueta da profundidade é recarimbada nos
+## quadros seguintes, nos pedaços em volta de cada ponto. O campo de caminho lê as bases a cada 0,35 s (Obstacles.close_tiles).
+func safari_fell(spots: PackedVector2Array) -> void:
+	for s in SLOTS:
+		if _slot_land[s] == null:
+			continue
+		_slot_land[s] = SafariLayout.chunk(_slot_cx[s], _slot_cy[s])
+		var area := Rect2(Vector2(_slot_cx[s], _slot_cy[s]) * float(Gen.CHUNK_PX), Vector2.ONE * float(Gen.CHUNK_PX)).grow(120.0)
+		for at in spots:
+			if area.has_point(at) and not _queue.has(s):
+				_slot_ready[s] = 0
+				_slot_phase[s] = DECO_STEPS + 1
+				_queue.append(s)
+	_apply_deco()
+	# Com fila, _apply_deco deixa as bases para depois; aqui elas saem no mesmo tick do desenho.
+	if relief != null and not relief.suspended and not relief.sanctuary:
+		relief.fixed(_safari_bases())
 		_props_seen = -1
 
 
@@ -781,10 +928,10 @@ func _build_terrain() -> void:
 		_map_bytes[i] = 255
 	_map_img = Image.create_from_data(WIN_TW, WIN_TH, false, Image.FORMAT_RGBA8, _map_bytes)
 	_map_tex = ImageTexture.create_from_image(_map_img)
-	_depth_img = Image.create(WIN_TW * ART, WIN_TH * ART, false, Image.FORMAT_R8)
+	_depth_img = Image.create(WIN_TW * ART, WIN_TH * ART, false, Image.FORMAT_RG8 if _safari else Image.FORMAT_R8)
 	_depth_tex = ImageTexture.create_from_image(_depth_img)
 	_terrain_mat = ShaderMaterial.new()
-	_terrain_mat.shader = TERRAIN_SHADER
+	_terrain_mat.shader = GroundShader.of(GroundShader.styles_of(theme))
 	_terrain_mat.set_shader_parameter("map_tex", _map_tex)
 	_terrain_mat.set_shader_parameter("map_size", Vector2i(WIN_TW, WIN_TH))
 	_terrain_mat.set_shader_parameter("wrap", true)
@@ -824,12 +971,70 @@ func dress_league_hall(stage: int, cfg: Dictionary) -> void:
 	_apply_ground_theme()
 
 
+## Usina: o gerador de pé em `at` (`stands`: a silhueta dele encobre quem passa atrás) e a luz do setor (`lit`) no piso e nas
+## lâmpadas das máquinas dele.
+func set_plant_generator(at: Vector2, stands: bool, lit: bool) -> void:
+	if not _plant:
+		return
+	var i := PlantLayout.gens.find(at)
+	if i < 0:
+		return
+	_plant_gen[i].z = 1.0 if lit else 0.0
+	_terrain_mat.set_shader_parameter("plant_gen", _plant_gen)
+	var mask := 0
+	for k in _plant_gen.size():
+		if _plant_gen[k].z > 0.5:
+			mask |= 1 << k
+	(_deco.material as ShaderMaterial).set_shader_parameter("plant_lit", mask)
+	var guest := relief.guests.find(at)
+	if stands == (guest >= 0):
+		return
+	if stands:
+		relief.guests.append(at)
+	else:
+		relief.guests.remove_at(guest)
+	_deco_dirty = true
+
+
+## Ilhas Espuma: a rachadura do tile mudou (SeafoamTide.cracks). Só o desenho.
+func mark_foam(tile: Vector2i) -> void:
+	if window_rect().has_point(Vector2(tile) * float(Gen.TILE)):
+		_map_bytes[(posmod(tile.y, WIN_TH) * WIN_TW + posmod(tile.x, WIN_TW)) * 4 + 3] = SeafoamArt.mark(tile.x, tile.y)
+		_map_dirty = true
+
+
+## Ilhas Espuma, por pedra: px de arte já raspados do sulco, setas acesas e a frente do gelo no canal (SeafoamTide).
+func set_foam_rails(gone: Vector3, near: Vector3, front: Vector3) -> void:
+	_terrain_mat.set_shader_parameter("foam_gone", gone)
+	_terrain_mat.set_shader_parameter("foam_call", near)
+	_terrain_mat.set_shader_parameter("foam_front", front)
+
+
+## A pedra `i` está em `at`: a silhueta dela anda no campo de profundidade (a cada SeafoamRock.STEP px).
+func set_foam_rock(i: int, at: Vector2) -> void:
+	if _foam and relief != null and relief.move_guest(i, at, window_rect()):
+		_depth_dirty = true
+
+
+## Estrada Vitória: a silhueta da fachada da porta com o pé em `foot` (null: saiu).
+func set_gate_mask(foot: Vector2, mask: Image) -> void:
+	if not _climb or relief == null:
+		return
+	if mask == null:
+		relief.gates.erase(foot)
+	else:
+		relief.gates[foot] = mask
+	_deco_dirty = true
+
+
 func _hall_wave(radius: float) -> void:
 	_terrain_mat.set_shader_parameter("hall_wave", radius)
 
 
 func _apply_ground_theme() -> void:
 	_terrain_mat.set_shader_parameter("ground_style", theme.ground_style)
+	if _foam:
+		_terrain_mat.set_shader_parameter("foam_rail", SeafoamArt.rails())
 	_terrain_mat.set_shader_parameter("wall_moss", theme.wall_moss)
 	_terrain_mat.set_shader_parameter("water_tint", Vector3(theme.water_tint.r, theme.water_tint.g, theme.water_tint.b))
 	if theme.ground_style == 0:
@@ -844,6 +1049,12 @@ func _apply_ground_theme() -> void:
 	_terrain_mat.set_shader_parameter("f_litter", litter)
 	_terrain_mat.set_shader_parameter("f_dapple", theme.ground_dapple)
 	_terrain_mat.set_shader_parameter("f_shade", theme.ground_shade)
+	if _plant:
+		_plant_gen.clear()
+		for g in PlantLayout.gens:
+			_plant_gen.append(Vector4(floorf(g.x * 0.5), floorf(g.y * 0.5), 0.0, 0.0))
+		_terrain_mat.set_shader_parameter("plant_gen", _plant_gen)
+		_terrain_mat.set_shader_parameter("plant_art", DECO.PLANT_ART)
 
 
 ## A sombra das árvores escondidas pela fenda some junto (uniform veil do terrain.gdshader), e os Sprite2D também.

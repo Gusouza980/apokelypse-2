@@ -183,6 +183,8 @@ var _dug := false ## o corpo está escondido pelo Cavar (só o desenho)
 func _ready() -> void:
 	add_to_group("player")
 	body_sprite.use_relief(true, _shadow)
+	if SiteTheme.current().site in [SafariLayout.SITE, SeafoamLayout.SITE, VictoryLayout.SITE]:
+		BodyHalo.attach(body_sprite)
 	motion_mode = MOTION_MODE_FLOATING
 	bag = BagScript.new()
 	bag.name = "MoveBag"
@@ -308,13 +310,19 @@ func _physics_process(delta: float) -> void:
 	if nitro_t > 0.0:
 		nitro_t = maxf(0.0, nitro_t - delta)
 	velocity = axis * speed_now() * (1.0 + spin_boost if spin_t > 0.0 else 1.0)
+	if slip_t > 0.0:
+		slip_t -= delta
+		velocity = _slide.move_toward(velocity, 2.0 * speed_now() * delta / slip_turn)
 	if brace_t > 0.0:
 		brace_t -= delta
 		velocity = Vector2.ZERO
 	if daze_t > 0.0:
 		velocity = Vector2.ZERO
+	var was := global_position
 	move_and_slide()
 	_collide_map()
+	if slip_t > 0.0:
+		_slide = (global_position - was) / delta # parede no caminho come a velocidade
 	_update_aim()
 	_cast_lock = maxf(0.0, _cast_lock - delta)
 	caster.tick(delta)
@@ -391,6 +399,22 @@ func _apply_power() -> void:
 	magnet *= Specials.power_magnet[power]
 
 
+## Vantagens das portas da Estrada Vitória (VictoryClimb): fatores até o fim da run.
+var gate_atk := 1.0
+var gate_hp := 1.0
+var gate_cd := 1.0
+var gate_spd := 1.0
+
+
+## `kind`: atk, hp, cd ou spd. A vida que o teto ganha entra na hora, como na trait de vida dos companheiros.
+func add_gate_perk(kind: String, k: float) -> void:
+	var name := "gate_" + kind
+	set(name, float(get(name)) * k)
+	var before := max_hp
+	rebuild_stats()
+	hp += maxf(0.0, max_hp - before)
+
+
 ## Dá o poder `id` (índice de Specials.power_*) por power_time s; um novo troca o que estava ativo.
 func add_power(id: int) -> void:
 	Specials.ensure()
@@ -409,6 +433,19 @@ func wade(k: float, secs: float) -> void:
 func ground_speed(k: float, secs: float) -> void:
 	ground_k = k
 	ground_t = secs
+
+
+## Gelo (MapMechanics, arena do Articuno): inverter a direção leva `turn_s` s. O chão renova a cada tique.
+var slip_t := 0.0
+var slip_turn := 0.35
+var _slide := Vector2.ZERO ## velocidade que o corpo traz no gelo
+
+
+func ground_slip(turn_s: float) -> void:
+	if slip_t <= 0.0:
+		_slide = velocity
+	slip_turn = turn_s
+	slip_t = 0.1
 
 
 ## Envenenado pelo chão (MapMechanics): fere `dmg` a cada `every` s por `secs` s (renova o tempo; o primeiro tique sai já ao
@@ -526,7 +563,7 @@ func rebuild_stats() -> void:
 	aura_size = 1.0
 	cover_n = 0.0
 	shot_spd_mul = 1.0
-	max_hp = (base_hp + bonus_hp + 20.0 * stat_sum("hp") + bonus.hp + Vitamins.hp_bonus(vit_stacks) + Traits.hp) * mega_mul
+	max_hp = (base_hp + bonus_hp + 20.0 * stat_sum("hp") + bonus.hp + Vitamins.hp_bonus(vit_stacks) + Traits.hp) * mega_mul * gate_hp
 	hp = minf(hp, max_hp)
 	for stat_id in stat_stacks.keys():
 		var sid := str(stat_id)
@@ -559,6 +596,10 @@ func rebuild_stats() -> void:
 		atk_mul *= pow(float(Vitamins.info("bitter").get("atk_mul", 1.0)), float(bitter_n))
 	atk_mul *= mega_mul
 	spd_mul *= mega_mul
+	# Vantagens das portas da Estrada Vitória, até o fim da run.
+	atk_mul *= gate_atk
+	cd_mul *= gate_cd
+	spd_mul *= gate_spd
 	_apply_held()
 	_apply_power()
 	_rebuild_slots()

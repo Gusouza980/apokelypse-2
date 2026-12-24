@@ -124,8 +124,8 @@ func _check_data() -> void:
 	_check(k != null and k.gen == 1 and k.name == "Kanto" and k.final_site == "cerulean_cave", "Kanto")
 	if k == null:
 		return
-	_check(k.sites.size() == 14 and k.gyms() == 8, "14 locais e 8 ginásios: %d %d" % [k.sites.size(), k.gyms()])
-	for i in k.sites.size():
+	_check(k.sites.size() == 18 and k.gyms() == 8, "14 locais, 4 secretos e 8 ginásios: %d %d" % [k.sites.size(), k.gyms()])
+	for i in ORDER.size():
 		var s := k.sites[i]
 		_check(s.id == ORDER[i] and s.order == i + 1, "ordem %d: %s" % [i, s.id])
 		_check(is_equal_approx(s.threat, THREAT[i]), "ameaça de %s: %f" % [s.id, s.threat])

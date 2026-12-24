@@ -55,6 +55,8 @@ var _time := 0.0
 var _speed := 1.0
 var _once := false
 var _done := false
+var _held := false
+var look_lock := -1 ## só visual: direção da folha no lugar de `facing` (a investida que olha para onde voa); −1 = solta
 var _textures := {}
 ## Pose do corpo (plano golpes-eletrico-normal, T3b): deslocamento em px e achatamento em volta
 ## dos pés, somados ao quadro da folha.
@@ -85,6 +87,8 @@ func use_relief(player := false, shadow: CanvasItem = null) -> void:
 	if shadow != null:
 		shadow.material = _relief_mat.duplicate()
 	_relief_mat.set_shader_parameter("behind", 0.40 if player else 0.0)
+	_relief_mat.set_shader_parameter("rim", player and SiteTheme.current().site in [PlantLayout.SITE, SafariLayout.SITE, SeafoamLayout.SITE, VictoryLayout.SITE])
+	_relief_mat.set_shader_parameter("meadow", SiteTheme.current().site == SafariLayout.SITE)
 	material = _relief_mat
 	_place()
 
@@ -148,8 +152,24 @@ func _skin_geometry() -> void:
 	_place()
 
 
+## Prende o sprite num quadro (as asas caídas do Moltres Exposto) até `release_frame`.
+func hold_frame(anim: String, frame: int) -> void:
+	_start(anim, false)
+	_frame = frame
+	_apply_frame()
+	_held = true
+
+
+func release_frame() -> void:
+	if _held:
+		_held = false
+		_start(_base, false)
+
+
 func loop(anim: String, spd: float = 1.0) -> void:
 	_base = anim
+	if _held:
+		return
 	if not _once and _cur != anim:
 		_start(anim, false)
 	if not _once:
@@ -157,6 +177,8 @@ func loop(anim: String, spd: float = 1.0) -> void:
 
 
 func play(anim: String, spd: float) -> void:
+	if _held:
+		return
 	_start(anim, true)
 	_speed = spd
 
@@ -190,7 +212,7 @@ func anim_length(anim: String) -> float:
 
 
 func advance(delta: float) -> void:
-	if _cur == "" or not _book().has(_cur) or _done:
+	if _cur == "" or not _book().has(_cur) or _done or _held:
 		return
 	var meta: Dictionary = _book()[_cur]
 	var durs: Array = meta.d
@@ -251,7 +273,7 @@ func _apply_frame() -> void:
 	var meta: Dictionary = _book()[_cur]
 	var w := int(meta.w)
 	var h := int(meta.h)
-	var row := mini(facing, int(meta.r) - 1)
+	var row := mini(facing if look_lock < 0 else look_lock, int(meta.r) - 1)
 	var col := mini(_frame, int(meta.n) - 1)
 	region_enabled = true
 	region_rect = Rect2(col * w, row * h, w, h)

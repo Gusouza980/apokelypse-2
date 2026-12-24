@@ -25,6 +25,9 @@ var _portrait: Texture2D
 var _type_col := Color("b8a06a")
 var _counters: Array[String] = []
 var _boss := false
+var _band_fill := Color("52482f") ## fundo e fios da faixa (a cor do tipo; intro_paddock.gd troca)
+var _band_edge := Color("b8a06a")
+var _mon_card := false ## retrato = o próprio Pokémon (Liga e finais com lendário)
 const STAMP_AT := 0.95 ## s em que o selo do líder final bate
 
 
@@ -42,10 +45,13 @@ func play(g: Gyms.Gym) -> void:
 	_on = true
 	visible = true
 	_portrait = load(g.portrait) as Texture2D if g.portrait != "" and ResourceLoader.exists(g.portrait) else null
-	if g.league_stage >= 0:
+	_mon_card = g.league_stage >= 0 or g.legend
+	if _mon_card:
 		_portrait = HudKit.idle_portrait(g.team[-1].dex)
 		texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
 	_type_col = UiIcons.type_color(g.badge_type)
+	_band_fill = _type_col.darkened(0.55)
+	_band_edge = _type_col
 	_counters = Gyms.counter_types(g.badge_type)
 	_fit()
 	queue_redraw()
@@ -100,8 +106,7 @@ func _draw() -> void:
 	var fade_in := _ease(_t / IN_T)
 	var fade_out := 1.0 - clampf((_t - (_len - OUT_T)) / OUT_T, 0.0, 1.0)
 	var a := fade_in * fade_out
-	# Fundo: escurece a arena montada atrás.
-	draw_rect(Rect2(Vector2.ZERO, view), Color(0.03, 0.025, 0.02, 0.78 * a))
+	_draw_backdrop(view, a)
 	if _boss:
 		# O tranco do selo sacode o cartão por um instante.
 		var kick := clampf(1.0 - (_t - STAMP_AT) / 0.35, 0.0, 1.0) if _t >= STAMP_AT else 0.0
@@ -112,11 +117,11 @@ func _draw() -> void:
 	# Faixa diagonal na cor do tipo, entrando da direita.
 	var slide := (1.0 - fade_in) * 900.0
 	var band := PackedVector2Array([Vector2(380 + slide, 150), Vector2(1400 + slide, 110), Vector2(1400 + slide, 520), Vector2(300 + slide, 600)])
-	draw_colored_polygon(band, Color(_type_col.darkened(0.55), 0.92 * a))
+	draw_colored_polygon(band, Color(_band_fill, 0.92 * a))
 	var edge := PackedVector2Array([Vector2(380 + slide, 150), Vector2(1400 + slide, 110), Vector2(1400 + slide, 122), Vector2(378 + slide, 162)])
-	draw_colored_polygon(edge, Color(_type_col, a))
+	draw_colored_polygon(edge, Color(_band_edge, a))
 	var edge2 := PackedVector2Array([Vector2(300 + slide, 600), Vector2(1400 + slide, 520), Vector2(1400 + slide, 532), Vector2(298 + slide, 612)])
-	draw_colored_polygon(edge2, Color(_type_col, a))
+	draw_colored_polygon(edge2, Color(_band_edge, a))
 	# Retrato: brilho da cor do tipo atrás e o líder entrando pela esquerda.
 	var px := -260.0 * (1.0 - fade_in)
 	for i in 6:
@@ -125,11 +130,11 @@ func _draw() -> void:
 	if _portrait != null:
 		var ps := Vector2(_portrait.get_size())
 		var h := 640.0
-		if gym.league_stage >= 0:
+		if _mon_card:
 			h = minf(448.0, 400.0 * ps.y / ps.x)
 		var w := ps.x * h / ps.y
 		var rect := Rect2(Vector2(250 + px - w * 0.5, 720 - h - 10), Vector2(w, h))
-		if gym.league_stage >= 0:
+		if _mon_card:
 			rect.position.y = 380.0 - h * 0.5
 		draw_texture_rect(_portrait, Rect2(rect.position + Vector2(10, 8), rect.size), false, Color(0, 0, 0, 0.45 * a))
 		draw_texture_rect(_portrait, rect, false, Color(1, 1, 1, a))
@@ -170,6 +175,11 @@ func _draw() -> void:
 	draw_set_transform(Vector2.ZERO)
 	if _t > Kit.SKIP_AFTER and _t < _len - OUT_T:
 		Kit.text(self, Kit.SKIP_HINT, Vector2(view.x - 150.0, view.y - 22.0), 14, Color(UiStyle.TEXT, 0.6 * a))
+
+
+## Fundo: escurece a arena montada atrás. Uma entrada própria pode pôr outro.
+func _draw_backdrop(view: Vector2, a: float) -> void:
+	draw_rect(Rect2(Vector2.ZERO, view), Color(0.03, 0.025, 0.02, 0.78 * a))
 
 
 ## Líder final, atrás: o canhão de luz em cone caindo sobre o retrato e a poeira que cai pela tela.

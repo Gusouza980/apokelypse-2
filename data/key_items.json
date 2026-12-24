@@ -1,0 +1,106 @@
+{
+	"_doc": "Itens-chave dos mapas secretos (plano docs/plans/2026-12-22-kanto-mapas-secretos.md, seção 5). Lido uma vez por scripts/key_items.gd (class KeyItems) e exportado para o servidor por tools/export_economy.gd. `source`: local em que o item é achado (cliente e servidor conferem). `opens`: local que ele ajuda a abrir (o local lista o item em requires.keys de data/regions.json). `needs_sites`: locais que precisam estar vencidos para o item existir. `min_s`: segundo mínimo da run em que pode ser obtido. `rumor_after`: a vitória em qualquer um destes locais libera o boato. `rumor` é a pista enigmática; `rumor_clear`, a direta, que aparece depois de `clear_after_runs` runs no `source`, com o boato, que passaram de `min_s` sem achar o item. `spot` (opcional): item enterrado num tile fixo do local de origem (KeySpot): brilha a `glow_r` px e sai depois de `dig_s` s dentro do anel `ring`. `whirl` (opcional): item no fundo de um lago (TideWhirl): o redemoinho abre nos segundos `at`, por `open_s` s, a `dist` px do jogador; encostar a `ring` px da margem marcada puxa. `on_win` (opcional): a vitória no `source` entrega o item, em qualquer dificuldade (KeyItems.grant_win; o servidor o põe no fim da run); não abre local, não tem boato e não existe no chão. `hint`: boato que aparece no mapa-múndi com todos os itens de `needs`.",
+	"clear_after_runs": 3,
+	"hint": {
+		"needs": ["feather_storm", "feather_frost", "feather_flame"],
+		"gen": 2,
+		"text": "As três penas apontam para o mesmo mar, a oeste. Algo dorme no fundo dele, e as aves o obedecem."
+	},
+	"items": [
+		{
+			"id": "plant_card",
+			"name": "Cartão da Usina",
+			"text": "Crachá de acesso da Usina de Kanto. Está arranhado e cheira a Meowth.",
+			"source": "rocket_hideout",
+			"opens": "power_plant",
+			"needs_sites": [],
+			"min_s": 160,
+			"rumor_after": ["vermilion_gym"],
+			"rumor": "Um recruta vive perdendo as chaves do trabalho... quando perde o roubo.",
+			"rumor_clear": "Recupere as moedas do Assalto no Esconderijo Rocket."
+		},
+		{
+			"id": "gold_teeth",
+			"name": "Dentes de Ouro",
+			"text": "Dentadura do diretor da Zona Safari. Sem ela, ninguém entende o que ele diz.",
+			"source": "viridian_forest",
+			"opens": "safari_zone",
+			"needs_sites": ["fuchsia_gym"],
+			"min_s": 20,
+			"rumor_after": ["fuchsia_gym"],
+			"rumor": "O diretor não fala direito desde que passeou na mata, onde o sol se põe.",
+			"rumor_clear": "Procure o brilho dourado a oeste, na Floresta de Viridian.",
+			"spot": {"tile": [-110, 11], "glow_r": 500, "ring": 44, "dig_s": 3.0}
+		},
+		{
+			"id": "tide_chart",
+			"name": "Carta das Marés",
+			"text": "Mapa molhado das correntes ao sul de Kanto. A tinta anda com a maré.",
+			"source": "cerulean_gym",
+			"opens": "seafoam_islands",
+			"needs_sites": [],
+			"min_s": 140,
+			"rumor_after": ["cinnabar_gym"],
+			"rumor": "Em Cerulean, a água às vezes respira. Quem é rápido vai junto.",
+			"rumor_clear": "Entre no redemoinho que abre nos lagos do Ginásio de Cerulean.",
+			"whirl": {"at": [150, 300], "open_s": 25, "dist": [500, 900], "ring": 46}
+		},
+		{
+			"id": "seal_hive",
+			"name": "Selo da Colmeia",
+			"text": "Lacre de cera dourada. Ainda zumbe quando chega perto de outra pedra.",
+			"source": "viridian_forest",
+			"opens": "victory_road",
+			"needs_sites": [],
+			"min_s": 140,
+			"rumor_after": ["viridian_gym"],
+			"rumor": "Um rei de ferrões guarda o primeiro selo e só o larga caído.",
+			"rumor_clear": "Derrube o rei da Colmeia na Floresta de Viridian."
+		},
+		{
+			"id": "seal_moon",
+			"name": "Selo da Lua",
+			"text": "Disco de pedra lunar. Fica morno quando alguém dança.",
+			"source": "mt_moon",
+			"opens": "victory_road",
+			"needs_sites": [],
+			"min_s": 130,
+			"rumor_after": ["viridian_gym"],
+			"rumor": "O segundo selo é de quem protege a dança até a lua descer.",
+			"rumor_clear": "Complete a Dança da Lua no Monte Lua."
+		},
+		{
+			"id": "seal_ghost",
+			"name": "Selo da Saudade",
+			"text": "Osso polido por muitas mãos. Pesa menos do que devia.",
+			"source": "pokemon_tower",
+			"opens": "victory_road",
+			"needs_sites": [],
+			"min_s": 140,
+			"rumor_after": ["viridian_gym"],
+			"rumor": "O terceiro selo está com uma mãe que ainda procura o filho.",
+			"rumor_clear": "Dê paz à Marowak na Torre Pokémon."
+		},
+		{
+			"id": "feather_storm",
+			"name": "Pena da Tempestade",
+			"text": "Pena do Zapdos. Estala quando a chuva está perto.",
+			"source": "power_plant",
+			"on_win": true
+		},
+		{
+			"id": "feather_frost",
+			"name": "Pena da Geada",
+			"text": "Pena do Articuno. O gelo dela não derrete na mão.",
+			"source": "seafoam_islands",
+			"on_win": true
+		},
+		{
+			"id": "feather_flame",
+			"name": "Pena da Chama",
+			"text": "Pena do Moltres. Ilumina, mas não queima quem a ganhou.",
+			"source": "victory_road",
+			"on_win": true
+		}
+	]
+}

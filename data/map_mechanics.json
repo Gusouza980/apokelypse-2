@@ -21,6 +21,12 @@
 			"name": "Lento na névoa",
 			"slow": {"k": 0.6, "foe_k": 0.55, "hold": 0.15, "immune": ["water", "flying", "ghost"]}
 		},
+		"ice": {"_doc": "Ilhas Espuma: slip.turn_s = s para inverter a direção; Gelo tem firmeza.", "look": "none", "name": "Escorregando", "slip": {"turn_s": 0.35, "immune": ["ice"]}},
+		"thin_ice": {"look": "none", "name": "Gelo fino", "slip": {"turn_s": 0.35, "immune": ["ice"]}},
+		"stream_e": {"look": "water", "name": "Correnteza", "slow": {"k": 0.6, "foe_k": 0.55, "hold": 0.15, "immune": ["water", "flying"]}, "push": [70, 0]},
+		"stream_s": {"look": "water", "name": "Correnteza", "slow": {"k": 0.6, "foe_k": 0.55, "hold": 0.15, "immune": ["water", "flying"]}, "push": [0, 70]},
+		"stream_deep": {"look": "water", "name": "Correnteza forte", "slow": {"k": 0.6, "foe_k": 0.55, "hold": 0.15, "immune": ["water", "flying"]}, "push": [120, 0]},
+		"ice_hole": {"look": "water", "name": "Água gelada", "slow": {"k": 0.6, "foe_k": 0.55, "hold": 0.15, "immune": ["water", "flying"]}},
 		"river": {
 			"look": "water",
 			"name": "Correnteza",
@@ -106,6 +112,8 @@
 		"mt_moon": {"liquid": "water", "props": {}, "text": "O lago subterrâneo deixa lento quem não é de Água nem Voador."},
 		"rocket_hideout": {"liquid": "grate", "props": {}, "text": "Os poços de rejeito têm grade: dá para andar por cima sem perder velocidade."},
 		"pokemon_tower": {"liquid": "mist", "props": {}, "text": "Poços de névoa deixam lento quem não é Fantasma, de Água nem Voador."},
+		"seafoam_islands": {"liquid": "ice_hole", "props": {}, "wall_foes": true, "tiles": {"ice": "ice", "thin": "thin_ice", "east": "stream_e", "south": "stream_s", "deep": "stream_deep", "hole": "ice_hole"}, "text": "O gelo escorrega (menos para quem é de Gelo), os canais arrastam e o gelo fino dos lagos cede."},
+		"victory_road": {"liquid": "lava", "props": {}, "text": "As frestas de lava dos salões de cima queimam quem não é de Fogo."},
 		"cerulean_cave": {"liquid": "river", "props": {}, "text": "O rio subterrâneo corre para leste e arrasta quem entra; deixa lento quem não é de Água nem Voador."}
 	}
 }

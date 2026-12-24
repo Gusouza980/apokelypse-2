@@ -98,6 +98,9 @@ func _player_tick(delta: float, veil: Vector3) -> void:
 	elif MapFx.swim_k[code] != 1.0 and (tm & MapFx.swim_types[code]) != 0:
 		_player.call("ground_speed", MapFx.swim_k[code], 0.1)
 		player_swim = true
+	if MapFx.slip_s[code] > 0.0 and (tm & MapFx.slip_imm[code]) == 0:
+		_player.call("ground_slip", MapFx.slip_s[code])
+		player_hit = true
 	var max_hp := float(_player.get("max_hp"))
 	if MapFx.psn_secs[code] > 0.0 and (tm & MapFx.psn_imm[code]) == 0:
 		_player.call("map_poison", maxf(MapFx.psn_flat[code], MapFx.psn_pct[code] * max_hp), MapFx.psn_every[code], MapFx.psn_secs[code])

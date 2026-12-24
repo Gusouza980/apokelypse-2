@@ -35,6 +35,14 @@ func _generate() -> void:
 		for site: Dictionary in region.sites:
 			rules.sites[site.id] = {"region":region.id, "duration_s":SiteTheme.of(site.id).run_s,
 				"reward":site.get("first_reward", {}), "requires":site.requires, "kind":site.kind}
+			if site.get("wip", false):
+				rules.sites[site.id].wip = true
+	rules.key_items = {}
+	for item: Dictionary in _json("key_items").items:
+		if item.get("on_win", false):
+			rules.key_items[item.id] = {"source":item.source, "on_win":true}
+			continue
+		rules.key_items[item.id] = {"source":item.source, "min_s":item.min_s, "needs_sites":item.needs_sites}
 	rules.cap = _json("upgrades").cap
 	var up := root.get_node("Upgrades")
 	for kind: String in ["poke","trainer"]:

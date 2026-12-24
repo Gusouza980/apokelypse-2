@@ -31,6 +31,15 @@ func _common_alive() -> int:
 	return Combat.common_alive()
 
 
+## × da horda no tema do local (SiteTheme.horde_k; 1 fora da Zona Safari).
+func _site_k() -> float:
+	return SiteTheme.current().horde_k
+
+
+func _alive_cap() -> int:
+	return roundi(float(RunConfig.diff.alive_cap) * _site_k())
+
+
 func _boss_pressure() -> float:
 	return Balance.spawn_boss_pressure if Combat.boss_alive(&"milestone") else 1.0
 
@@ -54,10 +63,10 @@ func _process(delta: float) -> void:
 		_tide_t -= delta
 		if _tide_t <= 0.0:
 			_tide()
-	var per_sec := Balance.spawn_rate(_time) * _boss_pressure() * RunConfig.diff.spawn
+	var per_sec := Balance.spawn_rate(_time) * _boss_pressure() * RunConfig.diff.spawn * _site_k()
 	_acc += per_sec * delta
 	var alive := _common_alive()
-	while _acc >= 1.0 and alive < RunConfig.diff.alive_cap:
+	while _acc >= 1.0 and alive < _alive_cap():
 		_acc -= 1.0
 		_spawn_one()
 		alive += 1
@@ -67,7 +76,7 @@ func _process(delta: float) -> void:
 func _tide() -> void:
 	_tide_t = _rng.randf_range(Balance.tide_every_lo, Balance.tide_every_hi)
 	var base := _rng.randf() * TAU
-	var n := mini(RunConfig.diff.alive_cap - _common_alive(), roundi(float(Balance.tide_base + int(floorf(_time / Balance.tide_per_secs))) * Balance.tide_k * RunConfig.diff.spawn))
+	var n := mini(_alive_cap() - _common_alive(), roundi(float(Balance.tide_base + int(floorf(_time / Balance.tide_per_secs))) * Balance.tide_k * RunConfig.diff.spawn * _site_k()))
 	for i in n:
 		_spawn_one(base + _rng.randf_range(-Balance.tide_spread, Balance.tide_spread))
 	var run := get_tree().get_first_node_in_group("run")
@@ -96,7 +105,7 @@ func _spawn_one(angle: Variant = null) -> void:
 	if cast != null and _plain(_horde.species_kind[sid]):
 		role = int(HordeSystem.KIND_OF.get(cast.wild_role(_time, _rng, _horde.role_counts()), -1))
 	# Campo cheio: quem nasce com 85% do teto ou mais vem reforçado, para a dificuldade não cair (spawner.js:153).
-	var packed := float(_common_alive()) >= float(RunConfig.diff.alive_cap) * Balance.packed_from
+	var packed := float(_common_alive()) >= float(_alive_cap()) * Balance.packed_from
 	var at := _ring_point(flies, angle)
 	# Brilhante (spawner.js rollShiny): um em `wild_one_in` vira um nó com a folha brilhante, no lugar do inimigo da horda.
 	if ShinyWild.roll(int(_horde.species_dex[sid])):
@@ -127,9 +136,11 @@ static func ring_point(tree: SceneTree, rng: RandomNumberGenerator, flies: bool,
 		var a := angle if i == 0 else angle + rng.randf_range(-0.9, 0.9)
 		var d := outer + rng.randf_range(Balance.ring_margin_min, Balance.ring_margin_max)
 		at = origin + Vector2(cos(a) * d, sin(a) * d * RING_Y)
+		if WorldGen.halls and not VictoryLayout.same_hall(at):
+			continue
 		if flies or map == null or not map.has_method("solid") or not map.solid(at):
 			return at
-	return at
+	return VictoryLayout.spawn_point(origin, outer, rng) if WorldGen.halls else at
 
 
 ## Raio do círculo que envolve a vista em px de mundo (câmera do jogo).

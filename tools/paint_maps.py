@@ -2091,8 +2091,10 @@ def load_kanto_sites() -> tuple[dict[str, tuple[int, int]], dict[str, list[str]]
     """Pontos dos locais em px de arte (pos / 2) e os locais que cada um exige, de data/regions.json."""
     data = json.loads(REGIONS_JSON.read_text(encoding="utf-8"))
     region = next(r for r in data["regions"] if r["id"] == "kanto")
-    pos = {s["id"]: (int(s["pos"][0]) // 2, int(s["pos"][1]) // 2) for s in region["sites"]}
-    req = {s["id"]: [str(x) for x in s["requires"]["sites"]] for s in region["sites"]}
+    # Local secreto (requires.keys) não entra: sem estrada nem clareira, para o mapa não o entregar antes da hora.
+    open_sites = [s for s in region["sites"] if not s["requires"].get("keys")]
+    pos = {s["id"]: (int(s["pos"][0]) // 2, int(s["pos"][1]) // 2) for s in open_sites}
+    req = {s["id"]: [str(x) for x in s["requires"]["sites"]] for s in open_sites}
     return pos, req
 
 

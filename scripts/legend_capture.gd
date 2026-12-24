@@ -94,17 +94,33 @@ static func unlocked(tree: SceneTree) -> bool:
 ## (Mewtwo), garantida se o jogador ainda não o tem, em qualquer dificuldade. Sem cena, como no web; entra no resumo do fim
 ## da run. Quem chama grava a vitória antes (a vitória é o que libera a captura). Devolve a captura ou null.
 static func final_win(tree: SceneTree) -> AllyMeta:
+	var hw: Dictionary = data()["final_win"]
+	return _win_roll(tree, int(hw["dex"]), bool(hw["first_guaranteed"]), str(data()["from_final"]))
+
+
+## A ave que é o chefe final do local (mapas secretos); 0 = nenhuma.
+static func site_boss(site_id: String) -> int:
+	return int((data()["site_win"]["sites"] as Dictionary).get(site_id, 0))
+
+
+## Vitória num mapa secreto com ave: a mesma rolagem do Mewtwo, garantida se o jogador ainda não a tem.
+static func site_win(tree: SceneTree, site_id: String) -> AllyMeta:
+	var boss := site_boss(site_id)
+	if boss == 0:
+		return null
+	return _win_roll(tree, boss, bool(data()["site_win"]["first_guaranteed"]), str(data()["site_win"]["from"]))
+
+
+static func _win_roll(tree: SceneTree, boss: int, sure: bool, from: String) -> AllyMeta:
 	var team := AllyTeam.of(tree)
 	if team == null or not unlocked(tree):
 		return null
 	var cfg := tree.root.get_node_or_null("RunConfig")
-	var hw: Dictionary = data()["final_win"]
-	var boss := int(hw["dex"])
 	var owned := cfg != null and bool(cfg.call("owns", Upgrades.root_of(boss)))
-	var out := roll(Rng.legend, chance_now(tree), bool(hw["first_guaranteed"]) and not owned)
+	var out := roll(Rng.legend, chance_now(tree), sure and not owned)
 	if not bool(out["success"]):
 		return null
-	var m := make_meta(boss, Rng.legend, str(data()["from_final"]))
+	var m := make_meta(boss, Rng.legend, from)
 	team.register_capture(m)
 	return m
 

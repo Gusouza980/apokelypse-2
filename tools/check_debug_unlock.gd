@@ -25,7 +25,7 @@ func _initialize() -> void:
 			total += 1
 			var open := Regions.is_open(fresh, s.id)
 			_check(open == (want_open or Regions.lock_reason(fresh, s.id) == ""), "local %s: is_open coerente com lock_reason" % s.id)
-			if want_open:
+			if want_open and not s.wip: # fase em obras não abre nem no debug
 				_check(open and Regions.lock_reason(fresh, s.id) == "", "debug: %s aberto" % s.id)
 	if not want_open:
 		_check(not Regions.is_open(fresh, "pewter_gym") and not Regions.is_open(fresh, "viridian_gym"), "fora do debug: Pewter e Viridian travados num save novo")

@@ -58,6 +58,7 @@ const _MARK_LEAD := 120
 
 var _end_left := 0.0
 var _end_shown := false
+var found_keys: Array[String] = [] ## itens-chave achados nesta run (KeyItems.find)
 var _hid_for_end := false ## hide_for_end já rodou (os autoloads voltam em _exit_tree)
 
 const Offer := preload("res://scripts/level_offer.gd")
@@ -134,6 +135,8 @@ func _ready() -> void:
 	var ev := SiteEvent.make(theme.event_id)
 	if ev != null:
 		add_child(ev)
+	KeySpot.place(get_parent(), theme.site) # item-chave enterrado neste local (Dentes de Ouro, na Floresta)
+	TideWhirl.place(get_parent(), theme.site) # item-chave no redemoinho (Carta das Marés, em Cerulean)
 	# Meowth ladrão e emboscadas da Equipe Rocket (blocos `thief` e `ambush` do tema; plano kanto, K6).
 	if not theme.thief_cfg.is_empty():
 		var thief := ThiefSchedule.new()
@@ -295,7 +298,7 @@ func next_boss_at(t: float) -> float:
 ## Fim do tempo do local: a luta do líder (ginásio com luta nos dados), o final próprio do tema (Floresta: Beedrill-rei)
 ## ou o Mewtwo de sempre.
 func _begin_finale() -> void:
-	if league_stage >= 0 or (theme != null and theme.gym_finale()):
+	if league_stage >= 0 or (theme != null and theme.arena_finale()):
 		_begin_gym()
 	elif theme != null and theme.own_finale():
 		_begin_own_finale()
@@ -688,6 +691,8 @@ func _show_end() -> void:
 				site = Regions.record_win(save.call("data"), str(cfg.site), str(cfg.mode), int(Time.get_unix_time_from_system() * 1000.0))
 			# Dificuldade (data/difficulty.json reward; plano dificuldades): × moedas, tickets por sobreviver e o ticket ×10
 			# da vitória (o commit do record_run grava o contador do RunConfig).
+			if cfg:
+				KeyItems.note_run(save.call("data"), str(cfg.site), time)
 			var diff: Difficulty = cfg.diff if cfg else Difficulty.of("easy")
 			var win_t10 := diff.win_ticket10 if won and cfg else 0
 			if win_t10 > 0:
@@ -708,6 +713,10 @@ func _show_end() -> void:
 					_payout["tcg_chest"] = tcg_chest
 			if not site.is_empty():
 				_payout["site"] = site
+			for id: String in site.get("keys", []): # as penas das aves: a vitória as entrega
+				found_keys.append(id)
+			if not found_keys.is_empty():
+				_payout["key_items"] = found_keys
 			if not mastery.is_empty():
 				_payout["mastery"] = mastery
 			if raised:
@@ -716,6 +725,10 @@ func _show_end() -> void:
 			# do Mewtwo em qualquer dificuldade, depois do record_win, que concluiu a região e liberou a captura.
 			if won and cfg and _final_site(str(cfg.site)):
 				LegendCapture.final_win(get_tree())
+			elif won and cfg and LegendCapture.site_boss(str(cfg.site)) > 0:
+				LegendCapture.site_win(get_tree(), str(cfg.site))
+				if not LegendCapture.unlocked(get_tree()):
+					_payout["capture_locked"] = str(Stats.mon_of(LegendCapture.site_boss(str(cfg.site))).get("name", ""))
 			# Companheiros e lendários capturados (vitória, derrota ou abandono): a forma inicial vai para o jogador (T6).
 			var team := AllyTeam.of(get_tree())
 			if team != null and not team.caught.is_empty():

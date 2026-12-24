@@ -95,7 +95,9 @@ func tick(delta: float) -> void:
 				_poll = 0.0
 		if is_instance_valid(v.league_brain) and v.bars_lost != v.league_brain.bars_lost:
 			v.bars_lost = v.league_brain.bars_lost
-			v.boost = "+%d%% DANO E RITMO" % roundi((v.league_brain.bar_factor - 1.0) * 100.0)
+			# Guardião da Estrada Vitória: sem o bônus das barras de quem veio antes dele na Liga ("bar_base").
+			var up := roundi((v.league_brain.bar_factor / float(v.league_brain.get_meta("bar_base", 1.0)) - 1.0) * 100.0)
+			v.boost = "+%d%% DANO E RITMO" % up if up > 0 else ""
 			dirty = true
 		if is_instance_valid(v.league_brain) and v.league_brain.kit:
 			var on := v.league_brain.move_label_t > 0.0

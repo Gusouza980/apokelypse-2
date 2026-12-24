@@ -9,6 +9,8 @@ extends MultiMeshInstance2D
 const Gen := preload("res://scripts/world_gen.gd")
 const SHADER := preload("res://shaders/scenery_deco.gdshader")
 const CAVE_ART := preload("res://assets/maps/cerulean.png")
+const PLANT_ART := preload("res://assets/maps/power_plant.png")
+const FOAM_ART := preload("res://assets/maps/seafoam.png")
 const PX := 2
 const CELL := 16 ## célula do atlas, em px de arte
 const SIZE := CELL * PX ## lado do quad, em px de mundo
@@ -132,6 +134,11 @@ var _p_monolith := 0.0
 var lights := PackedVector4Array()
 var lights_version := 0
 var _dark := false
+## Usina (plano 2026-12-22-kanto-mapas-secretos, S1v): as peças vêm de PlantLayout e usam a célula grande SPIRE com o atlas
+## dela; qual peça é vai no código de `pack`.
+var _plant := false
+var _foam := false ## Ilhas Espuma (S3v): o mesmo, com as peças de SeafoamArt
+var _climb := false ## Estrada Vitória (S4v): o mesmo, com as peças de VictoryArt
 
 
 func _ready() -> void:
@@ -206,11 +213,24 @@ func use_theme(theme: SiteTheme) -> void:
 	_p_spring = theme.deco_spring
 	_p_monolith = theme.deco_monolith
 	_dark = theme.dark > 0.0
+	_plant = theme.site == PlantLayout.SITE
+	_foam = theme.site == SeafoamLayout.SITE
+	_climb = theme.site == VictoryLayout.SITE
 	if not _dark:
 		lights.resize(0)
+	if theme.site == SafariLayout.SITE:
+		# Peças de SafariLayout, com o atlas e o shader delas: nada do mato de sempre entra.
+		texture = SafariLayout.ART
+		_mat.shader = preload("res://shaders/scenery_deco_safari.gdshader")
+		return
 	if _mat != null:
 		_mat.set_shader_parameter("glow_cell", GLOW if _p_glow > 0.0 else -1)
-		_mat.set_shader_parameter("float_cell", FLOATSTONE if _p_floatstone > 0.0 else -1)
+		_mat.set_shader_parameter("float_cell", FLOATSTONE if _p_floatstone > 0.0 or _plant or _foam or _climb else -1)
+		_mat.set_shader_parameter("plant", _plant or _foam or _climb)
+		_mat.set_shader_parameter("foam_set", _foam or _climb)
+		_mat.set_shader_parameter("fire_piece", VictoryArt.Piece.BRAZIER if _climb else -1)
+		if _plant or _foam or _climb:
+			_mat.set_shader_parameter("formations", PLANT_ART if _plant else (FOAM_ART if _foam else VictoryArt.ART))
 		_mat.set_shader_parameter("moss_cell", MOSS if _p_moss > 0.0 else -1)
 		_mat.set_shader_parameter("moss_cell_b", MOSS_B if _p_moss > 0.0 else -1)
 		var mask := 0
@@ -249,6 +269,10 @@ func _collect_lights(buf: PackedFloat32Array) -> void:
 	var n := buf.size() / INSTANCE_FLOATS
 	for i in n:
 		var o := i * INSTANCE_FLOATS
+		if _climb:
+			if int(buf[o + 9]) == VictoryArt.Piece.BRAZIER:
+				lights.append(Vector4(buf[o + 10], buf[o + 11] - VictoryArt.LIGHT_LIFT, 190.0, 1.0))
+			continue
 		var k := LIGHT_CELLS.find(int(buf[o + 8]))
 		if k >= 0:
 			lights.append(Vector4(buf[o + 10], buf[o + 11] - LIGHT_LIFT, LIGHT_R[k], LIGHT_TONE[k]))
@@ -282,6 +306,8 @@ func pack(spots: Array[Vector3]) -> PackedFloat32Array:
 		if cell >= SPIRE and cell <= MONOLITH:
 			var phase := PmdHash.unit(int(s.x), int(s.y), 61) * 6.2832
 			buf[o + 9] = (floori(phase * 1.27) % 2) + (2 if phase > PI else 0)
+			if _plant or _foam or _climb:
+				buf[o + 9] = roundf((s.z - float(cell)) * 256.0) # peça + 32 × setor; sem espelho, a luz vem de cima-esquerda
 		buf[o + 10] = s.x
 		buf[o + 11] = s.y
 	return buf
@@ -299,6 +325,14 @@ func _new_multimesh(count: int) -> MultiMesh:
 ## Peças de um tile de chão. As regras seguem o web quando há (capim: world.js placeProps).
 func tile(tx: int, ty: int, spots: Array[Vector3]) -> void:
 	if Gen.terrain(tx, ty) != Gen.FLOOR or Gen.is_tree(tx, ty):
+		return
+	if _plant:
+		PlantLayout.pieces(tx, ty, SPIRE, spots)
+	if _foam:
+		SeafoamArt.pieces(tx, ty, SPIRE, spots)
+		return
+	if _climb:
+		VictoryArt.pieces(tx, ty, SPIRE, spots)
 		return
 	var h := PmdHash.unit(tx, ty, 950)
 	var clearing := Vector2(tx, ty).length() < 8.5

@@ -37,15 +37,30 @@ const COIN_SPIN := 0.9
 const COIN_BOUNCE := 0.8
 const COIN_HOP := 3.0
 
+## Item-chave no chão (_draw_key): passos por respiração, raios do anel de traços em cada passo, meio-tamanho da poça de
+## luz, altura da seta e o quanto ela sobe em cada passo (px de mundo).
+const KEY_STEPS := 8
+const KEY_RINGS: Array[Vector2] = [Vector2(30, 18), Vector2(38, 23), Vector2(46, 28)]
+const KEY_DASHES := 14
+const KEY_POOL := Vector2(34, 20)
+const KEY_MARK_Z := 12
+const KEY_MARK_Y := -24.0
+const KEY_BOB: Array[float] = [0.0, 0.0, 2.0, 4.0, 6.0, 6.0, 4.0, 2.0]
+
 ## Som de cada coleta (game.js PICK_SFX: item = objeto segurado, active = ativo).
 const PICK_SFX := {"coin": Sfx.COIN, "heal": Sfx.HEAL, "bomb": Sfx.BREAK, "magnet": Sfx.CONFIRM, "ticket": Sfx.SHINY,
-	"ticket10": Sfx.LEGEND, "held": Sfx.LEGEND, "rrTok": Sfx.CONFIRM, "banTok": Sfx.SELECT, "active": Sfx.CLICK}
+	"ticket10": Sfx.LEGEND, "held": Sfx.LEGEND, "rrTok": Sfx.CONFIRM, "banTok": Sfx.SELECT, "active": Sfx.CLICK, "key": Sfx.LEGEND}
 var kind := "heal"
 var pulled := false
 var value := 1 ## moedas (só no kind "coin")
+var key_id := "" ## item-chave (só no kind "key", KeyItems.drop)
 var _vel := Vector2.ZERO
 var _glow := Color.TRANSPARENT ## cor do brilho (só nas fichas de chefe)
 var _t := 0.0
+var _mark: Sprite2D ## seta sobre o item-chave
+var _key_floor := -1 ## o item-chave tem peça de chão: -1 ainda não visto
+
+static var _pool_tex: Texture2D
 
 
 func setup(drop_kind: String) -> void:
@@ -53,6 +68,12 @@ func setup(drop_kind: String) -> void:
 	add_to_group("pickup") # o Superímã (active_bag.gd) puxa todos
 	texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
 	_glow = TOKEN_GLOW.get(kind, Color.TRANSPARENT)
+	if kind == "key":
+		_mark = Sprite2D.new()
+		_mark.texture = Icon.texture("key_mark")
+		_mark.scale = Vector2(2, 2)
+		_mark.z_index = KEY_MARK_Z
+		add_child(_mark)
 	queue_redraw()
 
 
@@ -63,9 +84,12 @@ func _process(delta: float) -> void:
 			_t = fmod(absf(global_position.x * 0.13 + global_position.y * 0.07), TAU)
 		_t += delta * COIN_CLOCK
 		queue_redraw()
-	elif _glow.a > 0.0 or kind == "active" or kind == "held":
+	elif _glow.a > 0.0 or kind == "active" or kind == "held" or kind == "key":
 		_t = fmod(_t + delta, GLOW_PERIOD)
 		queue_redraw()
+		if _mark != null:
+			_mark.visible = not pulled
+			_mark.position = Vector2(1.0, KEY_MARK_Y - 12.0 - KEY_BOB[_key_step()])
 	var player := get_tree().get_first_node_in_group("player") as Node2D
 	if player == null:
 		return
@@ -108,6 +132,8 @@ func _collect(player: Node) -> void:
 		_collect_active(player)
 	elif kind == "held":
 		_collect_held(player)
+	elif kind == "key":
+		KeyItems.find(get_tree(), key_id)
 	elif kind == "coin":
 		var run_coin := get_tree().get_first_node_in_group("run")
 		if run_coin and run_coin.has_method("add_coins"):
@@ -209,6 +235,60 @@ func _draw_held() -> void:
 			draw_rect(Rect2(p - Vector2(0.5, s), Vector2(1.0, s * 2.0)), Color(1, 1, 0.8, 0.9))
 
 
+## Item-chave (KeyItems), peça única da run. Fica CAÍDO no piso, e não flutuando num halo como as fichas: a peça de chão
+## ("key_<id>_floor" em pixel_icon.gd; sem ela, o ícone) com a sombra de contato na própria silhueta, sobre uma poça de luz
+## pontilhada. Para achar de longe, um anel de traços corre o chão a cada respiração e uma seta dourada paira em cima
+## (`_mark`, nó à parte para ficar acima da horda); tudo anda em passos de 2 px. Puxado pelo ímã, sai do chão e vira o ícone.
+func _draw_key() -> void:
+	var floor_id := "key_%s_floor" % key_id
+	var tex := Icon.texture(floor_id) if not pulled and _key_lies(floor_id) else UiIcons.key_icon(key_id)
+	var size := tex.get_size() * 2.0
+	var at := (-size * 0.25).round() * 2.0
+	if pulled:
+		draw_texture_rect(tex, Rect2(at + Vector2(0, 6), size), false, Color(0, 0, 0, 0.35))
+		draw_texture_rect(tex, Rect2(at, size), false)
+		return
+	var step := _key_step()
+	draw_texture_rect(_key_pool(), Rect2(-KEY_POOL, KEY_POOL * 2.0), false, Color(UiStyle.GOLD, 0.5 if step < KEY_RINGS.size() else 0.36))
+	if step < KEY_RINGS.size():
+		var ring := KEY_RINGS[step]
+		var ring_col := Color(COIN_LITE, 0.95 - 0.28 * float(step))
+		for k in KEY_DASHES:
+			var p := Vector2.from_angle((float(k) + 0.5) / float(KEY_DASHES) * TAU) * ring
+			draw_rect(Rect2((p * 0.5).round() * 2.0 - Vector2(3, 1), Vector2(6, 2)), ring_col)
+	draw_texture_rect(tex, Rect2(at + Vector2(2, 4), size), false, Color(0, 0, 0, 0.45))
+	draw_texture_rect(tex, Rect2(at, size), false)
+
+
+func _key_step() -> int:
+	return int(_t / GLOW_PERIOD * float(KEY_STEPS)) % KEY_STEPS
+
+
+## A peça de chão existe para este item (guardado: _draw_key roda por quadro).
+func _key_lies(floor_id: String) -> bool:
+	if _key_floor < 0:
+		_key_floor = 1 if Icon.has(floor_id) else 0
+	return _key_floor == 1
+
+
+## Poça de luz no piso: elipse pontilhada (xadrez de 1 px de arte, mais aberto na borda), feita uma vez.
+static func _key_pool() -> Texture2D:
+	if _pool_tex != null:
+		return _pool_tex
+	var w := int(KEY_POOL.x)
+	var h := int(KEY_POOL.y)
+	var img := Image.create(w, h, false, Image.FORMAT_RGBA8)
+	img.fill(Color(0, 0, 0, 0))
+	for y in h:
+		for x in w:
+			var d := Vector2((float(x) + 0.5) / float(w) - 0.5, (float(y) + 0.5) / float(h) - 0.5).length() * 2.0
+			var dot := (x + y) % 2 == 0 if d < 0.72 else (x % 2 == 0 and (y + x / 2) % 2 == 0)
+			if d < 1.0 and dot:
+				img.set_pixel(x, y, Color.WHITE)
+	_pool_tex = ImageTexture.create_from_image(img)
+	return _pool_tex
+
+
 ## Octógono de meio-lado `half` em volta de `c` (cantos cortados em 3 px), sem alocar Array.
 func _held_octagon(c: Vector2, half: float, col: Color) -> void:
 	var cut := 3.0
@@ -242,6 +322,9 @@ func _draw() -> void:
 		return
 	if kind == "held":
 		_draw_held()
+		return
+	if kind == "key":
+		_draw_key()
 		return
 	var tex := Icon.texture(kind)
 	var lift := 0.0

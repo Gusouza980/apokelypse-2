@@ -68,6 +68,17 @@ uniform vec3 veil = vec3(0.0, 0.0, -1.0);
 // azul-claro; a água vira rio subterrâneo que corre (correnteza em listras, plâncton que brilha, espuma clara na margem); o
 // muro vira paredão de colunas de cristal (prismas sextavados na cara, o topo de rocha com drusas e veios violeta, f_litter[2],
 // que pulsam). Sem sombra de nuvem (subterrâneo).
+// 14 = Usina (S1v do plano 2026-12-22-kanto-mapas-secretos): galpão velho. Chapas compridas de aço esverdeado em fiadas
+// desencontradas, em f_moss (5 tons), com a ferrugem (f_litter[1]) que sai das juntas e escorre; onde a chapa foi arrancada
+// aparece o contrapiso de concreto (f_litter[2]); óleo empoçado; feixes de cabos que levam aos geradores (canais B e A de
+// map_tex, PlantLayout) e acendem em f_litter[3] quando o gerador liga; a água vira tanque de óleo; o muro vira galpão de
+// telha metálica com encanamento. Sem sombra de nuvem.
+// 15 = Zona Safari (S2v do mesmo plano): savana ao fim da tarde (terrain_safari.gdshaderinc). Capim seco em f_moss, terra
+// batida vermelha com pegadas de casco nas trilhas, barro rachado na margem e barranco de arenito no lugar do muro.
+// 16 = Ilhas Espuma (S3v do mesmo plano): gruta marinha de colunas de basalto, areia preta, gelo do mar e canais com
+// correnteza (terrain_seafoam.gdshaderinc).
+// 17 = Estrada Vitória (S4v do mesmo plano): via cerimonial de pedra clara dentro da montanha, salas do portão e entulho
+// (terrain_victory.gdshaderinc).
 uniform int ground_style = 0;
 uniform vec3 f_moss[5];
 uniform vec3 f_litter[4];
@@ -1665,6 +1676,11 @@ vec3 cerulean_wall(vec3 col, ivec2 ap, ivec2 tile, ivec2 lp, float t) {
 	return outc;
 }
 
+#include "res://shaders/terrain_plant.gdshaderinc"
+#include "res://shaders/terrain_safari.gdshaderinc"
+#include "res://shaders/terrain_seafoam.gdshaderinc"
+#include "res://shaders/terrain_victory.gdshaderinc"
+
 vec3 wall(ivec2 ap, ivec2 tile, ivec2 lp, out bool hole) {
 	hole = false;
 	bool n = kind_at(tile + ivec2(0, -1)) == WALL;
@@ -2061,6 +2077,12 @@ vec3 water(ivec2 ap, ivec2 tile, ivec2 lp, float t, out bool hole) {
 		}
 		return pc;
 	}
+	if (ground_style == 14) {
+		return plant_sump(ap, d, t);
+	}
+	if (ground_style == 15) {
+		return safari_water(ap, d, t);
+	}
 	if (ground_style == 4) {
 		// Tanque de resfriamento: borda de faixa de segurança (3 px) e lábio de aço; água escura, ondas lentas e
 		// faíscas azuis que estalam na superfície.
@@ -2148,9 +2170,24 @@ void fragment() {
 	float t = TIME;
 	vec3 col = vec3(0.0);
 	bool hole = false;
-	if (kind == WALL) {
+	bool safari = ground_style == 15;
+	bool seafoam = ground_style == 16;
+	bool victory = ground_style == 17;
+	if (kind == WALL && safari) {
+		col = safari_wall(ap, tile, lp, t, hole);
+	} else if (kind == WALL && seafoam) {
+		col = foam_wall(ap, tile, lp, t, hole);
+	} else if (kind == WALL && victory) {
+		col = vi_wall(ap, tile, lp, t, hole);
+	} else if (kind == LIQUID && victory) {
+		col = vi_lava(ap, tile, lp, sc_bayer(ap), t);
+		if (col.x < 0.0) { // fora da margem, no mesmo tile: é piso
+			hole = true;
+			col = vec3(99.0);
+		}
+	} else if (kind == WALL) {
 		col = wall(ap, tile, lp, hole);
-	} else if (kind == LIQUID) {
+	} else if (kind == LIQUID && !seafoam) {
 		col = water(ap, tile, lp, t, hole);
 	}
 	bool wet = kind == LIQUID && !hole;
@@ -2167,6 +2204,7 @@ void fragment() {
 	bool hideout = ground_style == 11;
 	bool tower = ground_style == 12;
 	bool cerulean = ground_style == 13;
+	bool plant = ground_style == 14;
 	if (wet) {
 		col *= water_tint;
 	} else if (kind == WALL && pooly && !hole) {
@@ -2191,6 +2229,8 @@ void fragment() {
 		col = tower_wall(col, ap, tile, lp, t);
 	} else if (kind == WALL && cerulean && !hole) {
 		col = cerulean_wall(col, ap, tile, lp, t);
+	} else if (kind == WALL && plant && !hole) {
+		col = plant_wall(ap, tile, lp, t);
 	} else if (kind == WALL && forest) {
 		col *= vec3(0.64, 0.72, 0.66); // pedra à sombra da mata
 	} else if (kind == WALL && rocky && !hole) {
@@ -2200,6 +2240,16 @@ void fragment() {
 	}
 	if (hall >= 0 && (kind == FLOOR || hole)) {
 		col = league_tiles(vec2(ap), t);
+	} else if (plant && (kind == FLOOR || hole)) {
+		col = plant_ground(ap, tile, lp, t);
+	} else if (safari && (kind == FLOOR || hole)) {
+		bool ledge = false;
+		if (kind == FLOOR && min(min(lp.x, 15 - lp.x), min(lp.y, 15 - lp.y)) < 5) col = safari_ledge(ap, tile, lp, t, ledge);
+		if (!ledge) col = safari_ground(ap, tile, lp, t);
+	} else if (seafoam && (kind != WALL || hole)) {
+		col = foam_floor(ap, tile, lp, wet, t);
+	} else if (victory && (kind == FLOOR || hole)) {
+		col = vi_floor(ap, tile, lp, t, hole ? col.x : 99.0);
 	} else if (kind == FLOOR || hole) {
 		col = forest ? forest_ground(ap, tile, lp, t) : (rocky ? rock_ground(ap, tile, lp) : (pooly ? pool_ground(ap, tile, lp, t) : (steel ? steel_ground(ap, tile, lp, t) : (garden ? garden_ground(ap, tile, lp, t) : (swamp ? swamp_ground(ap, tile, lp, t) : (city ? city_ground(ap, tile, lp, t) : (volcano ? volcano_ground(ap, tile, lp, t) : (quarry ? quarry_ground(ap, tile, lp, t) : (cave ? cave_ground(ap, tile, lp, t) : (hideout ? hideout_ground(ap, tile, lp, t) : (tower ? tower_ground(ap, tile, lp, t) : (cerulean ? cerulean_ground(ap, tile, lp, t) : ground(ap, tile, lp, kind, t)))))))))))));
 	}
@@ -2209,7 +2259,7 @@ void fragment() {
 		col = sc_weather(col, ap, kind == WALL ? 0.35 : 0.0, true, t);
 	}
 	// Sombra de nuvem em terra (na água vira reflexo, acima). Na mata a copa já cobre o céu.
-	if (!wet && !forest && !pooly && !steel && !garden && !swamp && !city && !volcano && !quarry && !cave && !hideout && !tower && !cerulean && sc_cloud(vec2(ap) * SC_PX, t) > sc_bayer(ap + ivec2(2, 1))) {
+	if (!wet && !forest && !pooly && !steel && !garden && !swamp && !city && !volcano && !quarry && !cave && !hideout && !tower && !cerulean && !plant && !safari && !seafoam && !victory && sc_cloud(vec2(ap) * SC_PX, t) > sc_bayer(ap + ivec2(2, 1))) {
 		col *= CLOUD_SHADE;
 	}
 	COLOR = vec4(col, 1.0);

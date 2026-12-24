@@ -4,6 +4,9 @@ extends SceneTree
 ## perto), mira no inimigo mais perto e escolhe sempre a primeira carta de nível, até `--secs` de tempo de jogo, com o elenco da run e todas as personalidades. Mostra
 ## uma linha por minuto (nível, abates, vivos, vida, tramo) para olhar o balanço. Sem janela e sem pressa:
 ##   godot --headless --fixed-fps 60 --path . --script res://tools/sim_run.gd -- --mode=easy --secs=900 --seed=1 --dex=4
+## --level=N: 15 s antes do fim da horda o bot sobe até o nível N (chega ao chefe com a construção de quem jogou bem).
+## --immortal=1: a vida volta a um valor enorme a cada quadro e o dano do duelo é somado, em barras de vida cheias (mede a duração e a
+## pressão de um chefe a que o bot não chega vivo; ele não desvia nem usa as regras da arena).
 ## Não mexe em `save.json`: usa o save padrão na memória (como a stress_horde).
 
 var _secs := 900.0
@@ -14,6 +17,14 @@ var _dex := 4
 var _no_buffs := false ## --nobuffs=1: sem potenciadores nas cartas (comparar o balanço, plano potenciadores T5)
 var _allies := 0 ## --allies=N (0 a 2): N companheiros desde o começo (plano companheiros-captura, T7)
 var _ally_mode := 0 ## --allymode=0|1|2: Agressivo, Defensor, Suporte
+var _immortal := false
+var _level := 0
+var _horde_bars := 0.0 ## barras de vida levadas da horda, antes do duelo
+var _horde_kos := 0 ## golpes da horda que tirariam a vida cheia inteira
+var _worst := 0.0
+const BIG := 1.0e6
+var _duel_bars := 0.0
+var _duel_hits := 0
 var _legacy := false ## --legacy=1: o elenco fixo de 5 espécies de antes do plano (sem escala, sem personalidades)
 var _scene: Node
 var _director: Node
@@ -54,6 +65,10 @@ func _initialize() -> void:
 			_allies = clampi(int(arg.substr(9)), 0, 2)
 		elif arg.begins_with("--allymode="):
 			_ally_mode = int(arg.substr(11))
+		elif arg.begins_with("--level="):
+			_level = int(arg.substr(8))
+		elif arg == "--immortal=1":
+			_immortal = true
 		elif arg == "--nobuffs=1":
 			_no_buffs = true
 		elif arg == "--legacy=1":
@@ -134,9 +149,25 @@ func _physics_process(_delta: float) -> bool:
 	_peak = maxi(_peak, int(_horde.call("alive_count")))
 	if _duel_t0 >= 0.0 and _director.get_node_or_null("Gym") != null:
 		_duel_frames += 1
+	if _immortal and not bool(_player.get("down")):
+		var full := float(_player.get("max_hp"))
+		var lost := BIG - float(_player.get("hp"))
+		# lost perto de BIG: a regeneração cortou a vida no máximo, não foi golpe.
+		if _duel_t0 >= 0.0 and lost > 0.5 and lost < BIG * 0.5:
+			_duel_bars += lost / full
+			_duel_hits += 1
+			_worst = maxf(_worst, lost / full)
+		elif lost > 0.5 and lost < BIG * 0.5:
+			_horde_bars += lost / full
+			_horde_kos += int(lost >= full)
+		_player.set("hp", BIG)
+		if _duel_frames > 60 * 900:
+			return _end("PASSOU DE 900 s DE DUELO", t)
 	if bool(_player.get("down")):
 		return _end("MORREU", t)
-	if t >= _secs:
+	if _level > 0 and int(_director.get("level")) < _level and _duel_t0 < 0.0 and t >= SiteTheme.of(_site).run_s - 15.0:
+		_director.call("add_xp", float(_director.get("xp_next")))
+	if t >= _secs and _duel_t0 < 0.0:
 		return _end("FIM", t)
 	if t >= _next_row:
 		_next_row += _row_every
@@ -194,6 +225,10 @@ func _end(why: String, t: float) -> bool:
 		var body: Node2D = battle.get("body") as Node2D if battle != null else null
 		var pct := 100.0 * float(body.get("hp")) / maxf(1.0, float(body.get("max_hp"))) if body != null and is_instance_valid(body) else -1.0
 		print("SIM %s duelo: %.0f s de duelo; o último foi %s com %.0f%% de vida" % [_mode, _duel_frames / 60.0, _duel_name, pct])
+		if _immortal:
+			print("SIM %s %s duelo: %d golpes levados, %.1f barras de vida, %.2f por minuto, pior golpe %.2f, nível %d" % [_mode, _site, _duel_hits, _duel_bars, _duel_bars / maxf(0.01, _duel_frames / 3600.0), _worst, int(_director.get("level"))])
+	if _immortal:
+		print("SIM %s %s horda: %.1f barras de vida, %d golpes de vida cheia" % [_mode, _site, _horde_bars, _horde_kos])
 	print("SIM %s %s em t=%ds nivel=%d abates=%d" % [_mode, why, int(t), int(_director.get("level")), int(_director.get("kills"))])
 	quit()
 	return true

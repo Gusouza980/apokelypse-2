@@ -12,6 +12,7 @@ extends RefCounted
 ## variante brilhante com `mega`, em <id>/mega/s/. Carregam sob demanda (load na troca de folha), fora do atlas da horda.
 
 const PATH := "res://data/skins.json"
+const PORT_PATH := "res://data/skins_port.json" ## visuais exclusivos do port (mapas secretos), fora do que o importador regenera
 const ROOT := "res://assets/pokemon/%d/%s/%s.png"
 const SHINY_ROOT := "res://assets/pokemon/%d/%s/s/%s.png"
 const MEGA_SHINY_ROOT := "res://assets/pokemon/%d/%s/mega/s/%s.png"
@@ -59,9 +60,14 @@ static func ensure() -> void:
 	if _loaded:
 		return
 	_loaded = true
-	var parsed: Variant = JSON.parse_string(FileAccess.get_file_as_string(PATH))
+	_read(PATH)
+	_read(PORT_PATH)
+
+
+static func _read(path: String) -> void:
+	var parsed: Variant = JSON.parse_string(FileAccess.get_file_as_string(path))
 	if not (parsed is Dictionary):
-		push_error("Skins: %s inválido" % PATH)
+		push_error("Skins: %s inválido" % path)
 		return
 	for row: Variant in (parsed as Dictionary).get("skins", []):
 		if not (row is Dictionary):
@@ -445,6 +451,8 @@ static func how_text(id: String) -> String:
 	var sk := by_id(id)
 	if sk == null:
 		return ""
+	if str(sk.how.get("via", "")) == "secret":
+		return "Prêmio de um lugar secreto de Kanto." # sem o nome: o mapa ainda pode estar como "???"
 	if not sk.how.is_empty():
 		var ev := str(sk.how.get("id", ""))
 		if HOW_BY_EVENT.has(ev):

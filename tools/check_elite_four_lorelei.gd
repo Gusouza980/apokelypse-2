@@ -134,6 +134,7 @@ func _run() -> void:
 	var cfg := root.get_node("RunConfig")
 	cfg.set("mode", "normal")
 	root.get_node("Rng").set("fixed_seed", 7)
+	root.get_node("Rng").call("begin_run") # o autoload já sorteou a semente antes deste ponto
 	Gyms.ensure()
 	_lorelei = Gyms.league[0]
 	_holder = Node2D.new()
@@ -476,7 +477,7 @@ func _run() -> void:
 			_idle(g)
 			_reset_player(Vector2(30, 20))
 			_check(g._kit_start(i), "%s não saiu" % mv.id)
-			for f in 26:
+			for f in mini(26, floori(maxf(Gyms.league_tele_min, mv.tele) * 60.0) - 1): # só dentro do aviso do próprio golpe
 				_tick(g, 1)
 				_check(_pl.hits == 0, "%s feriu no aviso (quadro %d)" % [mv.id, f])
 		_free(g)

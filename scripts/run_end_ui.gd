@@ -458,6 +458,9 @@ func _paint_rewards(payout: Dictionary) -> void:
 		_badge("+%d ticket ×10 do %s" % [int(payout["mode_t10"]), _mode_name()])
 	if payout.has("cap"):
 		_badge("Teto de melhorias da linha: %d" % int(payout["cap"]))
+	# Itens-chave achados na run (KeyItems): valem mesmo na derrota.
+	for id: String in payout.get("key_items", []):
+		_badge("Item-chave encontrado: %s" % KeyItems.of(id).name, UiIcons.key_icon(id))
 	# Local do mapa regional vencido (Regions.record_win; plano kanto, K1).
 	var site: Dictionary = payout.get("site", {})
 	if not site.is_empty():
@@ -487,6 +490,15 @@ func _paint_rewards(payout: Dictionary) -> void:
 			_badge("+%d moedas do local" % int(site["coins"]))
 		if int(site.get("ticket10", 0)) > 0:
 			_badge("+%d ticket ×10 do local" % int(site["ticket10"]))
+		if str(site.get("skin", "")) != "":
+			_badge("Visual %s: %s" % [Skins.display_name(str(site["skin"])), str(Stats.mon_of(int(site["skin_dex"])).get("name", ""))], null,
+				_look_niche(int(site["skin_dex"]), str(site["skin"])))
+		if payout.has("capture_locked"):
+			_badge("A captura de %s se libera na Caverna Cerúlea" % str(payout["capture_locked"]))
+		if not (site.get("keys", []) as Array).is_empty() and bool(site.get("world_hint", false)):
+			_badge("Novo boato no mapa-múndi")
+		if bool(site.get("rumor", false)):
+			_badge("Novo boato no mapa de Kanto")
 		# Vitória numa dificuldade que não entrega o prêmio do local (Fácil): ele fica guardado (plano dificuldades).
 		if bool(site.get("gift_held", false)):
 			_badge("Prêmio do local guardado: vença no %s" % gift_modes_text())
@@ -598,23 +610,50 @@ static func gift_modes_text() -> String:
 	return " ou ".join(names)
 
 
-func _badge(text: String, icon: Texture2D = null) -> void:
+## Nicho do visual ganho: o Pokémon parado, de frente, já com ele. Escala inteira (o Lapras é grande e sai em 1×).
+func _look_niche(dex: int, skin: String) -> Control:
+	var tex := HudKit.idle_portrait(dex, false, skin)
+	if tex == null:
+		return null
+	var box := PanelContainer.new()
+	var style := UiStyle.box(Color("4a4a2c"), UiStyle.GOLD, 2, 0).duplicate() as StyleBoxFlat
+	style.set_content_margin_all(6)
+	box.add_theme_stylebox_override("panel", style)
+	var pic := TextureRect.new()
+	pic.texture = tex
+	pic.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	pic.custom_minimum_size = Vector2(tex.get_size()) * (2.0 if tex.get_height() <= 28 else 1.0)
+	pic.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	pic.stretch_mode = TextureRect.STRETCH_SCALE
+	pic.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	box.add_child(pic)
+	return box
+
+
+## Selo dourado de recompensa. `icon` ou `side` (um quadro pronto) fica à esquerda dele.
+func _badge(text: String, icon: Texture2D = null, side: Control = null) -> void:
 	_reward_lines.append(text)
 	var l := UiStyle.label(" %s " % text, UiStyle.bold, 11, Color("2a1f05"))
 	l.add_theme_stylebox_override("normal", UiStyle.box(UiStyle.GOLD, UiStyle.GOLD, 0, 0))
-	if icon == null:
+	if icon == null and side == null:
 		_badges.add_child(l)
 		return
 	var row := HBoxContainer.new()
 	row.add_theme_constant_override("separation", 4)
+	l.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	if side != null:
+		row.add_child(side)
+		row.add_child(l)
+		_badges.add_child(row)
+		return
 	var pic := TextureRect.new()
 	pic.texture = icon
 	pic.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
-	pic.custom_minimum_size = Vector2(40, 40)
+	# O ícone de 12 px (itens-chave) sai em 3×: em 40 os pixels ficavam de tamanhos diferentes.
+	pic.custom_minimum_size = Vector2.ONE * (36.0 if icon.get_width() == 12 else 40.0)
 	pic.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 	pic.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
 	row.add_child(pic)
-	l.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	row.add_child(l)
 	_badges.add_child(row)
 
@@ -1419,6 +1458,8 @@ func _legend_origin(entry: Dictionary) -> String:
 	match str(entry.get("from", "")):
 		"cave":
 			return "venceu na Caverna Cerúlea"
+		"secret":
+			return "venceu no ninho da ave"
 		"hard":
 			return "venceu no Difícil"
 	return "capturado na fenda"

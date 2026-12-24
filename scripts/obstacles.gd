@@ -47,6 +47,16 @@ static func add(at: Vector2, r: float) -> int:
 	return id
 
 
+## Muda o círculo de lugar (pedra empurrada).
+static func move(id: int, at: Vector2) -> void:
+	var i := ids.find(id)
+	if i < 0:
+		return
+	pos[i] = at
+	_rebuild_mask()
+	version += 1
+
+
 static func remove(id: int) -> void:
 	var i := ids.find(id)
 	if i < 0:

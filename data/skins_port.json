@@ -1,0 +1,21 @@
+{
+	"_doc": "Visuais exclusivos do port (plano docs/plans/2026-12-22-kanto-mapas-secretos.md, seção 7), prêmio dos mapas secretos. Arquivo à parte de skins.json, que tools/import_skins.js regenera. Mesmo formato; `how` = {via: 'secret'}. As folhas são recolorações das comuns, na mesma geometria. O local que entrega cada um está em first_reward.skin de data/regions.json.",
+	"skins": [
+		{"id": "cobre", "name": "Cobre", "dex": [81, 82, 462], "how": {"via": "secret"}, "colors": {
+			"81": {"electric": ["#2a1406", "#b05a1c", "#ffc83c", "#ffec94", "#fffbe4"], "steel": ["#14221f", "#46655f", "#93b3a9", "#d3e4da", "#f8fff9"]},
+			"82": {"electric": ["#2a1406", "#b05a1c", "#ffc83c", "#ffec94", "#fffbe4"], "steel": ["#14221f", "#46655f", "#93b3a9", "#d3e4da", "#f8fff9"]},
+			"462": {"electric": ["#2a1406", "#b05a1c", "#ffc83c", "#ffec94", "#fffbe4"], "steel": ["#14221f", "#46655f", "#93b3a9", "#d3e4da", "#f8fff9"]}
+		}},
+		{"id": "savana", "name": "Savana", "dex": [115], "how": {"via": "secret"}, "colors": {
+			"115": {"normal": ["#2a1808", "#7e5626", "#d2a852", "#f2dfa0", "#fffbe6"]}
+		}},
+		{"id": "aurora", "name": "Aurora", "dex": [131], "how": {"via": "secret"}, "colors": {
+			"131": {"ice": ["#0e1a3c", "#2a6c9c", "#66dcc4", "#b8ffe2", "#f2fffb"], "water": ["#0b1238", "#2c3c9c", "#5a78e8", "#a9b4ff", "#eef0ff"]}
+		}},
+		{"id": "campeao", "name": "Campeão", "dex": [66, 67, 68], "how": {"via": "secret"}, "colors": {
+			"66": {"fighting": ["#260a0a", "#94261a", "#e8682a", "#ffcc48", "#fff4c4"]},
+			"67": {"fighting": ["#260a0a", "#94261a", "#e8682a", "#ffcc48", "#fff4c4"]},
+			"68": {"fighting": ["#260a0a", "#94261a", "#e8682a", "#ffcc48", "#fff4c4"]}
+		}}
+	]
+}

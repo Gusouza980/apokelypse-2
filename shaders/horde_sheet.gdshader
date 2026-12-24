@@ -61,6 +61,7 @@ varying flat float phantom_on; // 1 = Fantasma que só aparece perto (Torre Pok�
 varying vec2 wpos;
 varying float feet;
 varying flat float above;
+varying flat float brush; // 1 = pisando no capinzal da Safari (canal G do campo de profundidade)
 
 void vertex() {
 	atlas_page = floor(INSTANCE_CUSTOM.y / 8192.0);
@@ -76,6 +77,16 @@ void vertex() {
 	shield_aura = signs >= 4.0 ? 1.0 : 0.0;
 	tint = vec4(1.0, COLOR.g, COLOR.b, 1.0);
 	wpos = (MODEL_MATRIX * vec4(VERTEX, 0.0, 1.0)).xy;
+	brush = 0.0;
+	if (relief_mode) {
+		ivec2 size = textureSize(tree_depth, 0);
+		vec2 foot = floor(vec2((MODEL_MATRIX * vec4(0.5, 1.0, 0.0, 1.0)).x, feet) * 0.5);
+		float g = 0.0;
+		for (int k = -1; k <= 1; k++) {
+			g = max(g, texelFetch(tree_depth, ivec2(mod(foot + vec2(float(k) * 5.0, -3.0), vec2(size))), 0).g);
+		}
+		brush = step(0.5, g);
+	}
 }
 
 void fragment() {
@@ -133,6 +144,26 @@ void fragment() {
 			float band = fract((f.x + f.y) * 0.045 - TIME * 0.9);
 			float sheen = band < 0.07 ? 0.55 : 0.0;
 			c.rgb = mix(c.rgb, vec3(0.55, 0.85, 1.0), 0.16 + sheen);
+		}
+	}
+	if (brush > 0.5) {
+		// Mata alta da Safari: o capim é escuro e o corpo pequeno sumia nele. O corpo clareia e o pixel vazio encostado nele
+		// vira um fio claro (4 leituras, só no quadro de quem está no capim e só fora do corpo).
+		if (c.a > 0.1) {
+			c.rgb = min(c.rgb * 1.28 + 0.05, vec3(1.0));
+		} else {
+			vec2 cell = floor(px) + 0.5;
+			float near = 0.0;
+			for (int k = 0; k < 4; k++) {
+				vec2 q = cell + AURA_STEPS[k];
+				if (q.x >= frame_px.x && q.y >= frame_px.y && q.x < frame_px.x + frame_px.z && q.y < frame_px.y + frame_px.w) {
+					vec2 uq = q / tex_size;
+					near = max(near, (atlas_page < 0.5 ? texture(TEXTURE, uq) : (atlas_page < 1.5 ? texture(atk_atlas_0, uq) : (atlas_page < 2.5 ? texture(atk_atlas_1, uq) : texture(atk_atlas_2, uq)))).a);
+				}
+			}
+			if (near > 0.5) {
+				c = vec4(0.86, 0.90, 0.72, 0.7);
+			}
 		}
 	}
 	if (relief_mode && c.a > 0.0) {

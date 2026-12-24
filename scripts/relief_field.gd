@@ -17,6 +17,12 @@ var _positions: Array[Vector3] = []
 var _near := PackedByteArray()
 var _heads := PackedInt32Array()
 var _next := PackedInt32Array()
+## Por célula, as bases que alcançam um corpo de até REACH px com o centro nela (listas em _touch_id/_touch_next): a pergunta
+## da horda ("cabe aqui?") lê uma lista curta, em vez das 9 células em volta. A resposta é a mesma de `resolve`.
+const REACH := 16.0
+var _touch := PackedInt32Array()
+var _touch_id := PackedInt32Array()
+var _touch_next := PackedInt32Array()
 var centers := PackedVector2Array()
 var radii := PackedFloat32Array()
 var count := 0
@@ -25,19 +31,43 @@ var sanctuary := false
 var suspended := false
 
 
-func _init(target: Image, league: bool) -> void:
+## Só as bases sólidas: quem chama carimba a profundidade (Zona Safari, SafariLayout.stamp_depth).
+static func bare(target: Image) -> RefCounted:
+	return new(target, false, false, true)
+
+
+## Ilhas Espuma: as peças de SeafoamArt e as três pedras (`guests`).
+static func seafoam(target: Image) -> RefCounted:
+	return new(target, false, false, false, true)
+
+
+## Estrada Vitória: as peças de VictoryArt e as fachadas das portas (`gate`).
+static func victory(target: Image) -> RefCounted:
+	return new(target, false, false, false, false, true)
+
+
+## `plant`: Usina, com as peças altas do atlas dela e o gerador (a máscara 4).
+func _init(target: Image, league: bool, plant := false, bases_only := false, foam_art := false, climb := false) -> void:
 	depth = target
 	_near.resize(GRID * GRID)
 	_heads.resize(GRID * GRID)
 	_heads.fill(-1)
+	_touch.resize(GRID * GRID)
+	_touch.fill(-1)
 	_next.resize(MAX_BASES)
 	centers.resize(MAX_BASES)
 	radii.resize(MAX_BASES)
+	if bases_only:
+		return
+	if climb:
+		_gate_codes = Image.create(GATE_FOOT.x * 2, GATE_FOOT.y + 1, false, Image.FORMAT_R8)
+		for y in GATE_FOOT.y + 1:
+			_gate_codes.fill_rect(Rect2i(0, y, GATE_FOOT.x * 2, 1), Color(float(GATE_FOOT.y + 1 - y) / 255.0, 0, 0))
 	for y in FOOT.y + 1:
 		_codes.fill_rect(Rect2i(0, y, SIZE.x, 1), Color(float(FOOT.y + 1 - y) / 255.0, 0, 0))
-	var atlas := (LEAGUE if league else Deco.CAVE_ART).get_image()
+	var atlas := (VictoryArt.ART if climb else SeafoamArt.ART if foam_art else LEAGUE if league else (Deco.PLANT_ART if plant else Deco.CAVE_ART)).get_image()
 	# Exclui brilho, reflexos, sombras e o cascalho de chão.
-	for i in (16 if league else 12):
+	for i in (VictoryArt.LOW if climb else SeafoamArt.LOW if foam_art else 16 if league else (PlantLayout.LOW if plant else 12)):
 		var mask := atlas.get_region(Rect2i(Vector2i(i % 4, i / 4) * SIZE, SIZE))
 		for y in SIZE.y:
 			for x in SIZE.x:
@@ -52,8 +82,15 @@ func _init(target: Image, league: bool) -> void:
 func _reset() -> void:
 	depth.fill(Color.BLACK)
 	_positions.clear()
+	_clear_bases()
+
+
+func _clear_bases() -> void:
 	_near.fill(0)
 	_heads.fill(-1)
+	_touch.fill(-1)
+	_touch_id.clear()
+	_touch_next.clear()
 	count = 0
 
 
@@ -71,6 +108,102 @@ func cave(buf: PackedFloat32Array) -> void:
 		if column == 0 or column == 3:
 			_base(at, 18.0 if column == 0 else 15.0)
 	_finish()
+
+
+## Usina: as peças de PlantLayout, com várias bases ao longo do bloco de concreto. `guests` são os geradores de pé: o
+## desenho e o obstáculo são do nó, aqui entra só a silhueta que encobre quem passa por trás.
+var guests := PackedVector2Array()
+const GUEST_MASK := 4
+
+
+func plant(buf: PackedFloat32Array) -> void:
+	_reset()
+	for i in range(0, buf.size(), Deco.INSTANCE_FLOATS):
+		if int(buf[i + 8]) != Deco.SPIRE:
+			continue
+		var piece := int(buf[i + 9]) & 31
+		if piece >= PlantLayout.LOW:
+			continue
+		var at := Vector2(buf[i + 10], buf[i + 11])
+		_positions.append(Vector3(at.x, at.y, piece * 2))
+		var span := PlantLayout.bases_of(piece)
+		for k in range(span.x, span.y):
+			_base(at + Vector2(PlantLayout.BASES[k].y, PlantLayout.BASE_Y), PlantLayout.BASES[k].z)
+	for g in guests:
+		_positions.append(Vector3(g.x, g.y, GUEST_MASK * 2))
+	_finish()
+
+
+## Ilhas Espuma: peças altas de SeafoamArt e as pedras, que só entram com a janela em cima delas (as texturas dão a volta).
+func foam(buf: PackedFloat32Array, area: Rect2) -> void:
+	_reset()
+	for i in range(0, buf.size(), Deco.INSTANCE_FLOATS):
+		if int(buf[i + 8]) != Deco.SPIRE:
+			continue
+		var piece := int(buf[i + 9])
+		if piece >= SeafoamArt.LOW:
+			continue
+		var at := Vector2(buf[i + 10], buf[i + 11])
+		_positions.append(Vector3(at.x, at.y, piece * 2))
+		for b in SeafoamArt.BASES:
+			if int(b.x) == piece:
+				_base(at + Vector2(b.y, SeafoamArt.BASE_Y), b.z)
+	for g in guests:
+		if area.has_point(g):
+			_positions.append(Vector3(g.x, g.y, SeafoamArt.Piece.BOULDER * 2))
+	_finish()
+
+
+## Estrada Vitória: peças altas de VictoryArt e a silhueta das fachadas que estão de pé (`gates`: pé e máscara, em px de arte).
+var gates: Dictionary = {} ## pé (px de mundo) -> Image: alfa só onde a fachada encobre
+var _gate_codes: Image
+const GATE_FOOT := Vector2i(72, 100)
+
+
+func climb(buf: PackedFloat32Array) -> void:
+	_reset()
+	for i in range(0, buf.size(), Deco.INSTANCE_FLOATS):
+		if int(buf[i + 8]) != Deco.SPIRE:
+			continue
+		var piece := int(buf[i + 9])
+		if piece >= VictoryArt.LOW:
+			continue
+		var at := Vector2(buf[i + 10], buf[i + 11])
+		_positions.append(Vector3(at.x, at.y, piece * 2))
+		for b in VictoryArt.BASES:
+			if int(b.x) == piece:
+				_base(at + Vector2(b.y, VictoryArt.BASE_Y), b.z)
+	_finish()
+
+
+## Carimba as fachadas com o pé dentro da janela.
+func stamp_gates(area: Rect2) -> void:
+	for foot: Vector2 in gates:
+		if area.has_point(foot):
+			_blit(gates[foot], _gate_codes, Vector2i(foot * 0.5) - GATE_FOOT)
+
+
+## Leva a silhueta da pedra `i` para `at` sem refazer o campo: apaga o retângulo antigo e carimba o novo. Vale porque nenhuma
+## peça alta encosta nos trilhos (tools/check_seafoam_layout.gd). true quando algo mudou na textura.
+func move_guest(i: int, at: Vector2, area: Rect2) -> bool:
+	while guests.size() <= i:
+		guests.append(Vector2.INF)
+	var old := guests[i]
+	guests[i] = at
+	if suspended or sanctuary:
+		return false
+	if area.has_point(old):
+		_stamp(Vector3(old.x, old.y, -1.0))
+	if area.has_point(at):
+		_stamp(Vector3(at.x, at.y, SeafoamArt.Piece.BOULDER * 2))
+	return true
+
+
+## Troca as bases por `list` (x, y, raio) sem tocar na profundidade.
+func fixed(list: PackedVector3Array) -> void:
+	_clear_bases()
+	for b in list:
+		_base(Vector2(b.x, b.y), b.z)
 
 
 ## A mesma grade de 128 × 96 pixels de arte do piso. A tabela alimenta também o shader.
@@ -132,15 +265,28 @@ func pillars(feet: PackedVector2Array, variants: PackedInt32Array) -> void:
 
 func _finish() -> void:
 	_positions.sort_custom(func(a: Vector3, b: Vector3) -> bool: return a.y < b.y)
-	var dims := depth.get_size()
 	for piece in _positions:
-		var left := Vector2i(piece.x * 0.5, piece.y * 0.5) - FOOT
-		var dst := Vector2i(posmod(left.x, dims.x), posmod(left.y, dims.y))
-		var mask := _masks[int(piece.z)]
-		# Blit recorta nas bordas. Repete só as partes que atravessam a emenda toroidal.
-		for j in (2 if dst.y + SIZE.y > dims.y else 1):
-			for i in (2 if dst.x + SIZE.x > dims.x else 1):
-				depth.blit_rect_mask(_codes, mask, Rect2i(Vector2i.ZERO, SIZE), dst - Vector2i(i, j) * dims)
+		_stamp(piece)
+
+
+## Uma peça no campo: x e y do pé e a máscara (-1: apaga a silhueta da pedra).
+func _stamp(piece: Vector3) -> void:
+	_blit(_masks[int(piece.z)] if piece.z >= 0.0 else null, _codes, Vector2i(piece.x * 0.5, piece.y * 0.5) - FOOT)
+
+
+## `mask` null: apaga a silhueta da pedra.
+func _blit(mask: Image, codes: Image, left: Vector2i) -> void:
+	var dims := depth.get_size()
+	var size := codes.get_size()
+	var dst := Vector2i(posmod(left.x, dims.x), posmod(left.y, dims.y))
+	# Blit recorta nas bordas. Repete só as partes que atravessam a emenda toroidal.
+	for j in (2 if dst.y + size.y > dims.y else 1):
+		for i in (2 if dst.x + size.x > dims.x else 1):
+			var to := dst - Vector2i(i, j) * dims
+			if mask == null:
+				depth.fill_rect(Rect2i(to + Vector2i(28, 30), Vector2i(40, 30)), Color.BLACK)
+			else:
+				depth.blit_rect_mask(codes, mask, Rect2i(Vector2i.ZERO, size), to)
 
 
 func _key(x: int, y: int) -> int:
@@ -150,10 +296,14 @@ func _key(x: int, y: int) -> int:
 func _base(at: Vector2, radius: float) -> void:
 	assert(count < MAX_BASES)
 	# Máscara conservadora para o raio comum de 12 px. O teste exato só roda perto da base.
-	var margin := radius + 16.0
+	var margin := radius + REACH
 	for y in range(floori((at.y - margin) / CELL), floori((at.y + margin) / CELL) + 1):
 		for x in range(floori((at.x - margin) / CELL), floori((at.x + margin) / CELL) + 1):
-			_near[_key(x, y)] = 1
+			var cell := _key(x, y)
+			_near[cell] = 1
+			_touch_id.append(count)
+			_touch_next.append(_touch[cell])
+			_touch[cell] = _touch_id.size() - 1
 	var key := _key(floori(at.x / CELL), floori(at.y / CELL))
 	_next[count] = _heads[key]
 	_heads[key] = count
@@ -164,7 +314,7 @@ func _base(at: Vector2, radius: float) -> void:
 
 ## Discos de contato são indexados pelo centro. Só consulta as células dentro do alcance.
 func resolve(at: Vector2, body: float, test_only: bool) -> Vector2:
-	if suspended or (body <= 16.0 and _near[_key(floori(at.x / CELL), floori(at.y / CELL))] == 0):
+	if suspended or (body <= REACH and _near[_key(floori(at.x / CELL), floori(at.y / CELL))] == 0):
 		return at
 	var reach := body + 24.0
 	var result := at
@@ -184,6 +334,17 @@ func resolve(at: Vector2, body: float, test_only: bool) -> Vector2:
 
 
 func blocks(at: Vector2, body: float) -> bool:
+	if suspended:
+		return false
+	if body <= REACH:
+		var k := _touch[(floori(at.y / CELL) & 255) * GRID + (floori(at.x / CELL) & 255)]
+		while k >= 0:
+			var i := _touch_id[k]
+			var r := body + radii[i]
+			if at.distance_squared_to(centers[i]) < r * r:
+				return true
+			k = _touch_next[k]
+		return false
 	return resolve(at, body, true) == Vector2.INF
 
 

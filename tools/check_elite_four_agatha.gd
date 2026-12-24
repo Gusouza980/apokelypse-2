@@ -211,6 +211,7 @@ func _run() -> void:
 	var cfg := root.get_node("RunConfig")
 	cfg.set("mode", "normal")
 	root.get_node("Rng").set("fixed_seed", 7)
+	root.get_node("Rng").call("begin_run") # o autoload já sorteou a semente antes deste ponto
 	Gyms.ensure()
 	_agatha = Gyms.league[2]
 	_holder = Node2D.new()

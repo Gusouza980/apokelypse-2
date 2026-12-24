@@ -13,6 +13,7 @@
 		"first_guaranteed": true,
 		"_src": "tiers.js:238-246: no web, vencer no Difícil rola a captura do chefe da região (Kanto: Mewtwo), garantida se ainda não o tem. Port (plano kanto, fatia K7): a rolagem vem de vencer o local final da região (Caverna Cerúlea) em qualquer dificuldade; o Difícil fora dela não dá mais o Mewtwo"
 	},
+	"site_win": {"first_guaranteed": true, "from": "secret", "sites": {"power_plant": 145, "seafoam_islands": 144, "victory_road": 146}, "_src": "Port, plano 2026-12-22-kanto-mapas-secretos S5: vencer a ave no mapa próprio rola a captura em qualquer dificuldade, garantida se o jogador ainda não a tem; repetida, a chance da fenda. Vale a mesma liberação das outras (Caverna Cerúlea)"},
 	"from_rift": "rift",
 	"from_final": "cave",
 	"_from_doc": "Origem gravada em owned[...].from: 'rift' (fenda), 'cave' (venceu o Mewtwo na Caverna Cerúlea, K7) e 'hard' (saves de antes da K7: venceu no Difícil)."

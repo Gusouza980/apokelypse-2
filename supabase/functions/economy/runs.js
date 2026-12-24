@@ -22,14 +22,31 @@ export function begin(s,meta,e,now,session) {
   check(typeof e.site === "string" && own(r.sites,e.site) && own(r.modes,e.mode) &&
     typeof e.mode === "string" && integer(e.dex) && s.owned[e.dex] && s.partner === e.dex, "run_start");
   const site = r.sites[e.site];
+  check(!site.wip,"locked_site");
   if (site.requires) {
     const rec = s.regions?.[site.region];
     check(site.requires.sites.every(id => rec?.sites?.[id]) &&
-      Object.keys(rec?.badges ?? {}).length >= site.requires.badges, "locked_site");
+      Object.keys(rec?.badges ?? {}).length >= site.requires.badges &&
+      (site.requires.keys ?? []).every(id => own(s.key_items,id)), "locked_site");
   }
   meta.run = {id:crypto.randomUUID(), session, site:e.site, mode:e.mode, dex:e.dex,
     start:now, last:now, seconds:0, kills:0, bosses:0, checks:0};
   meta.choices = [];
+}
+
+// Item-chave achado na run (data/key_items.json). Repetido não dá erro nem muda a data: a gravação pode ser reenviada.
+export function keyItem(s,meta,changes,e,now,session) {
+  const run = meta.run;
+  check(run && run.session === session, "missing_run");
+  check(typeof e.id === "string" && own(r.key_items,e.id), "key_item");
+  if (own(s.key_items,e.id)) return;
+  check(!r.key_items[e.id].on_win, "key_item"); // só a vitória entrega (finish)
+  const item = r.key_items[e.id], sites = s.regions?.[r.sites[item.source].region]?.sites;
+  check(run.site === item.source && (now - run.start) / 1000 >= item.min_s - r.network_grace &&
+    item.needs_sites.every(id => sites?.[id]), "key_item");
+  const at = changes.key_items?.[e.id]?.at;
+  check(integer(at), "key_date");
+  s.key_items[e.id] = {at};
 }
 
 export function observe(meta,e,now,session) {
@@ -90,6 +107,8 @@ export function finish(ctx,e,rng) {
         Object.keys(badges).length <= Object.keys(before).length + (site.kind === "gym" && !prior ? 1 : 0),"badges");
       s.regions ??= {};
       s.regions[site.region] = {...old,sites:{...old.sites,[run.site]:record},badges};
+      for (const [id,item] of Object.entries(r.key_items))
+        if (item.on_win && item.source === run.site && !own(s.key_items,id)) s.key_items[id] = {at:record.at};
       if (site.kind === "final" && region.done) s.regions[site.region].done = region.done;
     }
     details.victory = run.id;

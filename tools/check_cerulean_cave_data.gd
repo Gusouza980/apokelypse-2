@@ -84,6 +84,8 @@ func _theme() -> void:
 	# Nada da caverna nos outros temas (e o estilo 13 é só dela).
 	for r in Regions.regions:
 		for s in r.sites:
+			if s.wip:
+				continue # fase em obras: só ganha tema e final quando abrir
 			if s.id == SITE:
 				continue
 			var o := SiteTheme.of(s.id)

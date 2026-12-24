@@ -44,6 +44,14 @@ static func make(id: String) -> SiteEvent:
 			ev = HeistEvent.new()
 		"marowak":
 			ev = MarowakEvent.new()
+		"power_grid":
+			ev = PowerGrid.new()
+		"safari_hunt":
+			ev = SafariHunt.new()
+		"seafoam_tide":
+			ev = SeafoamTide.new()
+		"victory_climb":
+			ev = VictoryClimb.new()
 	if ev != null:
 		ev.name = "Hive" if id == "hive" else NAME
 		ev.ticks_boon = true

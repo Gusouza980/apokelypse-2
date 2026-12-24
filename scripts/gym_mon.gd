@@ -119,6 +119,21 @@ const E4_SKINS: Array[Dictionary] = [
 		"poison-sting": 9, "earth-power": 10, "cage-wall": 11, "megahorn": 12, "sludge-bomb": 13, "@poison_pool": 14,
 		"thrash": 15, "quake-cracks": 16, "quake-ring": 17, "horn-drill": 18, "rock-wrecker": 19, "stone-edge": 20,
 		"fissure-arena": 21, "@ring": 22, "end-leap": 23, "end-cracks": 24, "end-ring": 25},
+	# Chefe da Usina (PLANT; plano 2026-12-22-kanto-mapas-secretos, S1g): ordem ZP_* de shaders/gym_plant.gdshaderinc. O
+	# Bico Broca ganha a pista desenhada. Os golpes da rede (`cast: "arena"`) são do PlantMovesArt.
+	{"thunder-dive": 0, "drill-peck": 1, "thunderbolt": 2, "discharge": 3, "thunder": 4},
+	# Zona Safari (SAFARI; mesmo plano, S2v): os cinco raros dividem um lugar, na ordem SF_* de
+	# shaders/gym_safari.gdshaderinc. As investidas ganham a pista desenhada e o Ovo Macio, o ovo que cresce (CHARGE_KEY).
+	{"tauros-charge": 0, "tauros-stomp": 1, "tauros-quake": 2, "tauros-stampede": 3, "kanga-punches": 4, "kanga-charge": 5,
+		"kanga-slam": 6, "kanga-fury": 7, "chansey-eggs": 8, "chansey-bash": 9, "@charge": 10, "chansey-roll": 11,
+		"scyther-slash": 12, "scyther-dash": 13, "scyther-wing": 14, "scyther-dance": 15, "pinsir-vise": 16,
+		"pinsir-charge": 17, "pinsir-bind": 18, "pinsir-throw": 19},
+	# Articuno das Ilhas Espuma (FROST; mesmo plano, S3g): ordem ZF_* de shaders/gym_frost.gdshaderinc. A Investida Glacial
+	# ganha a pista desenhada. Os golpes da arena (`cast: "arena"`) são do FrostMovesArt.
+	{"ice-spears": 0, "glide": 1, "snow-dive": 2, "freeze-dry": 3, "hail": 4},
+	# Moltres da Estrada Vitória (PYRE; mesmo plano, S4g): ordem ZM_* de shaders/gym_pyre.gdshaderinc. O Voo Rasante ganha a
+	# pista desenhada. Os golpes da arena (`cast: "arena"`), as asas apagadas e o fogo do renascido são do PyreMovesArt.
+	{"low-pass": 0, "air-slash": 1, "meteor-dive": 2, "heat-wave": 3, "fire-rain": 4},
 ]
 ## Líderes de ginásio com os golpes desenhados (plano 2026-12-14): o lugar deles nas tabelas da Liga (skins, shader e
 ## atlas em LegendHazardArt.ELITE_SHADERS / ELITE_ATLAS), depois dos quatro integrantes.
@@ -130,8 +145,18 @@ const KOGA := 8
 const SABRINA := 9
 const BLAINE := 10
 const GIOVANNI := 11
+const PLANT := 12
+const SAFARI := 13
+const FROST := 14
+const PYRE := 15
+const PASS_DIP := 30.0 ## Voo Rasante: px que o corpo desce para voar rente ao chão
+const GLIDE_DIP := 26.0 ## Investida Glacial: px que o corpo desce para rasgar o chão no meio da pista
+const SAFARI_DIP := 32.0 ## investidas dos raros da Safari: o mesmo, para o corpo correr dentro da pista
+const DRILL_DIP := 36.0 ## Bico Broca: px que o desenho do corpo desce para o bico encontrar a broca
 const LEADER_STAGE := {"pewter_gym": BROCK, "cerulean_gym": MISTY, "vermilion_gym": SURGE, "celadon_gym": ERIKA,
-	"fuchsia_gym": KOGA, "saffron_gym": SABRINA, "cinnabar_gym": BLAINE, "viridian_gym": GIOVANNI}
+	"fuchsia_gym": KOGA, "saffron_gym": SABRINA, "cinnabar_gym": BLAINE, "viridian_gym": GIOVANNI,
+	"power_plant": PLANT, "safari_zone": SAFARI, "seafoam_islands": FROST,
+	"victory_road": PYRE}
 const CHARGE_KEY := "@charge"
 const GUARD_KEY := "@guard" ## película da guarda em volta do corpo (Armadura Ácida do Muk): círculo de dano 0, só desenho
 const VANISH_KEY := "@vanish" ## o corpo que se desmancha onde estava antes do Teletransporte: círculo de dano 0, só desenho
@@ -178,7 +203,7 @@ const BLAINE_BODY_R := 11.0
 ## Integrantes com os golpes desenhados (fatia §17 do plano 2026-12-12: cada golpe tem um desenho reconhecível): os
 ## perigos ganham o eco de E4_ECHO s (poeira, cratera; LegendHazards.echo), os círculos levam de onde vem o golpe
 ## (`_face`) e o corpo faz a pose do golpe (`_pose_*`).
-const E4_DRAWN: Array[bool] = [false, true, true, true, true, true, true, true, true, true, true, true]
+const E4_DRAWN: Array[bool] = [false, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true]
 const E4_ECHO := 0.45
 ## Pose do corpo por golpe (§17), feita por transformação do sprite (avanço, achatamento, inclinação) e cópias
 ## residuais: soco (recua o punho e avança), chute (inclina para trás e estica), cauda (ergue e gira), pisão (sobe e
@@ -318,6 +343,11 @@ var heals := 0
 ## travessias já lançadas no golpe em curso (checks).
 var rush_lines := 0
 
+## Usina: batidas em pilar carregado (checks) e o Exposto que a última rende.
+var knocks := 0
+var _knock_s := 0.0
+var knocked := false ## Exposto por ter batido no pilar: só o desenho lê (corpo caído, curto e fumaça)
+
 var _dmg_k := 1.0
 var _cd_k := 1.0
 var _cd_base := 1.0 ## recarga da dificuldade, sem barras (kit: a cadência usa o teto bar_cd_cap)
@@ -401,6 +431,9 @@ var _roll := false ## a investida em curso é um rolamento (o sprite gira)
 var _roll_a := 0.0
 var _dash_reach := 0.0
 var _beat_sfx := -1
+## Só visual, do PyreMovesArt: px que o corpo sobe (Incêndio, Sol) e se a fúria ainda tinge o corpo (o renascido tem cor própria).
+var art_lift := 0.0
+var rage_tint := true
 var _drawn := false ## integrante com os golpes desenhados (E4_DRAWN)
 var _heal_tag := 0 ## marca do golpe que cura quando acerta (Comedor de Sonhos); 0 = nenhum
 var _heal_k := 0.0
@@ -515,6 +548,8 @@ func setup(m: Gyms.Member, dmg_k: float, cd_k: float, color: Color, type_ix: int
 		hazards.warm_families = kit_families(m, _stage)
 		_drawn = _stage >= 0 and _stage < E4_DRAWN.size() and E4_DRAWN[_stage]
 		hazards.echo = E4_ECHO if _drawn else 0.0
+		if _stage == PLANT or _stage == FROST:
+			hazards.z_index = 5 # por cima da escuridão do Apagão (z 4): o aviso se lê no breu
 	_ctx.hazards = hazards
 	_ctx.rng = Rng.elite
 	_ctx.body = body
@@ -580,13 +615,13 @@ func _physics_process(delta: float) -> void:
 		_update_bars()
 	elif member.phases > 1:
 		_update_phase()
-	if member.ace and not angry and float(body.get("hp")) < float(body.get("max_hp")) * Gyms.rage_at:
+	if member.ace and not angry and float(body.get("hp")) < float(body.get("max_hp")) * (member.rage_at if member.rage_at > 0.0 else Gyms.rage_at):
 		_enrage()
 	if angry:
 		_pulse += delta
 		var sprite := body.get_node_or_null("Sprite") as CanvasItem
 		if sprite != null:
-			sprite.self_modulate = Color.WHITE.lerp(RAGE_TINT, 0.5 + 0.5 * sin(_pulse * 7.0))
+			sprite.self_modulate = Color.WHITE.lerp(RAGE_TINT, 0.5 + 0.5 * sin(_pulse * 7.0)) if rage_tint else Color.WHITE
 	if kit:
 		_kit_tick(delta)
 		_draw_signs()
@@ -755,6 +790,7 @@ func _cast(mv: Gyms.Move, lvl: int) -> bool:
 				_dash_lane = _tag_seq
 				hazards.tag[zl] = _dash_lane
 				hazards.skin[zl] = _e4_skin(mv.id)
+				_lane_stop(zl)
 		body.set("hold_t", _dash_windup + maxf(_dash_time, _dash_tmax) + 0.1)
 		_lane.queue_redraw()
 		dashes += 1
@@ -940,6 +976,7 @@ func _dash_tick(delta: float) -> void:
 					for h in hazards.count: # a pista desenhada vai com a mira
 						if hazards.tag[h] == _dash_lane:
 							hazards.dir[h] = _dash_dir
+							_lane_stop(h)
 		_lane.queue_redraw()
 		if _dash_left <= 0.0:
 			_dash_phase = 2
@@ -951,6 +988,8 @@ func _dash_tick(delta: float) -> void:
 	if step == Vector2.ZERO:
 		_dash_left = 0.0
 	body.global_position += step
+	if _hits_pillar(false):
+		_dash_left = 0.0
 	if _dash_end != 0 and _drawn:
 		for h in hazards.count: # o soco na ponta sabe a que distância o corpo vem (a luva vem na mão)
 			if hazards.tag[h] == _dash_end:
@@ -978,6 +1017,32 @@ func _bite_aim(dist: float) -> void:
 	var spd := _dash_speed * (Gyms.rage_spd_k if angry else 1.0)
 	_dash_reach = clampf(dist - BITE_GAP, BITE_MIN, spd * _dash_tmax)
 	_dash_time = _dash_reach / maxf(spd, 1.0)
+
+
+## Ilhas Espuma: a pista desenhada para na muralha de pé (`thick` da linha; 0 = livre). Só o desenho lê.
+func _lane_stop(h: int) -> void:
+	if _stage == FROST and _arena != null and _arena.mechanic != null:
+		hazards.thick[h] = float(_arena.mechanic.call("lane_stop", hazards.pos[h], hazards.dir[h], hazards.reach[h], float(body.get("radius"))))
+
+
+## Investida ou pouso (`landed`) na arena da Usina: a mecânica diz se o corpo bateu num pilar carregado. Se bateu, o golpe
+## acaba ali e ele fica Exposto por esse tempo.
+func _hits_pillar(landed: bool) -> bool:
+	if _arena == null or _arena.mechanic == null or not _arena.mechanic.has_method("strike_pillar"):
+		return false
+	var secs := float(_arena.mechanic.call("strike_pillar", body.global_position, float(body.get("radius")), landed))
+	if secs <= 0.0:
+		return false
+	knocks += 1
+	_knock_s = secs
+	_busy_t = 0.01
+	if _stage == FROST and _dash_lane != 0:
+		for h in hazards.count: # a pista acaba onde ele bateu: o resto dela não acontece
+			if hazards.tag[h] == _dash_lane:
+				hazards.thick[h] = maxf(8.0, hazards.pos[h].distance_to(body.global_position))
+		_expire_tag(_dash_lane)
+	Cam.kick_in(get_tree(), 2.0)
+	return true
 
 
 func _enrage() -> void:
@@ -1285,7 +1350,8 @@ func _draw_signs() -> void:
 	var cx := (t * rect.get_center()).x
 	# Exposto: o sprite levemente dessaturado e 3 estrelas de 3×3 orbitando a cabeça.
 	if op == OP_RECOVER:
-		RenderingServer.canvas_item_add_texture_rect_region(_rid_desat, rect, tex, src, Color(1.0, 1.0, 1.0, 0.6))
+		if _stage != PYRE: # as asas apagadas já trocam a cor do corpo inteiro
+			RenderingServer.canvas_item_add_texture_rect_region(_rid_desat, rect, tex, src, Color(1.0, 1.0, 1.0, 0.6))
 		var orb := maxf(14.0, absf(rect.size.x * t.get_scale().x) * 0.3)
 		var stars := 3
 		var head := Vector2(cx, top + 2.0)
@@ -1631,10 +1697,40 @@ func _pose_now(fr: int) -> void:
 		_po_tilt = -0.16 * w * signf(_dash_dir.x)
 		_po_glow = w
 		_po_glow_at = Vector2(0.0, -rad * 0.8) + _dash_dir * rad * 0.9
+		if _stage == PLANT:
+			_po_off.y += snappedf(DRILL_DIP * w, 2.0) # o bico desce até a broca desenhada na pista
+		elif _stage == SAFARI:
+			_po_off.y += snappedf(SAFARI_DIP * w, 2.0)
+		elif _stage == FROST:
+			_po_off.y += snappedf(GLIDE_DIP * w, 2.0)
+		elif _stage == PYRE:
+			_po_off.y += snappedf(PASS_DIP * w * 0.6, 2.0)
 		return
 	if _dash_phase == 2:
 		_po_sq = Vector2(1.1, 0.92)
 		_po_tilt = 0.3 * signf(_dash_dir.x)
+		if _stage == PLANT:
+			_po_off.y = DRILL_DIP
+		elif _stage == SAFARI:
+			_po_off.y = SAFARI_DIP
+		elif _stage == FROST:
+			_po_off.y = GLIDE_DIP
+		elif _stage == PYRE:
+			_po_off.y = PASS_DIP
+			_po_sq = Vector2(1.14, 0.82)
+		return
+	if _stage == PYRE and op == OP_RECOVER:
+		# Asas apagadas: pousado, ofegante; o Sol o joga para trás
+		_po_off = Vector2(0.0, 14.0)
+		_po_sq = Vector2(1.05, 0.88) if fr % 10 < 5 else Vector2(1.02, 0.92)
+		if _op_mv != null and _op_mv.big:
+			_po_tilt = -0.22 * _la_face
+		return
+	if op == OP_RECOVER and knocked:
+		# Derrubado pelo pilar carregado: tombado de lado, com espasmos do curto
+		_po_tilt = 1.1 * _la_face
+		_po_sq = Vector2(1.06, 0.92) if fr % 9 < 2 else Vector2(1.0, 0.96)
+		_po_off = Vector2(2.0 if fr % 9 < 2 and fr % 2 == 0 else 0.0, 0.0)
 		return
 	if op == OP_CHANNEL and _stage == BROCK:
 		# Paciência: o Onix encolhe aos poucos, juntando força, e treme no fim
@@ -1790,6 +1886,7 @@ func _pose_now(fr: int) -> void:
 				var turn := absf(cos(float(fr) * 0.9))
 				_po_sq = Vector2(0.45 + 0.6 * turn, 1.0) if back <= 0.0 else Vector2.ONE
 	_po_off = _po_off.snapped(Vector2(2.0, 2.0))
+	_po_off.y -= art_lift
 
 
 ## Brilho do preparo no ponto `at` do corpo: uma estrela de 4 pontas que cresce com `w` e pisca.
@@ -1843,6 +1940,50 @@ func _pose_of(mv: Gyms.Move) -> int:
 				return PO_SPIN
 			Gyms.C_DRIFT_ZONES, Gyms.C_WAVE_WALL:
 				return PO_LOOM
+		return PO_NONE
+	if _stage == PLANT or _stage == FROST:
+		# Chefe da Usina: coice do Raio, encolhe e abre na Descarga, assoma ao chamar o trovão e os golpes da rede.
+		# Articuno: coice das lanças, encolhe e abre na Onda Gélida, assoma no granizo e nos golpes da arena.
+		# Investida e mergulho têm o seu movimento.
+		match mv.cast:
+			Gyms.C_BEAM, Gyms.C_FAN:
+				return PO_BEAM
+			Gyms.C_NOVA:
+				return PO_BURST
+			Gyms.C_DASH, Gyms.C_DIVE:
+				return PO_NONE
+		return PO_LOOM
+	if _stage == PYRE:
+		# Moltres: joga a cabeça e o peito nas trilhas e nas lâminas, encolhe e abre na onda, bate no chão no Incêndio,
+		# bombeia as asas para chamar as colunas, o vento, a chuva e o Sol. Investida e mergulho têm o seu movimento.
+		match mv.cast:
+			Gyms.C_FAN:
+				return PO_CHOP
+			Gyms.C_NOVA:
+				return PO_BURST
+			Gyms.C_DASH, Gyms.C_DIVE:
+				return PO_NONE
+		return PO_BEAM if mv.id == "wildfire" else (PO_STOMP if mv.id == "inferno" else PO_LOOM)
+	if _stage == SAFARI:
+		# Tauros empina e bate os cascos (Pisão, Terremoto); a Kangaskhan arma e solta cada soco; a Chansey assoma ao
+		# chamar os ovos e gira soltando os que rolam; o Scyther ergue as foices e desce, abre as asas a cada salva e gira na
+		# dança; o Pinsir abre e fecha o corpo com a pinça e se dobra para arremessar. Investida, salto, manada e canal têm o
+		# seu movimento.
+		match mv.cast:
+			Gyms.C_PULSE, Gyms.C_FISSURES:
+				return PO_STOMP
+			Gyms.C_STRIKES:
+				return PO_PUNCH
+			Gyms.C_MARKS:
+				return PO_CHOP if mv.id == "pinsir-throw" else PO_PUNCH
+			Gyms.C_CROSS:
+				return PO_CHOP
+			Gyms.C_RAIN, Gyms.C_VOLLEY, Gyms.C_COIL:
+				return PO_LOOM
+			Gyms.C_RADIAL_WAVES, Gyms.C_SPIN:
+				return PO_SPIN
+			Gyms.C_CONE:
+				return PO_KICK
 		return PO_NONE
 	if _stage == SURGE:
 		# O Voltorb incha e se joga para soltar a esfera, e treme e salta aberto na explosão; o Pikachu se ergue chamando o
@@ -2279,6 +2420,9 @@ func _kit_end() -> void:
 		if missed:
 			_fall(_fall_mv)
 		_fall_mv = null
+	knocked = _knock_s > 0.0
+	rec = maxf(rec, _knock_s) # bateu num pilar carregado (Usina)
+	_knock_s = 0.0
 	if rec > 0.0 and op != OP_CHANNEL and op != OP_GUARD: # o Exposto nunca atropela canal nem guarda
 		_begin_op(OP_RECOVER, mv, rec)
 		body.set("taken_k", Gyms.exposed_k * _taken_base)
@@ -2287,6 +2431,28 @@ func _kit_end() -> void:
 		beat_n = 0
 		fallen = false
 	_cur = -1
+
+
+## Interrompe o golpe em curso (o Moltres vira brasa): corpo à vista, sem perigo pendente e pronto para outro golpe.
+func halt() -> void:
+	hazards.clear()
+	_ctx.tl.clear()
+	_dash_phase = 0
+	_busy_t = 0.0
+	_cur = -1
+	_fall_mv = null
+	_op_fly = false
+	op = OP_IDLE
+	_hide(false)
+	_lane.queue_redraw()
+
+
+## Volta a agir já com o golpe de fúria.
+func fury_now() -> void:
+	if not angry:
+		_enrage()
+	_fury_next = true
+	_rest = 0.8
 
 
 ## Queda do Chute Alto: caído (Exposto mais longo, `fallen` para o visual) e perde `fall_pct` da vida máxima (nunca morre
@@ -2605,6 +2771,14 @@ func _kit_cast(i: int) -> float:
 			dur = tele + close # o corpo volta a agir enquanto a arena fica pequena
 		Gyms.C_RUSH:
 			dur = _begin_rush(i, mv, tele)
+		Gyms.C_ARENA:
+			# O golpe é da arena (Usina: cabos, piso e pilares); ela devolve quanto ele ocupa o corpo.
+			if _arena == null or _arena.mechanic == null:
+				return -1.0
+			if body.has_method("play_attack"):
+				body.call("play_attack", "Shoot", 1.3)
+			dur = float(_arena.mechanic.call("cast_move", mv, body, tele, dmg, _type_index(mv.type)))
+			HazardCasts.hold(_ctx, dur)
 		Gyms.C_COMBO:
 			dur = _schedule_steps(mv, 0.0)
 		Gyms.C_LEAP, Gyms.C_DIVE, Gyms.C_BURROW:
@@ -2927,7 +3101,7 @@ func _e4_skin(id: String) -> int:
 ## Lugar do líder de ginásio de `m` nas tabelas dos golpes desenhados (LEADER_STAGE); -1: ginásio com o visual por tipo.
 static func leader_stage(m: Gyms.Member) -> int:
 	for site: String in LEADER_STAGE:
-		var g := Gyms.of(site)
+		var g := Gyms.fight_of(site)
 		if g != null and g.team.has(m):
 			return int(LEADER_STAGE[site])
 	return -1
@@ -3229,6 +3403,7 @@ func _op_tick(delta: float) -> void:
 				Parts.burst(get_tree(), Parts.DUST, body.global_position, 4, 90.0, -PI * 0.5, TAU, _puff, 14.0, 0.5)
 				Cam.kick_in(get_tree(), 1.2)
 				op = OP_IDLE
+				_hits_pillar(true)
 		OP_BLINK:
 			if _op_t <= 0.0:
 				body.global_position = _op_at
@@ -3261,6 +3436,7 @@ func _op_tick(delta: float) -> void:
 				op = OP_IDLE
 				beat_n = 0
 				fallen = false
+				knocked = false
 
 
 ## Ponto novo da rachadura do Cavar (cheio: descarta o mais antigo).

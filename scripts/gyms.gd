@@ -9,6 +9,7 @@ extends RefCounted
 const PATH := "res://data/gyms.json"
 const MOVES_PATH := "res://data/gym_moves.json"
 const LEAGUE_PATH := "res://data/elite_four.json"
+const LEGEND_PATH := "res://data/legend_finales.json" ## finais com lendário dos mapas secretos (plano 2026-12-22)
 
 ## Formas de lançamento (`Move.cast`, plano 2026-12-12-elite-quatro-ataques §3.4). As 13 primeiras são os padrões de
 ## gym_moves.json (`pattern`), na mesma ordem de CAST_NAMES; depois os casts comuns (HazardCasts) e as operações de corpo
@@ -16,14 +17,15 @@ const LEAGUE_PATH := "res://data/elite_four.json"
 enum { C_FAN, C_BEAM, C_CONE, C_BURST, C_RAIN, C_NOVA, C_PULSE, C_MINES, C_VORTEX, C_QUAKE, C_SPIN, C_HOMING, C_DASH,
 	C_ROT_CONE, C_RADIAL_WAVES, C_DRIFT_ZONES, C_SECTORS_CLOSE, C_STRIKES, C_VOLLEY, C_MARKS, C_EDGE_LINES, C_FISSURES,
 	C_BEAM_SWEEP, C_WAVE_WALL, C_CAGE, C_COIL, C_CROSS, C_ELEMENTAL, C_ORBIT_LAUNCH, C_EDGE_CONVERGE, C_MIND_WAVE, C_COMBO,
-	C_LEAP, C_DIVE, C_BURROW, C_BLINK, C_BLINK_BEHIND, C_GUARD, C_CHANNEL, C_MIRROR, C_DECOYS, C_DARK, C_SHRINK, C_RUSH }
+	C_LEAP, C_DIVE, C_BURROW, C_BLINK, C_BLINK_BEHIND, C_GUARD, C_CHANNEL, C_MIRROR, C_DECOYS, C_DARK, C_SHRINK, C_RUSH, C_ARENA }
 const CAST_NAMES: Array[String] = ["fan", "beam", "cone", "burst", "rain", "nova", "pulse", "mines", "vortex", "quake", "spin",
 	"homing", "dash", "rot_cone", "radial_waves", "drift_zones", "sectors_close", "strikes", "volley", "marks", "edge_lines",
 	"fissures", "beam_sweep", "wave_wall", "cage", "coil", "cross", "elemental", "orbit_launch", "edge_converge", "mind_wave",
 	"combo",
 	"leap", "dive", "burrow", "blink", "blink_behind", "guard", "channel", "mirror",
 	"decoys", "dark", "shrink", # Agatha (fatia E3): cópias do corpo, escuridão do Pesadelo, arena que encolhe
-	"rush"] # Lance (fatia E4): o corpo some e cruza a arena de borda a borda (Velocidade Extrema)
+	"rush", # Lance (fatia E4): o corpo some e cruza a arena de borda a borda (Velocidade Extrema)
+	"arena"] # Zapdos da Usina (plano 2026-12-22): o golpe é da mecânica da arena (`cast_move`), pelo id
 const GYM_PATTERNS := 13 ## casts < isto são padrões de ginásio (GymMon._spawn / investida)
 const ONHIT_NAMES: Array[String] = ["", "slow", "confuse", "frost", "drowsy", "grab"] ## índice = LegendHazards.ON_*
 enum { LEAVE_NONE, LEAVE_ICE, LEAVE_POISON, LEAVE_FIRE }
@@ -191,6 +193,7 @@ class Member:
 	## Ginásio com kit (plano 2026-12-14-lideres-padrao-elite): fases por fração de vida e o multiplicador de dano dos
 	## golpes. Na Liga as fases vêm das barras e o multiplicador é o do nível 5 (0 aqui).
 	var phases := 1
+	var rage_at := 0.0 ## fração de vida da fúria (0 = Gyms.rage_at)
 	var kit_k := 0.0
 	var rule: Rule ## regra do integrante (só na Liga com `rule`)
 
@@ -198,6 +201,12 @@ class Member:
 class Gym:
 	var site := ""
 	var league_stage := -1
+	## Final com lendário (legend_finales.json): arena maior, sem cartão de líder nem insígnia.
+	var legend := false
+	var tiles := 0 ## raio da arena em tiles (0 = Gyms.arena_tiles)
+	var enter := Vector2i.ZERO
+	var player := Vector2i.ZERO
+	var call_text := ""
 	var waves: Array[PackedInt32Array] = []
 	var wave_tiers := PackedInt32Array()
 	var leader := ""
@@ -293,6 +302,9 @@ static var repeat_ok := PackedStringArray()
 static var _shot_color: Dictionary = {}
 static var _gyms: Dictionary = {}
 static var league: Array[Gym] = []
+static var _legends: Dictionary = {}
+## Local com chefe final variável (Zona Safari): {local: {dex: Gym}}; o que vale agora está em `_legends`.
+static var _variants: Dictionary = {}
 static var _loaded := false
 
 
@@ -327,6 +339,7 @@ static func ensure() -> void:
 		if g != null:
 			_gyms[site_id] = g
 	_load_league()
+	_load_legends()
 
 
 ## A Liga é um único local. Cada câmara aproveita a mesma ficha de luta de um ginásio, sem conceder insígnia.
@@ -364,9 +377,83 @@ static func _load_league() -> void:
 		league.append(g)
 
 
-static func _gym_from(site_id: String, ld: Dictionary, arenas: Dictionary, stage := -1) -> Gym:
+## Finais com lendário dos mapas secretos: a ficha de um líder, com arena de `tiles` e o layout montado dos `pillars`.
+static func _load_legends() -> void:
+	var parsed: Variant = JSON.parse_string(FileAccess.get_file_as_string(LEGEND_PATH))
+	if not (parsed is Dictionary):
+		push_error("legend_finales.json ilegível")
+		return
+	var leaders: Dictionary = parsed["leaders"]
+	for site_id: String in leaders.keys():
+		var ld: Dictionary = leaders[site_id]
+		var by_dex := {}
+		for v: Dictionary in ld.get("variants", []):
+			var full := ld.duplicate()
+			full.merge(v, true)
+			by_dex[int(v["team"][0]["dex"])] = _legend_from(site_id, full, parsed["arenas"])
+		if by_dex.is_empty():
+			_legends[site_id] = _legend_from(site_id, ld, parsed["arenas"])
+		else:
+			_variants[site_id] = by_dex
+			_legends[site_id] = by_dex.values()[0]
+
+
+## Escolhe o chefe final de um local com variantes; false se ele não está entre elas.
+static func pick_legend(site_id: String, dex: int) -> bool:
+	ensure()
+	var by_dex: Dictionary = _variants.get(site_id, {})
+	if not by_dex.has(dex):
+		return false
+	_legends[site_id] = by_dex[dex]
+	return true
+
+
+static func legend_dexes(site_id: String) -> Array:
+	ensure()
+	return (_variants.get(site_id, {}) as Dictionary).keys()
+
+
+static func _legend_from(site_id: String, ld: Dictionary, arenas: Dictionary) -> Gym:
+	var g := _gym_from(site_id, ld, arenas, -1, true)
+	if g == null:
+		return null
+	g.legend = true
+	g.tiles = int(ld["tiles"])
+	g.enter = Vector2i(int(ld["enter"][0]), int(ld["enter"][1]))
+	g.player = Vector2i(int(ld["player"][0]), int(ld["player"][1]))
+	g.call_text = str(ld["call_text"])
+	g.arena_cfg = g.arena_cfg.duplicate()
+	g.arena_cfg["pillars"] = ld["arena"]["pillars"]
+	g.arena_cfg["cables"] = ld["arena"].get("cables", [])
+	g.arena_cfg["pools"] = ld["arena"].get("pools", [])
+	g.arena_cfg["ice_zones"] = ld["arena"].get("ice_zones", [])
+	var side := g.tiles * 2 + 1
+	var rows: Array[PackedByteArray] = []
+	for _y in side:
+		var row := PackedByteArray()
+		row.resize(side)
+		row.fill(".".unicode_at(0))
+		rows.append(row)
+	for p: Array in ld["arena"]["pillars"]:
+		for k in 4:
+			rows[int(p[1]) + g.tiles + k / 2][int(p[0]) + g.tiles + k % 2] = "P".unicode_at(0)
+	# Muros móveis (Articuno): letra -> [x, y, largura, altura] em tiles relativos ao centro.
+	var walls: Dictionary = ld["arena"].get("walls", {})
+	g.arena_cfg["walls"] = walls
+	for letter: String in walls:
+		var w: Array = walls[letter]
+		for y in int(w[3]):
+			for x in int(w[2]):
+				rows[int(w[1]) + y + g.tiles][int(w[0]) + x + g.tiles] = letter.unicode_at(0)
+	g.layout.clear()
+	for row in rows:
+		g.layout.append(row.get_string_from_ascii())
+	return g
+
+
+static func _gym_from(site_id: String, ld: Dictionary, arenas: Dictionary, stage := -1, legend := false) -> Gym:
 	var s := Regions.site(site_id)
-	if s == null or s.kind != (Regions.KIND_LEAGUE if stage >= 0 else Regions.KIND_GYM):
+	if s == null or (not legend and s.kind != (Regions.KIND_LEAGUE if stage >= 0 else Regions.KIND_GYM)):
 		push_error("gyms.json: %s não é ginásio em regions.json" % site_id)
 		return null
 	var g := Gym.new()
@@ -421,6 +508,7 @@ static func _gym_from(site_id: String, ld: Dictionary, arenas: Dictionary, stage
 		if stage < 0 and md.has("kit"):
 			m.kit = kit_from(md["kit"], m.types, g.leader + "/" + m.name)
 			m.phases = maxi(1, int(md.get("phases", 2)))
+			m.rage_at = float(md.get("rage_at", 0.0))
 			m.kit_k = float(mv.get("kit_k", 1.0))
 		g.team.append(m)
 	if stage < 0 and ld.has("rule"):
@@ -655,6 +743,18 @@ static func pool_of(m: Member) -> Array[Move]:
 static func of(site_id: String) -> Gym:
 	ensure()
 	return _gyms.get(site_id) as Gym
+
+
+## Final com lendário do local (null: não tem).
+static func legend_of(site_id: String) -> Gym:
+	ensure()
+	return _legends.get(site_id) as Gym
+
+
+## A luta em arena que encerra o local: a do líder ou a do lendário.
+static func fight_of(site_id: String) -> Gym:
+	var g := of(site_id)
+	return g if g != null else legend_of(site_id)
 
 
 static func has_fight(site_id: String) -> bool:

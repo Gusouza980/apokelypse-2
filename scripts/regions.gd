@@ -48,12 +48,19 @@ class Site:
 	var pos := Vector2.ZERO
 	var req_sites: Array[String] = []
 	var req_badges := 0
+	## Itens-chave exigidos (KeyItems). Com algum, o local é secreto: "???" no mapa até o jogador ter todos.
+	var req_keys: Array[String] = []
+	## Fase ainda em obras: revelada, mas não abre (nem no modo debug).
+	var wip := false
 	var reward := ""
 	## Recompensa única da primeira vitória (fatia K2): MT (id do golpe) e moedas. Vazio/0 = só o texto `reward`.
 	var reward_tm := ""
 	var reward_coins := 0
 	## Tickets ×10 do gacha na primeira vitória (fatia K6: Esconderijo Rocket).
 	var reward_t10 := 0
+	## Visual exclusivo (Skins) e uma forma da linha que o ganha; "" = nenhum.
+	var reward_skin := ""
+	var reward_skin_dex := 0
 	var boss_name := ""
 	## Ginásio (vazio nos outros).
 	var leader := ""
@@ -116,6 +123,9 @@ class Region:
 				n += 1
 		return n
 
+
+## O que o jogador sabe de um local: nada ("???"), só o boato, ou tudo.
+enum { HIDDEN, RUMOR, REVEALED }
 
 static var regions: Array[Region] = []
 ## Regiões que ainda não existem (só o nome no mapa-múndi): [gen, nome].
@@ -182,6 +192,8 @@ static func ensure() -> void:
 		var counts_badges := false
 		for s in r.sites:
 			counts_badges = counts_badges or s.req_badges > 0
+			if not s.req_keys.is_empty():
+				continue # secreto: não aparece em "Libera" nem torna obrigatório o local que ele exige
 			for need in s.req_sites:
 				if index.has(need):
 					r.sites[int(index[need])].unlocks.append(s.id)
@@ -218,11 +230,17 @@ static func _site_from(sd: Dictionary, region_id: String) -> Site:
 	for id in req.get("sites", []):
 		s.req_sites.append(str(id))
 	s.req_badges = int(req.get("badges", 0))
+	for id in req.get("keys", []):
+		s.req_keys.append(str(id))
+	s.wip = bool(sd.get("wip", false))
 	s.reward = str(sd["reward"])
 	var gift: Dictionary = sd.get("first_reward", {})
 	s.reward_tm = str(gift.get("tm", ""))
 	s.reward_coins = int(gift.get("coins", 0))
 	s.reward_t10 = int(gift.get("ticket10", 0))
+	if gift.has("skin"):
+		s.reward_skin = str(gift["skin"]["id"])
+		s.reward_skin_dex = int(gift["skin"]["dex"])
 	s.boss_name = str(sd.get("boss_name", ""))
 	if sd.has("gym"):
 		var g: Dictionary = sd["gym"]
@@ -380,6 +398,53 @@ static func sites_won(save: Dictionary, region_id: String) -> int:
 	return n
 
 
+## Quantos locais a região tem para este save: o secreto só conta depois de revelado, e o que está em obras não conta.
+static func sites_total(save: Dictionary, region_id: String) -> int:
+	var r := region(region_id)
+	if r == null:
+		return 0
+	var n := 0
+	for s in r.sites:
+		if not s.wip and knowledge(save, s.id) == REVEALED:
+			n += 1
+	return n
+
+
+## HIDDEN, RUMOR ou REVEALED. Local comum é sempre revelado; o secreto, quando o jogador tem todos os itens-chave.
+static func knowledge(save: Dictionary, site_id: String) -> int:
+	var s := site(site_id)
+	if s == null or s.req_keys.is_empty() or debug_open() or site_won(save, site_id):
+		return REVEALED
+	var missing := false
+	var rumor := false
+	for id in s.req_keys:
+		if KeyItems.has(save, id):
+			rumor = true
+			continue
+		missing = true
+		var it := KeyItems.of(id)
+		rumor = rumor or (it != null and KeyItems.rumor_heard(save, it))
+	if not missing:
+		return REVEALED
+	return RUMOR if rumor else HIDDEN
+
+
+## As pistas do local secreto que ainda servem, uma por item que falta e já tem boato.
+static func rumors(save: Dictionary, site_id: String) -> Array[String]:
+	var out: Array[String] = []
+	var s := site(site_id)
+	if s == null:
+		return out
+	for id in s.req_keys:
+		var it := KeyItems.of(id)
+		if it == null or KeyItems.has(save, id):
+			continue
+		var text := KeyItems.rumor_text(save, it)
+		if text != "":
+			out.append(text)
+	return out
+
+
 ## A região está concluída (o local final dela foi vencido; fatia K7).
 static func region_done(save: Dictionary, region_id: String) -> bool:
 	return _rec(save, region_id, false).get("done") is Dictionary
@@ -470,10 +535,14 @@ static func lock_reason(save: Dictionary, site_id: String) -> String:
 	var s := site(site_id)
 	if s == null:
 		return "Local desconhecido."
+	if s.wip and knowledge(save, site_id) == REVEALED:
+		return "Em obras. Abre em uma próxima versão."
 	if debug_open():
 		return ""
 	if not region_open(save, s.region):
 		return "Região fechada."
+	if knowledge(save, site_id) != REVEALED:
+		return "Ninguém sabe como chegar lá."
 	var have := badge_count(save, s.region)
 	if have < s.req_badges:
 		return "Exige %d insígnias (você tem %d)." % [s.req_badges, have]
@@ -512,6 +581,7 @@ static func record_win(save: Dictionary, site_id: String, mode: String, now_ms: 
 		best_up = idx > int(e["best"])
 		e["best"] = maxi(int(e["best"]), idx)
 		e["wins"] = int(e["wins"]) + 1
+	var rumor := first and KeyItems.rumor_from(save, site_id)
 	var badge := ""
 	var had := badge_count(save, s.region)
 	if s.kind == KIND_GYM and not (rec["badges"] as Dictionary).has(s.badge_type):
@@ -520,6 +590,7 @@ static func record_win(save: Dictionary, site_id: String, mode: String, now_ms: 
 	var out := {"site": site_id, "name": s.name, "first": first, "best_up": best_up, "badge": badge, "tm": "", "tm_name": "", "coins": 0, "ticket10": 0,
 		"badge_type": s.badge_type if badge != "" else "", "badge_bonus": badge_bonus_text(site_id) if badge != "" else "",
 		"sets_new": sets_reached(s.region, had, badge_count(save, s.region))}
+	out["rumor"] = rumor
 	out["champion"] = ""
 	out["done_text"] = ""
 	out["next_text"] = ""
@@ -530,6 +601,13 @@ static func record_win(save: Dictionary, site_id: String, mode: String, now_ms: 
 		out["done_text"] = r.done_text
 		out["next_text"] = next_region_text(r.id)
 	var entry: Dictionary = sites[site_id]
+	out["keys"] = KeyItems.grant_win(save, site_id, int(entry["at"]))
+	out["world_hint"] = KeyItems.world_hint(save) != ""
+	# O visual não depende da marca `gift`: quem venceu antes de ele existir o ganha na próxima vitória que dá prêmio.
+	out["skin"] = ""
+	if s.reward_skin != "" and Difficulty.of(mode).site_gift and Skins.grant_line(save, s.reward_skin_dex, s.reward_skin, now_ms):
+		out["skin"] = s.reward_skin
+		out["skin_dex"] = s.reward_skin_dex
 	var has_gift := (s.reward_tm != "" or s.reward_coins > 0 or s.reward_t10 > 0) and not bool(entry.get("gift", false))
 	# Dificuldade sem prêmio do local (o Fácil; data/difficulty.json reward.site_gift, plano dificuldades): a vitória conta,
 	# mas o prêmio fica guardado para a 1ª vitória numa dificuldade que o entrega.
@@ -606,6 +684,8 @@ static func reward_text(site_id: String) -> String:
 			parts.append("a captura de lendários")
 		if r.champion_title != "":
 			parts.append("o selo %s" % r.champion_title)
+	if s.reward_skin != "":
+		parts.append("Visual %s (%s)" % [Skins.display_name(s.reward_skin), str(Stats.mon_of(s.reward_skin_dex).get("name", ""))])
 	if s.reward_tm != "":
 		var info := KecleonShop.move_info(s.reward_tm)
 		parts.append("MT %s (%s)" % [str(info.get("name", s.reward_tm)), Mastery.type_name(str(info.get("type", "")))])

@@ -39,6 +39,10 @@ const ELITE_SHADERS: Array[Shader] = [
 	preload("res://shaders/gym_hazard_sabrina.gdshader"), # 9: kits da Sabrina
 	preload("res://shaders/gym_hazard_blaine.gdshader"), # 10: kits do Blaine
 	preload("res://shaders/gym_hazard_giovanni.gdshader"), # 11: kits do Giovanni
+	preload("res://shaders/gym_hazard_plant.gdshader"), # 12: chefe da Usina (final `legend`)
+	preload("res://shaders/gym_hazard_safari.gdshader"), # 13: os cinco raros da Zona Safari (final `legend`)
+	preload("res://shaders/gym_hazard_frost.gdshader"), # 14: Articuno das Ilhas Espuma (final `legend`)
+	preload("res://shaders/gym_hazard_pyre.gdshader"), # 15: Moltres da Estrada Vitória (final `legend`)
 ]
 ## Atlas de motivos do integrante (uniform `motifs` do shader dele; null = o shader não usa). Bruno: fatia §17 do plano
 ## 2026-12-12 (tools/make_elite_bruno_motifs.py).
@@ -47,7 +51,9 @@ const ELITE_ATLAS: Array[Texture2D] = [null, preload("res://assets/vfx/elite_bru
 	preload("res://assets/vfx/gym_brock_motifs.png"), preload("res://assets/vfx/gym_misty_motifs.png"),
 	preload("res://assets/vfx/gym_surge_motifs.png"), preload("res://assets/vfx/gym_erika_motifs.png"),
 	preload("res://assets/vfx/gym_koga_motifs.png"), preload("res://assets/vfx/gym_sabrina_motifs.png"),
-	preload("res://assets/vfx/gym_blaine_motifs.png"), preload("res://assets/vfx/gym_giovanni_motifs.png")]
+	preload("res://assets/vfx/gym_blaine_motifs.png"), preload("res://assets/vfx/gym_giovanni_motifs.png"),
+	preload("res://assets/vfx/plant_volt_motifs.png"), preload("res://assets/vfx/safari_motifs.png"),
+	preload("res://assets/vfx/frost_motifs.png"), preload("res://assets/vfx/pyre_motifs.png")]
 ## Bruno (§17): quanto o quad de cada skin (ordem B_* de shaders/elite_bruno.gdshaderinc) cresce além da forma, para os
 ## desenhos que saem dela (punho armado na borda, pedras que saltam, nuvens de poeira), e quanto sobe (o que cai do alto).
 const BRUNO_PAD: PackedFloat32Array = [26.0, 50.0, 60.0, 30.0, 0.0, 104.0, 104.0, 104.0, 104.0, 0.0, 30.0, 50.0, 50.0, 30.0,
@@ -139,6 +145,28 @@ const GIOVANNI_PAD: PackedFloat32Array = [44.0, 12.0, 4.0, 16.0, 30.0, 26.0, 16.
 const GIOVANNI_SKY: PackedFloat32Array = [0.0, 60.0, 0.0, 30.0, 150.0, 0.0, 30.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 150.0,
 	0.0, 0.0, 0.0, 0.0, 0.0, 190.0, 0.0, 0.0, 0.0, 190.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0]
 const GIOVANNI_STAGE := 11
+## Chefe da Usina (S1g): o mesmo, na ordem ZP_* de shaders/gym_plant.gdshaderinc (a sombra de asas abertas e o raio que
+## desce com o mergulho, a broca na frente do corpo, a ponta de lança, as penas do leque, o raio-lâmina que cai do alto).
+const PLANT_PAD: PackedFloat32Array = [30.0, 110.0, 50.0, 30.0, 24.0]
+const PLANT_SKY: PackedFloat32Array = [120.0, 0.0, 0.0, 0.0, 200.0]
+const PLANT_STAGE := 12
+## Zona Safari (S2v): o mesmo, na ordem SF_* de shaders/gym_safari.gdshaderinc (chifres, punhos e pinças na frente da
+## corrida, as lajes das fendas, os bois da manada, os socos, ovos e pedregulhos que caem do alto, a foice na ponta).
+const SAFARI_PAD: PackedFloat32Array = [100.0, 40.0, 20.0, 30.0, 70.0, 90.0, 50.0, 30.0, 40.0, 100.0, 30.0, 20.0, 64.0, 60.0,
+	10.0, 14.0, 10.0, 100.0, 10.0, 30.0]
+const SAFARI_SKY: PackedFloat32Array = [0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 10.0, 160.0, 190.0, 0.0, 90.0, 0.0, 0.0, 0.0,
+	0.0, 0.0, 0.0, 0.0, 0.0, 190.0]
+const SAFARI_STAGE := 13
+## Articuno das Ilhas Espuma (S3g): o mesmo, na ordem ZF_* de shaders/gym_frost.gdshaderinc (as lascas que espirram das
+## lanças, a proa de gelo na frente do corpo, a sombra e as garras, a crista do anel, a pedra que cai do alto).
+const FROST_PAD: PackedFloat32Array = [24.0, 90.0, 34.0, 40.0, 24.0]
+const FROST_SKY: PackedFloat32Array = [0.0, 0.0, 0.0, 0.0, 250.0]
+const FROST_STAGE := 14
+## Moltres da Estrada Vitória (S4g): o mesmo, na ordem ZM_* de shaders/gym_pyre.gdshaderinc (a proa de ar e as esteiras do
+## voo, a lâmina na asa, ele de bico no céu, a vaga do anel, o carvão que cai do alto).
+const PYRE_PAD: PackedFloat32Array = [70.0, 30.0, 30.0, 40.0, 24.0]
+const PYRE_SKY: PackedFloat32Array = [0.0, 0.0, 330.0, 0.0, 260.0]
+const PYRE_STAGE := 15
 const GYM_FAMILY := 5
 const ELITE_FAMILY := 6
 ## Ordem dos estilos em shaders/gym_hazard.gdshader (TY_*); o índice de Journal.types é convertido por nome.
@@ -459,6 +487,34 @@ func draw(hz: LegendHazards) -> void:
 				hy += GIOVANNI_PAD[en]
 				if k == LegendHazards.CIRCLE:
 					y0 = -hy - GIOVANNI_SKY[en]
+			elif stage == PLANT_STAGE:
+				var en := e % LegendHazards.E4_PER_STAGE
+				x0 -= PLANT_PAD[en]
+				x1 += PLANT_PAD[en]
+				hy += PLANT_PAD[en]
+				if k == LegendHazards.CIRCLE:
+					y0 = -hy - PLANT_SKY[en]
+			elif stage == SAFARI_STAGE:
+				var en := e % LegendHazards.E4_PER_STAGE
+				x0 -= SAFARI_PAD[en]
+				x1 += SAFARI_PAD[en]
+				hy += SAFARI_PAD[en]
+				if k == LegendHazards.CIRCLE:
+					y0 = -hy - SAFARI_SKY[en]
+			elif stage == FROST_STAGE:
+				var en := e % LegendHazards.E4_PER_STAGE
+				x0 -= FROST_PAD[en]
+				x1 += FROST_PAD[en]
+				hy += FROST_PAD[en]
+				if k == LegendHazards.CIRCLE:
+					y0 = -hy - FROST_SKY[en]
+			elif stage == PYRE_STAGE:
+				var en := e % LegendHazards.E4_PER_STAGE
+				x0 -= PYRE_PAD[en]
+				x1 += PYRE_PAD[en]
+				hy += PYRE_PAD[en]
+				if k == LegendHazards.CIRCLE:
+					y0 = -hy - PYRE_SKY[en]
 		if y0 == 0.0:
 			y0 = -hy
 		var c: Color = hz.tint[i]

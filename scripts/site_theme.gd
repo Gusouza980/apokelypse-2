@@ -12,11 +12,15 @@ const FINALE_MEWTWO := "mewtwo"
 ## Final de ginásio (fatia K3): a luta do líder (data/gyms.json, Gyms), depois da horda do local.
 const FINALE_GYM := "gym"
 const FINALE_LEAGUE := "league"
+## Final com lendário em arena própria (data/legend_finales.json; plano 2026-12-22-kanto-mapas-secretos, 5.6).
+const FINALE_LEGEND := "legend"
 
 var site := ""
 ## Run: duração em s (a do local quando ele tem final próprio; senão default_s) e o final ("mewtwo" ou id de `finales`).
 var run_s := 900.0
 var finale := FINALE_MEWTWO
+## × no goteio, nas marés e no teto de vivos da horda (Zona Safari: 0,75).
+var horde_k := 1.0
 ## Arena do Mewtwo (fatia K7): "lab" = Laboratório da Ilha Nova de sempre; "cave" = o santuário de cristal da Caverna Cerúlea
 ## (o mesmo roteiro de lab_arena.gd com outro visual).
 var mewtwo_arena := "lab"
@@ -218,8 +222,8 @@ func own_finale() -> bool:
 	if finale == FINALE_LEAGUE:
 		Gyms.ensure()
 		return not Gyms.league.is_empty() and Gyms.league[0].site == site
-	if finale == FINALE_GYM:
-		return Gyms.has_fight(site)
+	if finale == FINALE_GYM or finale == FINALE_LEGEND:
+		return arena_finale()
 	return finale != FINALE_MEWTWO and not finale_cfg.is_empty()
 
 
@@ -228,20 +232,25 @@ func gym_finale() -> bool:
 	return finale == FINALE_GYM and Gyms.has_fight(site)
 
 
+## A run termina numa luta em arena da GymBattle: a do líder ou a do lendário.
+func arena_finale() -> bool:
+	return gym_finale() or (finale == FINALE_LEGEND and Gyms.legend_of(site) != null)
+
+
 ## Nome do final para o painel e o placar ("Mewtwo" no padrão; o líder no ginásio).
 func finale_name() -> String:
 	if finale == FINALE_LEAGUE:
 		return Gyms.league[-1].leader
-	if gym_finale():
-		return Gyms.of(site).leader
+	if arena_finale():
+		return Gyms.fight_of(site).leader
 	return str(finale_cfg.get("name", "Mewtwo")) if own_finale() else "Mewtwo"
 
 
 func finale_clock() -> String:
 	if finale == FINALE_LEAGUE:
 		return finale_name().to_upper()
-	if gym_finale():
-		return Gyms.of(site).leader.to_upper()
+	if arena_finale():
+		return Gyms.fight_of(site).leader.to_upper()
 	return str(finale_cfg.get("clock", "MEWTWO")) if own_finale() else "MEWTWO"
 
 
@@ -282,6 +291,7 @@ func matches(types: Array) -> bool:
 func _fill(site_id: String, base: Dictionary, over: Dictionary) -> void:
 	site = site_id
 	var run := _block(base, over, "run")
+	horde_k = float(run.get("horde_k", 1.0))
 	finale = str(run.get("finale", FINALE_MEWTWO))
 	finale_cfg = (_raw.get("finales", {}) as Dictionary).get(finale, {})
 	run_s = float(run.get("default_s", 900))

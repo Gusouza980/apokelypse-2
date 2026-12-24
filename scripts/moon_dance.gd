@@ -203,6 +203,7 @@ func _finish(ok: bool, why: String) -> void:
 			FairyVfx.heal(get_tree(), player.global_position, 1.0, true)
 		_announce("Bênção da Lua: Fada +%d%% e o resto +%d%% por %d s" % [roundi(_boon_type_k * 100.0), roundi(_boon_all_k * 100.0), roundi(_boon_s)], 3.2, "shiny")
 		Sfx.ui(Sfx.LEGEND)
+		KeyItems.find(get_tree(), "seal_moon") # Estrada Vitória
 	else:
 		failed_n += 1
 		if why != "":

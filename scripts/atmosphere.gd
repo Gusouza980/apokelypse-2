@@ -53,6 +53,11 @@ var _grave_mist: Polygon2D
 var _grave_mat: ShaderMaterial
 ## Luzes da escuridão escolhidas no último passo (checks).
 var dark_lights := 0
+## Escuridão pedida por quem muda a luz na run (apagão da Usina; −1 = a do tema) e raio da luz do jogador (0 = o do tema).
+var dark_goal := -1.0
+var player_light := 0.0
+var _dark_now := 0.0
+const DARK_RATE := 1.4 ## por s, até a escuridão pedida
 var _psy: Polygon2D
 var _psy_mat: ShaderMaterial
 var _motes: Array[GPUParticles2D] = []
@@ -63,6 +68,7 @@ var aura_k := 0.0
 
 func _ready() -> void:
 	z_index = 4
+	add_to_group("atmosphere")
 	_theme = SiteTheme.current()
 	_pollen = _make_pollen()
 	_pollen.amount = maxi(1, _theme.pollen)
@@ -125,6 +131,10 @@ func _process(delta: float) -> void:
 		_update_aura()
 	if _dark != null:
 		_dark.global_position = focus
+		var want := dark_goal if dark_goal >= 0.0 else _theme.dark
+		if _dark_now != want:
+			_dark_now = move_toward(_dark_now, want, DARK_RATE * delta)
+			_dark_mat.set_shader_parameter("dark_alpha", _dark_now)
 		_dark_t -= delta
 		if _dark_t <= 0.0:
 			_dark_t = DARK_EVERY
@@ -460,6 +470,12 @@ func _view_quad(shader: Shader, label: String) -> Array:
 	return [poly, mat]
 
 
+## Cor da escuridão (a nevasca do Articuno é branca); transparente = a do tema.
+func dark_tint(c: Color) -> void:
+	if _dark_mat != null:
+		_dark_mat.set_shader_parameter("dark_color", c if c.a > 0.0 else _theme.dark_color)
+
+
 ## Escuridão da caverna: um quad do tamanho da vista com cave_dark.gdshader; as luzes são escolhidas em _pick_lights.
 func _make_dark() -> void:
 	var made := _view_quad(DARK_SHADER, "CaveDark")
@@ -467,6 +483,7 @@ func _make_dark() -> void:
 	_dark_mat = made[1]
 	_dark_mat.set_shader_parameter("dark_color", _theme.dark_color)
 	_dark_mat.set_shader_parameter("dark_alpha", _theme.dark)
+	_dark_now = _theme.dark
 	_dark_buf.resize(DARK_MAX)
 
 
@@ -475,7 +492,7 @@ func _make_dark() -> void:
 ## o buffer é fixo (sem alocação por passo).
 func _pick_lights(player: Vector2, focus: Vector2, cam: Camera2D) -> void:
 	var n := 0
-	_dark_buf[n] = Vector4(player.x, player.y, _theme.light_r, 1.0)
+	_dark_buf[n] = Vector4(player.x, player.y, player_light if player_light > 0.0 else _theme.light_r, 1.0)
 	n += 1
 	for node in (get_tree().get_nodes_in_group("site_light") if get_tree().has_group("site_light") else []):
 		var n2 := node as Node2D

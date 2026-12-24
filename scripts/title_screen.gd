@@ -580,8 +580,8 @@ func _refresh_region() -> void:
 			next = s.name
 			break
 	var won := Regions.sites_won(data, r.id)
-	_menu.set_region_summary("%s · %d / %d locais vencidos%s" % [r.name, won, r.sites.size(),
-		("\nSugerido: " + next) if next != "" else ""], won, r.sites.size())
+	_menu.set_region_summary("%s · %d / %d locais vencidos%s" % [r.name, won, Regions.sites_total(data, r.id),
+		("\nSugerido: " + next) if next != "" else ""], won, Regions.sites_total(data, r.id))
 	# Botão do estojo (K4): a contagem e o marco de conjunto mais alto ativo, ou quantas faltam para o próximo.
 	var have := Regions.badge_count(data, r.id)
 	var top := ""

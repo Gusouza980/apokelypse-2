@@ -83,6 +83,11 @@ static func held_icon(i: int) -> Texture2D:
 	return _held_cache[i]
 
 
+## Ícone de um item-chave (KeyItems), pelo id.
+static func key_icon(id: String) -> Texture2D:
+	return preload("res://scripts/pixel_icon.gd").texture("key_" + id)
+
+
 ## Plaquinha 12 × 12 de objeto de tipo (gemas e amuletos de tipo): quadrado de cantos cortados na cor do tipo, luz em
 ## cima à esquerda, sombra embaixo à direita, e o símbolo 8 × 8 do tipo (o mesmo dos emblemas) em branco com sombra.
 static func type_tag(type_id: String) -> Texture2D:

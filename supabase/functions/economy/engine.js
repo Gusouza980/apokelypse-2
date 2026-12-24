@@ -1,16 +1,16 @@
 import r from "./rules.js";
 import {check, integer, own, purchase} from "./shop.js";
 import {secureRandom, pull, readIV} from "./random.js";
-import {begin, observe, consume, finish, reward} from "./runs.js";
+import {begin, keyItem, observe, consume, finish, reward} from "./runs.js";
 
 const plain = v => v !== null && typeof v === "object" && !Array.isArray(v);
 const equal = (a,b) => a === b || (a && b && typeof a === "object" && typeof b === "object" &&
   Array.isArray(a) === Array.isArray(b) && Object.keys(a).length === Object.keys(b).length &&
   Object.keys(a).every(k => own(b,k) && equal(a[k],b[k])));
-const objects = ["stats","shiny","shinyOff","ptraitOwn","ptraitSel","bag","tms","ptm","pnat","tmbuy","tupg","pupg","pdiff"];
+const objects = ["stats","shiny","shinyOff","ptraitOwn","ptraitSel","bag","tms","ptm","pnat","tmbuy","tupg","pupg","pdiff","key_items"];
 const clientSections = ["seen","shinyOff","skins","skinPick","pstart","pstart2","pbond","mstones","mseq",
   "pmastery","pmasteryXp","pmasteryOver","ptraitSel","legends","missions","evoMoves"];
-const calculated = ["coins","tickets","bag","tms","ptm","pnat","tmbuy","pupg","tupg","pdiff","ach","regions","shiny"];
+const calculated = ["coins","tickets","bag","tms","ptm","pnat","tmbuy","pupg","tupg","pdiff","ach","regions","shiny","key_items"];
 const counters = ["pulls","runs","totalKills","bestTime","bestLevel","coinsEarned"];
 
 function journal(ctx,e) {
@@ -108,6 +108,7 @@ export function apply(input, snapshot, session, rng=secureRandom()) {
     check(plain(e),"event");
     switch (e.kind) {
       case "start": begin(s,meta,e,now,session); break;
+      case "key": keyItem(s,meta,changes,e,now,session); break;
       case "tick": observe(meta,e,now,session); break;
       case "finish":
         check(!finished && Array.isArray(e.caught) && e.caught.length <= r.max_run_captures &&

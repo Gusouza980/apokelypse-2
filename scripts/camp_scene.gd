@@ -13,7 +13,6 @@ signal prop_clicked(tab: String, action: String)
 const PmdSprite := preload("res://scripts/pmd_sprite.gd")
 const ClearingMap := preload("res://scripts/clearing_map.gd")
 const ShinyFx := preload("res://scripts/shiny_fx.gd")
-const TERRAIN_SHADER := preload("res://shaders/terrain.gdshader")
 const TREE_SHADER := preload("res://shaders/tree_sway.gdshader")
 const Vfx := preload("res://scripts/fire_vfx.gd")
 
@@ -372,7 +371,7 @@ func _build_ground() -> void:
 			var ty := j - HALF_Y
 			data.set_pixel(i, j, Color8(kind_at(tx, ty), 255 if has_tree(tx, ty) else 0, 0, 255))
 	var mat := ShaderMaterial.new()
-	mat.shader = TERRAIN_SHADER
+	mat.shader = GroundShader.of(PackedInt32Array([0]))
 	mat.set_shader_parameter("map_tex", ImageTexture.create_from_image(data))
 	mat.set_shader_parameter("map_origin", Vector2i(-HALF_X, -HALF_Y))
 	mat.set_shader_parameter("map_size", span)

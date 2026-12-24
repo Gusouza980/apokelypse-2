@@ -15,7 +15,7 @@ const SECTIONS := [
 	"tickets", "pupg", "tupg", "pstart", "pstart2", "pbond", "mstones", "mseq",
 	"pdiff", "pmastery", "pmasteryXp", "pmasteryOver", "bag", "tms", "ptm", "pnat",
 	"ptraitOwn", "ptraitSel", "tmbuy", "regions", "stats", "legends", "missions",
-	"ach", "evoMoves",
+	"ach", "evoMoves", "key_items",
 ]
 @onready var _auth: Node = get_node("/root/OnlineAuth")
 var revision := 0

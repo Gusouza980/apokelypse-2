@@ -258,7 +258,55 @@
 			"terrain": {"style": 13, "moss": ["#0a1a24", "#10283a", "#163a50", "#1f4e66", "#2c6a84"], "litter": ["#041018", "#3fe0f0", "#a77bff", "#e8fdff"], "dapple": 0.0, "shade": 0.9, "wall_moss": 0.86, "water_tint": "#ffffff", "deco_tint": "#ffffff"},
 			"air": {"fog": 0.0, "shafts": 0.0, "spores": 0, "pollen": 0, "psy": 0.8, "psy_color": "#b48cff", "psy_glint": "#6fe9ff", "motes": 60},
 			"sound": {"layers": {"cerulean_river": 1.0}}
-		}
+		},
+  "victory_road": {"_doc": "Estrada Vitória (plano 2026-12-22-kanto-mapas-secretos, 6.4). Três salões fechados em scripts/victory_layout.gd. Chão 17 (shaders/terrain_victory.gdshaderinc): rocha da montanha em moss e pedra da via em litter; as peças são de scripts/victory_art.gd. O elenco de cada salão sai de events.victory_climb.halls.", "run": {"finale": "legend", "horde_k": 0.9}, "cast": {"types": ["rock", "fighting", "fire", "ground"], "quota": 0.85, "min": 3, "weight": {}}, "trees": {"lone": 0.0, "grove_hash": 0.0, "grove_fbm": 0.66, "set": ""}, "deco": {"grass_fbm": 0.74, "grass_hash": 0.0, "mushroom": 0.0, "fern": 0.0, "loose_tuft": 0.0, "flowers": 0.0, "reeds": 0.0, "pebbles": 0.0}, "terrain": {"style": 17, "moss": ["#191416", "#2b2324", "#403534", "#594a45", "#7b6a5f"], "litter": ["#463d36", "#695d50", "#8b7e6a", "#b3a588"], "dapple": 0.0, "shade": 0.9, "wall_moss": 0.9, "water_tint": "#ffffff", "deco_tint": "#ffffff"}, "air": {"fog": 0.0, "shafts": 0.0, "spores": 0, "pollen": 0, "dark": 0.2, "dark_color": "#120a0c", "light_r": 380}, "event": {"id": "victory_climb"}},
+  "seafoam_islands": {
+    "_doc": "Ilhas Espuma (plano 2026-12-22-kanto-mapas-secretos, 6.3). Terreno por cima do sorteio em scripts/seafoam_layout.gd. Chão 16: basalto em moss, areia, sal e espuma em litter; o gelo e a água têm rampa própria em shaders/terrain_seafoam.gdshaderinc.",
+    "run": {"finale": "legend", "horde_k": 0.85},
+    "cast": {"types": ["ice", "water"], "quota": 0.75, "min": 3, "weight": {"ice": 1.4}},
+    "trees": {"lone": 0.0, "grove_hash": 0.0, "grove_fbm": 0.66, "set": ""},
+    "deco": {"grass_fbm": 0.74, "grass_hash": 0.0, "mushroom": 0.0, "fern": 0.0, "loose_tuft": 0.0, "flowers": 0.0, "reeds": 0.0, "pebbles": 0.0},
+    "terrain": {"style": 16, "moss": ["#17151e", "#2e2b37", "#494450", "#6b636b", "#968c88"], "litter": ["#26222a", "#6e6261", "#c3bcae", "#f4f3e6"], "dapple": 0.0, "shade": 0.9, "wall_moss": 0.9, "water_tint": "#ffffff", "deco_tint": "#ffffff"},
+    "air": {"fog": 0.06, "shafts": 0.0, "spores": 0, "pollen": 0, "dark": 0.12, "dark_color": "#0a1830", "light_r": 420},
+    "event": {"id": "seafoam_tide"}
+  },
+  "safari_zone": {
+    "_doc": "Zona Safari (plano 2026-12-22-kanto-mapas-secretos, 6.2). Chão 15 (capim seco, terra batida, barro rachado) e peças de scripts/safari_layout.gd (S2v): trilhas, capinzal, acácias, cerca e torre saem de lá; terrain.moss = capim, terrain.litter = terra escura, terra clara, barro seco e água. run.horde_k: horda 25% menor (goteio, maré e teto de vivos).",
+    "run": {"finale": "legend", "horde_k": 0.75},
+    "cast": {"types": ["normal", "bug", "grass", "water", "ground"], "quota": 0.75, "min": 3, "weight": {}},
+    "trees": {"lone": 0.004, "grove_hash": 0.05, "grove_fbm": 0.62, "set": ""},
+    "terrain": {"style": 15, "moss": ["#6b5123", "#8e6d2e", "#ad8838", "#c8a148", "#e4c268"], "litter": ["#643a23", "#a5663c", "#d0a874", "#5a8273"], "dapple": 0.0, "shade": 1.0},
+    "air": {"fog": 0.0, "shafts": 0.12, "spores": 0, "pollen": 60},
+    "event": {"id": "safari_hunt"}
+  },
+  "power_plant": {
+    "_doc": "Usina (plano 2026-12-22-kanto-mapas-secretos, 6.1). Chão 14 (aço esverdeado, ferrugem, óleo e cabos) e peças altas de lugar fixo (scripts/plant_layout.gd, S1v). Final 'legend' = data/legend_finales.json.",
+    "run": {"finale": "legend"},
+    "cast": {"types": ["electric", "steel", "normal"], "quota": 0.75, "min": 3, "weight": {"electric": 1.5, "steel": 1.3}},
+    "trees": {"lone": 0.0, "grove_hash": 0.0, "grove_fbm": 0.66, "set": ""},
+    "deco": {
+      "grass_fbm": 0.74,
+      "grass_hash": 0.0,
+      "mushroom": 0.0,
+      "fern": 0.0,
+      "loose_tuft": 0.0,
+      "flowers": 0.0,
+      "reeds": 0.0,
+      "pebbles": 0.0
+    },
+    "terrain": {
+      "style": 14,
+      "moss": ["#1b2a2b", "#28403f", "#375452", "#4b6d67", "#7b9f92"],
+      "litter": ["#0b1213", "#8a4522", "#5d584b", "#ffe04f"],
+      "dapple": 0.0,
+      "shade": 0.85,
+      "wall_moss": 0.86,
+      "water_tint": "#ffffff",
+      "deco_tint": "#ffffff"
+    },
+    "air": {"fog": 0.0, "shafts": 0.0, "spores": 0, "pollen": 0, "dark": 0.62, "dark_color": "#04060d", "light_r": 300},
+    "event": {"id": "power_grid"}
+  }
 	},
 	"events": {
 		"hive": {
@@ -362,7 +410,80 @@
 			"heal": 0.35,
 			"boon_all_k": 0.15,
 			"boon_s": 45
-		}
+		},
+  "victory_climb": {
+    "_doc": "Estrada Vitória (scripts/victory_climb.gd; terreno em scripts/victory_layout.gd). gates: um por salão que tem portão; at = s em que as portas abrem; force = s em que o teto do salão cai se o jogador ainda não passou (0 = não cai por atraso). doors: tipo mostrado, vantagem (perks) e guardiões: `from` = ginásio ou elite_four/N de onde vem a ficha com kit, `i` = lugar na equipe, hp antes de dificuldade e ameaça, k = × dano da ficha. perks: fator até o fim da run. collapse: at = s, grace = s mínimos no salão antes de começar, speed em px/s, tick_s e pct = fração da vida máxima por tique dentro da poeira, lose = fração da vida ao ser arrastado, rock_* = pedras do teto. secret: parede trincada; lean_s = s empurrando. halls: tipos que pesam mais e × da horda em cada salão.",
+    "name": "Portões",
+    "perks": {"atk": {"text": "+10% de dano", "k": 1.10}, "hp": {"text": "+15% de vida máxima", "k": 1.15}, "cd": {"text": "-8% de recarga", "k": 0.92}, "spd": {"text": "+10% de velocidade", "k": 1.10}},
+    "gates": [
+      {"at": 200, "force": 300, "doors": [
+        {"type": "rock", "perk": "hp", "team": [{"from": "pewter_gym", "i": 0, "hp": 1100, "k": 0.6}, {"from": "pewter_gym", "i": 1, "hp": 1500, "k": 0.6}]},
+        {"type": "fighting", "perk": "atk", "team": [{"from": "elite_four/1", "i": 1, "hp": 1000, "k": 0.55}, {"from": "elite_four/1", "i": 2, "hp": 1300, "k": 0.55}]}]},
+      {"at": 400, "force": 0, "doors": [
+        {"type": "fire", "perk": "cd", "team": [{"from": "cinnabar_gym", "i": 0, "hp": 2600, "k": 0.75}, {"from": "cinnabar_gym", "i": 1, "hp": 2800, "k": 0.75}, {"from": "cinnabar_gym", "i": 3, "hp": 3600, "k": 0.75}]},
+        {"type": "ground", "perk": "spd", "team": [{"from": "viridian_gym", "i": 0, "hp": 2800, "k": 0.75}, {"from": "viridian_gym", "i": 1, "hp": 2300, "k": 0.75}, {"from": "viridian_gym", "i": 4, "hp": 3800, "k": 0.75}]}]}
+    ],
+    "duel": {"gap_s": 1.4, "warn_s": 1.2},
+    "secret": {"lean_s": 1.5, "reach": 54},
+    "collapse": {"at": 380, "grace": 14, "warn_s": 3.0, "speed": 90, "tick_s": 0.5, "pct": 0.07, "lose": 0.3, "last_s": 40, "rock_every": 0.55, "rock_warn": 0.9, "rock_r": 58, "rock_pct": 0.12},
+    "halls": [{"types": ["rock", "fighting"], "horde_k": 0.9}, {"types": ["fire", "ground"], "horde_k": 1.0}, {"types": ["fire", "ground", "fighting"], "horde_k": 1.2}]
+  },
+  "seafoam_tide": {
+    "_doc": "Ilhas Espuma (scripts/seafoam_tide.gd). rock: raio e velocidade (px/s) da pedra empurrada. thin: gelo fino; stages = passadas até abrir, stage_s = s parado por estágio, boss_guard_s = s antes de um chefe em que o gelo aguenta. gallery: exit_s no anel de raio exit_r para subir; dark e light_r da gruta; flow_per_dam = fração da corrente que cada canal represado tira; leave_before_end_s = a maré devolve o jogador antes do final.",
+    "name": "Marés",
+    "rock": {"r": 26, "speed": 62},
+    "thin": {"stages": 3, "stage_s": 0.45, "boss_guard_s": 14},
+    "gallery": {"exit_s": 1.4, "exit_r": 60, "dark": 0.6, "light_r": 260, "flow_per_dam": 0.3, "leave_before_end_s": 14}
+  },
+  "safari_hunt": {
+    "_doc": "Zona Safari: raros saem do capim na área ativa (areas: tile do centro, raras e tipos que pesam mais na horda; troca a cada area_s s). rustle_s: capim mexendo antes; stay_s: s até o raro fugir; hurry_r/hurry_k: jogador a menos de hurry_r px gasta o tempo hurry_k vezes mais rápido (a pressa espanta). bait: isca [Z], fica life s, segura o raro eat_s s, soma bonus à captura e puxa a horda em horde_r px. rock: pedra [X], atordoa stun_s s, soma bonus e tem flee_p de fazê-lo fugir quando acorda. balls: Safari Balls da run. herd: estouro de Tauros (at: segundos; warn s de aviso, n Tauros a spd px/s numa faixa de width px; turn: rad/s com que a isca vira a manada, a até bait_r px). rares: chefe final = o último que fugiu; sem fuga, `default`.",
+    "name": "Safári",
+    "balls": 8,
+    "area_s": 200,
+    "area_r": 640,
+    "areas": [
+      {"name": "Savana", "tile": [38, 10], "rares": [115, 128], "types": ["normal", "ground"]},
+      {"name": "Beira do lago", "tile": [8, -16], "rares": [113, 115], "types": ["water", "normal"]},
+      {"name": "Mata alta", "tile": [-30, 22], "rares": [123, 127], "types": ["bug", "grass"]}
+    ],
+    "area_weight": 1.8,
+    "default": 128,
+    "first": 12,
+    "every": 16,
+    "max": 2,
+    "dist": [150, 300],
+    "rustle_s": 2.0,
+    "stay_s": 12.0,
+    "walk": 34,
+    "hurry_r": 110,
+    "hurry_k": 3.0,
+    "flee_s": 1.2,
+    "flee_spd": 300,
+    "bait": {"cd": 8.0, "range": 330, "ahead": 170, "life": 6.0, "eat_s": 6.0, "bonus": 0.3, "horde_r": 260},
+    "rock": {"cd": 5.0, "range": 330, "stun_s": 4.5, "bonus": 0.12, "flee_p": 0.5},
+    "herd": {"at": [300, 500], "warn": 3.0, "lock": 0.8, "n": 14, "spd": 430, "width": 230, "far": 900, "r": 28, "dmg": 30, "horde_dmg": 90, "tick": 0.1, "turn": 1.5, "bait_r": 700, "life": 6.0}
+  },
+  "power_grid": {
+    "_doc": "Usina: quatro geradores em tiles fixos (o terreno é sempre o mesmo). ring: raio do anel; fill: s de presença para religar; drain: quanto o anel esvazia por s fora dele, em relação ao enchimento. rush_*: investida de Elétricos enquanto o anel enche. arc_*: choque do gerador ligado na horda (dano × vida da horda no segundo). weight_add: peso a mais dos Elétricos na sacola por gerador. blackout: apagão (at, secs; light_r = raio da luz do jogador; arc_k = intervalo do choque). balls: Pokébolas largadas no apagão; fakes são Voltorb (piscam os olhos blink s a cada blink_every s; fuse: pavio ao encostar; boom_*: explosão, dano × dificuldade e ameaça).",
+    "name": "Religar a Usina",
+    "tiles": [[19, 29], [-30, 18], [-22, -27], [32, -13]],
+    "ring": 70,
+    "fill": 8.0,
+    "drain": 0.35,
+    "light_r": 330,
+    "body_r": 20,
+    "rush_every": 2.6,
+    "rush_n": 4,
+    "rush_r": 430,
+    "arc_every": 2.0,
+    "arc_n": 3,
+    "arc_r": 220,
+    "arc_dmg": 22,
+    "arc_stun": 0.5,
+    "weight_add": 0.08,
+    "blackout": {"at": 400, "secs": 20, "warn": 3.0, "dark": 0.95, "light_r": 150, "arc_k": 0.5},
+    "balls": {"real": 5, "fakes": 5, "dist": [170, 430], "blink": 0.22, "blink_every": 2.0, "near": 30, "fuse": 0.6, "boom_r": 92, "boom_dmg": 26, "coins": 12}
+  }
 	},
 	"finales": {
 		"gym": {

@@ -95,6 +95,7 @@ func _on_finished(killed: bool, at: Vector2) -> void:
 		killed_n += 1
 		_drop_chests.call_deferred(at) # o rei ainda está saindo da árvore
 		_announce("A colmeia caiu!", 2.4, "tide")
+		KeyItems.find(get_tree(), "seal_hive") # Estrada Vitória
 	else:
 		fled_n += 1
 		_announce("A colmeia se dispersou", 2.4, "tide")

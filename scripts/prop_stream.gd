@@ -142,7 +142,7 @@ func _load(cx: int, cy: int) -> void:
 			var ty := cy * WorldGen.CHUNK + j
 			var tile_key := _key(tx, ty)
 			var st: float = _state.get(tile_key, 0.0)
-			if st == GONE or _held(tx, ty):
+			if st == GONE or _held(tx, ty) or (WorldGen.halls and VictoryLayout.in_gate(ty)): # salas de duelo: arena sem peças
 				continue
 			if chests_on:
 				var kind := WorldGen.chest_at(tx, ty, chest_mul)

@@ -37,6 +37,19 @@ const TAG_H := 12.0 ## altura do selo ("OPCIONAL", "VENÇA ANTES") preso à plaq
 const TRAIL_ARROW := 44.0 ## px entre as setas da trilha acesa
 const TRAILS_PATH := "res://data/map_trails.json"
 const THERMO_H := 14.0
+## Boato das três penas (KeyItems.world_hint): ponto do mar, em px da tela do mapa-múndi, e as penas em volta dele, cada uma
+## com a ponta para dentro. O ponto é o meio do anel de ilhotas ao sul de Johto. Tudo em px pares: a arte do mapa sai em 2×.
+const HINT_SEA := Vector2(706, 464)
+const HINT_FEATHERS := [["feather_flame", Vector2(-60, -22), false, true], ["feather_storm", Vector2(-60, 26), false, false], ["feather_frost", Vector2(60, 26), true, false]]
+const HINT_STEP_S := 0.28 ## s por passo da animação das penas
+const HINT_PUSH: Array[int] = [0, 0, 2, 4, 2, 0, 0, 0] ## px que a pena avança para o mar em cada passo
+const REVEAL_S := 1.2 ## s da névoa abrindo sobre um local secreto recém-descoberto
+const REVEAL_FLASH := 4 ## quadro da névoa (MapArt.fog) em que o "?" vira clarão; no seguinte entra o pino de verdade
+## Esboço do painel secreto, em px de arte: alto com um bilhete só, baixo quando há mais (os três da Estrada Vitória).
+const SKETCH := Vector2i(148, 96)
+const SKETCH_LOW := Vector2i(148, 54)
+const NOTE_INK := Color("3d2712")
+const NOTE_INK_FADED := Color("54452f")
 
 ## Paleta cartográfica quente (madeira escura, ouro antigo, pergaminho).
 const BG_TOP := Color("0d0b09")
@@ -61,7 +74,9 @@ const SCROLL_STEP := 40 ## px por toque de cima/baixo na rolagem dos detalhes
 const TONE_COLOR := {1: UiStyle.GREEN, -1: UiStyle.RED, 0: PARCHMENT}
 
 ## Lado da plaquinha de cada local (o padrão é embaixo), escolhido para não tapar marcos do mapa de Kanto.
-const SITE_ANCHORS := {
+const SITE_ANCHORS := {"victory_road": "right", 
+	"safari_zone": "right",
+	"seafoam_islands": "right",
 	"pewter_gym": "top",
 	"cerulean_cave": "top",
 	"cerulean_gym": "right",
@@ -78,6 +93,7 @@ var _site_id := ""
 var _mode := "easy"
 var _anim_t := 0.0 ## só o mapa-múndi anima por quadro
 var _world_focus_id := ""
+var _world_hint := "" ## boato das três penas, "" enquanto falta alguma (relido em _refresh_world)
 
 var _stage: Control
 var _title: Label
@@ -106,6 +122,8 @@ var _next_mark: Control
 var _trails: Dictionary = {} ## região -> local -> exigido -> PackedVector2Array (data/map_trails.json)
 var _nodes: Dictionary = {} ## id do local -> Button
 var _node_labels: Dictionary = {} ## id do local -> Label
+var _fogs: Dictionary = {} ## id do local secreto -> TextureRect da névoa, por baixo dos pinos
+var _hops: Dictionary = {} ## id do local com boato -> Tween do pulinho do balão
 var _panel: PanelContainer
 var _panel_rivets: Control
 var _p_name: Label
@@ -121,6 +139,9 @@ var _p_state: Label
 var _p_reward: Label
 var _mode_buttons: Dictionary = {}
 var _p_scroll: ScrollContainer ## detalhes do local; rola quando o texto (ginásios) não cabe
+var _p_secret: PanelContainer ## quadro de pistas, no lugar dos detalhes de um local secreto
+var _p_clues: VBoxContainer
+var _p_known: Array[Control] = [] ## partes do painel que só fazem sentido num local revelado
 var _p_mode_fx: Dictionary = {} ## modo -> quadro da dificuldade (os três empilhados; só o do modo aparece)
 var _p_power: Label
 var _thermo: Control
@@ -212,6 +233,7 @@ func open_region(id: String) -> bool:
 			break
 	_show_view("region")
 	select_site(target)
+	_reveal_new(r)
 	(_nodes[target] as Button).grab_focus.call_deferred()
 	return true
 
@@ -226,6 +248,64 @@ func select_site(id: String) -> void:
 	_site_id = id
 	_paint_nodes()
 	_paint_panel()
+
+
+## Locais secretos que o jogador acabou de descobrir: a névoa do pino abre uma vez só, na primeira visita ao mapa depois do
+## achado (marcado em stats["reveal_<local>"]).
+func _reveal_new(r: Regions.Region) -> void:
+	var save := _save_data()
+	var stats: Dictionary = save.get("stats", {})
+	var wrote := false
+	for s in r.sites:
+		if s.req_keys.is_empty() or Regions.debug_open() or Regions.knowledge(save, s.id) != Regions.REVEALED or stats.has("reveal_" + s.id):
+			continue
+		stats["reveal_" + s.id] = 1
+		wrote = true
+		_play_reveal(s.id)
+	var sg := get_node_or_null("/root/SaveGame")
+	if wrote and sg != null:
+		sg.call("commit", "reveal")
+
+
+## A névoa abre em passos (MapArt.fog): o "?" some num clarão e o pino e a placa aparecem no meio dela. Só anima agora:
+## acabou, o mapa volta a ficar parado.
+func _play_reveal(id: String) -> void:
+	var node: Button = _nodes[id]
+	var pin := node.get_node("Pin") as TextureRect
+	var fog_rect: TextureRect = _fogs[id]
+	var old := MapArt.site_pin_secret(true)
+	var mark := _pixel_rect(Vector2(old.get_size()) * 2.0, old)
+	mark.position = ((node.size - mark.size) * 0.5).round()
+	node.add_child(mark)
+	pin.modulate.a = 0.0
+	(node.get_node("Ordem") as Control).modulate.a = 0.0
+	(_node_labels[id] as Control).modulate.a = 0.0
+	fog_rect.set_meta("busy", true)
+	fog_rect.visible = true
+	fog_rect.texture = MapArt.fog(1)
+	var tw := fog_rect.create_tween()
+	for step in range(2, MapArt.FOG_STEPS):
+		tw.tween_interval(REVEAL_S / float(MapArt.FOG_STEPS - 1))
+		tw.tween_callback(_reveal_step.bind(id, step, mark))
+	tw.tween_interval(REVEAL_S / float(MapArt.FOG_STEPS - 1))
+	tw.tween_callback(func() -> void:
+		mark.queue_free()
+		fog_rect.set_meta("busy", false)
+		fog_rect.visible = false)
+	Sfx.ui(Sfx.LEGEND)
+
+
+func _reveal_step(id: String, step: int, mark: TextureRect) -> void:
+	(_fogs[id] as TextureRect).texture = MapArt.fog(step)
+	if step == REVEAL_FLASH:
+		var pin := (_nodes[id] as Button).get_node("Pin") as TextureRect
+		mark.texture = MapArt.flash_of(pin.texture)
+		mark.size = pin.size
+		mark.position = pin.position
+	elif step == REVEAL_FLASH + 1:
+		mark.visible = false # solto só no fim: os passos seguintes ainda o recebem
+		for c: Control in [(_nodes[id] as Button).get_node("Pin"), (_nodes[id] as Button).get_node("Ordem"), _node_labels[id]]:
+			c.modulate.a = 1.0
 
 
 func pick_mode(mode: String) -> void:
@@ -633,6 +713,9 @@ func _build_nodes(r: Regions.Region) -> void:
 		c.queue_free()
 	_nodes.clear()
 	_node_labels.clear()
+	for c: Control in _fogs.values():
+		c.queue_free()
+	_fogs.clear()
 	_routes.size = r.map_size
 	for s in r.sites:
 		var b := Button.new()
@@ -676,6 +759,14 @@ func _build_nodes(r: Regions.Region) -> void:
 		l.add_child(tag)
 		_routes.add_child(l)
 		_node_labels[s.id] = l
+		if not s.req_keys.is_empty():
+			var fog_size := Vector2(MapArt.FOG_SIZE) * 2.0
+			var fog_rect := _pixel_rect(fog_size)
+			fog_rect.name = "Nevoa_" + s.id
+			fog_rect.position = ((s.pos - fog_size * 0.5) * 0.5).round() * 2.0
+			_routes.add_child(fog_rect)
+			_routes.move_child(fog_rect, 0) # por baixo de todos os pinos e placas
+			_fogs[s.id] = fog_rect
 	_reticle.move_to_front()
 	_next_mark.move_to_front()
 
@@ -790,8 +881,32 @@ func _build_panel() -> void:
 	_p_info.visible = false
 	info.add_child(_p_info)
 
+	# 3b. Local secreto: o quadro de pistas toma o lugar dos detalhes (_paint_secret_panel).
+	_p_secret = PanelContainer.new()
+	_p_secret.name = "QuadroPistas"
+	_p_secret.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	_p_secret.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_p_secret.visible = false
+	var wood := StyleBoxTexture.new()
+	wood.texture = MapArt.planks()
+	wood.axis_stretch_horizontal = StyleBoxTexture.AXIS_STRETCH_MODE_TILE
+	wood.axis_stretch_vertical = StyleBoxTexture.AXIS_STRETCH_MODE_TILE
+	wood.set_content_margin_all(12)
+	_p_secret.add_theme_stylebox_override("panel", wood)
+	_p_secret.draw.connect(func() -> void:
+		_p_secret.draw_rect(Rect2(Vector2.ONE, _p_secret.size - Vector2(2, 2)), Color("0d0906"), false, 2.0)
+		_p_secret.draw_rect(Rect2(Vector2(3, 3), _p_secret.size - Vector2(6, 6)), BRASS_DIM, false, 2.0))
+	col.add_child(_p_secret)
+	_p_clues = VBoxContainer.new()
+	_p_clues.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_p_clues.alignment = BoxContainer.ALIGNMENT_CENTER
+	_p_clues.add_theme_constant_override("separation", 8)
+	_p_secret.add_child(_p_clues)
+
 	# 4. Dificuldade: botões e o quadro do que ela muda (data/difficulty.json via Difficulty).
+	_p_known.append(_p_scroll)
 	var modes := HBoxContainer.new()
+	_p_known.append(modes)
 	modes.add_theme_constant_override("separation", 6)
 	col.add_child(modes)
 	for m: String in Regions.MODES:
@@ -811,6 +926,7 @@ func _build_panel() -> void:
 	fx.name = "EfeitosModo"
 	fx.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	col.add_child(fx)
+	_p_known.append(fx)
 	for m: String in Regions.MODES:
 		var blk := _mode_block(Difficulty.of(m))
 		blk.name = "Efeitos_" + m
@@ -818,11 +934,13 @@ func _build_panel() -> void:
 		_p_mode_fx[m] = blk
 	_p_reward = _body("", PARCHMENT, SMALL)
 	col.add_child(_p_reward)
+	_p_known.append(_p_reward)
 
 	# 5. Termômetro de poder e o botão de entrar.
 	var power := HBoxContainer.new()
 	power.add_theme_constant_override("separation", 8)
 	col.add_child(power)
+	_p_known.append(power)
 	_p_power = _body("", PARCHMENT, SMALL)
 	_p_power.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	power.add_child(_p_power)
@@ -835,6 +953,7 @@ func _build_panel() -> void:
 	_thermo.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_thermo.draw.connect(_draw_thermo)
 	col.add_child(_thermo)
+	_p_known.append(_thermo)
 	_start = Button.new()
 	_start.name = "Iniciar"
 	_start.text = "Iniciar"
@@ -1059,7 +1178,7 @@ func _show_view(which: String) -> void:
 	else:
 		var r := Regions.region(_region_id)
 		_title.text = r.name.to_upper()
-		_sub.text = "%d / %d LOCAIS VENCIDOS   ·   %d / %d INSÍGNIAS" % [Regions.sites_won(save, r.id), r.sites.size(),
+		_sub.text = "%d / %d LOCAIS VENCIDOS   ·   %d / %d INSÍGNIAS" % [Regions.sites_won(save, r.id), Regions.sites_total(save, r.id),
 			Regions.badge_count(save, r.id), r.gyms()]
 
 
@@ -1078,12 +1197,12 @@ func _refresh_world() -> void:
 			pin.texture = ptex
 			pin.size = psz
 			pin.position = ((WORLD_PIN_BOX - psz) * 0.5).round()
-		var body := "%d / %d locais vencidos · %d / %d insígnias\n%s" % [Regions.sites_won(save, r.id), r.sites.size(),
+		var body := "%d / %d locais vencidos · %d / %d insígnias\n%s" % [Regions.sites_won(save, r.id), Regions.sites_total(save, r.id),
 			Regions.badge_count(save, r.id), r.gyms(), r.unlock_text]
 		if not open_now:
 			body = "Vença o final de %s para abrir." % Regions.regions[i - 1].name
 		elif done and r.champion_title != "":
-			body = "%d / %d locais vencidos · %d / %d insígnias\n%s · %s" % [Regions.sites_won(save, r.id), r.sites.size(),
+			body = "%d / %d locais vencidos · %d / %d insígnias\n%s · %s" % [Regions.sites_won(save, r.id), Regions.sites_total(save, r.id),
 				Regions.badge_count(save, r.id), r.gyms(), r.champion_title, r.done_text]
 		_card_text(card, r.name, "Geração %d   ·   %s" % [r.gen, "ABERTA" if open_now else "BLOQUEADA"], body,
 			UiStyle.GOLD if open_now else LOCKED)
@@ -1093,7 +1212,19 @@ func _refresh_world() -> void:
 		var done := Regions.region_done(save, last.id)
 		_card_text(_soon_cards[0], str(up[1]), "Geração %d" % int(up[0]),
 			("%s concluída.\n%s" % [last.name, Regions.next_region_text(last.id)]) if done else "Em breve.", UiStyle.GOLD if done else LOCKED)
+		# As três penas das aves (KeyItems.world_hint): o boato fica no marcador da região seguinte, sem abri-la.
+		_world_hint = KeyItems.world_hint(save)
+		for i in _soon_meta.size():
+			if _is_hint_gen(int(_soon_meta[i]["gen"])):
+				_card_text(_soon_cards[i], str(_soon_meta[i]["name"]), "Boato", _world_hint, UiStyle.GOLD)
+				var plaque := _soon_cards[i].get_node("Placa") as Label
+				plaque.add_theme_color_override("font_color", BRASS_HI)
+				plaque.add_theme_stylebox_override("normal", _plaque_box(Color("111519e0"), BRASS))
 	_paint_world_bar()
+
+
+func _is_hint_gen(gen: int) -> bool:
+	return _world_hint != "" and gen == KeyItems.hint_gen
 
 
 func _focus_world_region(id: String) -> void:
@@ -1145,7 +1276,9 @@ func _paint_world_bar() -> void:
 			_wb_badge.add_theme_stylebox_override("normal", UiStyle.box(Color("252c32"), Color("55626e"), 1, 0))
 			_wb_badge.add_theme_color_override("font_color", LOCKED)
 		_wb_summary.text = (card.get_node("Corpo") as Label).text if card != null else ""
-		if done and r.next_text != "":
+		if _world_hint != "" and open_now:
+			_wb_hint.text = "Boato: %s" % _world_hint # os marcadores fechados não recebem foco; sem mouse, o texto só chega por aqui
+		elif done and r.next_text != "":
 			_wb_hint.text = "Próxima fronteira: %s" % r.next_text
 		elif open_now:
 			_wb_hint.text = "Clique no marcador de %s no mapa ou pressione ENTER para explorar." % r.name
@@ -1159,18 +1292,19 @@ func _paint_world_bar() -> void:
 			var gen := int(meta["gen"])
 			var name_str := str(meta["name"])
 			_wb_name.text = name_str.to_upper()
-			_wb_name.add_theme_color_override("font_color", LOCKED)
-			_wb_badge.text = " GERAÇÃO %d · EM BREVE " % gen
-			_wb_badge.add_theme_stylebox_override("normal", UiStyle.box(Color("222930"), Color("4f5d69"), 1, 0))
-			_wb_badge.add_theme_color_override("font_color", Color("b4c0c9"))
+			var rumor := _is_hint_gen(gen)
+			_wb_name.add_theme_color_override("font_color", UiStyle.GOLD if rumor else LOCKED)
+			_wb_badge.text = " GERAÇÃO %d · %s " % [gen, "BOATO" if rumor else "EM BREVE"]
+			_wb_badge.add_theme_stylebox_override("normal", UiStyle.box(Color("2a2212") if rumor else Color("222930"), BRASS if rumor else Color("4f5d69"), 1, 0))
+			_wb_badge.add_theme_color_override("font_color", BRASS_HI if rumor else Color("b4c0c9"))
 			var soon_idx := _find_soon_index(gen)
 			var body_txt := "Em breve."
 			if soon_idx >= 0 and soon_idx < _soon_cards.size():
 				body_txt = (_soon_cards[soon_idx].get_node("Corpo") as Label).text
 			_wb_summary.text = body_txt
-			_wb_hint.text = "Região futura em desenvolvimento no mapa-múndi."
+			_wb_hint.text = "A região ainda não abre: por ora, só as penas sabem o caminho." if rumor else "Região futura em desenvolvimento no mapa-múndi."
 			_wb_enter.disabled = true
-			_wb_enter.text = "EM BREVE"
+			_wb_enter.text = "AINDA FECHADA" if rumor else "EM BREVE"
 			return
 
 
@@ -1210,16 +1344,34 @@ func _draw_world_fx() -> void:
 		var c := r.world_pos.round()
 		var col := Color(BRASS_HI.r, BRASS_HI.g, BRASS_HI.b, 0.35 + 0.35 * pulse)
 		_draw_pixel_ring(_world_fx, c, rad, col)
+	if _world_hint != "":
+		_draw_world_hint()
+
+
+## As três penas apontando para o mesmo mar: avançam uma de cada vez, em passos de 1 px de arte, e a água gira devagar.
+func _draw_world_hint() -> void:
+	var step := int(_anim_t / HINT_STEP_S)
+	var swirl := MapArt.hint_swirl((step / 2) % 3)
+	_world_fx.draw_texture_rect(swirl, Rect2(HINT_SEA - Vector2(swirl.get_size()), Vector2(swirl.get_size()) * 2.0), false)
+	for i in HINT_FEATHERS.size():
+		var row: Array = HINT_FEATHERS[i]
+		var from: Vector2 = row[1]
+		var push := HINT_PUSH[(step + HINT_PUSH.size() - i * 2) % HINT_PUSH.size()]
+		var tex := MapArt.hint_feather(str(row[0]), bool(row[2]), bool(row[3]))
+		var box := Vector2(tex.get_size()) * 2.0
+		_world_fx.draw_texture_rect(tex, Rect2(HINT_SEA + from - from.sign() * float(push) - box * 0.5, box), false)
 
 
 func _enter_panel(id: String) -> void:
 	select_site(id)
-	(_mode_buttons[_mode] as Button).grab_focus()
+	if Regions.knowledge(_save_data(), id) == Regions.REVEALED:
+		(_mode_buttons[_mode] as Button).grab_focus()
 
 
 func _paint_nodes() -> void:
 	var save := _save_data()
 	var sel := Regions.site(_site_id)
+	var sel_known := sel != null and Regions.knowledge(save, _site_id) == Regions.REVEALED
 	var next_id := ""
 	for id: String in _nodes.keys():
 		var s := Regions.site(id)
@@ -1227,11 +1379,14 @@ func _paint_nodes() -> void:
 		var open_now := Regions.is_open(save, id)
 		var won := Regions.site_won(save, id)
 		var selected := id == _site_id
+		var known := Regions.knowledge(save, id)
 		if open_now and not won and (next_id == "" or s.order < Regions.site(next_id).order):
 			next_id = id
 		var tex: Texture2D
 		if won:
 			tex = MapArt.site_pin_won()
+		elif known != Regions.REVEALED:
+			tex = MapArt.site_pin_secret(known == Regions.RUMOR)
 		elif not open_now:
 			tex = MapArt.site_pin_locked()
 		elif s.kind == Regions.KIND_FINAL:
@@ -1247,19 +1402,34 @@ func _paint_nodes() -> void:
 			pin.texture = tex
 			pin.size = psz
 			pin.position = ((b.size - psz) * 0.5).round()
+			_hop(id, pin, known == Regions.RUMOR)
+		if _fogs.has(id) and not bool((_fogs[id] as TextureRect).get_meta("busy", false)):
+			(_fogs[id] as TextureRect).visible = known != Regions.REVEALED
+			(_fogs[id] as TextureRect).texture = MapArt.fog(1 if known == Regions.RUMOR else 0)
 		var ord_lbl := b.get_node_or_null("Ordem") as Label
 		if ord_lbl != null:
 			var oborder := BRASS_HI if (selected or won) else (UiIcons.type_color(s.types[0]) if open_now else Color("4a5763"))
+			ord_lbl.visible = known == Regions.REVEALED
 			ord_lbl.add_theme_stylebox_override("normal", _order_box(Color("120d09f0"), oborder))
 			ord_lbl.add_theme_color_override("font_color", BRASS_HI if (selected or won) else (PARCHMENT if open_now else LOCKED))
 		var l: Label = _node_labels[id]
+		var plaque := _plaque_name(s) if known == Regions.REVEALED else "???"
+		if l.text != plaque:
+			l.text = plaque
+			_place_site_label(s, l, _routes.size)
 		var lborder := BRASS_HI if selected else (Color("8a6a2e") if won else (Color("5a6a5c") if open_now else Color("3b444d")))
 		var lfill := Color("1a140cf4") if selected else (Color("111512ec") if open_now or won else Color("101316ec"))
 		l.add_theme_stylebox_override("normal", _plaque_box(lfill, lborder))
 		l.add_theme_color_override("font_color", BRASS_HI if selected else (PARCHMENT if open_now or won else LOCKED_TEXT))
 		# Selo: "vença antes" no local que trava o escolhido; senão "opcional" enquanto não foi vencido.
-		var blocks_sel := sel != null and sel.req_sites.has(id) and not won
-		_paint_tag(l, "VENÇA ANTES" if blocks_sel else ("OPCIONAL" if s.optional and not won else ""),
+		# (um local secreto não diz o que exige: seria entregar a pista)
+		var blocks_sel := sel_known and sel.req_sites.has(id) and not won
+		var tag := "OPCIONAL" if s.optional and not won else ""
+		if known != Regions.REVEALED:
+			tag = "BOATO" if known == Regions.RUMOR else ""
+		elif s.wip:
+			tag = "EM OBRAS"
+		_paint_tag(l, "VENÇA ANTES" if blocks_sel else tag,
 			UiStyle.RED if blocks_sel else OPTIONAL, Color("2a1412f0") if blocks_sel else OPTIONAL_FILL)
 	if sel != null and _nodes.has(_site_id):
 		_reticle.position = sel.pos.round()
@@ -1268,6 +1438,22 @@ func _paint_nodes() -> void:
 	if next_id != "":
 		_next_mark.position = Regions.site(next_id).pos.round()
 	_routes.queue_redraw()
+
+
+## O balão do boato dá dois pulinhos de 2 px e descansa: chama o olho sem redesenhar o mapa (só move o pino).
+func _hop(id: String, pin: TextureRect, on: bool) -> void:
+	if _hops.has(id):
+		(_hops[id] as Tween).kill()
+		_hops.erase(id)
+	if not on:
+		return
+	var rest := pin.position.y
+	var tw := pin.create_tween().set_loops()
+	tw.tween_interval(1.6)
+	for y: float in [-2.0, -4.0, -2.0, 0.0, -2.0, 0.0]:
+		tw.tween_callback(pin.set_position.bind(Vector2(pin.position.x, rest + y)))
+		tw.tween_interval(0.08)
+	_hops[id] = tw
 
 
 func _paint_tag(plaque: Label, text: String, color: Color, fill: Color) -> void:
@@ -1288,6 +1474,13 @@ func _paint_panel() -> void:
 	if s == null:
 		return
 	var save := _save_data()
+	var known := Regions.knowledge(save, s.id) == Regions.REVEALED
+	for c in _p_known:
+		c.visible = known
+	_p_secret.visible = not known
+	if not known:
+		_paint_secret_panel(s, save)
+		return
 	var r := Regions.region(s.region)
 	_p_name.text = s.name
 	_p_kind.text = "Nº %d   ·   %s" % [s.order, str(KIND_NAME.get(s.kind, "")).to_upper()]
@@ -1331,14 +1524,15 @@ func _paint_panel() -> void:
 			facts.append(["Chefe", "%s, com a ameaça do local na vida e no dano" % s.boss_name])
 		_:
 			var th := SiteTheme.of(s.id)
-			facts.append(["Duração", "%d min + %s" % [int(th.run_s) / 60, th.finale_name()]])
+			if not s.wip: # em obras: ainda sem tema próprio, só o padrão
+				facts.append(["Duração", "%d min + %s" % [int(th.run_s) / 60, th.finale_name()]])
 			var hint := Regions.counter_types(s.id)
 			if not hint.is_empty():
 				facts.append(["Dica", "golpes de %s" % Gyms.types_text(hint)])
 			if th.event_name() != "":
 				facts.append(["Evento", th.event_name()])
 	# Mecânicas do chão do mapa (plano 2026-12-11-mapas-interativos; data/map_mechanics.json).
-	var ground := MapFx.site_text(s.id)
+	var ground := MapFx.site_text(s.id) if not s.wip else ""
 	if ground != "":
 		facts.append(["Mapa", ground])
 	facts.append(["Ameaça", "×%s na vida e no dano dos selvagens" % _num(s.threat)])
@@ -1407,6 +1601,117 @@ func _paint_panel() -> void:
 	_start.text = "Iniciar" if reason == "" else "Bloqueado"
 	if _view == "region":
 		_show_view("region")
+
+
+## Painel de um local secreto: nada do que ele é, só as pistas que o jogador já ouviu.
+func _paint_secret_panel(s: Regions.Site, save: Dictionary) -> void:
+	_p_name.text = "???"
+	_p_kind.text = "LUGAR SECRETO"
+	_p_need.text = " OPCIONAL "
+	_p_need.add_theme_color_override("font_color", OPTIONAL)
+	_p_need.add_theme_stylebox_override("normal", _order_box(OPTIONAL_FILL, OPTIONAL.darkened(0.2)))
+	for child in _p_chips.get_children():
+		child.queue_free()
+	var lines := Regions.rumors(save, s.id)
+	for id in s.req_keys:
+		if KeyItems.has(save, id):
+			lines.append("Você já tem: %s." % KeyItems.of(id).name)
+	_p_theme.text = "Ninguém fala deste lugar. Ainda." if lines.is_empty() else "\n\n".join(lines)
+	_p_info.text = ""
+	_p_state.text = "Boato" if not lines.is_empty() else "Desconhecido"
+	_p_state.add_theme_color_override("font_color", PARCHMENT if not lines.is_empty() else LOCKED)
+	var heard := not lines.is_empty()
+	var status_box := UiStyle.box(WOOD_CARD, BRASS if heard else BRASS_DIM, 1, 0).duplicate() as StyleBoxFlat
+	status_box.border_width_left = 4
+	status_box.content_margin_left = 10
+	status_box.content_margin_right = 8
+	status_box.content_margin_top = 4
+	status_box.content_margin_bottom = 5
+	_p_status.add_theme_stylebox_override("panel", status_box)
+	for child in _p_clues.get_children():
+		_p_clues.remove_child(child)
+		child.queue_free()
+	_pin_sketch(s, heard, SKETCH if s.req_keys.size() == 1 else SKETCH_LOW)
+	if not heard:
+		_pin_note(_p_theme.text, null, 0, true)
+	var slot := 0
+	for id in s.req_keys:
+		var it := KeyItems.of(id)
+		if KeyItems.has(save, id):
+			_pin_note("Você já tem: %s." % it.name, UiIcons.key_icon(id), slot, false)
+		elif KeyItems.rumor_text(save, it) != "":
+			_pin_note(KeyItems.rumor_text(save, it), MapArt.site_pin_secret(true), slot, false)
+		else:
+			continue
+		slot += 1
+	_p_unlocks.text = "Siga a pista em um mapa que você já conhece." if not lines.is_empty() else "Vença mais locais e fique de ouvido aberto."
+	_p_unlocks.visible = true
+	_start.disabled = true
+	_start.text = "Bloqueado"
+	if _view == "region":
+		_show_view("region")
+
+
+## Esboço do pedaço do mapa em volta do lugar, preso no alto do quadro.
+func _pin_sketch(s: Regions.Site, heard: bool, size_art: Vector2i) -> void:
+	if _region_map_tex.texture == null:
+		return
+	var tex := MapArt.sketch(s.id, _region_map_tex.texture.get_image(), Vector2i(s.pos * 0.5), size_art, heard)
+	var pic := _pixel_rect(Vector2(size_art) * 2.0, tex)
+	pic.custom_minimum_size = Vector2(size_art) * 2.0
+	pic.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+	pic.draw.connect(func() -> void:
+		var full := Rect2(Vector2.ZERO, pic.size)
+		pic.draw_rect(Rect2(4, full.size.y, full.size.x, 4), Color(0, 0, 0, 0.5))
+		pic.draw_rect(Rect2(full.size.x, 4, 4, full.size.y - 4), Color(0, 0, 0, 0.5))
+		pic.draw_rect(full.grow(-1.0), Color("6e4c22"), false, 2.0)
+		_draw_tack(pic, Vector2(10, 4))
+		_draw_tack(pic, Vector2(full.size.x - 26, 4)))
+	_p_clues.add_child(pic)
+
+
+## Um bilhete preso com tacha: o ícone (balão do boato ou o item já achado) e o texto em tinta. `slot` alterna o lado, para
+## os três da Estrada Vitória não parecerem uma lista.
+func _pin_note(text: String, icon: Texture2D, slot: int, faded: bool) -> void:
+	var off := MarginContainer.new()
+	off.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	off.add_theme_constant_override("margin_left", 0 if slot % 2 == 0 else 14)
+	off.add_theme_constant_override("margin_right", 14 if slot % 2 == 0 else 0)
+	var paper := PanelContainer.new()
+	paper.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var sb := StyleBoxTexture.new()
+	sb.texture = MapArt.note(faded)
+	sb.set_texture_margin_all(MapArt.NOTE_MARGIN)
+	sb.axis_stretch_horizontal = StyleBoxTexture.AXIS_STRETCH_MODE_TILE
+	sb.axis_stretch_vertical = StyleBoxTexture.AXIS_STRETCH_MODE_TILE
+	sb.content_margin_left = 12
+	sb.content_margin_right = 16
+	sb.content_margin_top = 14
+	sb.content_margin_bottom = 14
+	paper.add_theme_stylebox_override("panel", sb)
+	paper.draw.connect(func() -> void: _draw_tack(paper, Vector2(roundf(paper.size.x * 0.25) * 2.0 - 8.0, -4)))
+	off.add_child(paper)
+	var row := HBoxContainer.new()
+	row.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	row.add_theme_constant_override("separation", 10)
+	paper.add_child(row)
+	if icon != null:
+		var pic := _pixel_rect(Vector2(icon.get_size()) * 2.0, icon)
+		pic.custom_minimum_size = Vector2(icon.get_size()) * 2.0
+		pic.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+		row.add_child(pic)
+	var words := _body(text, NOTE_INK_FADED if faded else NOTE_INK)
+	words.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	words.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	row.add_child(words)
+	_p_clues.add_child(off)
+
+
+func _draw_tack(on: Control, at: Vector2) -> void:
+	var tex := MapArt.tack()
+	var tsize := tex.get_size() * 2.0
+	on.draw_rect(Rect2(at + Vector2(4, 6), tsize - Vector2(4, 4)), Color(0, 0, 0, 0.35))
+	on.draw_texture_rect(tex, Rect2(at, tsize), false)
 
 
 ## Poder estimado do jogador (Regions.player_power): pontos de melhoria da linha do parceiro, maior nível de maestria

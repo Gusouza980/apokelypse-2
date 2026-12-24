@@ -47,6 +47,12 @@ static var wild_feel := false
 ## Código do líquido do mapa (0 = o líquido não faz nada) e de cada célula da decoração (0 = nenhum).
 static var liquid_code := NONE
 static var cell_code := PackedByteArray()
+## Código por tile inteiro (bloco `tiles` do local; Ilhas Espuma, SeafoamLayout.ground): gelo, gelo fino, correntezas e buraco.
+const TILE_NAMES: Array[String] = ["", "ice", "thin", "east", "south", "deep", "hole"]
+static var tile_code := PackedByteArray()
+## Gelo: s para inverter a direção (0 = não escorrega) e quem tem firmeza.
+static var slip_s := PackedFloat32Array([0.0])
+static var slip_imm := PackedInt32Array([0])
 
 ## Por código (o índice 0 é o chão comum, tudo neutro).
 static var names: Array[String] = [""]
@@ -178,6 +184,11 @@ static func configure(site_id: String) -> void:
 			push_error("map_mechanics.json: célula de decoração desconhecida %s" % cell_name)
 			continue
 		cell_code[cell] = _add_kind(str(props[cell_name]), kinds, by_kind)
+	tile_code.resize(TILE_NAMES.size())
+	tile_code.fill(NONE)
+	var tiles: Dictionary = cfg.get("tiles", {})
+	for tile_name: String in tiles:
+		tile_code[TILE_NAMES.find(tile_name)] = _add_kind(str(tiles[tile_name]), kinds, by_kind)
 	wild_feel = bool(_raw.get("wild_feel_ground", false))
 	foe_any = false
 	for c in range(1, names.size()):
@@ -193,6 +204,7 @@ static func configure(site_id: String) -> void:
 	w.liquid_swim = swim_k[liquid_code] if wild_liq else 1.0
 	w.liquid_swim_types = swim_types[liquid_code] if wild_liq else 0
 	w.liquid_push = push[liquid_code] if wild_liq else Vector2.ZERO
+	w.liquid_wall = bool(cfg.get("wall_foes", false))
 	veil = Vector3(0.0, 0.0, -1.0)
 	clear()
 
@@ -246,6 +258,12 @@ static func stamp_liquid(tx: int, ty: int) -> void:
 	if liquid_code == NONE:
 		return
 	grid[posmod(ty, WIN_TH) * WIN_TW + (tx & (WIN_TW - 1))] = (liquid_code << 16) | FULL
+
+
+## Tile inteiro com o efeito `ix` de TILE_NAMES.
+static func stamp_tile(tx: int, ty: int, ix: int) -> void:
+	if tile_code[ix] != NONE:
+		grid[posmod(ty, WIN_TH) * WIN_TW + (tx & (WIN_TW - 1))] = (int(tile_code[ix]) << 16) | FULL
 
 
 ## Peça da decoração com o pé em (x, y) (px de mundo; SceneryDeco._add) no tile (tx, ty): assa a pegada dela.
@@ -362,6 +380,8 @@ static func _reset_tables() -> void:
 	root_imm = PackedInt32Array([0])
 	heal_pct = PackedFloat32Array([0.0])
 	push = PackedVector2Array([Vector2.ZERO])
+	slip_s = PackedFloat32Array([0.0])
+	slip_imm = PackedInt32Array([0])
 	foe_has = PackedByteArray([0])
 	look = PackedByteArray([0])
 	_foot = PackedVector4Array([Vector4.ZERO])
@@ -416,6 +436,9 @@ static func _add_kind(id: String, kinds: Dictionary, by_kind: Dictionary, liquid
 	heal_pct.append(float((k.get("heal", {}) as Dictionary).get("pct", 0.0)))
 	var pu: Array = k.get("push", [0, 0])
 	push.append(Vector2(float(pu[0]), float(pu[1])))
+	var ic: Dictionary = k.get("slip", {})
+	slip_s.append(float(ic.get("turn_s", 0.0)))
+	slip_imm.append(type_mask(ic.get("immune", [])))
 	var ft: Array = k.get("foot", [8, 12, 6, 3])
 	_foot.append(Vector4(float(ft[0]), float(ft[1]), float(ft[2]), float(ft[3])))
 	# A horda só precisa do laço dela se o efeito tem algo além da lentidão do líquido (essa fica no free_step).

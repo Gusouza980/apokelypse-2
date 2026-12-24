@@ -8,6 +8,9 @@ extends SiteEvent
 ## (moedas no chão). Escapou: as moedas se vão. O recruta foge assim que o Meowth sai.
 
 const VARIANTS: Array[String] = ["m", "f"]
+## Item-chave que o recruta deixa cair quando as moedas são recuperadas (KeyItems; plano 2026-12-22-kanto-mapas-secretos).
+const CARD := "plant_card"
+const CARD_DIST := 150.0 ## px entre onde o Meowth caiu e onde o recruta reaparece
 
 ## Assaltos em que o Meowth roubou, foi derrubado com as moedas, escapou com elas, caiu antes de roubar e desistiu (checks).
 var robbed_n := 0
@@ -22,6 +25,7 @@ var brain: ThiefMeowth
 var grunt: RocketGrunt
 
 var _dist := Vector2(240, 300)
+var _variant := "m"
 
 
 func _setup(c: Dictionary) -> void:
@@ -44,7 +48,8 @@ func begin(t: float) -> Node2D:
 	grunt.name = "HeistGrunt"
 	host.add_child(grunt)
 	grunt.global_position = at
-	grunt.setup(VARIANTS[Rng.elite.randi() % VARIANTS.size()])
+	_variant = VARIANTS[Rng.elite.randi() % VARIANTS.size()]
+	grunt.setup(_variant)
 	var drop := at + (player.global_position - at).normalized() * 34.0
 	grunt.throw_to(drop)
 	var body := ThiefMeowth.spawn_body(get_tree(), _cfg, drop, t)
@@ -97,6 +102,7 @@ func _on_finished(caught: bool, at: Vector2) -> void:
 	if caught:
 		recovered_n += 1
 		_drop.call_deferred(at, b.drop_total, b.drop_n)
+		_lose_card.call_deferred(at)
 		_announce("Moedas recuperadas: o Meowth devolve %d!" % b.drop_total, 2.8, "shiny")
 	else:
 		lost_n += 1
@@ -105,3 +111,23 @@ func _on_finished(caught: bool, at: Vector2) -> void:
 
 func _drop(at: Vector2, total: int, n: int) -> void:
 	ThiefMeowth.drop_coins(get_tree(), at, total, n)
+
+
+## O recruta volta correndo atrás das moedas, tropeça e perde o crachá: o Cartão da Usina fica no chão até o fim da run.
+func _lose_card(at: Vector2) -> void:
+	if not is_inside_tree() or not KeyItems.available(get_tree(), CARD):
+		return
+	var host := get_tree().get_first_node_in_group("world")
+	if host == null:
+		return
+	var from := free_spot(at, CARD_DIST, CARD_DIST + 60.0, 24.0)
+	if is_nan(from.x):
+		KeyItems.drop(get_tree(), CARD, at)
+		return
+	var clumsy := RocketGrunt.new()
+	clumsy.name = "CardGrunt"
+	host.add_child(clumsy)
+	clumsy.global_position = from
+	clumsy.setup(_variant)
+	clumsy.tripped.connect(func(spot: Vector2) -> void: KeyItems.drop(get_tree(), CARD, spot))
+	clumsy.stumble_to(at)

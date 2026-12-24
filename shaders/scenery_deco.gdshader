@@ -28,6 +28,13 @@ uniform int float_cell = -1;
 // almofadas vizinhas brilham juntas, como um tapete) e as cápsulas de esporo (alfa 0,75) pulsam devagar, cada uma na sua fase.
 uniform int moss_cell = -1;
 uniform int moss_cell_b = -1; // a segunda almofada (MOSS_B), mesmo tratamento
+// Usina: a célula grande com o atlas dela; cd.y = peça + 32 × setor (gerador + 1; 0 = fora de setor). Os pixels de alfa 0,85
+// são lâmpadas: as do setor acendem com o gerador (bit em plant_lit); as outras estão mortas, menos algumas que falham.
+uniform bool plant = false;
+uniform bool foam_set = false; // Ilhas Espuma: cd.y é só a peça (mais de 32, sem setor)
+uniform int plant_lit = 0;
+// Estrada Vitória: a peça do braseiro (três quadros seguidos no atlas); alfa 0,85 é brasa, que pulsa sempre (-1 = outro mapa).
+uniform int fire_piece = -1;
 const float CELL = 16.0;
 
 varying vec4 cd;
@@ -68,7 +75,24 @@ void fragment() {
 	}
 	int column = cell_i - float_cell + 1;
 	bool cave = float_cell >= 0 && column >= 0 && column < 4;
-	if (cave) {
+	if (cave && plant) {
+		int code = int(cd.y + 0.5);
+		int piece = foam_set ? code : code & 31;
+		int sector = foam_set ? 0 : code >> 5;
+		if (piece == fire_piece) piece += int(mod(floor(t * 7.0 + ph * 5.0), 3.0));
+		c = texelFetch(formations, ivec2(floor(UV * vec2(96.0, 80.0))) + ivec2((piece & 3) * 96, (piece >> 2) * 80), 0);
+		bool live = sector > 0 && ((plant_lit >> (sector - 1)) & 1) != 0;
+		if (fire_piece >= 0) {
+			if (c.a > 0.8 && c.a < 0.9) c.rgb *= 0.78 + 0.30 * floor(sc_noise(floor(UV * vec2(24.0, 40.0)) + floor(t * 5.0) * 0.4, 65) * 3.0) * 0.5;
+			if (c.a > 0.7) c.a = 1.0;
+		} else if (c.a > 0.8 && c.a < 0.9) {
+			float beat = fract(floor(t * 8.0) * 0.137 + ph);
+			bool on = live ? beat > 0.08 : (sector == 0 && ph > 4.0 && beat > 0.8);
+			c = vec4(on ? c.rgb * 1.25 : c.rgb * 0.24, 1.0);
+		} else if (live) {
+			c.rgb *= vec3(1.3, 1.2, 0.98); // a luz do setor bate na máquina
+		}
+	} else if (cave) {
 		vec2 q = floor(UV * vec2(96.0, 80.0));
 		if (cd.y >= 2.0) q.x = 95.0 - q.x;
 		// Só o fragmento suspenso acompanha a oscilação, preservando o leito de pedra.

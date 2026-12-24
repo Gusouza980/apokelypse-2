@@ -15,6 +15,8 @@ var left := 55.0
 var total := 55.0
 ## O jogador está perto o bastante para jogar a Pokébola (o AllyCapture atualiza).
 var near := false
+## Somado à chance de captura deste (Zona Safari: isca e pedra).
+var bonus := 0.0
 ## A cena da Pokébola está com ele agora: some da tela enquanto isso.
 var in_capture := false
 var _sprite: PmdSprite
@@ -38,10 +40,14 @@ func setup(species: int, display_name: String, secs: float) -> void:
 	if dex != 4 and meta is Dictionary and (meta as Dictionary).has(str(dex)):
 		_sprite.use_line(dex, (meta as Dictionary)[str(dex)])
 	_sprite.facing = 0
-	_view = (load("res://scripts/stunned_mon_view.gd") as GDScript).new()
+	_view = _new_view()
 	_view.name = "View"
 	add_child(_view)
 	_view.call("bind", self)
+
+
+func _new_view() -> Node2D:
+	return (load("res://scripts/stunned_mon_view.gd") as GDScript).new()
 
 
 ## Tempo restante em fração (1 = acabou de cair).
@@ -62,3 +68,8 @@ func _physics_process(delta: float) -> void:
 func set_hidden_for_capture(on: bool) -> void:
 	in_capture = on
 	visible = not on
+
+
+## Gasta o que a tentativa custa; false impede a Pokébola (o raro da Zona Safari usa as Safari Balls da run).
+func spend_ball() -> bool:
+	return true

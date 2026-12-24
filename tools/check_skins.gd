@@ -55,7 +55,7 @@ func _data() -> void:
 	var ids: Array[String] = []
 	for sk in Skins.all():
 		ids.append(sk.id)
-	_check(ids == ["halloween", "pao-de-mel", "boneco-de-neve", "sueter-natalino", "floco-de-neve", "toxico-aurora", "gelo-aurora", "cobre", "savana", "aurora", "campeao"], "as 7 skins do web e as 4 do port, na ordem (%s)" % [ids])
+	_check(ids == ["halloween", "pao-de-mel", "boneco-de-neve", "sueter-natalino", "floco-de-neve", "toxico-aurora", "gelo-aurora", "cobre", "savana", "aurora", "campeao", "caldeira"], "as 7 skins do web e as 5 do port, na ordem (%s)" % [ids])
 	_check(Skins.shiny_only("gelo-aurora") and Skins.shiny_only("toxico-aurora") and not Skins.shiny_only("halloween"), "variantes do brilhante")
 	_check(Skins.has_mega("gelo-aurora", 6) and not Skins.has_mega("halloween", 6), "só a Aurora Boreal tem folha mega")
 	var of4: Array[String] = []
@@ -94,7 +94,7 @@ func _paths() -> void:
 					_check(tex != null and tex.get_width() == int(spec["w"]) * int(spec["n"]) and tex.get_height() == int(spec["h"]) * int(spec["r"]),
 						"geometria da folha %s (%dx%d)" % [lit, tex.get_width() if tex else 0, tex.get_height() if tex else 0])
 				checked += 1
-	_check(checked == 41 * 4, "41 formas com skin × 4 animações (%d)" % checked)
+	_check(checked == 42 * 4, "42 formas com skin × 4 animações (%d)" % checked)
 	_check(Skins.sheet_path(6, "gelo-aurora", "Idle", true, true) == "res://assets/pokemon/6/gelo-aurora/mega/s/Idle.png" and ResourceLoader.exists("res://assets/pokemon/6/gelo-aurora/mega/s/Idle.png"), "mega da Aurora Boreal")
 	_check(Skins.sheet_path(6, "halloween", "Idle", true, true) == MegaSprites.sheet_path(6, "Idle", true), "mega com skin sem folha mega usa a mega comum")
 	_check(Skins.sheet_path(7, "halloween", "Idle", false) == "res://assets/pokemon/7/halloween/Idle.png", "Squirtle Halloween")
@@ -254,6 +254,9 @@ func _in_run() -> void:
 	_check(str(player.get("run_skin")) == "halloween", "a skin segue na evolução")
 	player.call("apply_skin", 7)
 	_check(str(player.get("run_skin")) == "" and (player.get("skin_tints") as Dictionary).is_empty() and int(shots.call("skin_slot_of_type", "fire")) == 0, "forma sem a skin a larga")
+	# Atalho do dev_panel: veste a Caldeira sem tocar no save.
+	player.call("debug_wear", 146, "caldeira", true)
+	_check(_tex_path(body).contains("/146/caldeira/s/") and (player.get("skin_tints") as Dictionary).has("flying") and not Skins.owns(d, 146, "caldeira"), "Moltres Caldeira pelo atalho (%s)" % _tex_path(body))
 	_scene.queue_free()
 	await process_frame
 

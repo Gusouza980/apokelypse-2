@@ -5,7 +5,8 @@ extends SceneTree
 ##   XDG_DATA_HOME=/tmp/x godot --fixed-fps 60 --resolution 1280x720 --path . -s res://tools/capture_secret_rewards.gd -- --out=/pasta --dex=131
 ## `--dex=N`: no mapa do prêmio, original / visual / visual brilhante lado a lado, andando (N-andando) e atacando (N-atacando),
 ## e o jogador com o visual no meio da horda (N-luta e N-luta-s). `--ui`: a aba Visual trancada e liberada, o fim da run de
-## cada local e o mapa-múndi com e sem o boato (marcador focado, e quatro passos da animação).
+## cada local e o mapa-múndi com e sem o boato (marcador focado, e quatro passos da animação). `--dificil`: o prêmio do Difícil (Caldeira) no
+## painel da Estrada Vitória e no fim da run.
 
 const SITES := {"cobre": "power_plant", "savana": "safari_zone", "aurora": "seafoam_islands", "campeao": "victory_road"}
 
@@ -44,6 +45,8 @@ func _main() -> void:
 	(root.get_node("Journal").get("_toast_layer") as CanvasLayer).visible = false
 	if _dex > 0:
 		await _in_map()
+	if "--dificil" in OS.get_cmdline_user_args():
+		await _hard()
 	if _ui:
 		if not _only_world: await _looks()
 		await _world()
@@ -236,3 +239,30 @@ func _ends() -> void:
 		paused = false
 		scene.queue_free()
 		await _frames(3)
+
+
+func _hard() -> void:
+	var cfg := root.get_node("RunConfig")
+	var map: Control = (load("res://scripts/region_map_ui.gd") as GDScript).new()
+	root.add_child(map)
+	map.call("open", "hard")
+	map.call("open_region", "kanto")
+	await _frames(60)
+	map.call("select_site", "victory_road")
+	await _frames(120)
+	await _snap("dificil-painel")
+	map.free()
+	cfg.set("site", "victory_road")
+	cfg.set("mode", "hard")
+	cfg.set("dex", 4)
+	var scene: Node = (load("res://scenes/slice_clearing.tscn") as PackedScene).instantiate()
+	root.add_child(scene)
+	await _frames(40)
+	var run := scene.get_node("RunDirector")
+	run.set("won", true)
+	run.call("_show_end")
+	await _frames(200)
+	await _snap("dificil-fim")
+	paused = false
+	scene.queue_free()
+	await _frames(3)

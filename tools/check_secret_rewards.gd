@@ -25,6 +25,7 @@ func _process(_delta: float) -> bool:
 func _all() -> void:
 	root.get_node("Rng").set("fixed_seed", 1)
 	_rewards()
+	_hard()
 	_world()
 	await _capture()
 	if _fail == "":
@@ -57,6 +58,21 @@ func _rewards() -> void:
 		_check(str(Regions.record_win(save, id, "hard", 3000)["skin"]) == "", "%s: visual repetido" % id)
 		var back: Dictionary = sv.call("migrate", save.duplicate(true))
 		_check(Skins.owns(back, s.reward_skin_dex, s.reward_skin), "%s: o migrate apagou o visual" % id)
+
+
+## Caldeira: só vencendo a Estrada Vitória no Difícil, na primeira vitória ou depois.
+func _hard() -> void:
+	var save: Dictionary = root.get_node("SaveGame").call("new_save")
+	var id := "victory_road"
+	_check(Regions.hard_reward_text(id) == "Visual Caldeira (Moltres)" and Regions.hard_reward_text("power_plant") == "", "texto do prêmio do Difícil: %s" % Regions.hard_reward_text(id))
+	_check(Skins.how_text("caldeira").contains("Difícil") and not Skins.how_text("caldeira").contains("Vitória"), "ficha da Caldeira")
+	for mode: String in ["easy", "normal"]:
+		_check(str(Regions.record_win(save, id, mode, 1000)["hard_skin"]) == "" and not Skins.owns(save, 146, "caldeira"), "%s deu a Caldeira" % mode)
+	_check(str(Regions.record_win(save, "power_plant", "hard", 1500)["hard_skin"]) == "", "a Usina deu a Caldeira")
+	_check(str(Regions.record_win(save, id, "hard", 2000)["hard_skin"]) == "caldeira" and Skins.owns(save, 146, "caldeira"), "o Difícil não deu a Caldeira")
+	_check(str(Regions.record_win(save, id, "hard", 3000)["hard_skin"]) == "", "Caldeira repetida")
+	var both := Regions.record_win(root.get_node("SaveGame").call("new_save"), id, "hard", 1000)
+	_check(str(both["skin"]) == "campeao" and str(both["hard_skin"]) == "caldeira", "primeira vitória no Difícil dá os dois")
 
 
 func _world() -> void:

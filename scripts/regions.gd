@@ -61,6 +61,9 @@ class Site:
 	## Visual exclusivo (Skins) e uma forma da linha que o ganha; "" = nenhum.
 	var reward_skin := ""
 	var reward_skin_dex := 0
+	## Visual extra (Skins) de vencer no Difícil, na primeira vez ou depois (`hard_skin`); "" = nenhum.
+	var hard_skin := ""
+	var hard_skin_dex := 0
 	var boss_name := ""
 	## Ginásio (vazio nos outros).
 	var leader := ""
@@ -241,6 +244,9 @@ static func _site_from(sd: Dictionary, region_id: String) -> Site:
 	if gift.has("skin"):
 		s.reward_skin = str(gift["skin"]["id"])
 		s.reward_skin_dex = int(gift["skin"]["dex"])
+	if sd.has("hard_skin"):
+		s.hard_skin = str(sd["hard_skin"]["id"])
+		s.hard_skin_dex = int(sd["hard_skin"]["dex"])
 	s.boss_name = str(sd.get("boss_name", ""))
 	if sd.has("gym"):
 		var g: Dictionary = sd["gym"]
@@ -608,6 +614,10 @@ static func record_win(save: Dictionary, site_id: String, mode: String, now_ms: 
 	if s.reward_skin != "" and Difficulty.of(mode).site_gift and Skins.grant_line(save, s.reward_skin_dex, s.reward_skin, now_ms):
 		out["skin"] = s.reward_skin
 		out["skin_dex"] = s.reward_skin_dex
+	out["hard_skin"] = ""
+	if s.hard_skin != "" and mode == "hard" and Skins.grant_line(save, s.hard_skin_dex, s.hard_skin, now_ms):
+		out["hard_skin"] = s.hard_skin
+		out["hard_skin_dex"] = s.hard_skin_dex
 	var has_gift := (s.reward_tm != "" or s.reward_coins > 0 or s.reward_t10 > 0) and not bool(entry.get("gift", false))
 	# Dificuldade sem prêmio do local (o Fácil; data/difficulty.json reward.site_gift, plano dificuldades): a vitória conta,
 	# mas o prêmio fica guardado para a 1ª vitória numa dificuldade que o entrega.
@@ -685,7 +695,7 @@ static func reward_text(site_id: String) -> String:
 		if r.champion_title != "":
 			parts.append("o selo %s" % r.champion_title)
 	if s.reward_skin != "":
-		parts.append("Visual %s (%s)" % [Skins.display_name(s.reward_skin), str(Stats.mon_of(s.reward_skin_dex).get("name", ""))])
+		parts.append(_skin_text(s.reward_skin, s.reward_skin_dex))
 	if s.reward_tm != "":
 		var info := KecleonShop.move_info(s.reward_tm)
 		parts.append("MT %s (%s)" % [str(info.get("name", s.reward_tm)), Mastery.type_name(str(info.get("type", "")))])
@@ -696,6 +706,16 @@ static func reward_text(site_id: String) -> String:
 	if parts.size() > 2:
 		return ", ".join(parts.slice(0, parts.size() - 1)) + " e " + parts[-1]
 	return " e ".join(parts)
+
+
+static func _skin_text(id: String, dex: int) -> String:
+	return "Visual %s (%s)" % [Skins.display_name(id), str(Stats.mon_of(dex).get("name", ""))]
+
+
+## Visual extra do Difícil, para o painel do local; "" se o local não tem.
+static func hard_reward_text(site_id: String) -> String:
+	var s := site(site_id)
+	return _skin_text(s.hard_skin, s.hard_skin_dex) if s != null and s.hard_skin != "" else ""
 
 
 # ---------------------------------------------------------------- bônus de tipo das insígnias (K3)

@@ -821,6 +821,19 @@ func apply_skin(dex: int) -> void:
 		shots.set_skin_tints(skin_tints)
 
 
+## Depuração (dev_panel): veste a aparência de outra forma só até o fim da run. Não muda atributos, golpes nem o save.
+func debug_wear(dex: int, skin: String, lit: bool) -> void:
+	var book := _sheet(dex)
+	if book.is_empty():
+		return
+	body_sprite.shiny = lit
+	body_sprite.skin = ""
+	body_sprite.use_line(dex, book)
+	run_skin = skin
+	species_at_skin = dex # apply_skin não consulta o save
+	apply_skin(dex)
+
+
 ## Cor de um ataque de `type` lançado pelo jogador: a da skin, se ela pinta esse tipo; senão a do tipo.
 func attack_color(type: String, base: Color) -> Color:
 	var pal: Variant = skin_tints.get(type)

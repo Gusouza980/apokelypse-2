@@ -137,6 +137,7 @@ var _p_theme: Label
 var _p_info: Label ## a mesma ficha em texto puro, oculta (lida pelos checks)
 var _p_state: Label
 var _p_reward: Label
+var _p_hard: Label ## visual extra do Difícil (Regions.hard_reward_text)
 var _mode_buttons: Dictionary = {}
 var _p_scroll: ScrollContainer ## detalhes do local; rola quando o texto (ginásios) não cabe
 var _p_secret: PanelContainer ## quadro de pistas, no lugar dos detalhes de um local secreto
@@ -935,6 +936,9 @@ func _build_panel() -> void:
 	_p_reward = _body("", PARCHMENT, SMALL)
 	col.add_child(_p_reward)
 	_p_known.append(_p_reward)
+	_p_hard = _body("", PARCHMENT, SMALL)
+	col.add_child(_p_hard)
+	_p_known.append(_p_hard)
 
 	# 5. Termômetro de poder e o botão de entrar.
 	var power := HBoxContainer.new()
@@ -1581,6 +1585,11 @@ func _paint_panel() -> void:
 		lead = "1ª vitória (só no %s): " % RUN_END.gift_modes_text()
 	_p_reward.text = lead + Regions.reward_text(s.id)
 	_p_reward.add_theme_color_override("font_color", PARCHMENT_MUTED if gift_off or best >= 0 else UiStyle.GOLD)
+	var hard := Regions.hard_reward_text(s.id)
+	var got := hard != "" and Skins.owns(save, s.hard_skin_dex, s.hard_skin)
+	_p_hard.text = ("Vitória no Difícil (já recebida): " if got else "Vitória no Difícil: ") + hard
+	_p_hard.visible = hard != ""
+	_p_hard.add_theme_color_override("font_color", UiStyle.GOLD if _mode == "hard" and not got else PARCHMENT_MUTED)
 	for m: String in _mode_buttons.keys():
 		var on := m == _mode
 		var b: Button = _mode_buttons[m]

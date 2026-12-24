@@ -490,9 +490,11 @@ func _paint_rewards(payout: Dictionary) -> void:
 			_badge("+%d moedas do local" % int(site["coins"]))
 		if int(site.get("ticket10", 0)) > 0:
 			_badge("+%d ticket ×10 do local" % int(site["ticket10"]))
-		if str(site.get("skin", "")) != "":
-			_badge("Visual %s: %s" % [Skins.display_name(str(site["skin"])), str(Stats.mon_of(int(site["skin_dex"])).get("name", ""))], null,
-				_look_niche(int(site["skin_dex"]), str(site["skin"])))
+		for key: String in ["skin", "hard_skin"]:
+			if str(site.get(key, "")) != "":
+				var look_dex := int(site[key + "_dex"])
+				_badge("Visual %s: %s" % [Skins.display_name(str(site[key])), str(Stats.mon_of(look_dex).get("name", ""))], null,
+					_look_niche(look_dex, str(site[key])))
 		if payout.has("capture_locked"):
 			_badge("A captura de %s se libera na Caverna Cerúlea" % str(payout["capture_locked"]))
 		if not (site.get("keys", []) as Array).is_empty() and bool(site.get("world_hint", false)):

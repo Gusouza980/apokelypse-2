@@ -452,6 +452,8 @@ static func how_text(id: String) -> String:
 	if sk == null:
 		return ""
 	if str(sk.how.get("via", "")) == "secret":
+		if str(sk.how.get("mode", "")) == "hard":
+			return "Prêmio de um lugar secreto de Kanto, vencido no Difícil."
 		return "Prêmio de um lugar secreto de Kanto." # sem o nome: o mapa ainda pode estar como "???"
 	if not sk.how.is_empty():
 		var ev := str(sk.how.get("id", ""))

@@ -197,7 +197,8 @@
 					"types": ["rock", "fighting", "fire", "ground"],
 					"threat": 1.38, "duration_s": 600, "pos": [118, 168],
 					"requires": {"sites": ["viridian_gym"], "badges": 0, "keys": ["seal_hive", "seal_moon", "seal_ghost"]},
-					"reward": "Visual Campeão da linha do Machop, 2000 moedas e 1 ticket ×10", "first_reward": {"skin": {"id": "campeao", "dex": 66}, "coins": 2000, "ticket10": 1}
+					"reward": "Visual Campeão da linha do Machop, 2000 moedas e 1 ticket ×10", "first_reward": {"skin": {"id": "campeao", "dex": 66}, "coins": 2000, "ticket10": 1},
+					"hard_skin": {"id": "caldeira", "dex": 146}
 				}
 			],
 			"links": [

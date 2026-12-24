@@ -4,6 +4,7 @@ extends CanvasLayer
 
 var _box: Panel
 var _buff_next := -1
+var _wear_lit := false
 var _ally_next := -1
 const ALLY_DEX: Array[int] = [25, 7, 1, 133, 63, 74, 94, 143, 6, 150]
 var _god: Button
@@ -126,6 +127,9 @@ func _ready() -> void:
 	var ally := _button("Adotar companheiro")
 	ally.pressed.connect(_adopt_ally)
 	col.add_child(ally)
+	var wear := _button("Vestir Moltres Caldeira")
+	wear.pressed.connect(_wear_caldeira)
+	col.add_child(wear)
 	var stun := _button("Atordoar o mais perto")
 	stun.pressed.connect(_stun_nearest)
 	col.add_child(stun)
@@ -194,6 +198,14 @@ func _adopt_ally() -> void:
 		return
 	_ally_next = (_ally_next + 1) % ALLY_DEX.size()
 	team.adopt(ALLY_DEX[_ally_next], Ivs.roll(Rng.ally), -1, [] as Array[AllyTrait], 0)
+
+
+## Troca só o desenho do jogador pelo Moltres Caldeira (a cada clique alterna a versão normal e a brilhante).
+func _wear_caldeira() -> void:
+	var player := get_tree().get_first_node_in_group("player")
+	if player != null:
+		player.call("debug_wear", 146, "caldeira", _wear_lit)
+		_wear_lit = not _wear_lit
 
 
 ## Abre a tela de comparação com o próximo Pokémon da lista, sem passar pela captura.

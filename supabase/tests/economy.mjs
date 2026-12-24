@@ -1,3 +1,4 @@
+import {readFileSync} from "node:fs";
 import assert from "node:assert/strict";
 import { apply } from "../functions/economy/engine.js";
 import { daily } from "../functions/economy/shop.js";
@@ -147,4 +148,8 @@ const peak = (gift) => ({key_items:plume,regions:{kanto:{...climb.doc.regions.ka
 const top = execute(next(climb,secs+720),[win],peak(rules.modes[climb.metadata.run.mode].site_gift));
 assert.deepEqual(top.doc.key_items,plume);
 assert.throws(()=>execute(next(climb,secs+720),[win],{...peak(rules.modes[climb.metadata.run.mode].site_gift),key_items:climb.doc.key_items}),/mismatch/);
+// O banco só tem as cartas destes sets (game.card_catalog): outra carta no baú derrubaria a gravação da vitória.
+const known = new Set([...readFileSync(new URL("../migrations/20261213231338_online_foundation.sql",import.meta.url),"utf8").matchAll(/\('([a-z0-9]+-[A-Za-z0-9]+)'\)/g)].map(m=>m[1]));
+assert.equal(known.size,309);
+assert.deepEqual(Object.values(rules.cards).flat().filter(id=>!known.has(id)),[]);
 console.log("ECONOMY_OK");

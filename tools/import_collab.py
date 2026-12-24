@@ -9,14 +9,17 @@ Traz do SpriteCollab (PMDCollab/SpriteCollab, CC BY-NC 4.0) o que o jogo ainda n
             (PokeAPI/sprites) em assets/items/mega/<slug>.png
   shinies   folhas brilhantes de espécies que ainda não têm, em assets/pokemon/<dex>/s/, e
             data/shiny_species.json. A folha brilhante só entra se for idêntica em tamanho à normal.
+  mons      espécies de NEW_MONS: folhas (+ brilhante), atributos, evolução, habilidade e MTs em data/*.json,
+            com as fórmulas de tools/fetch_pokedex.py, fetch_evo.py e hover_flags.py do web (PokeAPI)
 
-Uso:  python3 tools/import_collab.py megas|shinies|all
+Uso:  python3 tools/import_collab.py mons|megas|shinies|all
 Sem aleatoriedade: o resultado só depende do estado do repositório remoto.
 """
 import io
 import json
 import os
 import re
+import shutil
 import sys
 import urllib.error
 import urllib.request
@@ -45,6 +48,11 @@ NEW_MEGAS = [
     (807, '0001', '', 'zeraorite'),
     (978, '0003', '', 'tatsugirinite'),
 ]
+# Espécies com Idle e Walk no SpriteCollab. O web também exige Attack, por isso só o Carkol passaria lá; nas outras a cadeia de
+# reserva usa Idle no lugar de Shoot (e de Charge).
+NEW_MONS = [593, 838, 865, 879, 948, 1025]
+API = 'https://pokeapi.co/api/v2/'
+GEN_END = [151, 251, 386, 493, 649, 721, 809, 905, 1025]
 ANIMS = ['Idle', 'Walk', 'Shoot', 'Charge']
 FALLBACK = {'Idle': ['Walk'], 'Walk': ['Idle'], 'Shoot': ['Attack', 'Strike', 'Idle'], 'Charge': ['DeepBreath', 'Idle']}
 REQUIRED = ('Idle', 'Walk')
@@ -226,6 +234,148 @@ def import_megas():
     print('megas novas:', added)
 
 
+def api(path):
+    raw = fetch(API + path)
+    if raw is None:
+        raise SystemExit('PokeAPI sem resposta: ' + path)
+    return json.loads(raw)
+
+
+def species_row(dex, p, s):
+    """Linha de data/pokedex.json (fetch_pokedex.py do web)."""
+    b = {x['stat']['name']: x['base_stat'] for x in p['stats']}
+    bst = sum(b.values())
+    leg = bool(s['is_legendary'] or s['is_mythical'])
+
+    def power(v):
+        return round(0.70 + v / 100 * 0.55, 2)
+    name = next((n['name'] for n in s['names'] if n['language']['name'] == 'es'), p['name'].capitalize())
+    rarity = 5 if leg or bst >= 580 else 4 if bst >= 495 else 3 if bst >= 410 else 2 if bst >= 320 else 1
+    row = {'dex': dex, 'name': name, 'types': [t['type']['name'] for t in p['types']],
+           'hp': round(70 + b['hp'] * 0.45), 'spd': round(78 + b['speed'] * 0.42),
+           'atk': power(max(b['attack'], b['special-attack'])), 'rarity': rarity,
+           'gen': next(i for i, end in enumerate(GEN_END, 1) if dex <= end), 'starter': False,
+           'pa': power(b['attack']), 'sa': power(b['special-attack']),
+           'df': b['defense'], 'sd': b['special-defense'], 'bst': bst}
+    if leg:
+        row['leg'] = True
+    return row
+
+
+def prune(node, have):
+    """Linha evolutiva só com as espécies do jogo; elo sem sprite é pulado (fetch_evo.py do web)."""
+    kids = [k for ch in node['evolves_to'] for k in prune(ch, have)]
+    d = int(node['species']['url'].rstrip('/').split('/')[-1])
+    return [(d, kids)] if d in have else kids
+
+
+def longest(n):
+    return 1 + max((longest(k) for k in n[1]), default=0)
+
+
+def walk_line(n, root, stage, size, out):
+    left = longest(n)
+    rec = {'root': root, 'next': [k[0] for k in n[1]], 'stage': stage, 'len': size}
+    if left > 1:
+        rec['at'] = (20 if left == 2 else 15) if stage == 0 else 40 if left == 2 else 20
+    out[str(n[0])] = rec
+    for k in n[1]:
+        walk_line(k, root, stage + 1, size, out)
+
+
+def floats(dex, idle):
+    """hover_flags.py do web: o pixel mais baixo do 1º quadro fica acima do chão."""
+    im = Image.open(os.path.join(MON, str(dex), 'Idle.png')).convert('RGBA').crop((0, 0, idle['w'], idle['h']))
+    box = im.getchannel('A').point(lambda a: 255 if a > 40 else 0).getbbox()
+    return box is not None and idle['ay'] - (box[3] - 1) >= 1
+
+
+def same_file(a, b):
+    with open(os.path.join(a, 'Idle.png'), 'rb') as fa, open(os.path.join(b, 'Idle.png'), 'rb') as fb:
+        return fa.read() == fb.read()
+
+
+def import_mons():
+    dexes = load('data/pokedex.json')
+    meta, evo, abil = load('data/sprites_meta.json'), load('data/evo.json'), load('data/abilities.json')
+    hovers, tms, shiny = load('data/hovers.json'), load('data/tms.json'), load('data/shiny_species.json')
+    have = {r['dex'] for r in dexes}
+    added = []
+    chains = {}
+    for dex in NEW_MONS:
+        if dex in have:
+            print('já existe', dex)
+            continue
+        base = '%s/%04d' % (RAW, dex)
+        anims = parse_animdata(fetch(base + '/AnimData.xml').decode('utf-8', 'replace'))
+        out = os.path.join(MON, str(dex))
+        normal = download_set(base, out, anims)
+        if not all(a in normal for a in REQUIRED):
+            print('FALHOU Idle/Walk', dex)
+            continue
+        sxml = fetch(base + '/0000/0001/AnimData.xml')
+        bright = {}
+        if sxml:
+            bright = download_set(base + '/0000/0001', os.path.join(out, 's'), parse_animdata(sxml.decode('utf-8', 'replace')), normal)
+            # Folha brilhante só vale com a mesma geometria e se não for cópia da normal (caso do Pecharunt).
+            if bright == normal and not same_file(out, os.path.join(out, 's')):
+                shiny.append(dex)
+            else:
+                shutil.rmtree(os.path.join(out, 's'), ignore_errors=True)
+        p, s = api('pokemon/%d' % dex), api('pokemon-species/%d' % dex)
+        row = species_row(dex, p, s)
+        dexes.append(row)
+        have.add(dex)
+        meta[str(dex)] = normal
+        abil['by_dex'][str(dex)] = min(p['abilities'], key=lambda a: a['slot'])['ability']['name']
+        for m in p['moves']:
+            pool = tms['moves'].get(m['move']['name'])
+            if pool is not None and any(v['move_learn_method']['name'] == 'machine' for v in m['version_group_details']):
+                pool.append(dex)
+                pool.sort()
+        if floats(dex, normal['Idle']):
+            hovers['dex'].append(dex)
+        chains[s['evolution_chain']['url']] = None
+        added.append(dex)
+        print('espécie ok', dex, row['name'], 'brilhante' if dex in shiny else 'sem brilhante', 'flutua' if dex in hovers['dex'] else '')
+    for url in chains:
+        for tree in prune(api(url[len(API):])['chain'], have):
+            walk_line(tree, tree[0], 0, longest(tree), evo)
+    key = lambda kv: int(kv[0])  # noqa: E731
+    abil['by_dex'] = dict(sorted(abil['by_dex'].items(), key=key))
+    hovers['dex'].sort()
+    dump_same('data/pokedex.json', sorted(dexes, key=lambda r: r['dex']))
+    dump_same('data/sprites_meta.json', dict(sorted(meta.items(), key=key)))
+    dump_same('data/evo.json', dict(sorted(evo.items(), key=key)))
+    dump_same('data/abilities.json', abil)
+    dump_same('data/hovers.json', hovers)
+    dump_same('data/shiny_species.json', sorted(shiny))
+    dump_tms(tms)
+    print('espécies novas:', added)
+
+
+def dump_same(path, data):
+    """Uma linha só; mantém ou não a quebra final do arquivo, para o diff mostrar só o que entrou."""
+    full = os.path.join(ROOT, path)
+    with open(full, encoding='utf-8') as f:
+        end = '\n' if f.read().endswith('\n') else ''
+    with open(full, 'w', encoding='utf-8', newline='\n') as f:
+        f.write(json.dumps(data, ensure_ascii=False, separators=(',', ':')) + end)
+
+
+def dump_tms(tms):
+    """data/tms.json tem um golpe por linha: troca só as listas."""
+    full = os.path.join(ROOT, 'data/tms.json')
+    with open(full, encoding='utf-8') as f:
+        text = f.read()
+    for move, pool in tms['moves'].items():
+        text, n = re.subn(r'("%s":\s*)\[[^\]]*\]' % re.escape(move), lambda m: m.group(1) + json.dumps(pool), text, count=1)
+        assert n == 1, move
+    assert json.loads(text) == tms
+    with open(full, 'w', encoding='utf-8', newline='\n') as f:
+        f.write(text)
+
+
 def import_shinies():
     shiny = set(load('data/shiny_species.json'))
     meta = load('data/sprites_meta.json')
@@ -280,6 +430,8 @@ def import_shinies():
 
 if __name__ == '__main__':
     what = sys.argv[1] if len(sys.argv) > 1 else 'all'
+    if what in ('mons', 'all'):
+        import_mons()
     if what in ('megas', 'all'):
         import_megas()
     if what in ('shinies', 'all'):

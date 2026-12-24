@@ -1181,7 +1181,7 @@ func _option(title: String, sub: String) -> Button:
 	return b
 
 
-## Contador no canto direito de uma opção (ex.: "1 / 969"), como as linhas de estado do web
+## Contador no canto direito de uma opção (ex.: "1 / 975"), como as linhas de estado do web
 ## (js/ui/shell.js, NAV_SUB e setSub).
 func _count_label(id: String) -> Label:
 	var l := Label.new()

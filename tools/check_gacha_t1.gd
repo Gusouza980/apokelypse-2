@@ -22,8 +22,8 @@ func _process(_delta: float) -> bool:
 	var save: Node = root.get_node("SaveGame")
 	var bal: Node = root.get_node("Balance")
 	var rng: RandomNumberGenerator = root.get_node("Rng").gacha
-	# Banner: o tamanho do bannerList do web em cada geração, sem lendário.
-	var web_sizes := [63, 48, 63, 38, 63, 31, 43, 36, 47]
+	# Banner: o tamanho do bannerList do web em cada geração, sem lendário, mais o Jellicent (5ª) e a Toedscool (9ª), que o web não tem.
+	var web_sizes := [63, 48, 63, 38, 64, 31, 43, 36, 48]
 	var dex: Array = JSON.parse_string(FileAccess.get_file_as_string("res://data/pokedex.json"))
 	var by_dex := {}
 	for mon: Dictionary in dex:
@@ -31,7 +31,7 @@ func _process(_delta: float) -> bool:
 	for g in 9:
 		var list: Array[int] = roll.call("banner", g + 1)
 		if list.size() != web_sizes[g]:
-			return _fail("banner %d tem %d, o web tem %d" % [g + 1, list.size(), web_sizes[g]])
+			return _fail("banner %d tem %d, esperado %d" % [g + 1, list.size(), web_sizes[g]])
 		for d in list:
 			if bool((by_dex[d] as Dictionary).get("leg", false)):
 				return _fail("lendário %d no banner %d" % [d, g + 1])

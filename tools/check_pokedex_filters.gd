@@ -101,7 +101,7 @@ func _run() -> void:
 	var clear := _dex.get("_key_clear") as Button
 	# Padrão: todos, por nº, contador de possuídos, LED apagado, Limpar desligado.
 	_dex.call("refresh")
-	_check(_rows().size() == total and _rows()[0] == 1 and _rows()[total - 1] == 1024, "padrão: %d linhas" % _rows().size())
+	_check(_rows().size() == total and _rows()[0] == 1 and _rows()[total - 1] == 1025, "padrão: %d linhas" % _rows().size())
 	_check(_count().begins_with("14 / %d" % total), "contador padrão: %s" % _count())
 	_check(not bool(_dex.call("filters_busy")) and clear.disabled, "LED/Limpar no padrão")
 	_check(led.get_theme_stylebox("panel") == _dex.get("_led_off"), "LED aceso sem filtro")

@@ -142,7 +142,7 @@ func _process(_delta: float) -> bool:
 			return _fail("falta df, sd ou bst em %s" % mon.get("name"))
 		legs += 1 if bool(mon.get("leg", false)) else 0
 	var char: Dictionary = dex[3]
-	if int(char["df"]) != 43 or int(char["sd"]) != 50 or int(char["bst"]) != 309 or legs != 87:
+	if int(char["df"]) != 43 or int(char["sd"]) != 50 or int(char["bst"]) != 309 or legs != 88:
 		return _fail("Charmander %s, lendários %d" % [str(char), legs])
 	print("IVS_T1_OK")
 	quit()

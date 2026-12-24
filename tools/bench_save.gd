@@ -1,6 +1,6 @@
 extends SceneTree
 
-## Custo de gravar o save (plano persistencia, seção 4): save cheio, com os 969 Pokémon possuídos,
+## Custo de gravar o save (plano persistencia, seção 4): save cheio, com os 975 Pokémon possuídos,
 ## 30 gravações. Meta: menos de 5 ms por gravação (um ticket pego no meio da horda grava).
 ## Uso: godot --headless --path . -s tools/bench_save.gd
 

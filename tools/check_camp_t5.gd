@@ -28,7 +28,7 @@ func _process(_delta: float) -> bool:
 			_menu = _scene.get_node("UI/Menu")
 			_camp = _scene.get_node("Acampamento")
 			var counts := str((_menu.find_child("ContagemDex", true, false) as Label).text)
-			if counts != "2 / 969":
+			if counts != "2 / 975":
 				return _fail("contagem dex %s" % counts)
 			if not str((_menu.find_child("ContagemGacha", true, false) as Label).text).begins_with("3"):
 				return _fail("contagem gacha")

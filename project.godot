@@ -11,7 +11,7 @@ config_version=5
 [application]
 
 config/name="Apokelypse2"
-config/version="0.1.25"
+config/version="0.1.26"
 run/main_scene="res://scenes/login.tscn"
 config/features=PackedStringArray("4.7", "GL Compatibility")
 config/icon="res://icon.svg"
@@ -21,11 +21,11 @@ config/icon="res://icon.svg"
 buses/default_bus_layout="uid://boq16uaukb2iq"
 
 [autoload]
+
 OnlineAuth="*res://scripts/online/auth_service.gd"
 OnlineSocial="*res://scripts/online/friends_service.gd"
 OnlineChat="*res://scripts/online/chat_service.gd"
 OnlineTrades="*res://scripts/online/trade_service.gd"
-
 Balance="*res://scripts/balance.gd"
 RunConfig="*res://scripts/run_config.gd"
 Rng="*res://scripts/rng.gd"

@@ -4,7 +4,7 @@ extends CanvasLayer
 
 var _box: Panel
 var _buff_next := -1
-var _wear_lit := false
+var _wear_at := 0 ## próxima skin do atalho "Vestir próxima skin" (par = normal, ímpar = brilhante)
 var _ally_next := -1
 const ALLY_DEX: Array[int] = [25, 7, 1, 133, 63, 74, 94, 143, 6, 150]
 var _god: Button
@@ -127,8 +127,8 @@ func _ready() -> void:
 	var ally := _button("Adotar companheiro")
 	ally.pressed.connect(_adopt_ally)
 	col.add_child(ally)
-	var wear := _button("Vestir Moltres Caldeira")
-	wear.pressed.connect(_wear_caldeira)
+	var wear := _button("Vestir próxima skin de prêmio")
+	wear.pressed.connect(_wear_next)
 	col.add_child(wear)
 	var stun := _button("Atordoar o mais perto")
 	stun.pressed.connect(_stun_nearest)
@@ -200,12 +200,19 @@ func _adopt_ally() -> void:
 	team.adopt(ALLY_DEX[_ally_next], Ivs.roll(Rng.ally), -1, [] as Array[AllyTrait], 0)
 
 
-## Troca só o desenho do jogador pelo Moltres Caldeira (a cada clique alterna a versão normal e a brilhante).
-func _wear_caldeira() -> void:
+## Troca só o desenho do jogador pela próxima skin de prêmio (Kanto e Johto); cada uma aparece normal e depois brilhante.
+func _wear_next() -> void:
 	var player := get_tree().get_first_node_in_group("player")
-	if player != null:
-		player.call("debug_wear", 146, "caldeira", _wear_lit)
-		_wear_lit = not _wear_lit
+	if player == null:
+		return
+	var looks: Array[Array] = []
+	for sk in Skins.all():
+		if str(sk.how.get("via", "")) in ["secret", "site"]:
+			for d in sk.dex:
+				looks.append([d, sk.id])
+	var look: Array = looks[(_wear_at / 2) % looks.size()]
+	player.call("debug_wear", look[0], look[1], _wear_at % 2 == 1)
+	_wear_at += 1
 
 
 ## Abre a tela de comparação com o próximo Pokémon da lista, sem passar pela captura.

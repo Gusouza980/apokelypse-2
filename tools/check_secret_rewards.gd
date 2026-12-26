@@ -26,6 +26,7 @@ func _all() -> void:
 	root.get_node("Rng").set("fixed_seed", 1)
 	_rewards()
 	_hard()
+	_johto()
 	_world()
 	await _capture()
 	if _fail == "":
@@ -73,6 +74,27 @@ func _hard() -> void:
 	_check(str(Regions.record_win(save, id, "hard", 3000)["hard_skin"]) == "", "Caldeira repetida")
 	var both := Regions.record_win(root.get_node("SaveGame").call("new_save"), id, "hard", 1000)
 	_check(str(both["skin"]) == "campeao" and str(both["hard_skin"]) == "caldeira", "primeira vitória no Difícil dá os dois")
+
+
+## Johto (plano 2026-12-26-skins-johto.md): quatro no Normal ou no Difícil, a Vitral e a Abissal só no Difícil; valem para a linha.
+func _johto() -> void:
+	var line := {"sprout_tower": ["sineiro", [69, 70, 71]], "burned_tower": ["brasa-velha", [155, 156, 157]], "lake_of_rage": ["tempestade", [129, 130]],
+		"mt_silver": ["cume", [172, 25, 26]], "bell_tower": ["vitral", [250]], "whirl_islands": ["abissal", [249]]}
+	for id: String in line:
+		var skin: String = line[id][0]
+		var only_hard := skin in ["vitral", "abissal"]
+		var key := "hard_skin" if only_hard else "skin"
+		var save: Dictionary = root.get_node("SaveGame").call("new_save")
+		var text := Regions.hard_reward_text(id) if only_hard else Regions.reward_text(id)
+		_check(text.contains("Visual " + Skins.display_name(skin)), "%s: painel: %s" % [id, text])
+		_check(Skins.how_text(skin).contains(Regions.site(id).name) and Skins.how_text(skin).contains("Normal") != only_hard, "%s: ficha: %s" % [id, Skins.how_text(skin)])
+		_check(str(Regions.record_win(save, id, "easy", 1000)[key]) == "", "%s: o Fácil deu o visual" % id)
+		var normal := Regions.record_win(save, id, "normal", 2000)
+		_check(str(normal[key]) == ("" if only_hard else skin), "%s: Normal: %s" % [id, normal[key]])
+		_check(str(Regions.record_win(save, id, "hard", 3000)[key]) == (skin if only_hard else ""), "%s: Difícil" % id)
+		var back: Dictionary = root.get_node("SaveGame").call("migrate", save)
+		for d: int in line[id][1]:
+			_check(Skins.owns(back, d, skin), "%s: linha %d" % [id, d])
 
 
 func _world() -> void:

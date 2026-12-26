@@ -1,5 +1,5 @@
 {
-	"_doc": "Visuais exclusivos do port (plano docs/plans/2026-12-22-kanto-mapas-secretos.md, seção 7), prêmio dos mapas secretos. Arquivo à parte de skins.json, que tools/import_skins.js regenera. Mesmo formato; `how` = {via: 'secret'}. As folhas são recolorações das comuns, na mesma geometria; a Caldeira (plano docs/plans/2026-12-23-skin-caldeira-moltres.md) é desenho próprio de tools/paint_moltres_caldeira.py, e sai de `hard_skin` da Estrada Vitória em data/regions.json (vitória no Difícil; `how.mode`). O local que entrega cada um está em first_reward.skin de data/regions.json.",
+	"_doc": "Visuais exclusivos do port (plano docs/plans/2026-12-22-kanto-mapas-secretos.md, seção 7), prêmio dos mapas secretos. Arquivo à parte de skins.json, que tools/import_skins.js regenera. Mesmo formato; `how` = {via: 'secret'}. As folhas são recolorações das comuns, na mesma geometria; a Caldeira (plano docs/plans/2026-12-23-skin-caldeira-moltres.md) é desenho próprio de tools/paint_moltres_caldeira.py, e sai de `hard_skin` da Estrada Vitória em data/regions.json (vitória no Difícil; `how.mode`). Johto (plano docs/plans/2026-12-26-skins-johto.md): `how` = {via: 'site', id: local}, com `mode` quando só o Difícil dá. O local que entrega cada um está em first_reward.skin de data/regions.json.",
 	"skins": [
 		{"id": "cobre", "name": "Cobre", "dex": [81, 82, 462], "how": {"via": "secret"}, "colors": {
 			"81": {"electric": ["#2a1406", "#b05a1c", "#ffc83c", "#ffec94", "#fffbe4"], "steel": ["#14221f", "#46655f", "#93b3a9", "#d3e4da", "#f8fff9"]},
@@ -19,6 +19,31 @@
 		}},
 		{"id": "caldeira", "name": "Caldeira", "dex": [146], "how": {"via": "secret", "mode": "hard"}, "colors": {
 			"146": {"fire": ["#2a1008", "#a83c10", "#ffa226", "#ffe25c", "#fffbe0"], "flying": ["#2c2a38", "#7c788c", "#d8d2d0", "#fbf6ec", "#ffffff"]}
+		}},
+		{"id": "sineiro", "name": "Sineiro", "dex": [69, 70, 71], "how": {"via": "site", "id": "sprout_tower"}, "colors": {
+			"69": {"grass": ["#0c2430", "#1c5a64", "#34988c", "#8ce4c4", "#ecfff4"], "poison": ["#2c0c20", "#8c2040", "#d84c68", "#ffa0ac", "#fff0f0"]},
+			"70": {"grass": ["#0c2430", "#1c5a64", "#34988c", "#8ce4c4", "#ecfff4"], "poison": ["#2c0c20", "#8c2040", "#d84c68", "#ffa0ac", "#fff0f0"]},
+			"71": {"grass": ["#0c2430", "#1c5a64", "#34988c", "#8ce4c4", "#ecfff4"], "poison": ["#2c0c20", "#8c2040", "#d84c68", "#ffa0ac", "#fff0f0"]}
+		}},
+		{"id": "brasa-velha", "name": "Brasa Velha", "dex": [155, 156, 157], "how": {"via": "site", "id": "burned_tower"}, "colors": {
+			"155": {"fire": ["#240c08", "#a02c10", "#ff7c1c", "#ffc84c", "#fff8d0"]},
+			"156": {"fire": ["#240c08", "#a02c10", "#ff7c1c", "#ffc84c", "#fff8d0"]},
+			"157": {"fire": ["#240c08", "#a02c10", "#ff7c1c", "#ffc84c", "#fff8d0"]}
+		}},
+		{"id": "tempestade", "name": "Tempestade", "dex": [129, 130], "how": {"via": "site", "id": "lake_of_rage"}, "colors": {
+			"129": {"water": ["#14142c", "#3c4078", "#7480c0", "#bcc8f0", "#f8faff"]},
+			"130": {"water": ["#14142c", "#3c4078", "#7480c0", "#bcc8f0", "#f8faff"], "flying": ["#2c1c08", "#a86414", "#ffd030", "#fff08c", "#fffff0"]}
+		}},
+		{"id": "vitral", "name": "Vitral", "dex": [250], "how": {"via": "site", "id": "bell_tower", "mode": "hard"}, "colors": {
+			"250": {"fire": ["#2c0818", "#9c1844", "#f04870", "#ffa4b4", "#fff4f4"], "flying": ["#1c1444", "#4c40b0", "#60b8f0", "#b8f4f0", "#ffffff"]}
+		}},
+		{"id": "abissal", "name": "Abissal", "dex": [249], "how": {"via": "site", "id": "whirl_islands", "mode": "hard"}, "colors": {
+			"249": {"psychic": ["#08202c", "#14748c", "#34d8d4", "#a4fff0", "#f4ffff"], "flying": ["#0c1438", "#2c4c94", "#4c84d0", "#98c8f4", "#f0faff"]}
+		}},
+		{"id": "cume", "name": "Cume", "dex": [172, 25, 26], "how": {"via": "site", "id": "mt_silver"}, "colors": {
+			"172": {"electric": ["#2c1038", "#943c74", "#f47c80", "#ffc894", "#fff6dc"]},
+			"25": {"electric": ["#2c1038", "#943c74", "#f47c80", "#ffc894", "#fff6dc"]},
+			"26": {"electric": ["#2c1038", "#943c74", "#f47c80", "#ffc894", "#fff6dc"]}
 		}}
 	]
 }

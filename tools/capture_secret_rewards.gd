@@ -8,7 +8,8 @@ extends SceneTree
 ## cada local e o mapa-múndi com e sem o boato (marcador focado, e quatro passos da animação). `--dificil`: o prêmio do Difícil (Caldeira) no
 ## painel da Estrada Vitória e no fim da run.
 
-const SITES := {"cobre": "power_plant", "savana": "safari_zone", "aurora": "seafoam_islands", "campeao": "victory_road"}
+const SITES := {"cobre": "power_plant", "savana": "safari_zone", "aurora": "seafoam_islands", "campeao": "victory_road",
+	"sineiro": "sprout_tower", "brasa-velha": "burned_tower", "tempestade": "lake_of_rage", "vitral": "bell_tower", "abissal": "whirl_islands", "cume": "mt_silver"}
 
 var _out := "/tmp"
 var _dex := 0

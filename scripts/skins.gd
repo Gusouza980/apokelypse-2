@@ -451,6 +451,9 @@ static func how_text(id: String) -> String:
 	var sk := by_id(id)
 	if sk == null:
 		return ""
+	if str(sk.how.get("via", "")) == "site":
+		var site := Regions.site(str(sk.how.get("id", "")))
+		return "Vença %s no %s." % [site.name if site != null else "?", "Difícil" if str(sk.how.get("mode", "")) == "hard" else "Normal ou no Difícil"]
 	if str(sk.how.get("via", "")) == "secret":
 		if str(sk.how.get("mode", "")) == "hard":
 			return "Prêmio de um lugar secreto de Kanto, vencido no Difícil."

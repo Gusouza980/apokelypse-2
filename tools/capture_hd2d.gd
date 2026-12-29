@@ -10,6 +10,8 @@ extends SceneTree
 ## Nível 2 (plano 2026-12-29-hd2d-nivel-2-floresta): `--site=viridian_forest --at=-1136,592 [--count=1000]` troca as situações
 ## por uma só, nesse local, com três colunas do mesmo instante: Clássico | HD-2D sem a profundidade (nível 1) | HD-2D completo. A
 ## linha de baixo é o recorte do meio ampliado 2×.
+## `--walk=140,60` (com `--site`) mostra as copas em primeiro plano: HD-2D sem as copas | com as copas | a câmera andada esses px de
+## mundo, com as copas em outro lugar em relação ao chão. O recorte de baixo passa a ser o canto inferior direito.
 ## Não grava o ajuste de quem joga: o GameSettings usa um arquivo próprio da ferramenta.
 
 const SCENES: Array[Dictionary] = [
@@ -34,6 +36,7 @@ var _settings: Node
 var _site := ""
 var _at := Vector2.ZERO
 var _count := 400
+var _walk := Vector2.ZERO
 
 
 func _initialize() -> void:
@@ -52,6 +55,9 @@ func _initialize() -> void:
 		elif arg.begins_with("--at="):
 			var xy := arg.substr(5).split(",")
 			_at = Vector2(float(xy[0]), float(xy[1]))
+		elif arg.begins_with("--walk="):
+			var step := arg.substr(7).split(",")
+			_walk = Vector2(float(step[0]), float(step[1]))
 		elif arg.begins_with("--count="):
 			_count = int(arg.substr(8))
 	if _out == "":
@@ -91,7 +97,22 @@ func _process(delta: float) -> bool:
 		_phase = 0
 		return false
 	_clock += delta
-	if _phase == 0 and _clock >= WARMUP:
+	if _phase == 0 and _clock >= WARMUP and _walk != Vector2.ZERO:
+		_settings.call("set_visual_style", "hd2d")
+		_canopy(0.0)
+		_rows.append([])
+		_phase = 3
+	elif _phase == 3:
+		(_rows[_rows.size() - 1] as Array).append(_grab("sem_copas"))
+		_canopy(1.0)
+		_phase = 4
+	elif _phase == 4:
+		(_rows[_rows.size() - 1] as Array).append(_grab("copas"))
+		(_stress.find_child("Charmander", true, false) as Node2D).global_position += _walk
+		_phase = 5
+	elif _phase == 5: # um quadro a mais: a câmera segue o jogador no próximo passo
+		_phase = 1
+	elif _phase == 0 and _clock >= WARMUP:
 		var classic := _grab("classico")
 		_rows.append([classic])
 		_settings.call("set_visual_style", "hd2d")
@@ -110,6 +131,11 @@ func _process(delta: float) -> bool:
 		_stress = null
 		Weather.clear()
 	return false
+
+
+func _canopy(amount: float) -> void:
+	var screen := _stress.find_child("Hd2dStyle", true, false).call("screen_layer") as CanvasLayer
+	((screen.get_child(0) as ColorRect).material as ShaderMaterial).set_shader_parameter(&"canopy", amount)
 
 
 func _map() -> Node:
@@ -131,7 +157,7 @@ func _sheet() -> void:
 	if _site != "":
 		var zoom: Array[Image] = []
 		for img: Image in _rows[0]:
-			var part := img.get_region(Rect2i(cell / 4, cell / 2))
+			var part := img.get_region(Rect2i(cell / 4 if _walk == Vector2.ZERO else cell / 2, cell / 2))
 			part.resize(cell.x, cell.y, Image.INTERPOLATE_NEAREST)
 			zoom.append(part)
 		_rows.append(zoom)

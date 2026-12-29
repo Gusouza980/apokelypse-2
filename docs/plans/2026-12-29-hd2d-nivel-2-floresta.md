@@ -1,6 +1,6 @@
 # HD-2D, nível 2: piloto de profundidade na Floresta de Viridian
 
-**Estado:** P0 a P2 prontos (2026-12-29); parada do passo 3: falta o dono aprovar antes do P3. Piloto: o dono decide, por capturas e jogo, se o nível 2 vai para outros mapas.
+**Estado:** P0 a P4 prontos (2026-12-29), com o critério 5 (custo) não cumprido na Intel integrada e pendente na RTX 3050. Piloto: o dono decide, por capturas e jogo, se o nível 2 vai para outros mapas.
 
 ## Pedido original
 "Pode planejar o 2D-HD. Vamos aplicar ele apenas ao primeiro mapa, por enquanto."
@@ -112,3 +112,52 @@ e em (0, 0) a 720p o HD-2D passa de +1,5 ms, e quase todo o custo já era do ní
 
 **Não verificado:** jogo na mão (passar por trás e contornar); RTX 3050; clima (neve, chuva) e a luta final da floresta com a
 profundidade ligada; legibilidade de gemas de XP em captura (só o baú aparece); suíte inteira (fica para o P4).
+
+### P3 e P4 (2026-12-29)
+O dono aprovou P0 a P2 e mandou seguir.
+
+**Como ficou montado**
+- Folhagem procedural no próprio `hd2d_screen.gdshader`, sem textura, nó nem passe novo: um ruído largo decide onde há galho e onde
+  há vão, e cada célula de 48 px tem uma folha com forma, direção e luz sorteadas. A folha cresce com a densidade do lugar, então
+  não aparece cortada. Fora da faixa das bordas o shader nem calcula.
+- `Hd2dStyle` manda a posição da câmera × 1,45 (`CANOPY_PARALLAX`; o chão é 1). O desenho se repete a cada 6144 px de camada, uns
+  4200 px de mundo.
+- Liga com `ClearingMap.depth_active()` (HD-2D e tema com `hd2d_depth`).
+- **Decisão minha, fora do plano:** as copas somem em 0,6 s quando um disco de luta esconde as árvores do mapa (fenda, laboratório).
+  O final próprio da floresta (Beedrill-rei) não abre disco, então ali elas continuam.
+- As folhas ficam sobre tudo o que é do mundo naquela faixa, com até 92 % de cobertura: um inimigo, tiro ou gema colado na borda
+  da tela pode ficar tapado até a câmera andar. Números de dano e HUD passam por cima.
+
+**Medido no passe isolado** (40 posições de câmera sorteadas, 1280×720, 1280×800 e uma janela pedida em 1920×1080): as copas cobrem em média
+11 % da tela, no máximo 15 %, e entram até 103 px pelos lados e 73 px em cima e embaixo (px lógicos). Andar 1 px muda cada ponto em no máximo 0,10
+de brilho (sem salto), e a volta do desenho não tem emenda (diferença de 1/255).
+
+**Custo** (Intel integrada; mesma linha de comando do P0, duas rodadas; nós, draws e derrotas iguais). `nvidia-smi` segue falhando.
+
+| ponto | janela | Clássico (ms) | HD-2D antes do P3 (ms) | HD-2D com P3 (ms) | P3 (médias) | HD-2D sobre o Clássico |
+|---|---|---|---|---|---|---|
+| (0, 0) | 1280×720 | 15,36 / 14,89 | 16,91 / 16,57 | 16,89 / 17,01 | +0,2 | +1,8 |
+| (-1136, 592) | 1280×720 | 15,46 / 15,84 | 16,21 / 16,54 | 16,28 / 16,26 | −0,1 | +0,6 |
+| (0, 0) | 1920×1080 | 19,58 / 19,48 | 25,60 / 25,67 | 25,89 / 25,90 | +0,3 | **+6,4** |
+| (-1136, 592) | 1920×1080 | 18,06 / 18,36 | 25,06 / 25,20 | 25,05 / 25,22 | 0,0 | **+6,9** |
+
+O P3 fica dentro do alvo de 0,3 ms, na faixa do ruído. Depois da medição só mudou a transição no script, não o shader.
+
+**Capturas novas** (`docs/hd2d-floresta/`): `copas-parallax-1280x720.jpg`, `-1280x800.jpg` e `-1920x1080.jpg` (sem copas | com copas | câmera
+andada 140, 60, com recorte 2×); `ampliado-copas-parallax.jpg` (as duas posições); `final-classico-nivel1-nivel2-1920x1080.jpg` e
+`final-arvores-classico-nivel1-nivel2-1920x1080.jpg` (Clássico | nível 1 | nível 2, 1000 inimigos). Refazer: `tools/capture_hd2d.gd` com
+`--walk=140,60` para o parallax.
+
+**Critérios de aceite**
+1. *Clássico e outros mapas iguais:* imagem **cumprida** em Pewter (Clássico e HD-2D) e no Clássico da floresta: 0 a 177 px diferentes de
+   921.600, contra 75 a 188 entre duas execuções do mesmo código. Os demais mapas não foram capturados, só o check de temas. O custo em outros
+   mapas não foi medido (lá o ramo do passe de tela fica desligado).
+2. *Sombras, muros e legibilidade:* **cumprido em captura** com 1000 inimigos, com a ressalva da faixa da borda acima. Gemas não aparecem isoladas nas capturas.
+3. *Passar por trás, encostar, contornar:* grade de tiro e colisão iguais no check; **não testado na mão**.
+4. *Sem emendas:* **cumprido** (P1 para o chão; passe isolado para as copas).
+5. *Até +1,5 ms:* **não cumprido na Intel** em 1080p (+6,4 e +6,9) nem em (0, 0) a 720p (+1,8); quase tudo já era do nível 1. **RTX 3050 não medida.**
+6. *Checks:* **cumprido**: suíte inteira no código final, 374 checks, 0 falhas (576 s), na árvore de trabalho com alterações não commitadas de outras sessões.
+7. *Decisão do dono:* pendente.
+
+**Não verificado:** jogo na mão, inclusive o conforto do parallax em movimento contínuo; RTX 3050; clima (chuva, neve) e a luta final com o
+nível 2 ligado; as copas durante cinemáticas com zoom.

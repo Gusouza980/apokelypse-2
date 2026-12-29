@@ -11,7 +11,8 @@ extends Node
 ##   T4: o `Grade` (CanvasModulate) escurece para AMBIENT e o jogador ganha um PointLight2D quente (`Hd2dLight`). Golpes e
 ##       projéteis em massa NÃO ganham luz: o halo deles vem do bloom. Partículas aditivas usam a máscara de luz
 ##       FireVfx.LIGHT_MASK_ADDITIVE, fora do alcance desta luz (só as luzes de golpe as iluminam, como no Clássico).
-##   Nível 2: o chão da floresta ganha profundidade (ClearingMap.set_depth_style), sem nó nem passe novo.
+##   Nível 2: o chão da floresta ganha profundidade (ClearingMap.set_depth_style) e o passe de tela desenha copas em primeiro
+##       plano nas bordas, com parallax, sem nó nem passe novo.
 ## Clássico = nada instanciado: as camadas são criadas ao ligar e liberadas ao desligar, e a vinheta volta aos padrões.
 ## A HUD fica na camada 3 (slice_clearing.tscn), acima das duas.
 
@@ -37,6 +38,12 @@ const PLAYER_LIGHT_SCALE := 2.6 ## textura de LIGHT_TEX px: raio útil ~ LIGHT_T
 const PLAYER_LIGHT_LIFT := Vector2(0.0, -14.0) ## do pé ao meio do corpo
 const LIGHT_TEX := 256
 
+## Copas em primeiro plano (nível 2, P3): quanto a camada anda por px de mundo da câmera (o chão é 1), o período do desenho
+## (hd2d_screen.gdshader) e os segundos para sumir quando um disco de luta esconde as árvores do mapa.
+const CANOPY_PARALLAX := 1.45
+const CANOPY_WRAP := 6144.0
+const CANOPY_FADE := 0.6
+
 static var _light_tex: GradientTexture2D
 
 var active := false
@@ -50,10 +57,14 @@ var _grade: CanvasModulate
 var _classic_grade := Color.WHITE
 var _light: PointLight2D
 var _seen_height := 0.0
+var _map: Node
+var _canopy := 0.0
 
 
 func _ready() -> void:
 	set_process(false)
+	process_priority = 100 # depois da câmera: o parallax usa a posição deste quadro
+	_map = get_parent().get_node_or_null("ClearingMap")
 	_vignette = get_parent().get_node_or_null("HUD/Vignette") as CanvasItem
 	_grade = get_parent().get_node_or_null("Grade") as CanvasModulate
 	if _grade != null:
@@ -100,10 +111,33 @@ func player_light() -> PointLight2D:
 	return _light
 
 
-func _process(_delta: float) -> void:
+func _process(delta: float) -> void:
 	var h := get_viewport().get_visible_rect().size.y
 	if h != _seen_height:
 		_fit(h)
+	_update_canopy(delta)
+
+
+## Copas em primeiro plano: só onde o chão tem profundidade. Somem durante a luta em disco (veil do mapa), que esconde as árvores e
+## enche as bordas de avisos.
+func _update_canopy(delta: float) -> void:
+	var was := _canopy
+	if _map == null or not bool(_map.call("depth_active")):
+		_canopy = 0.0
+	else:
+		var fighting := (_map.call("veil") as Vector3).z > 0.0
+		_canopy = move_toward(_canopy, 0.0 if fighting else 1.0, delta / CANOPY_FADE)
+	if _canopy != was:
+		_mat.set_shader_parameter(&"canopy", _canopy)
+	if _canopy <= 0.0:
+		return
+	var view := get_viewport().get_visible_rect().size
+	var to_screen := get_viewport().get_canvas_transform()
+	var zoom := maxf(to_screen.get_scale().x, 0.01)
+	var center := to_screen.affine_inverse() * (view * 0.5)
+	_mat.set_shader_parameter(&"canopy_shift", (center * CANOPY_PARALLAX).posmod(CANOPY_WRAP))
+	_mat.set_shader_parameter(&"canopy_view", view)
+	_mat.set_shader_parameter(&"canopy_scale", 1.0 / zoom)
 
 
 func _fit(h: float) -> void:
@@ -156,6 +190,8 @@ func _build() -> void:
 		player.add_child(_light)
 	_set_ground_depth(true)
 	_fit(get_viewport().get_visible_rect().size.y)
+	_canopy = 0.0
+	_update_canopy(CANOPY_FADE) # já nasce inteiro
 	set_process(true)
 
 
@@ -187,6 +223,7 @@ func _teardown() -> void:
 		_screen = null
 		_rect = null
 		_mat = null
+		_canopy = 0.0
 	if _light != null:
 		_light.free()
 		_light = null
@@ -198,9 +235,8 @@ func _teardown() -> void:
 
 ## Nível 2 (plano 2026-12-29-hd2d-nivel-2-floresta): sombras longas e muros altos, nos locais cujo tema tem `hd2d_depth`.
 func _set_ground_depth(on: bool) -> void:
-	var map := get_parent().get_node_or_null("ClearingMap")
-	if map != null:
-		map.call("set_depth_style", on)
+	if _map != null:
+		_map.call("set_depth_style", on)
 
 
 func _reset_vignette() -> void:

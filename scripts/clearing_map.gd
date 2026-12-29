@@ -1205,10 +1205,15 @@ func set_depth_style(on: bool) -> void:
 	_depth_style = on
 	if _terrain_mat == null:
 		return
-	var deep := _depth_style and theme.hd2d_depth
+	var deep := depth_active()
 	_terrain_mat.set_shader_parameter("f_depth", deep)
 	if _deco != null:
 		_dress_deco_depth(deep)
+
+
+## A profundidade do HD-2D está ligada aqui agora (Hd2dStyle: copas em primeiro plano).
+func depth_active() -> bool:
+	return _depth_style and theme.hd2d_depth
 
 
 func _dress_deco_depth(on: bool) -> void:

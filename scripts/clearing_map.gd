@@ -48,6 +48,7 @@ var _disc_hide := -1.0
 var _tree_tex: Array[Texture2D] = []
 var _tree_mat: ShaderMaterial
 var _terrain_mat: ShaderMaterial
+var _depth_style := false ## HD-2D ligado (Hd2dStyle)
 var _tree_img: Array[Image] = []
 ## Silhueta de cada árvore em corridas horizontais (y, x0, x1) para carimbar a profundidade com fill_rect.
 var _tree_runs: Array[PackedInt32Array] = []
@@ -1197,8 +1198,17 @@ func _hall_wave(radius: float) -> void:
 	_terrain_mat.set_shader_parameter("hall_wave", radius)
 
 
+## Profundidade do HD-2D no chão e nos muros, só onde o tema pede (`hd2d_depth`). Só desenho: grades e colisão não mudam. O
+## Hd2dStyle pode chamar antes do _ready do mapa; aí o _apply_ground_theme aplica.
+func set_depth_style(on: bool) -> void:
+	_depth_style = on
+	if _terrain_mat != null:
+		_terrain_mat.set_shader_parameter("f_depth", _depth_style and theme.hd2d_depth)
+
+
 func _apply_ground_theme() -> void:
 	_terrain_mat.set_shader_parameter("ground_style", theme.ground_style)
+	set_depth_style(_depth_style)
 	if _foam:
 		_terrain_mat.set_shader_parameter("foam_rail", SeafoamArt.rails())
 	_terrain_mat.set_shader_parameter("wall_moss", theme.wall_moss)

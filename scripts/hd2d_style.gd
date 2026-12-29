@@ -11,6 +11,7 @@ extends Node
 ##   T4: o `Grade` (CanvasModulate) escurece para AMBIENT e o jogador ganha um PointLight2D quente (`Hd2dLight`). Golpes e
 ##       projéteis em massa NÃO ganham luz: o halo deles vem do bloom. Partículas aditivas usam a máscara de luz
 ##       FireVfx.LIGHT_MASK_ADDITIVE, fora do alcance desta luz (só as luzes de golpe as iluminam, como no Clássico).
+##   Nível 2: o chão da floresta ganha profundidade (ClearingMap.set_depth_style), sem nó nem passe novo.
 ## Clássico = nada instanciado: as camadas são criadas ao ligar e liberadas ao desligar, e a vinheta volta aos padrões.
 ## A HUD fica na camada 3 (slice_clearing.tscn), acima das duas.
 
@@ -153,6 +154,7 @@ func _build() -> void:
 		_light.range_item_cull_mask = 1 # sem FireVfx.LIGHT_MASK_ADDITIVE: não ilumina partículas aditivas
 		_light.position = PLAYER_LIGHT_LIFT
 		player.add_child(_light)
+	_set_ground_depth(true)
 	_fit(get_viewport().get_visible_rect().size.y)
 	set_process(true)
 
@@ -190,7 +192,15 @@ func _teardown() -> void:
 		_light = null
 	if _grade != null:
 		_grade.color = _classic_grade
+	_set_ground_depth(false)
 	_reset_vignette()
+
+
+## Nível 2 (plano 2026-12-29-hd2d-nivel-2-floresta): sombras longas e muros altos, nos locais cujo tema tem `hd2d_depth`.
+func _set_ground_depth(on: bool) -> void:
+	var map := get_parent().get_node_or_null("ClearingMap")
+	if map != null:
+		map.call("set_depth_style", on)
 
 
 func _reset_vignette() -> void:

@@ -7,6 +7,9 @@ extends SceneTree
 ## Uso:
 ##   godot --path . --fixed-fps 60 -s res://tools/capture_hd2d.gd -- --size=1280x720 [--out=docs/hd2d-1280x720.jpg]
 ##         [--frames=/pasta] [--only=fogo,chuva,arena]
+## Nível 2 (plano 2026-12-29-hd2d-nivel-2-floresta): `--site=viridian_forest --at=-1136,592 [--count=1000]` troca as situações
+## por uma só, nesse local, com três colunas do mesmo instante: Clássico | HD-2D sem a profundidade (nível 1) | HD-2D completo. A
+## linha de baixo é o recorte do meio ampliado 2×.
 ## Não grava o ajuste de quem joga: o GameSettings usa um arquivo próprio da ferramenta.
 
 const SCENES: Array[Dictionary] = [
@@ -28,6 +31,9 @@ var _phase := 0
 var _rows: Array[Array] = []
 var _cur: Dictionary
 var _settings: Node
+var _site := ""
+var _at := Vector2.ZERO
+var _count := 400
 
 
 func _initialize() -> void:
@@ -41,9 +47,19 @@ func _initialize() -> void:
 			_frames_dir = arg.substr(9)
 		elif arg.begins_with("--only="):
 			_only.assign(Array(arg.substr(7).split(",")))
+		elif arg.begins_with("--site="):
+			_site = arg.substr(7)
+		elif arg.begins_with("--at="):
+			var xy := arg.substr(5).split(",")
+			_at = Vector2(float(xy[0]), float(xy[1]))
+		elif arg.begins_with("--count="):
+			_count = int(arg.substr(8))
 	if _out == "":
 		_out = "res://docs/hd2d-%dx%d.jpg" % [_size.x, _size.y]
-	for spec: Dictionary in SCENES:
+	if _site != "":
+		root.get_node("RunConfig").set("site", _site)
+		_queue.append({"id": _site, "weather": "", "garden": 0})
+	for spec: Dictionary in SCENES if _site == "" else []:
 		if _only.is_empty() or _only.has(str(spec["id"])):
 			_queue.append(spec)
 	_settings = root.get_node("GameSettings")
@@ -62,7 +78,9 @@ func _process(delta: float) -> bool:
 		_stress = (load("res://scenes/stress_horde.tscn") as PackedScene).instantiate()
 		_stress.set("quit_when_done", false)
 		_stress.set("duration", 9999.0)
-		_stress.set("count", 400)
+		_stress.set("count", _count)
+		if _site != "":
+			_stress.set("_start", _at)
 		_stress.set("use_horde", true)
 		_stress.set("run_cast", true)
 		_stress.set("weather_kind", str(_cur["weather"]))
@@ -78,6 +96,13 @@ func _process(delta: float) -> bool:
 		_rows.append([classic])
 		_settings.call("set_visual_style", "hd2d")
 		_phase = 1
+		if _site != "":
+			_map().call("set_depth_style", false)
+			_phase = 2
+	elif _phase == 2:
+		(_rows[_rows.size() - 1] as Array).append(_grab("hd2d_nivel1"))
+		_map().call("set_depth_style", true)
+		_phase = 1
 	elif _phase == 1:
 		(_rows[_rows.size() - 1] as Array).append(_grab("hd2d"))
 		_settings.call("set_visual_style", "classic")
@@ -85,6 +110,10 @@ func _process(delta: float) -> bool:
 		_stress = null
 		Weather.clear()
 	return false
+
+
+func _map() -> Node:
+	return _stress.find_child("ClearingMap", true, false)
 
 
 func _grab(tag: String) -> Image:
@@ -99,8 +128,16 @@ func _sheet() -> void:
 	if _rows.is_empty():
 		return
 	var cell := (_rows[0][0] as Image).get_size()
+	if _site != "":
+		var zoom: Array[Image] = []
+		for img: Image in _rows[0]:
+			var part := img.get_region(Rect2i(cell / 4, cell / 2))
+			part.resize(cell.x, cell.y, Image.INTERPOLATE_NEAREST)
+			zoom.append(part)
+		_rows.append(zoom)
+	var cols := (_rows[0] as Array).size()
 	var gap := 4
-	var sheet := Image.create(cell.x * 2 + gap * 3, cell.y * _rows.size() + gap * (_rows.size() + 1), false, Image.FORMAT_RGB8)
+	var sheet := Image.create(cell.x * cols + gap * (cols + 1), cell.y * _rows.size() + gap * (_rows.size() + 1), false, Image.FORMAT_RGB8)
 	sheet.fill(Color("120c1c"))
 	for r in _rows.size():
 		for c in (_rows[r] as Array).size():

@@ -131,6 +131,8 @@ var ground_litter := PackedColorArray()
 var ground_dapple := 0.0
 var ground_shade := 1.0
 var wall_moss := 0.5
+## Profundidade do HD-2D (plano 2026-12-29-hd2d-nivel-2-floresta): sombras longas e muros altos. Só o estilo de chão 1 sabe desenhar.
+var hd2d_depth := false
 var water_tint := Color.WHITE
 var deco_tint := Color.WHITE
 ## Ar (Atmosphere).
@@ -391,6 +393,7 @@ func _fill(site_id: String, base: Dictionary, over: Dictionary) -> void:
 	ground_dapple = float(ground["dapple"])
 	ground_shade = float(ground["shade"])
 	wall_moss = float(ground["wall_moss"])
+	hd2d_depth = bool(ground.get("hd2d_depth", false))
 	water_tint = Color(str(ground["water_tint"]))
 	deco_tint = Color(str(ground["deco_tint"]))
 	var air := _block(base, over, "air")

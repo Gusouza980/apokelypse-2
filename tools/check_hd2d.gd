@@ -6,6 +6,10 @@ extends SceneTree
 ## o passe de tela fica abaixo da HUD (e da camada nítida dos números); os números de dano mudam de hospedeiro; a luz do
 ## jogador não alcança partículas aditivas nem a camada de tela, e as luzes de golpe seguem alcançando tudo; a clareira
 ## que já nasce em HD-2D monta tudo no _ready.
+## Nível 2 (plano 2026-12-29-hd2d-nivel-2-floresta): a profundidade do chão só liga em HD-2D e só no local cujo tema tem
+## `hd2d_depth` (hoje, só a Floresta de Viridian), alterna na hora, não cria nó e não mexe na grade de tiro nem na colisão.
+
+const DEPTH_SITES: Array[String] = ["viridian_forest"]
 
 const TEST_FILE := "user://check_hd2d.cfg"
 
@@ -54,8 +58,62 @@ func _process(_delta: float) -> bool:
 		_hd2d_checks("HD-2D ao nascer")
 		_store.call("set_visual_style", "classic")
 		_classic_checks("Clássico depois de nascer em HD-2D")
+		return false
+	if _frame == 8:
+		_depth_themes()
+		_store.call("set_visual_style", "hd2d")
+		_check(not _depth(), "mapa sem tema de profundidade com ela ligada")
+		_restart(DEPTH_SITES[0])
+		_check(_depth(), "floresta que nasce em HD-2D sem profundidade")
+		_hd2d_checks("HD-2D na floresta")
+		return false
+	if _frame == 10:
+		var map := _scene.get_node("ClearingMap")
+		var grid := (map.get("shot_grid") as PackedByteArray).duplicate()
+		var solids := _solids(map)
+		var nodes := map.get_child_count()
+		_check(solids.count(1) > 0 and grid.count(1) > 0, "floresta sem muro nem tronco para comparar")
+		_store.call("set_visual_style", "classic")
+		_check(not _depth(), "Clássico na floresta com profundidade")
+		_classic_checks("Clássico na floresta")
+		_check(map.get("shot_grid") == grid and _solids(map) == solids, "a profundidade mudou a grade de tiro ou a colisão")
+		_check(map.get_child_count() == nodes, "a profundidade criou nó no mapa")
+		_store.call("set_visual_style", "hd2d")
+		_check(_depth(), "a profundidade não voltou na hora")
+		_restart("pewter_gym")
+		_check(not _depth(), "Pewter em HD-2D com profundidade")
+		_store.call("set_visual_style", "classic")
 		return _finish()
 	return false
+
+
+func _restart(site: String) -> void:
+	_scene.free()
+	root.get_node("RunConfig").set("site", site)
+	_scene = (load("res://scenes/slice_clearing.tscn") as PackedScene).instantiate()
+	root.add_child(_scene)
+
+
+func _depth() -> bool:
+	var mat := (_scene.get_node("ClearingMap") as Node).get("_terrain_mat") as ShaderMaterial
+	return mat.get_shader_parameter(&"f_depth") == true
+
+
+func _solids(map: Node) -> PackedByteArray:
+	var out := PackedByteArray()
+	for y in range(-40, 40):
+		for x in range(-60, 60):
+			out.append(int(bool(map.call("solid", Vector2(x, y) * 16.0 + Vector2(8, 8)))))
+	return out
+
+
+## Só os locais combinados pedem profundidade, e todos com o estilo de chão que sabe desenhá-la.
+func _depth_themes() -> void:
+	var sites: Dictionary = (JSON.parse_string(FileAccess.get_file_as_string(SiteTheme.PATH)) as Dictionary)["sites"]
+	for id: String in sites:
+		var theme := SiteTheme.of(id)
+		_check(theme.hd2d_depth == DEPTH_SITES.has(id), "%s: hd2d_depth %s" % [id, theme.hd2d_depth])
+		_check(not theme.hd2d_depth or theme.ground_style == 1, "%s: profundidade no estilo de chão %d" % [id, theme.ground_style])
 
 
 func _classic_checks(tag: String) -> void:

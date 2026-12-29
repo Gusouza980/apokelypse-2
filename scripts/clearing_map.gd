@@ -1098,6 +1098,7 @@ func _build_terrain() -> void:
 	_deco.z_index = -4
 	add_child(_deco)
 	(_deco as DECO).use_theme(theme)
+	_dress_deco_depth(_depth_style)
 
 
 ## O shader da Liga desenha os relevos na própria superfície. Mantém grade e colisão nas transições.
@@ -1202,8 +1203,21 @@ func _hall_wave(radius: float) -> void:
 ## Hd2dStyle pode chamar antes do _ready do mapa; aí o _apply_ground_theme aplica.
 func set_depth_style(on: bool) -> void:
 	_depth_style = on
-	if _terrain_mat != null:
-		_terrain_mat.set_shader_parameter("f_depth", _depth_style and theme.hd2d_depth)
+	if _terrain_mat == null:
+		return
+	var deep := _depth_style and theme.hd2d_depth
+	_terrain_mat.set_shader_parameter("f_depth", deep)
+	if _deco != null:
+		_dress_deco_depth(deep)
+
+
+func _dress_deco_depth(on: bool) -> void:
+	var mat := _deco.material as ShaderMaterial
+	if not theme.hd2d_depth or mat == null:
+		return
+	mat.set_shader_parameter("f_depth", on)
+	mat.set_shader_parameter("map_tex", _map_tex)
+	mat.set_shader_parameter("map_size", Vector2i(WIN_TW, WIN_TH))
 
 
 func _apply_ground_theme() -> void:
@@ -1244,6 +1258,8 @@ func _sync_veil() -> void:
 		return
 	var hide := _veil_hide if _veil_r > 0.0 else -1.0
 	_terrain_mat.set_shader_parameter("veil", Vector3(_veil_c.x, _veil_c.y, hide))
+	if theme.hd2d_depth:
+		(_deco.material as ShaderMaterial).set_shader_parameter("veil", Vector3(_veil_c.x, _veil_c.y, hide))
 	for mat in _depth_users:
 		mat.set_shader_parameter("veil", Vector3(_veil_c.x, _veil_c.y, hide))
 

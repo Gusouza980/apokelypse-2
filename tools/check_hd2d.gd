@@ -95,8 +95,11 @@ func _restart(site: String) -> void:
 
 
 func _depth() -> bool:
-	var mat := (_scene.get_node("ClearingMap") as Node).get("_terrain_mat") as ShaderMaterial
-	return mat.get_shader_parameter(&"f_depth") == true
+	var map := _scene.get_node("ClearingMap") as Node
+	var ground: bool = (map.get("_terrain_mat") as ShaderMaterial).get_shader_parameter(&"f_depth") == true
+	var deco: bool = ((map.get("_deco") as Node2D).material as ShaderMaterial).get_shader_parameter(&"f_depth") == true
+	_check(ground == deco, "chão e mato com profundidade diferente")
+	return ground
 
 
 func _solids(map: Node) -> PackedByteArray:

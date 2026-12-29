@@ -1,6 +1,6 @@
 # HD-2D, nível 2: piloto de profundidade na Floresta de Viridian
 
-**Estado:** planejada (2026-12-29). Piloto: o dono decide, por capturas e jogo, se o nível 2 vai para outros mapas.
+**Estado:** em execução (2026-12-29). Piloto: o dono decide, por capturas e jogo, se o nível 2 vai para outros mapas.
 
 ## Pedido original
 "Pode planejar o 2D-HD. Vamos aplicar ele apenas ao primeiro mapa, por enquanto."
@@ -54,4 +54,21 @@ Um commit por passo, direto na `main`. P1 a P3 e as capturas vão para **subagen
 7. Decisão do dono: estender a outros mapas, ajustar ou reverter.
 
 ## Registro
-_(a preencher na execução)_
+### P0, base (2026-12-29)
+Captura: `docs/hd2d-floresta/base-classico-hd2d-1920x1080.jpg` (Clássico | HD-2D nível 1, ponto com árvores e muros em
+(-1136, 592), 1000 inimigos).
+
+**GPU desta sessão: Intel integrada** (`Mesa Intel(R) Graphics (RPL-P)`). O driver da NVIDIA não estava carregado
+(`nvidia-smi` falha), então os números **não** se comparam com os do nível 1 (RTX 3050).
+
+`stress_horde -- --site=viridian_forest --seed=1 --count=1000 --horde=1 --cast=1 --fire=1 --duration=12`, `--fixed-fps 60
+--disable-vsync`, duas rodadas. Nós e derrotas iguais entre rodadas e entre estilos (HD-2D tem 4 nós a mais, os do nível 1).
+
+| ponto | janela | Clássico avg (ms) | HD-2D nível 1 avg (ms) | diferença | derrotas |
+|---|---|---|---|---|---|
+| (0, 0) | 1280×720 | 16,77 / 15,28 | 16,68 / 16,86 | +0,7 | 6801 |
+| (-1136, 592) | 1280×720 | 16,32 / 15,80 | 16,44 / 17,38 | +0,9 | 4547 |
+| (0, 0) | 1920×1080 | 19,35 / 19,57 | 25,62 / 25,56 | **+6,1** | 6801 |
+| (-1136, 592) | 1920×1080 | 18,75 / 18,53 | 24,44 / 24,72 | **+5,9** | 4547 |
+
+Nesta GPU o **nível 1 sozinho já passa** do orçamento de +1,5 ms em 1080p, antes de qualquer mudança desta fatia.

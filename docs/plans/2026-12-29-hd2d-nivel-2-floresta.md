@@ -161,3 +161,9 @@ andada 140, 60, com recorte 2×); `ampliado-copas-parallax.jpg` (as duas posiç�
 
 **Não verificado:** jogo na mão, inclusive o conforto do parallax em movimento contínuo; RTX 3050; clima (chuva, neve) e a luta final com o
 nível 2 ligado; as copas durante cinemáticas com zoom.
+
+## Remoção do P3 (2026-12-29)
+
+O dono não gostou das copas em primeiro plano nos cantos da tela. O código do P3 (e os trechos
+de check e captura que o cobriam) voltou ao estado de `c0796436`. Ficam as sombras longas e os
+muros mais altos. As capturas `copas-parallax-*` ficam só como registro.

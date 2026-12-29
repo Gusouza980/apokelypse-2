@@ -8,7 +8,6 @@ extends SceneTree
 ## que já nasce em HD-2D monta tudo no _ready.
 ## Nível 2 (plano 2026-12-29-hd2d-nivel-2-floresta): a profundidade do chão só liga em HD-2D e só no local cujo tema tem
 ## `hd2d_depth` (hoje, só a Floresta de Viridian), alterna na hora, não cria nó e não mexe na grade de tiro nem na colisão.
-## As copas em primeiro plano seguem a mesma chave, andam mais que o chão com a câmera e somem durante a luta em disco.
 
 const DEPTH_SITES: Array[String] = ["viridian_forest"]
 
@@ -64,14 +63,11 @@ func _process(_delta: float) -> bool:
 		_depth_themes()
 		_store.call("set_visual_style", "hd2d")
 		_check(not _depth(), "mapa sem tema de profundidade com ela ligada")
-		_check(_canopy() == 0.0, "mapa sem tema de profundidade com copas")
 		_restart(DEPTH_SITES[0])
 		_check(_depth(), "floresta que nasce em HD-2D sem profundidade")
 		_hd2d_checks("HD-2D na floresta")
-		_check(_canopy() == 1.0, "floresta que nasce em HD-2D sem copas")
 		return false
 	if _frame == 10:
-		_canopy_checks()
 		var map := _scene.get_node("ClearingMap")
 		var grid := (map.get("shot_grid") as PackedByteArray).duplicate()
 		var solids := _solids(map)
@@ -84,10 +80,8 @@ func _process(_delta: float) -> bool:
 		_check(map.get_child_count() == nodes, "a profundidade criou nó no mapa")
 		_store.call("set_visual_style", "hd2d")
 		_check(_depth(), "a profundidade não voltou na hora")
-		_check(_canopy() == 1.0, "as copas não voltaram na hora")
 		_restart("pewter_gym")
 		_check(not _depth(), "Pewter em HD-2D com profundidade")
-		_check(_canopy() == 0.0, "Pewter em HD-2D com copas")
 		_store.call("set_visual_style", "classic")
 		return _finish()
 	return false
@@ -106,50 +100,6 @@ func _depth() -> bool:
 	var deco: bool = ((map.get("_deco") as Node2D).material as ShaderMaterial).get_shader_parameter(&"f_depth") == true
 	_check(ground == deco, "chão e mato com profundidade diferente")
 	return ground
-
-
-func _screen_param(key: StringName) -> Variant:
-	var screen := _scene.get_node("Hd2dStyle").call("screen_layer") as CanvasLayer
-	return ((screen.get_child(0) as ColorRect).material as ShaderMaterial).get_shader_parameter(key)
-
-
-## Força das copas em primeiro plano no passe de tela (sem valor posto = o padrão do shader, 0).
-func _canopy() -> float:
-	var v: Variant = _screen_param(&"canopy")
-	return 0.0 if v == null else float(v)
-
-
-func _canopy_checks() -> void:
-	var style: Node = _scene.get_node("Hd2dStyle")
-	_check((style.call("screen_layer") as CanvasLayer).get_child_count() == 1, "as copas criaram nó na camada de tela")
-	var player := _scene.get_node("Charmander") as Node2D
-	var cam := player.get_node("Camera") as Camera2D
-	var home := player.global_position
-	var shifts: Array[Vector2] = []
-	for step: Vector2 in [Vector2.ZERO, Vector2(100, 40)]:
-		player.global_position = home + step
-		cam.force_update_scroll()
-		style.call("_process", 0.0)
-		shifts.append(_screen_param(&"canopy_shift") as Vector2)
-	var wrap := Hd2dStyle.CANOPY_WRAP
-	var moved := (shifts[1] - shifts[0] + Vector2(wrap, wrap) * 0.5).posmod(wrap) - Vector2(wrap, wrap) * 0.5
-	_check(moved.distance_to(Vector2(100, 40) * Hd2dStyle.CANOPY_PARALLAX) < 3.0 and Hd2dStyle.CANOPY_PARALLAX > 1.0,
-		"copas andaram %s com a câmera a (100, 40)" % moved)
-	player.global_position = home
-	cam.force_update_scroll()
-	# A profundidade do chão manda nas copas na hora, sem transição.
-	var ground := _scene.get_node("ClearingMap")
-	for on: bool in [false, true]:
-		ground.call("set_depth_style", on)
-		style.call("_process", 0.0)
-		_check(_canopy() == float(on), "copas em %s com a profundidade %s" % [_canopy(), on])
-	# Luta em disco: as árvores do mapa somem, as copas também; voltam no fim.
-	ground.call("hold_disc", home, 300.0)
-	style.call("_process", Hd2dStyle.CANOPY_FADE)
-	_check(_canopy() == 0.0, "copas durante a luta em disco")
-	ground.call("release_disc")
-	style.call("_process", Hd2dStyle.CANOPY_FADE)
-	_check(_canopy() == 1.0, "copas não voltaram depois da luta em disco")
 
 
 func _solids(map: Node) -> PackedByteArray:

@@ -60,8 +60,11 @@ var relief: Obstacles.Relief
 ## Usina (PlantLayout): cabos do piso nos canais B e A da textura de tiles, e o estado dos geradores para os shaders.
 var _plant := false
 var _plant_gen := PackedVector4Array()
-## Zona Safari (SafariLayout): decoração, trilhas, capinzal, bases e profundidade saem do pedaço de lá.
-var _safari := false
+## Zona Safari (SafariLayout), jardim de Celadon (CeladonLayout) e aldeia de Fuchsia (FuchsiaLayout): decoração, árvores, canais do
+## chão, bases e profundidade saem prontos do pedaço de lá. null nos outros mapas.
+var _plots: GDScript
+var _garden := false ## Ginásio de Celadon
+var _village := false ## Ginásio de Fuchsia
 var _foam := false ## Ilhas Espuma: efeito de chão por tile (SeafoamLayout.ground)
 var _ruins := false ## Ruínas de Alph: o mesmo, com AlphArt
 var _mall := false ## Ginásio de Goldenrod: o mesmo, com GoldenrodArt
@@ -155,9 +158,11 @@ func _ready() -> void:
 	_plant = theme.site == PlantLayout.SITE
 	if _plant:
 		PlantLayout.ensure()
-	_safari = theme.site == SafariLayout.SITE
-	if _safari:
-		SafariLayout.begin()
+	_garden = theme.site == CeladonLayout.SITE
+	_village = theme.site == FuchsiaLayout.SITE
+	_plots = CeladonLayout if _garden else (FuchsiaLayout if _village else (SafariLayout if theme.site == SafariLayout.SITE else null))
+	if _plots != null:
+		_plots.begin()
 	_foam = theme.site == SeafoamLayout.SITE
 	_climb = theme.site == VictoryLayout.SITE
 	_tower = theme.site == SproutLayout.SITE
@@ -214,7 +219,7 @@ func _ready() -> void:
 		relief = Obstacles.Relief.whirl(_depth_img)
 	elif _bell:
 		relief = Obstacles.Relief.bell(_depth_img)
-	elif _safari:
+	elif _plots != null:
 		relief = Obstacles.Relief.bare(_depth_img)
 	Obstacles.relief = relief
 	_slot_cx.resize(SLOTS)
@@ -363,9 +368,9 @@ func _suspend_relief(value: bool) -> void:
 		_depth_img.fill(Color.BLACK)
 		_depth_tex.update(_depth_img)
 	else:
-		if _safari:
+		if _plots != null:
 			for s in SLOTS:
-				SafariLayout.stamp_depth(_slot_cx[s], _slot_cy[s], _depth_img)
+				_plots.stamp_depth(_slot_cx[s], _slot_cy[s], _depth_img)
 		_apply_deco()
 	_props_seen = -1
 
@@ -564,15 +569,15 @@ func _pump(t0: int, budget: int) -> void:
 		stamped = true
 		if Time.get_ticks_usec() - t0 >= budget:
 			break
-	if _queue.is_empty() and Time.get_ticks_usec() - t0 < budget and not (_safari and (_depth_dirty or _relief_dirty)):
+	if _queue.is_empty() and Time.get_ticks_usec() - t0 < budget and not (_plots != null and (_depth_dirty or _relief_dirty)):
 		_prefetch(t0, budget)
 	if _map_dirty:
 		_map_dirty = false
 		_map_img.set_data(WIN_TW, WIN_TH, false, Image.FORMAT_RGBA8, _map_bytes)
 		_map_tex.update(_map_img)
-	# Zona Safari: a textura da profundidade (5 MB) e a decoração da janela sobem uma vez só, com a fila vazia, cada uma no seu
+	# Zona Safari, Celadon e Fuchsia: a textura da profundidade (5 MB) e a decoração da janela sobem uma vez só, com a fila vazia, cada uma no seu
 	# quadro. O que entra está a mais de 600 px da vista, e estes poucos quadros de atraso não aparecem.
-	if _safari and budget <= STREAM_USEC and (_depth_dirty or _relief_dirty):
+	if _plots != null and budget <= STREAM_USEC and (_depth_dirty or _relief_dirty):
 		if stamped or not _queue.is_empty():
 			return
 		if _relief_dirty:
@@ -642,22 +647,28 @@ func _stamp_step(s: int) -> bool:
 	var tx0 := cx * Gen.CHUNK
 	var ty0 := cy * Gen.CHUNK
 	var phase := int(_slot_phase[s])
-	# Zona Safari: antes do chão, o pedaço; antes da profundidade, os vizinhos que entram pela borda. Poucas filas por vez.
-	if _safari and phase <= DECO_STEPS + 1:
+	# Zona Safari, Celadon e Fuchsia: antes do chão, o pedaço; antes da profundidade, os vizinhos que entram pela borda. Poucas filas por vez.
+	if _plots != null and phase <= DECO_STEPS + 1:
 		var near := SAFARI_NEAR[phase]
-		if not SafariLayout.warm(cx + near.x, cy + near.y):
+		if not _plots.warm(cx + near.x, cy + near.y):
 			return false
 	if phase == 0:
 		_stamp_ground(s, tx0, ty0)
-	elif _safari and phase <= DECO_STEPS:
+	elif _plots != null and phase <= DECO_STEPS:
 		if phase == 1:
-			_slot_land[s] = SafariLayout.chunk(cx, cy)
+			_slot_land[s] = _plots.chunk(cx, cy)
+			if _garden: # a azaleia cura: mesma célula e mesma pegada de sempre
+				for a in (_slot_land[s] as CeladonLayout.Plot).azaleas:
+					MapFx.stamp_prop(tx0 + a.z % Gen.CHUNK, ty0 + a.z / Gen.CHUNK, DECO.AZALEA, a.x, a.y)
+			elif _village: # o musgo roxo deixa lento: idem
+				for m in (_slot_land[s] as FuchsiaLayout.Plot).moss:
+					MapFx.stamp_prop(tx0 + m.z % Gen.CHUNK, ty0 + m.z / Gen.CHUNK, DECO.MOSS, m.x, m.y)
 	elif phase <= DECO_STEPS:
 		_stamp_deco(s, tx0, ty0, phase - 1)
 	elif phase == DECO_STEPS + 1:
-		if _safari:
+		if _plots != null:
 			if not relief.suspended:
-				if not SafariLayout.stamp_step(cx, cy, _depth_img):
+				if not _plots.stamp_step(cx, cy, _depth_img):
 					return false
 				_depth_dirty = true
 			_relief_dirty = true
@@ -668,7 +679,7 @@ func _stamp_step(s: int) -> bool:
 			_relief_dirty = true
 	else:
 			var trees: Array = _slot_trees[s]
-			if not _tree_tex.is_empty() and not _safari:
+			if not _tree_tex.is_empty() and _plots == null:
 				for j in Gen.CHUNK:
 					for i in Gen.CHUNK:
 						if Gen.is_tree(tx0 + i, ty0 + j):
@@ -690,7 +701,7 @@ func _stamp_ground(s: int, tx0: int, ty0: int) -> void:
 	var leaf := PackedVector2Array()
 	var mist := PackedVector2Array()
 	var fly := PackedVector2Array()
-	var land: SafariLayout.Chunk = SafariLayout.chunk(tx0 / Gen.CHUNK, ty0 / Gen.CHUNK) if _safari else null
+	var land: SafariLayout.Chunk = _plots.chunk(tx0 / Gen.CHUNK, ty0 / Gen.CHUNK) if _plots != null else null
 	var c0 := (tx0 - _win.x * Gen.CHUNK) * _SHOT_PER
 	var r0 := (ty0 - _win.y * Gen.CHUNK) * _SHOT_PER
 	for j in Gen.CHUNK:
@@ -702,11 +713,11 @@ func _stamp_ground(s: int, tx0: int, ty0: int) -> void:
 			var tree := Gen.is_tree(tx, ty)
 			var o := (my * WIN_TW + (tx & (WIN_TW - 1))) * 4
 			_map_bytes[o] = kind
-			_map_bytes[o + 1] = (255 if tree else 0) if not _safari else land.land[j * Gen.CHUNK + i]
+			_map_bytes[o + 1] = (255 if tree else 0) if _plots == null else land.land[j * Gen.CHUNK + i]
 			if _plant:
 				_map_bytes[o + 2] = PlantLayout.cable(tx, ty)
 				_map_bytes[o + 3] = PlantLayout.cable_step(tx, ty)
-			elif _safari:
+			elif _plots != null:
 				_map_bytes[o + 2] = land.trail[j * Gen.CHUNK + i]
 				_map_bytes[o + 3] = land.tall[j * Gen.CHUNK + i]
 			elif _climb:
@@ -765,7 +776,7 @@ func _stamp_ground(s: int, tx0: int, ty0: int) -> void:
 					for c in _SHOT_PER:
 						shot_grid[row + c] = SHOT_WALL
 			elif kind == Gen.LIQUID:
-				if not _safari: # tarde seca: sem névoa sobre o lago
+				if _plots == null or _village: # Safari e Celadon: sem névoa sobre o lago; o pântano fumega
 					mist.append(Vector2(tx * Gen.TILE + 16, ty * Gen.TILE + 16))
 				if not _foam:
 					MapFx.stamp_liquid(tx, ty)
@@ -929,9 +940,9 @@ func atmo_spots(kind: String) -> PackedVector2Array:
 ## Junta a decoração das vagas, de cima para baixo por linha de pedaços (dentro do pedaço já vem ordenada por y).
 func _apply_deco() -> void:
 	var buf := PackedFloat32Array()
-	if _safari:
+	if _plots != null:
 		_safari_deco(buf)
-	for row in (0 if _safari else WIN_CH):
+	for row in (0 if _plots != null else WIN_CH):
 		var cy := _win.y + row
 		for col in WIN_CW:
 			var cx := _win.x + col
@@ -942,7 +953,7 @@ func _apply_deco() -> void:
 	if relief != null and not relief.suspended and not relief.sanctuary and _queue.is_empty():
 		if theme.site == "elite_four":
 			relief.league(window_rect())
-		elif _safari:
+		elif _plots != null:
 			relief.fixed(_safari_bases())
 		elif _plant:
 			relief.plant(buf)
@@ -984,7 +995,7 @@ func _apply_deco() -> void:
 			relief.belfry(buf)
 		else:
 			relief.cave(buf)
-		if not _safari:
+		if _plots == null:
 			_depth_tex.update(_depth_img)
 		_props_seen = -1
 
@@ -1064,7 +1075,7 @@ func _build_terrain() -> void:
 		_map_bytes[i] = 255
 	_map_img = Image.create_from_data(WIN_TW, WIN_TH, false, Image.FORMAT_RGBA8, _map_bytes)
 	_map_tex = ImageTexture.create_from_image(_map_img)
-	_depth_img = Image.create(WIN_TW * ART, WIN_TH * ART, false, Image.FORMAT_RG8 if _safari else Image.FORMAT_R8)
+	_depth_img = Image.create(WIN_TW * ART, WIN_TH * ART, false, Image.FORMAT_RG8 if _plots != null else Image.FORMAT_R8)
 	_depth_tex = ImageTexture.create_from_image(_depth_img)
 	_terrain_mat = ShaderMaterial.new()
 	_terrain_mat.shader = GroundShader.of(GroundShader.styles_of(theme))

@@ -293,7 +293,7 @@ func _find_pools() -> void:
 func _make_air(fl: Dictionary) -> void:
 	_air = Polygon2D.new()
 	_air.name = "GasAir"
-	var h := arena.radius + 160.0
+	var h := arena.radius + 640.0 # a visão fechada cobre também as copas de fora, até a borda da tela
 	_air.polygon = PackedVector2Array([Vector2(-h, -h), Vector2(h, -h), Vector2(h, h), Vector2(-h, h)])
 	_air.position = arena.center
 	_air.z_as_relative = false

@@ -53,6 +53,10 @@ func _ready() -> void:
 		# Gelo e espuma são brancos e a horda é azul: aqui o fio é da cor da luz da subida e o corpo aparece quase inteiro.
 		mat.set_shader_parameter("line", Color(1.0, 0.90, 0.42, 1.0))
 		mat.set_shader_parameter("ghost", 0.86)
+	elif SiteTheme.current().site in [CeladonLayout.SITE, FuchsiaLayout.SITE]:
+		# Gramado verde, flor rosa e roxa, cascalho creme; em Fuchsia, brejo escuro, telha azul e musgo malva: o fio é amarelo-claro, com o corpo quase inteiro.
+		mat.set_shader_parameter("line", Color(1.0, 0.95, 0.55, 1.0))
+		mat.set_shader_parameter("ghost", 0.9)
 	elif SiteTheme.current().site in [SproutLayout.SITE, AlphLayout.SITE]:
 		# Madeira, lanternas e arenito são cor de âmbar: o fio é branco e o corpo aparece quase inteiro.
 		mat.set_shader_parameter("line", Color(1.0, 0.98, 0.92, 1.0))

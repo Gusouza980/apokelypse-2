@@ -183,7 +183,7 @@ var _dug := false ## o corpo está escondido pelo Cavar (só o desenho)
 func _ready() -> void:
 	add_to_group("player")
 	body_sprite.use_relief(true, _shadow)
-	if SiteTheme.current().site in [SafariLayout.SITE, SeafoamLayout.SITE, VictoryLayout.SITE, SproutLayout.SITE, VioletLayout.SITE, AlphLayout.SITE, GoldenrodLayout.SITE, AzaleaLayout.SITE, EcruteakLayout.SITE, CianwoodLayout.SITE, BurnedLayout.SITE, MahoganyLayout.SITE, OlivineLayout.SITE, RageLayout.SITE, WhirlLayout.SITE, BlackthornLayout.SITE, BellLayout.SITE, SilverLayout.SITE]:
+	if SiteTheme.current().site in [CeladonLayout.SITE, FuchsiaLayout.SITE, SafariLayout.SITE, SeafoamLayout.SITE, VictoryLayout.SITE, SproutLayout.SITE, VioletLayout.SITE, AlphLayout.SITE, GoldenrodLayout.SITE, AzaleaLayout.SITE, EcruteakLayout.SITE, CianwoodLayout.SITE, BurnedLayout.SITE, MahoganyLayout.SITE, OlivineLayout.SITE, RageLayout.SITE, WhirlLayout.SITE, BlackthornLayout.SITE, BellLayout.SITE, SilverLayout.SITE]:
 		BodyHalo.attach(body_sprite)
 	motion_mode = MOTION_MODE_FLOATING
 	bag = BagScript.new()

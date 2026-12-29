@@ -343,7 +343,7 @@
 			"cast": {"types": ["grass", "poison", "bug"], "quota": 0.7, "min": 3, "weight": {"grass": 1.6, "poison": 1.2, "bug": 1.1}},
 			"trees": {"lone": 0.004, "grove_hash": 0.035, "grove_fbm": 0.64, "set": "garden"},
 			"deco": {"grass_fbm": 0.7, "grass_hash": 0.35, "mushroom": 0.0, "fern": 0.15, "loose_tuft": 0.03, "flowers": 0.0, "reeds": 0.0, "pebbles": 0.0, "lantern": 0.005, "azalea": 0.016, "bamboo": 0.007, "iris": 0.55},
-			"terrain": {"style": 5, "moss": ["#2f5f25", "#3b722c", "#4a8634", "#5c9a3e", "#77b04f"], "litter": ["#9d978a", "#c3bdac", "#e2ddcd", "#f3a9c6"], "dapple": 0.0, "shade": 0.95, "wall_moss": 0.5, "water_tint": "#ffffff", "deco_tint": "#ffffff"},
+			"terrain": {"style": 5, "moss": ["#335530", "#446b37", "#5a8440", "#789f4c", "#a3c063"], "litter": ["#958c7c", "#c2b8a3", "#e6dcc6", "#f4c4d0"], "dapple": 0.0, "shade": 0.95, "wall_moss": 0.5, "water_tint": "#ffffff", "deco_tint": "#ffffff"},
 			"air": {"fog": 0.0, "shafts": 0.22, "spores": 44, "spore_color": "#ffc7dd", "pollen": 60},
 			"sound": {"layers": {"camp_leaves": 0.6, "camp_water": 0.35}}
 		},
@@ -352,8 +352,8 @@
 			"cast": {"types": ["poison", "bug"], "quota": 0.7, "min": 3, "weight": {"poison": 1.6, "bug": 1.15}},
 			"trees": {"lone": 0.0, "grove_hash": 0.0, "grove_fbm": 0.66, "set": ""},
 			"deco": {"grass_fbm": 0.74, "grass_hash": 0.0, "mushroom": 0.0, "fern": 0.0, "loose_tuft": 0.0, "flowers": 0.0, "reeds": 0.0, "pebbles": 0.0, "barrel": 0.006, "moss": 0.006, "moss_bed": 0.76, "banner": 0.004, "thorn": 0.02},
-			"terrain": {"style": 6, "moss": ["#2f2836", "#3a3242", "#463d4e", "#544a5b", "#665b6b"], "litter": ["#2a1d17", "#4a3424", "#6b4c33", "#b04fe0"], "dapple": 0.0, "shade": 0.9, "wall_moss": 0.86, "water_tint": "#ffffff", "deco_tint": "#ffffff"},
-			"air": {"fog": 0.16, "fog_color": "#8c6aa8", "fog_clear": 240, "shafts": 0.0, "spores": 40, "spore_color": "#c99bf0", "pollen": 0},
+			"terrain": {"style": 6, "moss": ["#23302c", "#2f3e34", "#40503a", "#566644", "#76834f"], "litter": ["#34261f", "#614734", "#8d6b4a", "#7a2fd0"], "dapple": 0.0, "shade": 0.9, "wall_moss": 0.86, "water_tint": "#ffffff", "deco_tint": "#ffffff"},
+			"air": {"fog": 0.16, "fog_color": "#8c6aa8", "fog_clear": 240, "shafts": 0.0, "spores": 40, "spore_color": "#ffdf9a", "pollen": 0},
 			"sound": {"layers": {"camp_crickets": 0.35, "camp_water": 0.3}}
 		},
 		"saffron_gym": {

@@ -11,10 +11,12 @@ shader_type canvas_item;
 //   o emaranhado que prende e o recolher;
 // - a sombra das nuvens de pólen (clouds) no chão, com o pontilhado do núcleo (a área que confunde);
 // - o anel: cerca de bambu com amarras e lanternas de papel (na fúria, piscam em magenta);
-// - fora: a folhagem escura da estufa.
+// - fora: a cerca-viva encostada na cerca e as copas do jardim (pinheiro, bordo e cerejeira) que somem na sombra.
+// Cascalho, musgo, pedra e água seguem o desenho de shaders/terrain_celadon.gdshaderinc: a arena é um pátio do mesmo jardim.
 // GL Compatibility: só aritmética e hash, sem textura e sem leitura da tela (nada de BackBufferCopy).
 
 #include "res://shaders/scenery_common.gdshaderinc"
+#include "res://shaders/canopy.gdshaderinc"
 
 uniform vec2 center = vec2(0.0);
 uniform float radius = 416.0;
@@ -64,6 +66,32 @@ int fdiv(int a, int b) {
 	return int(floor(float(a) / float(b)));
 }
 
+// Fiada de pedra redonda, com luz de cima-esquerda, junta escura e um pouco de musgo.
+vec3 cobble(vec2 p, float size, int seed) {
+	vec4 c = cells(p / vec2(size, size * 0.8), seed);
+	float lit = dot(c.zw, vec2(-0.7, -1.0)) + (c.y - 0.5) * 0.45;
+	vec3 col = lit > 0.30 ? path[2] * 1.12 : (lit > 0.0 ? path[2] * 0.92 : (lit > -0.3 ? path[1] : mix(path[0], path[1], 0.5)));
+	if (c.y > 0.78) {
+		col = mix(col, moss[2], 0.55);
+	}
+	return c.x < 0.13 ? path[0] * 0.75 : col;
+}
+
+// Musgo macio: ondas baixas com a luz no lado de cima-esquerda; escurece na beira. `inside`: 0 na beira, 1 no meio.
+vec3 cushion(ivec2 ap, float inside, float b) {
+	vec2 p = vec2(ap);
+	vec2 q = p - vec2(2.0, 2.5);
+	float swell = sc_noise(p / vec2(12.0, 8.0), 954) * 0.7 + sc_noise(p / vec2(5.0, 3.5), 955) * 0.3;
+	float slope = swell - sc_noise(q / vec2(12.0, 8.0), 954) * 0.7 - sc_noise(q / vec2(5.0, 3.5), 955) * 0.3;
+	float tone = 0.9 + swell * 1.6 - slope * 4.5 + (sc_hash(ap, 958) - 0.5) * 0.9 + (b - 0.5) * 0.4 - (inside < 0.12 ? 1.4 : 0.0);
+	vec3 c = moss[clamp(int(floor(tone)), 0, 3)];
+	float speck = sc_hash(ap, 959);
+	if (inside > 0.3 && speck < 0.010) {
+		c = speck < 0.005 ? vec3(0.97, 0.94, 0.88) : lotus;
+	}
+	return c;
+}
+
 // Tile do layout com água (lago ou o vão sob a ponte).
 bool in_bridge(vec2 w) {
 	return bridge.z > bridge.x && w.x > bridge.x && w.x < bridge.z && w.y > bridge.y && w.y < bridge.w;
@@ -107,32 +135,21 @@ float shore(vec2 w) {
 	return (v - 0.5) * 32.0;
 }
 
-// Cascalho rastelado: sulcos que ondulam devagar (as linhas do rastelo), com luz na crista.
-vec3 gravel(ivec2 ap, float b) {
+// Cascalho com o sulco do rastelo na fase `v` (px de arte); falha onde alguém pisou.
+vec3 gravel(ivec2 ap, float v, float b) {
 	vec2 p = vec2(ap);
-	float tone = 1.6 + sc_fbm(p / 70.0, 901) * 1.6 + (sc_hash(ap, 902) - 0.5) * 0.9 + (b - 0.5) * 0.5;
+	float grain = sc_hash(ap, 902);
+	float tone = 1.0 + sc_fbm(p / vec2(38.0, 26.0), 901) * 2.4 + (b - 0.5) * 0.35 - (grain < 0.10 ? 1.0 : (grain > 0.93 ? -1.0 : 0.0));
 	vec3 c = stone[clamp(int(floor(tone)), 0, 4)];
-	float v = p.y + 2.2 * sin(p.x * 0.055) + 1.2 * sin(p.x * 0.017 + 1.3);
-	float m = v - 4.0 * floor(v / 4.0);
-	if (m < 1.0) {
-		c = mix(joint, c, 0.25);
-	} else if (m < 2.0) {
-		c = mix(c, stone[4], 0.55);
+	float m = mod(v + sc_noise(p / 11.0, 903) * 1.4, 6.0);
+	if (sc_noise(p / 17.0, 904) < 0.74) {
+		if (m < 1.2) {
+			c = mix(joint, c, 0.35);
+		} else if (m < 2.4) {
+			c = mix(c, stone[4], 0.6);
+		}
 	}
 	return c;
-}
-
-// Sulco concêntrico do rastelo a `d` px de arte de uma peça (ou da beira do lago).
-vec3 raked(vec3 c, float d, ivec2 ap) {
-	float m = d - 4.0 * floor(d / 4.0);
-	vec3 base = stone[clamp(int(floor(2.0 + sc_hash(ap >> 1, 903) * 2.0)), 0, 4)];
-	if (m < 1.0) {
-		return mix(joint, base, 0.25);
-	}
-	if (m < 2.0) {
-		return mix(base, stone[4], 0.55);
-	}
-	return base;
 }
 
 // Distância (px de arte) da borda de um retângulo arredondado (centro c, meia-largura h) em px de mundo.
@@ -145,12 +162,15 @@ float box_d(vec2 w, vec4 r) {
 vec3 pond(vec2 w, ivec2 ap, float d, float b, float t) {
 	vec2 p = vec2(ap);
 	float n = sc_fbm(p / 30.0 + vec2(t * 0.03, t * 0.02), 911) + (b - 0.5) * 0.2;
-	vec3 c = d < 2.0 ? water[3] : (d < 5.0 ? water[2] : (n > 0.55 ? water[1] : water[0]));
-	// Brilho que corre na superfície.
-	float c1 = sc_fbm(p / 18.0 + vec2(t * 0.12, t * 0.07), 912);
-	float c2 = sc_fbm(p / 18.0 - vec2(t * 0.1, -t * 0.06), 913);
-	if (abs(c1 - c2) < 0.025 && d > 3.0) {
-		c = mix(c, water[3], 0.6);
+	vec3 c = d < 2.2 ? water[3] : (d < 6.0 ? water[2] : (n > 0.55 ? water[1] : water[0]));
+	if (d >= 6.0 && d < 9.0 && b > 0.5) {
+		c = mix(water[1], water[2], 0.5);
+	}
+	// Reflexo do céu: traços deitados que andam em passos.
+	int slide = ap.x + (ap.y & 7) * 5 + int(floor(t * 4.0)) * ((ap.y & 1) * 2 - 1);
+	float dash = sc_hash(ivec2(fdiv(slide, 8), ap.y), 912);
+	if (d > 3.0 && dash < (n > 0.54 ? 0.13 : 0.03)) {
+		c = n > 0.62 ? vec3(0.86, 0.80, 0.82) : mix(c, water[3], 0.5);
 	}
 	// Carpas: 3 em cada metade, em voltas de raios diferentes, laranja com mancha branca.
 	for (int s = 0; s < 2; s++) {
@@ -253,10 +273,9 @@ vec3 fence(ivec2 ap, vec2 rel, float u, float t) {
 	if (fs > 0.47 && fs < 0.53) {
 		c = rim[0];
 	}
-	// Folhagem por trás da cerca (de fora).
-	if (u > 0.62) {
-		float f = sc_fbm(vec2(ap) / 6.0, 931) + (sc_bayer(ap) - 0.5) * 0.3;
-		c = mix(moss[0] * 0.55, moss[1] * 0.75, step(0.55, f));
+	// A cerca-viva cresce por trás e passa por cima da última vara.
+	if (u > 0.62 + (sc_noise(vec2(ap) / 5.0, 931) - 0.5) * 0.18) {
+		c = crowns(ap, 11.0, sc_bayer(ap), moss, hall, lotus);
 	}
 	return c;
 }
@@ -402,8 +421,7 @@ void fragment() {
 		} else if (sd > 0.0) {
 			col = pond(snapped, ap, sd, b, t);
 		} else {
-			col = gravel(ap, b);
-			// Anéis do rastelo em volta da peça mais perto e da beira do lago.
+			// O rastelo acompanha a peça mais perto e a beira do lago; longe delas, ondas largas.
 			float best = 99.0;
 			for (int i = 0; i < 12; i++) {
 				if (i >= ring_n) {
@@ -412,35 +430,41 @@ void fragment() {
 				best = min(best, box_d(snapped, rings[i]));
 			}
 			float sh = -sd;
-			if (best < 18.0 && best < sh) {
-				col = raked(col, best, ap);
-			} else if (sh < 18.0) {
-				col = raked(col, sh, ap);
+			float wave = float(ap.y) + 3.0 * sin(float(ap.x) * 0.045);
+			float close = min(best, sh);
+			col = gravel(ap, close < 24.0 ? close : wave, b);
+			// Musgo: ilhas soltas e o pé das peças, com a beira nítida e a sombra dela no cascalho.
+			float isle = (sc_fbm(vec2(ap) / 38.0, 951) - 0.645) * 9.0;
+			float foot = (5.0 + 5.0 * sc_noise(vec2(ap) / 7.0, 952) - best) / 6.0;
+			float mf = max(isle, foot);
+			if (mf > 0.0 && sh > 5.0) {
+				col = cushion(ap, min(mf, 1.0), b);
+			} else if (mf > -0.22 && sh > 5.0) {
+				col *= 0.82;
 			}
-			// Musgo: ilhas soltas, o pé das peças e a beira do lago; pedrinhas na beira da água.
-			float mf = sc_fbm(vec2(ap) / 38.0, 951) + (b - 0.5) * 0.12;
-			if (mf > 0.66 || best < 3.0 + 2.0 * sc_hash(ap >> 1, 952) || (sh > 2.5 && sh < 5.5 + 2.0 * sc_hash(ap >> 1, 953))) {
-				float mt = sc_fbm(vec2(ap) / 9.0, 954) * 3.0 + (b - 0.5) * 0.8;
-				col = moss[clamp(int(floor(mt)), 0, 3)];
-				if (sc_hash(ap, 955) < 0.06) {
-					col = moss[3];
+			if (sh <= 5.5) {
+				col = cobble(vec2(ap), 9.0, 956);
+				if (sh < 0.8) {
+					col *= vec3(0.62, 0.74, 0.76);
 				}
+			} else if (sh < 8.0) {
+				col *= vec3(0.80, 0.80, 0.84);
 			}
-			if (sh <= 2.5) {
-				ivec2 c3 = ivec2(fdiv(ap.x, 3), fdiv(ap.y, 3));
-				float ph = sc_hash(c3, 956);
-				col = ph < 0.4 ? path[0] : (ph < 0.8 ? path[1] : path[2]);
+			// Fiada de pedra que fecha o pátio, ao pé da cerca.
+			if (d > open - 11.0) {
+				col = cobble(vec2(ap), 6.0, 957);
 			}
 			// Pedras de pisar no caminho da ponte (de norte a sul, pela linha do meio).
 			float bx = (bridge.x + bridge.z) * 0.5;
 			if (bridge.z > bridge.x && abs(snapped.x - bx) < 30.0 && (snapped.y < bridge.y - 10.0 || snapped.y > bridge.w + 10.0)) {
 				float py = snapped.y / SC_PX;
 				float k = floor(py / 13.0);
-				float ox = (mod(k, 2.0) < 1.0 ? -4.0 : 4.0) + (sc_hash(ivec2(int(k), 3), 957) - 0.5) * 3.0;
+				float ox = (mod(k, 2.0) < 1.0 ? -4.0 : 4.0) + (sc_hash(ivec2(int(k), 3), 960) - 0.5) * 3.0;
 				vec2 q = vec2((snapped.x - bx) / SC_PX - ox, py - (k + 0.5) * 13.0);
+				q.x += (sc_noise(vec2(ap) / 3.0, 961) - 0.5) * 1.6;
 				float e = (q.x / 7.0) * (q.x / 7.0) + (q.y / 4.6) * (q.y / 4.6);
 				if (e < 1.0) {
-					col = q.y < -1.5 && q.x < 2.0 ? path[2] : (e > 0.7 ? path[0] : path[1]);
+					col = e > 0.80 && q.y > -1.0 ? path[0] : (q.y + q.x * 0.35 < -0.8 ? path[2] : path[1]);
 				} else if (e < 1.35 && q.y > 0.0) {
 					col *= 0.78; // sombra da pedra
 				}
@@ -499,14 +523,10 @@ void fragment() {
 		col = fence(ap, rel, u, t);
 		col *= mix(0.78, 1.04, smoothstep(0.0, 0.6, u));
 	} else {
-		// Folhagem escura da estufa, que some no escuro.
-		float f = sc_fbm(vec2(ap) / 7.0, 971) + (b - 0.5) * 0.3;
-		col = hall * (0.75 + 0.55 * step(0.52, f));
-		if (sc_hash(ap >> 1, 972) < 0.015) {
-			col = mix(hall, lotus, 0.35);
-		}
-		float fade = smoothstep(radius + 40.0, radius + 520.0, d + (b - 0.5) * 40.0);
-		col *= mix(1.0, 0.3, fade);
+		// Copas do jardim, que somem na sombra.
+		col = crowns(ap, 27.0, b, moss, hall, lotus);
+		float fade = smoothstep(radius + 40.0, radius + 420.0, d + (b - 0.5) * 40.0);
+		col *= mix(0.66, 0.24, fade);
 	}
 	COLOR = vec4(col, 1.0);
 }

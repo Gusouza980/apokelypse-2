@@ -253,6 +253,16 @@ func use_theme(theme: SiteTheme) -> void:
 		texture = SafariLayout.ART
 		_mat.shader = preload("res://shaders/scenery_deco_safari.gdshader")
 		return
+	if theme.site == CeladonLayout.SITE:
+		texture = CeladonLayout.ART
+		if _mat != null: # sem cena (checks), só os sorteios
+			_mat.shader = CeladonLayout.DECO_SHADER
+		return
+	if theme.site == FuchsiaLayout.SITE:
+		texture = FuchsiaLayout.ART
+		if _mat != null:
+			_mat.shader = FuchsiaLayout.DECO_SHADER
+		return
 	if _mat != null:
 		_mat.set_shader_parameter("glow_cell", GLOW if _p_glow > 0.0 else -1)
 		_mat.set_shader_parameter("float_cell", FLOATSTONE if _p_floatstone > 0.0 or _plant or _foam or _climb or _tower or _aerie or _ruins or _mall or _glasshouse or _theater or _dojo or _burned or _winter or _olivine or _lake or _whirl or _blackthorn or _belfry or _silver else -1)

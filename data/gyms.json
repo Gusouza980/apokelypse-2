@@ -1422,38 +1422,18 @@
    "floor": {
     "_doc": "Arte do jardim (shaders/gym_floor_grass.gdshader, shaders/gym_air_grass.gdshader e as ArenaBlock `bloom` e `bed`): stone = 5 tons do cascalho rastelado (escuro → claro), joint = sulco do rastelo, moss = 4 tons do musgo, path = 3 tons das pedras de pisar, rim = 4 tons da cerca de bambu (amarra, bambu escuro, bambu, nó claro), hall = folhagem escura de fora, water = 4 tons do lago (fundo → raso), pad = 3 tons da ninfeia, lotus = flor da ninfeia, koi = 2 cores das carpas, wood = 3 tons da ponte, lacquer = vermelho do corrimão, lamp = lanterna de papel da cerca, vine = 4 tons da trepadeira, pollen = 3 tons do pólen (sombra, nuvem, brilho), block = 4 tons das folhas das peças + pétala + miolo + madeira, ink = contorno.",
     "shader": "res://shaders/gym_floor_grass.gdshader",
-    "stone": [
-     "#a8a291",
-     "#b9b3a1",
-     "#c8c3b1",
-     "#d6d1c0",
-     "#e6e2d4"
-    ],
-    "joint": "#8f8a7a",
-    "moss": [
-     "#2f5a24",
-     "#3f7230",
-     "#558c3c",
-     "#73a64c"
-    ],
-    "path": [
-     "#5e5a52",
-     "#7d786d",
-     "#a29c8e"
-    ],
+    "stone": ["#a0967f", "#bcb199", "#cfc4ab", "#ded4bc", "#efe7d2"],
+    "joint": "#8f8570",
+    "moss": ["#2c4c2a", "#3e6632", "#578040", "#7f9f4c"],
+    "path": ["#474b4a", "#7f827c", "#b4b1a3"],
     "rim": [
      "#2b2a1c",
      "#6f7b33",
      "#9fae4c",
      "#d7d98a"
     ],
-    "hall": "#10200f",
-    "water": [
-     "#123c3a",
-     "#1b524b",
-     "#2a6b5e",
-     "#4b8f78"
-    ],
+    "hall": "#1c3a26",
+    "water": ["#1b4549", "#265d5c", "#417f70", "#9ecdb3"],
     "pad": [
      "#2f6b2a",
      "#4e9a3a",
@@ -1539,28 +1519,12 @@
     "rage_life": 8.5
    },
    "floor": {
-    "_doc": "Arte do dojo (shaders/gym_floor_poison.gdshader, shaders/gym_air_poison.gdshader, shaders/gym_smoke_clone.gdshader e as ArenaBlock `screen` e `barrel`): tatami = 5 tons da palha dos tatames (escuro → claro), heri = 3 tons da faixa de pano da borda do tatame, stain = mancha de veneno que apodrece a palha, ooze = 5 tons da poça tóxica (fundo → brilho), slime = verde das bolhas que estouram, gas = 4 tons do gás (sombra, corpo, luz, borda), smoke = 3 tons da fumaça dos clones, rim = 4 tons da parede do dojo (viga escura, madeira, madeira clara, papel do shoji), lamp = luz atrás do shoji, banner = estandarte roxo, crest = brasão pintado no meio, hall = escuro de fora, block = laca preta, laca, madeira, madeira clara, papel, roxo do veneno, verde da gosma e ferro dos aros, ink = contorno.",
+    "_doc": "Arte do dojo (shaders/gym_floor_poison.gdshader, shaders/gym_air_poison.gdshader, shaders/gym_smoke_clone.gdshader e as ArenaBlock `screen` e `barrel`): tatami = 5 tons da palha dos tatames (escuro → claro), heri = 3 tons da faixa de pano da borda do tatame, stain = palha úmida que apodrece, ooze = 5 tons da poça tóxica (fundo → brilho), slime = verde das bolhas que estouram, gas = 4 tons do gás (sombra, corpo, luz, borda), smoke = 3 tons da fumaça dos clones, rim = 4 tons da parede do dojo (viga escura, madeira, madeira clara, papel do shoji), lamp = luz atrás do shoji, banner = estandarte roxo, crest = brasão do tablado do meio, hall = vão entre as copas de fora, roof = 4 tons da telha, leaf = 4 tons das copas, leaf_dry = copa seca, ink = contorno. Biombo e barril: assets/arena/fuchsia/block.png.",
     "shader": "res://shaders/gym_floor_poison.gdshader",
-    "tatami": [
-     "#4f5a34",
-     "#646f40",
-     "#78824c",
-     "#8d955a",
-     "#a6aa6c"
-    ],
-    "heri": [
-     "#140d1c",
-     "#33204a",
-     "#6a3f8f"
-    ],
-    "stain": "#3f2446",
-    "ooze": [
-     "#1a0a24",
-     "#3a1250",
-     "#661d84",
-     "#9c3cc4",
-     "#d88cff"
-    ],
+    "tatami": ["#5b5438", "#6f6744", "#837a50", "#978d5f", "#ada375"],
+    "heri": ["#29283a", "#3b3c56", "#5d6184"],
+    "stain": "#3c3527",
+    "ooze": ["#1f1042", "#38197a", "#5426a8", "#7d49d4", "#d8bcff"],
     "slime": "#a8e04a",
     "gas": [
      "#36174d",
@@ -1582,17 +1546,10 @@
     "lamp": "#ffcf86",
     "banner": "#5a2a7c",
     "crest": "#d9c4f0",
-    "hall": "#0b0710",
-    "block": [
-     "#15101a",
-     "#3a2a40",
-     "#6a4a2e",
-     "#946d45",
-     "#eadcbc",
-     "#8d3fbe",
-     "#b4e65a",
-     "#7c7a86"
-    ],
+    "hall": "#182a28",
+    "roof": ["#232739", "#3a4157", "#59627c", "#8d97ab"],
+    "leaf": ["#16302c", "#25493c", "#3d6144", "#5f7f4e"],
+    "leaf_dry": "#6f7a42",
     "ink": "#0b0710"
    }
   },

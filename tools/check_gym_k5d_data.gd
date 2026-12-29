@@ -131,7 +131,7 @@ func _gym_data() -> void:
 	for sh in ["res://shaders/gym_air_poison.gdshader", "res://shaders/gym_smoke_clone.gdshader"]:
 		_check(load(sh) is Shader, "shader: %s" % sh)
 	_check((floor_cfg["tatami"] as Array).size() == 5 and (floor_cfg["ooze"] as Array).size() == 5 and (floor_cfg["gas"] as Array).size() == 4
-		and (floor_cfg["smoke"] as Array).size() == 3 and (floor_cfg["block"] as Array).size() == 8 and (floor_cfg["rim"] as Array).size() == 4, "paletas do chão")
+		and (floor_cfg["smoke"] as Array).size() == 3 and (floor_cfg["leaf"] as Array).size() == 4 and (floor_cfg["rim"] as Array).size() == 4, "paletas do chão")
 	# Fatia K5g: os 8 ginásios de Kanto têm luta (nenhum "ainda sem luta").
 	for site_id in ["pewter_gym", "cerulean_gym", "vermilion_gym", "celadon_gym", "fuchsia_gym", "saffron_gym", "cinnabar_gym", "viridian_gym"]:
 		_check(Gyms.has_fight(site_id) and SiteTheme.of(site_id).own_finale(), "%s sem luta" % site_id)

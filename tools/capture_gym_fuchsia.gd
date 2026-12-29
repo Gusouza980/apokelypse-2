@@ -55,6 +55,12 @@ func _process(delta: float) -> bool:
 		_run = _stress.find_child("RunDirector", true, false)
 		return false
 	_t += delta
+	_run.set("xp_next", 1000000000) # sem carta de nível: ela pausa a árvore e a troca de Pokémon não anda
+	if paused and _step > 6: # carta de objeto do Pokémon que caiu
+		var esc := InputEventKey.new()
+		esc.keycode = KEY_ESCAPE
+		esc.pressed = Engine.get_process_frames() % 2 == 0
+		Input.parse_input_event(esc)
 	if _horde_only:
 		return _horde_frame()
 	match _step:
@@ -140,7 +146,7 @@ func _process(delta: float) -> bool:
 			_mech().call("quiet", 0.3)
 			_player.global_position = center + Vector2(-120, 200)
 			ace.global_position = center + Vector2(60, 110)
-			ace.call("hurt", float(ace.get("max_hp")) * 0.55, "captura")
+			ace.call("hurt_share", 0.58, "captura") # sem o teto por golpe: passa da metade e entra em fúria
 			_next()
 		8:
 			_player.global_position = _center() + Vector2(-120, 200)

@@ -56,6 +56,12 @@ func _process(delta: float) -> bool:
 		_run = _stress.find_child("RunDirector", true, false)
 		return false
 	_t += delta
+	_run.set("xp_next", 1000000000) # sem carta de nível: ela pausa a árvore e a troca de Pokémon não anda
+	if paused and _step > 6: # carta de objeto do Pokémon que caiu
+		var esc := InputEventKey.new()
+		esc.keycode = KEY_ESCAPE
+		esc.pressed = Engine.get_process_frames() % 2 == 0
+		Input.parse_input_event(esc)
 	if _horde_only:
 		return _horde_frame()
 	match _step:

@@ -13,16 +13,12 @@ extends Node2D
 ## - "coil": bobina de Tesla (pedestal de aço, enrolamento de cobre e o toroide no alto);
 ## - "can": a lata do ginásio de Vermilion (tampa, gomos, faixa amarela com o raio).
 ## `set_charge` (0..1) acende a peça quando a mecânica a energiza (halo e brilho; a bobina e o transformador).
-## Estilos da arena de Planta (fatia K5c), paleta = 4 tons das folhas, a pétala, o miolo e a madeira:
-## - "bloom": flor gigante (pétalas com pintas em volta do miolo de pólen, folhas largas na base); `set_charge` = a flor
-##   puxando o ar antes de soprar o pólen (halo amarelo);
-## - "bed": canteiro de madeira com terra, tulipas e brotos de trepadeira; `set_charge` = a trepadeira saindo (halo verde e
-##   o canteiro tremendo).
-## Estilos da arena de Veneno (fatia K5d), paleta = laca preta, laca, madeira, madeira clara, papel, roxo do veneno, verde da
-## gosma e ferro dos aros:
-## - "screen": biombo laqueado de painéis dobrados em zigue-zague, papel com a montanha e a névoa pintadas a tinta roxa;
-## - "barrel": barris de veneno (aduelas, aros de ferro, tampa com a gosma roxa transbordando, gota pintada); `set_charge` =
-##   o barril chiando antes de soltar o gás (a tampa pula, o barril treme, brilho roxo e verde).
+## Estilos da arena de Planta (fatia K5c; folha CELADON, tools/paint_celadon_arena.gd):
+## - "bloom": flor gigante; `set_charge` = puxando o ar antes de soprar o pólen (outro quadro, com o miolo aceso);
+## - "bed": canteiro de cedro com a trepadeira enrolada; `set_charge` = a trepadeira saindo (halo verde e o canteiro tremendo).
+## Estilos da arena de Veneno (fatia K5d; folha FUCHSIA, tools/paint_fuchsia_arena.gd):
+## - "screen": biombo dobrado em zigue-zague, de 3 ou 5 tiles;
+## - "barrel": par de barris de veneno; `set_charge` = chiando antes de soltar o gás (a tampa pula, a fresta acende e o véu sobe).
 ## Estilos da arena Psíquica (fatia K5e), paleta = madeira escura, madeira, madeira clara, dourado, 3 capas de livro, cristal,
 ## cristal claro, mármore e mármore escuro:
 ## - "shelf": estante de madeira escura com a cornija dourada e prateleiras de livros (com vãos: os livros que voaram);
@@ -124,6 +120,15 @@ const OLIVINEPOST_FOOT := Vector2(32, 79)
 const BLACKTHORNPOST := preload("res://assets/arena/blackthorn/post.png")
 const BLACKTHORNPOST_CELL := Vector2(64, 88)
 const BLACKTHORNPOST_FOOT := Vector2(32, 79)
+## Arena da Erika (tools/paint_celadon_arena.gd): a flor gigante (estilo "bloom": em repouso, puxando o ar) e o canteiro das
+## trepadeiras (estilo "bed": deitado, de pé).
+const CELADON := preload("res://assets/arena/celadon/block.png")
+const CELADON_CELL := Vector2(80, 88)
+const CELADON_FOOT := Vector2(40, 76)
+## Arena do Koga (tools/paint_fuchsia_arena.gd): biombo de 5 e de 3 tiles, barris em repouso e chiando.
+const FUCHSIA := preload("res://assets/arena/fuchsia/block.png")
+const FUCHSIA_CELL := Vector2(96, 64)
+const FUCHSIA_FOOT := Vector2(48, 54)
 const TIDEWALL := preload("res://assets/arena/frost/wall.png")
 const TIDEWALL_LYING := Vector2i(160, 78)
 const TIDEWALL_STANDING := Vector2i(48, 190)
@@ -202,6 +207,14 @@ func setup(rect: Rect2i, is_gate: bool, group: String, face_px: float, pal: Pack
 		_tex = AZALEAPOST if style == "azaleapost" else AZALEATRUNK
 		add_to_group("arena_block")
 		return
+	if style == "bloom" or style == "bed":
+		_tex = CELADON
+		add_to_group("arena_block")
+		return
+	if style == "screen" or style == "barrel":
+		_tex = FUCHSIA
+		add_to_group("arena_block")
+		return
 	if style == "hidden":
 		return
 	if style.begins_with("blackthornpost"):
@@ -230,14 +243,6 @@ func setup(rect: Rect2i, is_gate: bool, group: String, face_px: float, pal: Pack
 			img = _paint_coil(pal, ink)
 		"can":
 			img = _paint_can(pal, ink)
-		"bloom":
-			img = _paint_bloom(pal, ink)
-		"bed":
-			img = _paint_bed(pal, ink)
-		"screen":
-			img = _paint_screen(pal, ink)
-		"barrel":
-			img = _paint_barrel(pal, ink)
 		"shelf":
 			img = _paint_shelf(pal, ink)
 		"crystal":
@@ -279,7 +284,7 @@ func set_charge(v: float) -> void:
 
 ## Ponto de onde saem os raios da peça (o toroide da bobina, os isoladores do transformador), no mundo.
 func top_point() -> Vector2:
-	return global_position + Vector2(0.0, -float((_face + 10) * PX))
+	return global_position + Vector2(0.0, -47.0 * PX if style == "bloom" else -float((_face + 10) * PX))
 
 
 ## Pancada: a peça treme por um instante.
@@ -377,6 +382,12 @@ func _draw() -> void:
 	if style == "azaleatrunk":
 		draw_texture_rect_region(_tex, Rect2(-AZALEATRUNK_FOOT * PX + Vector2(jitter, 0), AZALEATRUNK_CELL * PX), Rect2(Vector2(frame * AZALEATRUNK_CELL.x, 0), AZALEATRUNK_CELL))
 		return
+	if style == "bloom" or style == "bed":
+		_draw_garden(jitter)
+		return
+	if style == "screen" or style == "barrel":
+		_draw_dojo(jitter)
+		return
 	if style == "pylon":
 		draw_texture_rect_region(_tex, Rect2(x0, -float((_top + _face) * PX), w, float((_top + _face) * PX)), Rect2(frame * _w, 0, _w, _top + _face))
 		return
@@ -388,15 +399,15 @@ func _draw() -> void:
 		draw_texture_rect_region(_tex, Rect2(-float(cell.x * PX) * 0.5 + jitter, float(TIDEWALL_FOOT * PX) - rows * PX, float(cell.x * PX), rows * PX),
 			Rect2(frame * cell.x, 0 if lying else TIDEWALL_LYING.y, cell.x, rows))
 		return
-	if style == "can" or style == "coil" or style == "bloom" or style == "barrel" or style == "crystal" or style == "spoon" or style == "obsidian" or style == "geyser":
+	if style == "can" or style == "coil" or style == "crystal" or style == "spoon" or style == "obsidian" or style == "geyser":
 		draw_circle(Vector2(4.0, -top * 0.3 + 2.0), w * 0.45, Color(0.05, 0.04, 0.03, 0.35 * rise))
 	else:
 		draw_rect(Rect2(x0 + 6.0, -top + 6.0, w, top), Color(0.05, 0.04, 0.03, 0.35 * rise))
 	# A imagem: topo (altura `top`) + frente (`face` cheia); com `rise` < 1 mostra só o alto dela acima do chão.
 	var shown := float(_top + _face) * PX - (float(_face * PX) - face)
 	var src := Rect2(0, 0, _w, shown / PX)
-	if (style == "bed" or style == "barrel" or style == "geyser") and charge > 0.0:
-		jitter = roundf(sin(float(Engine.get_process_frames()) * 2.3) * 1.5 * charge) # a trepadeira mexe a terra; o barril e o gêiser chiam
+	if style == "geyser" and charge > 0.0:
+		jitter = roundf(sin(float(Engine.get_process_frames()) * 2.3) * 1.5 * charge) # o gêiser chia
 	var dst := Rect2(x0 + jitter, -shown, w, shown)
 	if style == "crystal" and rise >= 1.0:
 		# Brilho do cristal: halo rosa que pulsa atrás e por cima da peça.
@@ -433,19 +444,7 @@ func _draw() -> void:
 			var ph := fmod(fr * 0.03 + float(k) / 3.0, 1.0)
 			var at := mouth + Vector2(sin(ph * 9.0 + float(k)) * 4.0, -ph * 34.0 * (0.5 + charge))
 			draw_circle(at, 4.0 + ph * 8.0, Color(0.95, 0.93, 0.9, 0.35 * charge * (1.0 - ph)))
-	if charge > 0.0 and rise >= 1.0 and style == "barrel":
-		# Chiando: brilho roxo no corpo, a gosma da tampa acende em verde e um véu de gás começa a subir.
-		var flick := 0.75 + 0.25 * sin(float(Engine.get_process_frames()) * 1.3)
-		var lid := Vector2(0.0, -shown + 6.0 - 3.0 * charge * absf(sin(float(Engine.get_process_frames()) * 0.9)))
-		draw_rect(Rect2(x0, -shown, w, shown), Color(0.62, 0.3, 0.85, 0.14 * charge * flick))
-		draw_circle(lid, 12.0 + 16.0 * charge, Color(0.7, 0.92, 0.35, 0.16 * charge * flick))
-		draw_circle(lid + Vector2(0.0, -10.0 * charge), 8.0 + 22.0 * charge, Color(0.6, 0.35, 0.8, 0.12 * charge))
-	elif charge > 0.0 and rise >= 1.0 and style == "bed":
-		# Trepadeira saindo: brilho verde rente à terra.
-		var flick := 0.8 + 0.2 * sin(float(Engine.get_process_frames()) * 1.9)
-		draw_rect(Rect2(x0, -shown, w, top), Color(0.55, 0.95, 0.4, 0.16 * charge * flick))
-		draw_circle(Vector2(0.0, -shown + top * 0.5), 10.0 + 18.0 * charge, Color(0.6, 1.0, 0.45, 0.12 * charge * flick))
-	elif charge > 0.0 and rise >= 1.0:
+	if charge > 0.0 and rise >= 1.0:
 		# Energizada: halo amarelo em volta do ponto dos raios e um clarão branco por cima.
 		var tp := Vector2(0.0, -float((_face + 10) * PX))
 		var flick := 0.8 + 0.2 * sin(float(Engine.get_process_frames()) * 1.9)
@@ -715,149 +714,23 @@ func _paint_can(pal: PackedColorArray, ink: Color) -> Image:
 	return img
 
 
-## Flor gigante (estilo "bloom", fatia K5c): folhas largas em leque na base (a frente) e a flor em cima, achatada: cinco
-## pétalas com pintas claras em volta do miolo escuro com os grãos de pólen. Fora da silhueta, transparente.
-func _paint_bloom(pal: PackedColorArray, ink: Color) -> Image:
-	var h := _top + _face
-	var img := Image.create(_w, h, false, Image.FORMAT_RGBA8)
-	img.fill(Color(0, 0, 0, 0))
-	var petal := pal[4] if pal.size() > 4 else Color("#e2457a")
-	var core := pal[5] if pal.size() > 5 else Color("#ffd34e")
-	var cx := float(_w) * 0.5
-	# Folhas: leque de 5 folhas pontudas saindo do pé.
-	var base := Vector2(cx, float(h) - 2.0)
-	for y in h:
-		for x in _w:
-			var q := Vector2(x + 0.5, y + 0.5) - base
-			var dist := q.length()
-			if dist < 1.0 or q.y > 1.0:
-				continue
-			var ang := atan2(q.y, q.x) # -PI (esquerda) .. 0 (direita), para cima é -PI/2
-			var best := 99.0
-			var tone := 0
-			for k in 5:
-				var la := -PI + PI * (0.12 + 0.19 * float(k))
-				var span := 0.24
-				var da := absf(ang - la)
-				var length := float(h) * (0.62 if k == 2 else 0.5)
-				var u := dist / length
-				if u > 1.0:
-					continue
-				var width := span * sin(u * PI) * (1.0 - u * 0.3)
-				if da < width and da / maxf(width, 0.01) < best:
-					best = da / maxf(width, 0.01)
-					tone = 2 if (ang - la) < 0.0 else 1
-					if best < 0.12:
-						tone = 3 # nervura
-			if best < 1.0:
-				var c: Color = pal[tone]
-				if best > 0.82:
-					c = pal[0]
-				img.set_pixel(x, y, c)
-	# Flor: cinco pétalas achatadas (a vista de cima-frente), miolo escuro com o pólen.
-	var fc := Vector2(cx, float(_top) * 0.58)
-	var rx := float(_w) * 0.49
-	var ry := float(_top) * 0.5
-	for y in h:
-		for x in _w:
-			var q := (Vector2(x + 0.5, y + 0.5) - fc) / Vector2(rx, ry)
-			var r := q.length()
-			if r > 1.0:
-				continue
-			var ang := atan2(q.y, q.x)
-			var lobe := 0.7 + 0.3 * absf(cos(ang * 2.5 + 0.3))
-			if r > lobe:
-				continue
-			var c: Color
-			if r < 0.3:
-				c = Color("#5a1630") if r > 0.22 else Color("#3a0e1f")
-				if r < 0.24 and PmdHash.unit(x, y, 561) < 0.5:
-					c = core
-				if r < 0.08:
-					c = core.lightened(0.3)
-			else:
-				var lit := -q.x * 0.5 - q.y * 0.85
-				c = petal.darkened(0.25) if lit < -0.3 else (petal if lit < 0.35 else petal.lightened(0.18))
-				if r > lobe - 0.08:
-					c = petal.darkened(0.4)
-				# Pintas claras (verrugas) e os sulcos entre as pétalas.
-				if PmdHash.unit(x / 2, y / 2, 562) < 0.11 and r < lobe - 0.12:
-					c = Color("#ffe6ec")
-				if absf(cos(ang * 2.5 + 0.3)) < 0.1 and r > 0.4:
-					c = petal.darkened(0.45)
-			img.set_pixel(x, y, c)
-	_outline(img, ink)
-	return img
-
-
-## Canteiro (estilo "bed", fatia K5c): moldura de tábuas, terra escura com fileiras de tulipas e folhas, brotos de
-## trepadeira enrolados e a frente de tábuas com uma trepadeira caindo pela borda.
-func _paint_bed(pal: PackedColorArray, ink: Color) -> Image:
-	var h := _top + _face
-	var img := Image.create(_w, h, false, Image.FORMAT_RGBA8)
-	img.fill(Color(0, 0, 0, 0))
-	var wood := pal[6] if pal.size() > 6 else Color("#7a5232")
-	var soil := [Color("#3a2618"), Color("#4c3220"), Color("#5e3f28")]
-	var tulips := [Color("#e2457a"), Color("#ffd34e"), Color("#f2f0ff"), Color("#ff7a3a")]
-	var seed := tiles.position.x * 37 + tiles.position.y * 91
-	var tall := _top > _w
-	for y in h:
-		for x in _w:
-			var c: Color
-			if y < _top:
-				# Moldura de 2 px e a terra.
-				if x < 2 or y < 2 or x >= _w - 2 or y >= _top - 2:
-					c = wood.lightened(0.15) if (x < 2 or y < 2) else wood
-					if (x + y) % 7 == 0:
-						c = wood.darkened(0.3)
-				else:
-					c = soil[int(PmdHash.unit(x / 2 + seed, y / 2, 571) * 3.0)]
-			else:
-				var fy := y - _top
-				c = wood if (fy / 3) % 2 == 0 else wood.darkened(0.15)
-				if fy % 3 == 2:
-					c = wood.darkened(0.4)
-				if x % 16 == 0:
-					c = wood.darkened(0.45)
-				if fy == 0:
-					c = wood.lightened(0.25)
-			img.set_pixel(x, y, c)
-	# Fileiras de tulipas (caule, folhas e a flor de 2 × 2) na terra.
-	var step_ := 4
-	var lo := 4
-	var hi := (_w - 4) if not tall else (_top - 4)
-	for k in range(lo, hi, step_):
-		var fx := k if not tall else _w / 2 - 2 + (k / step_ % 2) * 4
-		var fy := _top / 2 + ((k / step_) % 2) * 3 - 2 if not tall else k
-		if fx < 3 or fx > _w - 4 or fy < 3 or fy > _top - 3:
-			continue
-		var col: Color = tulips[int(PmdHash.unit(k, seed, 572) * 4.0)]
-		img.set_pixel(fx, fy + 1, pal[1])
-		img.set_pixel(fx - 1, fy + 2, pal[2])
-		img.set_pixel(fx + 1, fy + 2, pal[2])
-		img.set_pixel(fx, fy - 1, col)
-		img.set_pixel(fx + 1, fy - 1, col.darkened(0.2))
-		img.set_pixel(fx, fy, col.darkened(0.15))
-		img.set_pixel(fx + 1, fy, col.darkened(0.3))
-	# Brotos de trepadeira enrolados (espirais de 1 px) e uma trepadeira caindo pela frente.
-	for k in 3:
-		var bx := int(float(_w) * (0.2 + 0.3 * float(k)))
-		var by := _top / 2
-		for a in 9:
-			var ang := float(a) * 0.8
-			var rr := 1.0 + float(a) * 0.35
-			var px := bx + int(roundf(cos(ang) * rr))
-			var py := by + int(roundf(sin(ang) * rr * 0.7))
-			if px > 1 and px < _w - 2 and py > 1 and py < _top - 1:
-				img.set_pixel(px, py, pal[3] if a > 6 else pal[2])
-	var vx := _w / 3
-	for y in range(_top - 2, h - 1):
-		var px := vx + int(roundf(sin(float(y) * 0.9) * 1.5))
-		img.set_pixel(px, y, pal[1])
-		if y % 3 == 0:
-			img.set_pixel(px + 1, y, pal[3])
-	_outline(img, ink)
-	return img
+## Peça do jardim da Erika. A flor puxando o ar troca de quadro e o miolo acende; o canteiro treme e brilha em verde enquanto a
+## trepadeira sai.
+func _draw_garden(jitter: float) -> void:
+	var cell := (1 if charge > 0.0 else 0) if style == "bloom" else (2 if tiles.size.x > tiles.size.y else 3)
+	var beat := 0.8 + 0.2 * sin(float(Engine.get_process_frames()) * 1.9)
+	if style == "bed" and charge > 0.0:
+		jitter = roundf(sin(float(Engine.get_process_frames()) * 2.3) * charge) * PX
+	draw_texture_rect_region(_tex, Rect2(-CELADON_FOOT * PX + Vector2(jitter, 0.0), CELADON_CELL * PX), Rect2(Vector2(cell * CELADON_CELL.x, 0), CELADON_CELL))
+	if charge <= 0.0:
+		return
+	if style == "bloom":
+		var core := Vector2(0.0, -47.0 * PX)
+		draw_circle(core, 18.0 + 22.0 * charge, Color(1.0, 0.86, 0.3, 0.16 * charge * beat))
+		draw_circle(core, 8.0 + 8.0 * charge, Color(1.0, 0.98, 0.85, 0.35 * charge * beat))
+	else:
+		var top := float(_top * PX)
+		draw_circle(Vector2(0.0, -float(_face * PX) - top * 0.5), 14.0 + 20.0 * charge, Color(0.7, 1.0, 0.45, 0.20 * charge * beat))
 
 
 ## Contorno de 1 px em volta da silhueta (pixels transparentes que encostam nela).
@@ -878,116 +751,21 @@ func _outline(img: Image, ink: Color) -> void:
 		img.set_pixel(m.x, m.y, ink)
 
 
-## Biombo (estilo "screen", fatia K5d): painéis de 10 px de arte dobrados em zigue-zague (os pares recuados 2 px e mais
-## escuros), moldura de laca preta com o topo laqueado, papel com a montanha, a névoa e uma lua pintadas em roxo que
-## atravessam os painéis, e os pezinhos. O biombo fica de pé no fundo do tile (o resto é transparente).
-func _paint_screen(pal: PackedColorArray, ink: Color) -> Image:
-	var h := _top + _face
-	var img := Image.create(_w, h, false, Image.FORMAT_RGBA8)
-	img.fill(Color(0, 0, 0, 0))
-	var paper := pal[4] if pal.size() > 4 else Color("#eadcbc")
-	var violet := pal[5] if pal.size() > 5 else Color("#8d3fbe")
-	var y0 := maxi(0, _top - 8) # topo do painel
-	var foot := h - 2
-	var panel := 10
-	for x in _w:
-		var k := x / panel
-		var lx := x % panel
-		var back := k % 2 == 1
-		var top := y0 + (2 if back else 0)
-		for y in range(top, foot):
-			var c: Color
-			var fy := y - top
-			if fy < 2:
-				c = pal[1] if fy == 0 else pal[0] # topo laqueado
-			elif lx == 0 or lx == panel - 1 or y >= foot - 2:
-				c = pal[0] if not back else pal[0].lightened(0.04)
-			else:
-				# Papel: a montanha (perfil por seno, contínuo pelos painéis), a névoa em faixas e a lua.
-				c = paper
-				var u := float(x) / float(_w)
-				var ridge := float(y0) + float(_face) * (0.55 - 0.28 * absf(sin(u * 7.0 + 0.6)) - 0.1 * sin(u * 19.0))
-				if float(y) > ridge:
-					c = paper.lerp(violet, 0.55 if float(y) < ridge + 3.0 else 0.35)
-				if absf(float(y) - (float(y0) + float(_face) * 0.7) - sin(u * 11.0) * 2.0) < 1.0:
-					c = paper.lerp(violet, 0.15) # faixa de névoa
-				var moon := Vector2(float(_w) * 0.72, float(y0) + 7.0)
-				if Vector2(x, y).distance_to(moon) < 3.2:
-					c = paper.lerp(Color("#fff6e0"), 0.6)
-				if PmdHash.unit(x, y, 581) < 0.03:
-					c = c.darkened(0.06) # fibra do papel
-			if back:
-				c = c.darkened(0.16)
-			img.set_pixel(x, y, c)
-		# Pés de laca a cada painel.
-		if lx == 2 or lx == panel - 3:
-			img.set_pixel(x, foot, pal[0])
-			img.set_pixel(x, foot + 1, pal[0])
-	_outline(img, ink)
-	return img
-
-
-## Barris de veneno (estilo "barrel", fatia K5d): um barril a cada 16 px de arte da peça, de aduelas com luz à esquerda, dois
-## aros de ferro, a tampa aberta com a gosma roxa e as bolhas verdes, escorridos pela frente e a gota branca pintada.
-func _paint_barrel(pal: PackedColorArray, ink: Color) -> Image:
-	var h := _top + _face
-	var img := Image.create(_w, h, false, Image.FORMAT_RGBA8)
-	img.fill(Color(0, 0, 0, 0))
-	var wood := pal[2] if pal.size() > 2 else Color("#6a4a2e")
-	var wood_l := pal[3] if pal.size() > 3 else Color("#946d45")
-	var goo := pal[5] if pal.size() > 5 else Color("#8d3fbe")
-	var slime := pal[6] if pal.size() > 6 else Color("#b4e65a")
-	var iron := pal[7] if pal.size() > 7 else Color("#7c7a86")
-	var n := maxi(1, _w / 16)
-	var span := float(_w) / float(n)
-	var lid_y := float(_top) - 5.0
-	for k in n:
-		var cx := span * (float(k) + 0.5)
-		var half := span * 0.44
-		for y in range(int(lid_y) - 4, h):
-			for x in range(int(cx - half) - 1, int(cx + half) + 2):
-				if x < 0 or x >= _w:
-					continue
-				var dx := (float(x) + 0.5 - cx) / half
-				var bulge := 1.0 + 0.08 * sin(clampf((float(y) - lid_y) / float(maxi(1, h - int(lid_y))), 0.0, 1.0) * PI)
-				if absf(dx) > bulge:
-					continue
-				var dy := (float(y) + 0.5 - lid_y) / 3.4
-				var c: Color
-				if dx * dx + dy * dy <= 1.0:
-					# Tampa aberta: aro de madeira e a gosma dentro, com bolhas.
-					c = wood_l if dx * dx + dy * dy > 0.62 else goo
-					if dx * dx + dy * dy <= 0.62 and dy < -0.1:
-						c = goo.lightened(0.25)
-					if PmdHash.unit(x, y + k * 7, 591) < 0.12 and dx * dx + dy * dy < 0.5:
-						c = slime
-				elif float(y) < lid_y:
-					continue
-				else:
-					var fy := float(y) - lid_y
-					c = wood_l if dx < -0.5 else (wood if dx < 0.4 else wood.darkened(0.3))
-					if int(floor((dx + 1.0) * 3.5)) % 2 == 0 and dx > -0.5:
-						c = c.darkened(0.12) # aduelas
-					var hoop_a := int(float(h - int(lid_y)) * 0.22)
-					var hoop_b := int(float(h - int(lid_y)) * 0.72)
-					if int(fy) == hoop_a or int(fy) == hoop_a + 1 or int(fy) == hoop_b or int(fy) == hoop_b + 1:
-						c = iron.lightened(0.25) if dx < -0.3 else (iron if dx < 0.4 else iron.darkened(0.35))
-					if y >= h - 2:
-						c = pal[0]
-				img.set_pixel(x, y, c)
-		# Escorridos de gosma pela frente e a gota branca.
-		for d: Vector2i in [Vector2i(-4, 0), Vector2i(-4, 1), Vector2i(-4, 2), Vector2i(-4, 3), Vector2i(3, 0), Vector2i(3, 1), Vector2i(4, 2)]:
-			var px := int(cx) + d.x
-			var py := int(lid_y) + 2 + d.y
-			if px >= 0 and px < _w and py < h:
-				img.set_pixel(px, py, goo if d.y < 2 else goo.darkened(0.25))
-		var gy := int(lid_y) + int(float(h - int(lid_y)) * 0.42)
-		for d: Vector2i in [Vector2i(0, 0), Vector2i(0, 1), Vector2i(-1, 2), Vector2i(0, 2), Vector2i(1, 2), Vector2i(0, 3)]:
-			var px := int(cx) + d.x
-			if gy + d.y < h - 2:
-				img.set_pixel(px, gy + d.y, Color("#efe6f6"))
-	_outline(img, ink)
-	return img
+## Peça do dojo do Koga. O barril que chia treme, troca de quadro (a tampa salta), acende na fresta e solta um véu.
+func _draw_dojo(jitter: float) -> void:
+	var fr := float(Engine.get_process_frames())
+	var cell := (0 if tiles.size.x > 3 else 1) if style == "screen" else 2
+	if cell == 2 and charge > 0.0:
+		cell = 3 if sin(fr * 0.9) > -0.3 else 2
+		jitter = roundf(sin(fr * 2.3) * charge) * PX
+	draw_texture_rect_region(_tex, Rect2(-FUCHSIA_FOOT * PX + Vector2(jitter, 0.0), FUCHSIA_CELL * PX), Rect2(Vector2(cell * FUCHSIA_CELL.x, 0), FUCHSIA_CELL))
+	if cell < 2 or charge <= 0.0:
+		return
+	var flick := 0.75 + 0.25 * sin(fr * 1.3)
+	for s: float in [-1.0, 1.0]:
+		var lid := Vector2(s * 9.0, -24.0) * PX
+		draw_circle(lid, 12.0 + 12.0 * charge, Color(0.7, 0.92, 0.35, 0.20 * charge * flick))
+		draw_circle(lid + Vector2(0.0, -12.0 * charge), 8.0 + 18.0 * charge, Color(0.6, 0.35, 0.8, 0.16 * charge))
 
 
 ## Estante (estilo "shelf", fatia K5e): tampo de madeira escura com o friso dourado; na frente, as laterais, a cornija

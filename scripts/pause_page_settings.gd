@@ -24,7 +24,6 @@ var _resolution: Button
 var _resolution_value: Label
 var _resolution_hint: Label
 var _hud_size_value: Label
-var _visual_style_value: Label
 ## Rolagem da coluna da direita (checks).
 var scroll: ScrollContainer
 var _pin := -1 ## rolagem pedida para o próximo quadro: 0 topo, 1 fim, -1 nada
@@ -70,7 +69,6 @@ func build(_menu: Node) -> void:
 	# Enter/clique sobe 10% (depois de 100% vai ao mudo); clique direito desce.
 	right.add_child(PauseTabs.section("HUD e som", Color("4f6fa8")))
 	right.add_child(_hud_size_row(store))
-	right.add_child(_visual_style_row(store))
 	right.add_child(_attack_opacity_row(store))
 	for row: Array in Settings.VOLUME_ROWS:
 		right.add_child(_volume_row(store, str(row[0]), str(row[2]), str(row[3])))
@@ -279,18 +277,6 @@ func _attack_opacity_row(store: Node) -> Button:
 	return b
 
 
-## Linha do estilo visual (plano 2026-12-09-hd2d-nivel-1): Enter/clique alterna Clássico ↔ HD-2D.
-func _visual_style_row(store: Node) -> Button:
-	var b := _value_row("Ajuste_visual_style", "ESTILO VISUAL", "HD-2D: foco suave, brilho e luz.")
-	_visual_style_value = b.find_child("Valor", true, false) as Label
-	if store:
-		store.connect("visual_style_changed", _paint_visual_style)
-		b.pressed.connect(store.next_visual_style)
-		_paint_visual_style()
-	_rows.append(b)
-	return b
-
-
 ## Linha de volume (plano 2026-12-08-som): Enter/clique sobe um passo; clique direito desce.
 func _volume_row(store: Node, key: String, title: String, sub: String) -> Button:
 	var b := _value_row("Ajuste_" + key, title.to_upper(), sub)
@@ -352,12 +338,6 @@ func _paint_hud_size(_scale := 1.0) -> void:
 	var store := _settings()
 	if store != null and _hud_size_value != null:
 		_hud_size_value.text = str(store.call("hud_size_text"))
-
-
-func _paint_visual_style(_style := "") -> void:
-	var store := _settings()
-	if store != null and _visual_style_value != null:
-		_visual_style_value.text = str(store.call("visual_style_text"))
 
 
 func _paint_resolution() -> void:

@@ -3,13 +3,13 @@ extends SceneTree
 ## Mede o balanço das copas com a câmera andando (plano 2026-12-10-correcoes-pos-release, item 2). Precisa de janela.
 ## Uso:
 ##   godot --path . --fixed-fps 60 --disable-vsync -s res://tools/capture_tree_sway.gd -- [--frames=60] [--out=/pasta]
-##         [--hd2d] [--live] [--probe]
+##         [--live] [--probe]
 ## Para cada direção (parado, só x, só y, diagonal) o mesmo trajeto roda duas vezes: primeiro com sway_px = 0 (copa
 ## parada, referência) e depois com o balanço normal. Em passo fixo os dois passes têm câmera e árvores nos mesmos
 ## pixels. Por direção imprime: velocidade média da copa (|Δ desvio| por quadro, px de tela, desvio = encaixe horizontal
 ## entre o quadro com e sem balanço), pico, saltos (> 0,5 px num quadro), amplitude, cintilação (quanto a diferença
 ## com/sem balanço pula entre quadros) e tremor (menor diferença entre quadros seguidos no melhor encaixe inteiro, com e
-## sem balanço). Sem HD-2D por padrão (--hd2d liga). --live: o Charmander anda pelas teclas (física) a partir da clareira.
+## sem balanço). --live: o Charmander anda pelas teclas (física) a partir da clareira.
 ## --probe: lê a fase e o desvio que o shader calculou (troque antes, por pouco tempo, a última linha do
 ## tree_sway.gdshader como descrito em _process). --out salva faixas ampliadas da copa (faixa_<caso>.png).
 
@@ -98,13 +98,6 @@ func _process(_delta: float) -> bool:
 		return true
 	if _warm < 120:
 		_warm += 1
-		if _warm == 1:
-			# Sem o HD-2D: o desfoque de tilt-shift muda com a altura na tela e esconde o pixel da copa.
-			var hd := _scene.get_node_or_null("Hd2dStyle")
-			if hd != null and not OS.get_cmdline_user_args().has("--hd2d"):
-				hd.call("_on_style_changed", "classic")
-			elif hd != null:
-				hd.call("_on_style_changed", "hd2d")
 		if _warm == 120 and OS.get_cmdline_user_args().has("--probe"):
 			# Sonda: só lê a cor da copa. Para usar, troque antes, à mão e por pouco tempo, a última linha de
 			# tree_sway.gdshader por: COLOR = vec4(fract(ph / 6.2832), (off_x + 2.35) / 4.7, fract(origin.y * 0.125 + 0.5), 1.0);

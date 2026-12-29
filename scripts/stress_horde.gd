@@ -27,7 +27,6 @@ extends Node
 ## mapa, ms) e chunks (pedaços de terreno gerados).
 ## --map_fx=0 desliga as mecânicas do chão do local (MapFx; a água volta a só frear a horda, como antes).
 ## --site=ID usa o tema do local (data/site_themes.json; ex.: viridian_forest) no mapa e no ar (e no elenco com --cast=1).
-## --style=classic|hd2d escolhe o estilo visual (plano 2026-12-09-hd2d-nivel-1, T5), sem gravar o ajuste de quem joga.
 ## Diagnóstico: --strip=No1,No2 (remove nós da clareira) e --shot=arquivo.png (salva um quadro).
 ## Resultado: uma linha "STRESS ..." no stdout e anexada em user://stress_results.txt.
 
@@ -127,11 +126,6 @@ func _ready() -> void:
 	Rng.fixed_seed = rng_seed
 	seed(rng_seed)
 	DamageNumbers.enabled = floaters
-	if visual_style != "":
-		var settings := get_node_or_null("/root/GameSettings")
-		if settings != null:
-			settings.set("path", "user://stress_settings.cfg") # não grava no arquivo de quem joga
-			settings.call("set_visual_style", visual_style)
 	var parsed: Variant = JSON.parse_string(FileAccess.get_file_as_string("res://data/wild_easy.json"))
 	if parsed is Array:
 		_cast = parsed
@@ -354,8 +348,6 @@ func _finish() -> void:
 		float(_map.get("stream_usec_max")) / 1000.0 if is_instance_valid(_map) else 0.0, WorldGen.chunks_made,
 		int(_player.global_position.x), int(_player.global_position.y),
 	]
-	if visual_style != "":
-		line += " style=%s" % visual_style
 	var mech := _map.get_node_or_null("MapMechanics") if is_instance_valid(_map) else null
 	if mech != null:
 		# Mecânicas do chão (plano 2026-12-11-mapas-interativos): µs médios do _physics_process delas e selvagens atingidos.
@@ -412,8 +404,6 @@ var wx_map := true
 ## --sfx=1: os efeitos de som rodam o caminho inteiro (fila, agregação, pool de vozes) — com --audio-driver Dummy, mudos.
 ## Sem a flag ficam desligados, para a linha de base não mudar (plano 2026-12-08-som, sons de combate).
 var sfx_on := false
-## --style=classic|hd2d: estilo visual da medição; vazio deixa o ajuste como está.
-var visual_style := ""
 
 
 func _read_args() -> void:
@@ -426,8 +416,6 @@ func _read_args() -> void:
 		match key:
 			"held":
 				held_ids = value
-			"style":
-				visual_style = value
 			"weather":
 				weather_kind = value
 			"wxmap":

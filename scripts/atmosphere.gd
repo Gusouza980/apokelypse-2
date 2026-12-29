@@ -340,7 +340,6 @@ func _fireflies() -> void:
 	particles.texture = _dot()
 	particles.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
 	particles.material = Vfx.add_blend()
-	particles.light_mask = Vfx.LIGHT_MASK_ADDITIVE
 	var material := _world_emitter()
 	material.direction = Vector3(0, -1, 0)
 	material.spread = 180.0
@@ -389,7 +388,6 @@ func _make_shafts() -> void:
 		sprite.texture = texture
 		sprite.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
 		sprite.material = Vfx.add_blend()
-		sprite.light_mask = Vfx.LIGHT_MASK_ADDITIVE
 		sprite.position = SHAFTS[i]
 		sprite.rotation = -0.35 + float(i) * 0.18
 		sprite.scale = Vector2(1.6, 2.2)
@@ -425,7 +423,6 @@ func _make_spores() -> void:
 	particles.texture = _dot()
 	particles.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
 	particles.material = Vfx.add_blend()
-	particles.light_mask = Vfx.LIGHT_MASK_ADDITIVE
 	var material := ParticleProcessMaterial.new()
 	material.particle_flag_disable_z = true
 	material.emission_shape = ParticleProcessMaterial.EMISSION_SHAPE_BOX
@@ -547,7 +544,6 @@ func _make_wisps() -> void:
 	particles.texture = Vfx.tex("res://assets/vfx/glow.png")
 	particles.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
 	particles.material = Vfx.add_blend()
-	particles.light_mask = Vfx.LIGHT_MASK_ADDITIVE
 	var material := ParticleProcessMaterial.new()
 	material.particle_flag_disable_z = true
 	material.emission_shape = ParticleProcessMaterial.EMISSION_SHAPE_BOX
@@ -614,7 +610,6 @@ func _make_psy() -> void:
 	particles.texture = _dot()
 	particles.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
 	particles.material = Vfx.add_blend()
-	particles.light_mask = Vfx.LIGHT_MASK_ADDITIVE
 	var material := ParticleProcessMaterial.new()
 	material.particle_flag_disable_z = true
 	material.emission_shape = ParticleProcessMaterial.EMISSION_SHAPE_BOX

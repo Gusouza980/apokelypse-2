@@ -3071,7 +3071,6 @@ func _make_ember_layer() -> void:
 	_ember_node = node
 	node.multimesh = _ember_mm
 	node.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
-	node.light_mask = Vfx.LIGHT_MASK_ADDITIVE
 	node.material = Vfx.shader_material(EMBER_SHADER)
 	add_child(node)
 

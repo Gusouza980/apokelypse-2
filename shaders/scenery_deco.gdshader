@@ -50,43 +50,12 @@ uniform bool belfry = false;
 uniform float bell_state[24];
 const float CELL = 16.0;
 
-// Profundidade do HD-2D (ClearingMap.set_depth_style): o mato dentro da sombra longa de árvore ou muro escurece com o chão, senão
-// tapa a sombra. Medida por canto da peça, na linha do pé, e pontilhada no fragmento. map_tex e veil são os do terreno.
-uniform bool f_depth = false;
-uniform sampler2D map_tex : filter_nearest, repeat_disable;
-uniform ivec2 map_size = ivec2(128, 80);
-uniform vec3 veil = vec3(0.0, 0.0, -1.0);
-const int ART = 16;
-const int WALL = 1;
-
 varying vec4 cd;
 varying vec4 tint;
-varying float shaded;
-
-vec4 land_at(ivec2 t) {
-	return texelFetch(map_tex, t - map_size * ivec2(floor(vec2(t) / vec2(map_size))), 0);
-}
-
-int kind_at(ivec2 t) {
-	return int(land_at(t).r * 255.0 + 0.5);
-}
-
-bool tree_at(ivec2 t) {
-	return land_at(t).g > 0.5;
-}
-
-#include "res://shaders/low_sun.gdshaderinc"
 
 void vertex() {
 	cd = INSTANCE_CUSTOM;
 	tint = COLOR;
-	shaded = 0.0;
-	if (f_depth) {
-		vec2 foot = (MODEL_MATRIX * vec4(VERTEX, 0.0, 1.0)).xy / SC_PX + vec2((0.5 - UV.x) * 6.0, (1.0 - UV.y) * CELL - 1.5);
-		ivec2 ap = ivec2(floor(foot));
-		ivec2 tile = ivec2(floor(foot / float(ART)));
-		shaded = max(long_tree_shadow(ap, 0.5), long_wall_shadow(tile, ap - tile * ART, 0.5));
-	}
 }
 
 void fragment() {
@@ -211,9 +180,6 @@ void fragment() {
 		if (sc_cloud(w, t) > sc_bayer(ivec2(floor(w / SC_PX)) + ivec2(2, 1))) {
 			c.rgb *= vec3(0.82, 0.86, 0.95);
 		}
-	}
-	if (f_depth && cell_i != glow_cell) {
-		c.rgb *= mix(vec3(1.0), LONG_SHADE, smoothstep(0.15, 0.85, shaded + (sc_bayer(ivec2(floor(w / SC_PX))) - 0.5) * 0.3));
 	}
 	COLOR = c * tint;
 }

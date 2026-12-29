@@ -10,8 +10,6 @@ signal changed(key: String, value: bool)
 signal window_changed
 ## O tamanho da HUD mudou (plano 2026-12-08-tamanho-da-hud): o SliceHud reescala as peças na hora.
 signal hud_size_changed(scale: float)
-## O estilo visual mudou (plano 2026-12-09-hd2d-nivel-1): o nó Hd2dStyle da run liga/desliga os efeitos.
-signal visual_style_changed(style: String)
 ## Um volume mudou (plano 2026-12-08-som): as linhas de volume dos menus se repintam.
 signal volume_changed(key: String, percent: int)
 
@@ -35,11 +33,6 @@ const HUD_SIZES: Array[String] = ["large", "normal", "small"]
 const HUD_SIZE_LABELS: Array[String] = ["Grande", "Normal", "Pequena"]
 const HUD_SCALES: Array[float] = [1.0, 0.8, 0.64]
 const HUD_SIZE_DEFAULT := "large"
-## Estilo visual (plano 2026-12-09-hd2d-nivel-1): "classic" é o jogo como no web; "hd2d" liga tilt-shift, bloom, grade e luz 2D.
-const VISUAL_STYLE_KEY := "visual_style"
-const VISUAL_STYLES: Array[String] = ["classic", "hd2d"]
-const VISUAL_STYLE_LABELS: Array[String] = ["Clássico", "HD-2D"]
-const VISUAL_STYLE_DEFAULT := "classic"
 ## Opacidade dos golpes (plano 2026-12-10-tremor-e-opacidade): % do que os efeitos dos golpes do jogador desenham, para ver o
 ## campo no meio de muito efeito. Vai ao uniforme global de shader `attack_alpha` (todo shader de golpe multiplica o alfa por ele).
 const ATTACK_OPACITY_KEY := "attack_opacity"
@@ -70,7 +63,6 @@ var screen_override := Vector2i.ZERO
 
 var _values: Dictionary = DEFAULTS.duplicate()
 var _hud_size := HUD_SIZE_DEFAULT
-var _visual_style := VISUAL_STYLE_DEFAULT
 var _attack_opacity := ATTACK_OPACITY_DEFAULT
 var _volumes: Dictionary = {} ## chave → % (0..100, de VOLUME_STEP em VOLUME_STEP)
 var _resolution := Vector2i.ZERO ## zero: o jogador nunca escolheu, a janela fica como abriu
@@ -244,34 +236,6 @@ func _apply_attack_opacity() -> void:
 	RenderingServer.global_shader_parameter_set("attack_alpha", float(_attack_opacity) / 100.0)
 
 
-## Estilo visual escolhido: "classic" ou "hd2d".
-func get_visual_style() -> String:
-	return _visual_style
-
-
-func is_hd2d() -> bool:
-	return _visual_style == "hd2d"
-
-
-func set_visual_style(value: String) -> void:
-	if not VISUAL_STYLES.has(value):
-		push_error("estilo visual desconhecido %s" % value)
-		return
-	_visual_style = value
-	save_file()
-	visual_style_changed.emit(_visual_style)
-
-
-## Alterna Clássico ↔ HD-2D.
-func next_visual_style() -> void:
-	set_visual_style(VISUAL_STYLES[posmod(VISUAL_STYLES.find(_visual_style) + 1, VISUAL_STYLES.size())])
-
-
-## Texto da linha do estilo visual nos menus.
-func visual_style_text() -> String:
-	return "< %s >" % VISUAL_STYLE_LABELS[maxi(VISUAL_STYLES.find(_visual_style), 0)].to_upper()
-
-
 ## Volume em % (0..100) de "music_volume" ou "sfx_volume".
 func get_volume(key: String) -> int:
 	return int(_volumes.get(key, _volume_default(key)))
@@ -333,7 +297,6 @@ func load_file() -> void:
 	_values = DEFAULTS.duplicate()
 	_resolution = Vector2i.ZERO
 	_hud_size = HUD_SIZE_DEFAULT
-	_visual_style = VISUAL_STYLE_DEFAULT
 	_attack_opacity = ATTACK_OPACITY_DEFAULT
 	_volumes.clear()
 	var cfg := ConfigFile.new()
@@ -346,9 +309,6 @@ func load_file() -> void:
 		var hud_size := str(cfg.get_value(SECTION, HUD_SIZE_KEY, HUD_SIZE_DEFAULT))
 		if HUD_SIZES.has(hud_size):
 			_hud_size = hud_size
-		var style := str(cfg.get_value(SECTION, VISUAL_STYLE_KEY, VISUAL_STYLE_DEFAULT))
-		if VISUAL_STYLES.has(style):
-			_visual_style = style
 		var opacity := int(cfg.get_value(SECTION, ATTACK_OPACITY_KEY, ATTACK_OPACITY_DEFAULT))
 		if ATTACK_OPACITIES.has(opacity):
 			_attack_opacity = opacity
@@ -360,7 +320,6 @@ func load_file() -> void:
 	_apply_window()
 	window_changed.emit()
 	hud_size_changed.emit(hud_scale())
-	visual_style_changed.emit(_visual_style)
 	_apply_attack_opacity()
 	attack_opacity_changed.emit(_attack_opacity)
 	for row: Array in VOLUME_ROWS:
@@ -375,7 +334,6 @@ func save_file() -> void:
 	if _resolution != Vector2i.ZERO:
 		cfg.set_value(SECTION, RESOLUTION_KEY, _resolution)
 	cfg.set_value(SECTION, HUD_SIZE_KEY, _hud_size)
-	cfg.set_value(SECTION, VISUAL_STYLE_KEY, _visual_style)
 	cfg.set_value(SECTION, ATTACK_OPACITY_KEY, _attack_opacity)
 	for row: Array in VOLUME_ROWS:
 		cfg.set_value(SECTION, str(row[0]), get_volume(str(row[0])))

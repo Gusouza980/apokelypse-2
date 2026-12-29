@@ -48,7 +48,6 @@ var _disc_hide := -1.0
 var _tree_tex: Array[Texture2D] = []
 var _tree_mat: ShaderMaterial
 var _terrain_mat: ShaderMaterial
-var _depth_style := false ## HD-2D ligado (Hd2dStyle)
 var _tree_img: Array[Image] = []
 ## Silhueta de cada árvore em corridas horizontais (y, x0, x1) para carimbar a profundidade com fill_rect.
 var _tree_runs: Array[PackedInt32Array] = []
@@ -1098,7 +1097,6 @@ func _build_terrain() -> void:
 	_deco.z_index = -4
 	add_child(_deco)
 	(_deco as DECO).use_theme(theme)
-	_dress_deco_depth(_depth_style)
 
 
 ## O shader da Liga desenha os relevos na própria superfície. Mantém grade e colisão nas transições.
@@ -1199,30 +1197,8 @@ func _hall_wave(radius: float) -> void:
 	_terrain_mat.set_shader_parameter("hall_wave", radius)
 
 
-## Profundidade do HD-2D no chão e nos muros, só onde o tema pede (`hd2d_depth`). Só desenho: grades e colisão não mudam. O
-## Hd2dStyle pode chamar antes do _ready do mapa; aí o _apply_ground_theme aplica.
-func set_depth_style(on: bool) -> void:
-	_depth_style = on
-	if _terrain_mat == null:
-		return
-	var deep := _depth_style and theme.hd2d_depth
-	_terrain_mat.set_shader_parameter("f_depth", deep)
-	if _deco != null:
-		_dress_deco_depth(deep)
-
-
-func _dress_deco_depth(on: bool) -> void:
-	var mat := _deco.material as ShaderMaterial
-	if not theme.hd2d_depth or mat == null:
-		return
-	mat.set_shader_parameter("f_depth", on)
-	mat.set_shader_parameter("map_tex", _map_tex)
-	mat.set_shader_parameter("map_size", Vector2i(WIN_TW, WIN_TH))
-
-
 func _apply_ground_theme() -> void:
 	_terrain_mat.set_shader_parameter("ground_style", theme.ground_style)
-	set_depth_style(_depth_style)
 	if _foam:
 		_terrain_mat.set_shader_parameter("foam_rail", SeafoamArt.rails())
 	_terrain_mat.set_shader_parameter("wall_moss", theme.wall_moss)
@@ -1258,8 +1234,6 @@ func _sync_veil() -> void:
 		return
 	var hide := _veil_hide if _veil_r > 0.0 else -1.0
 	_terrain_mat.set_shader_parameter("veil", Vector3(_veil_c.x, _veil_c.y, hide))
-	if theme.hd2d_depth:
-		(_deco.material as ShaderMaterial).set_shader_parameter("veil", Vector3(_veil_c.x, _veil_c.y, hide))
 	for mat in _depth_users:
 		mat.set_shader_parameter("veil", Vector3(_veil_c.x, _veil_c.y, hide))
 

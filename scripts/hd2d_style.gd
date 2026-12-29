@@ -58,7 +58,8 @@ var _classic_grade := Color.WHITE
 var _light: PointLight2D
 var _seen_height := 0.0
 var _map: Node
-var _canopy := 0.0
+var _canopy := 0.0 ## força posta no shader
+var _canopy_open := 1.0 ## 0 durante a luta em disco
 
 
 func _ready() -> void:
@@ -121,12 +122,12 @@ func _process(delta: float) -> void:
 ## Copas em primeiro plano: só onde o chão tem profundidade. Somem durante a luta em disco (veil do mapa), que esconde as árvores e
 ## enche as bordas de avisos.
 func _update_canopy(delta: float) -> void:
+	if _map == null:
+		return
 	var was := _canopy
-	if _map == null or not bool(_map.call("depth_active")):
-		_canopy = 0.0
-	else:
-		var fighting := (_map.call("veil") as Vector3).z > 0.0
-		_canopy = move_toward(_canopy, 0.0 if fighting else 1.0, delta / CANOPY_FADE)
+	var fighting := (_map.call("veil") as Vector3).z > 0.0
+	_canopy_open = move_toward(_canopy_open, 0.0 if fighting else 1.0, delta / CANOPY_FADE)
+	_canopy = _canopy_open if bool(_map.call("depth_active")) else 0.0
 	if _canopy != was:
 		_mat.set_shader_parameter(&"canopy", _canopy)
 	if _canopy <= 0.0:

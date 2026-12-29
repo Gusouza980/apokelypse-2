@@ -1,6 +1,6 @@
 # HD-2D nível 2: sombras dos personagens (Floresta de Viridian)
 
-**Estado:** planejada, aguardando o "executar" do dono.
+**Estado:** em execução (o dono mandou executar em 2026-12-29).
 
 ## Pedido
 
@@ -65,4 +65,27 @@ Passos visuais por subagente Opus, esforço `medium`; um commit por passo.
 
 ## Registro
 
-(a preencher)
+### S0, inventário e base (2026-12-29)
+
+**Quem é desenhado na Floresta, e que sombra já tem**
+
+| quem | como é desenhado | sombra hoje |
+|---|---|---|
+| Horda (comuns, reforçados, escudeiros, invocadores) | `HordeRender`, um `MultiMesh`; `COLOR.r` = Y do chão e a origem do quad já inclui o salto (`lift`) | nenhuma |
+| Jogador | `PmdSprite` `Charmander/Sprite` | elipse `Shadow` (z −1), some no Cavar |
+| Chefe de marco, elite, brilhante, Beedrill-rei (evento e final), lendário da fenda | nó `WildEnemy` com `PmdSprite` `Sprite` | nenhuma |
+| Companheiro (`RunAlly`) e atordoado (`StunnedMon`) | nó com `PmdSprite` | elipse própria (z −1) |
+| Atores das cinemáticas de lendário e de captura | desenho próprio por cena | a de cada cena; fora desta fatia |
+
+O piso das arenas de lendário fica em z −1 e o chão e o mato em z −6 e −5: a sombra precisa ficar em z −1, depois do piso.
+Na folha, o corpo de quem voa fica só 0 a 4 px de arte acima do pixel dos pés: a altura do voo tem de ser somada.
+
+**Base** (Intel integrada `Mesa Intel(R) Graphics (RPL-P)`; `nvidia-smi` falha). `stress_horde -- --site=viridian_forest --seed=1
+--count=1000 --horde=1 --cast=1 --fire=1 --duration=12`, `--fixed-fps 60 --disable-vsync`, duas rodadas, nós e derrotas iguais:
+
+| ponto | janela | Clássico avg (ms) | HD-2D avg (ms) |
+|---|---|---|---|
+| (0, 0) | 1280×720 | 15,06 / 15,76 | 17,17 / 17,15 |
+| (-1136, 592) | 1280×720 | 15,65 / 15,69 | 16,80 / 17,20 |
+| (0, 0) | 1920×1080 | 19,85 / 19,70 | 25,81 / 26,05 |
+| (-1136, 592) | 1920×1080 | 18,80 / 18,96 | 25,32 / 25,42 |

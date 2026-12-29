@@ -1,6 +1,6 @@
 # HD-2D, nível 2: piloto de profundidade na Floresta de Viridian
 
-**Estado:** em execução (2026-12-29). Piloto: o dono decide, por capturas e jogo, se o nível 2 vai para outros mapas.
+**Estado:** P0 a P2 prontos (2026-12-29); parada do passo 3: falta o dono aprovar antes do P3. Piloto: o dono decide, por capturas e jogo, se o nível 2 vai para outros mapas.
 
 ## Pedido original
 "Pode planejar o 2D-HD. Vamos aplicar ele apenas ao primeiro mapa, por enquanto."
@@ -72,3 +72,43 @@ Captura: `docs/hd2d-floresta/base-classico-hd2d-1920x1080.jpg` (Clássico | HD-2
 | (-1136, 592) | 1920×1080 | 18,75 / 18,53 | 24,44 / 24,72 | **+5,9** | 4547 |
 
 Nesta GPU o **nível 1 sozinho já passa** do orçamento de +1,5 ms em 1080p, antes de qualquer mudança desta fatia.
+
+### P1 e P2 (2026-12-29)
+**Como ficou montado**
+- Campo `hd2d_depth` no bloco `terrain` do tema (só `viridian_forest`). `Hd2dStyle` chama `ClearingMap.set_depth_style`, que
+  liga o uniforme `f_depth` do chão e do mato. Nos outros locais o ramo do chão nem é compilado (`GroundShader`).
+- `shaders/low_sun.gdshaderinc`: um só vetor de sol (`LOW_SUN`) para árvore e muro. A árvore desfaz a projeção e testa tronco e
+  copa pela mesma silhueta sorteada do sprite (6 perfis, com o pinheiro em cone); ~8 leituras por pixel, contra 12 da elipse. O muro
+  caminha pelas bordas de tile até o sol, no máximo 3 leituras.
+- **Chão ao sol mais claro** (`SUNLIT`): só escurecer não aparecia, porque o musgo já é quase preto em HD-2D.
+- **Desvio do plano: o mato também entra na sombra** (`scenery_deco.gdshader`, calculado por vértice). Sem isso o capim claro
+  tapava a sombra das árvores nas clareiras.
+- A sombra da árvore também sobe no muro e cai na água, mais fraca (60 %).
+- Muro: cara de 13 px dos 16 do tile (era 9), topo mais claro, quina iluminada em cima, ao norte e a oeste, borda leste e pé escuros.
+
+**Capturas** (`docs/hd2d-floresta/`): `classico-antes-depois-1280x720.jpg` (400 inimigos) e `-1920x1080.jpg` (1000), colunas
+Clássico | HD-2D antes | HD-2D depois, com recorte 2×; `ampliado-muro-antes-depois.jpg` e `ampliado-arvores-antes-depois.jpg`. Refazer:
+`tools/capture_hd2d.gd -- --size=1920x1080 --site=viridian_forest --at=-1136,592 --count=1000`.
+
+**Medição** (mesma GPU e linha de comando do P0; nós, derrotas e draws iguais aos do P0):
+
+| ponto | janela | Clássico (ms) | HD-2D depois (ms) | HD-2D sobre o Clássico | HD-2D depois − antes |
+|---|---|---|---|---|---|
+| (0, 0) | 1280×720 | 14,90 / 14,88 | 16,63 / 16,88 | +1,9 | 0,0 |
+| (-1136, 592) | 1280×720 | 15,77 / 15,91 | 16,59 / 16,64 | +0,8 | −0,3 |
+| (0, 0) | 1920×1080 | 19,40 / 19,56 | 25,59 / 25,73 | **+6,2** | +0,1 |
+| (-1136, 592) | 1920×1080 | 19,09 / 18,08 | 24,98 / 25,05 | **+6,4** | +0,4 |
+
+Esta fatia custa até +0,4 ms, perto do ruído (rodadas iguais variam até 1,5 ms). O **critério 5 não é cumprido na Intel**: em 1080p
+e em (0, 0) a 720p o HD-2D passa de +1,5 ms, e quase todo o custo já era do nível 1. Falta medir na RTX 3050.
+
+**Conferido**
+- Clássico na floresta, HD-2D em Pewter e HD-2D no mapa sem local: capturas antes × depois diferem em 108 a 449 px de 921.600, a
+  mesma faixa de duas execuções do mesmo código (171 a 500 px).
+- Janela do mapa movida com a câmera parada: a diferença fica em duas linhas de arredondamento que já existem com a
+  profundidade desligada (7364 contra 6961 px). As sombras não mudam de lugar.
+- `tools/check_hd2d.gd` ampliado: liga só na floresta, alterna na hora, não liga em Pewter nem no mapa sem local, não cria nó no
+  mapa e não muda grade de tiro nem colisão. 17 checks das áreas tocadas passaram.
+
+**Não verificado:** jogo na mão (passar por trás e contornar); RTX 3050; clima (neve, chuva) e a luta final da floresta com a
+profundidade ligada; legibilidade de gemas de XP em captura (só o baú aparece); suíte inteira (fica para o P4).

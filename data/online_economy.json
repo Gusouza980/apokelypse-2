@@ -5,7 +5,6 @@
   "capture_interval": 5,
   "network_grace": 20,
   "max_gap": 150,
-  "max_age": 21600,
   "kills_per_second": 250,
   "bosses_per_minute": 15,
   "pickup_coins_per_second": 250,

@@ -69,6 +69,14 @@ assert.equal(finished.result.chest.new_cards,1);
 assert.equal(finished.doc.coins,6104+finished.result.chest.total_bonus_coins);
 assert.throws(()=>execute(next(finished,720),[win],changes),/missing_run/);
 assert.throws(()=>execute(next(run,720),[{...win,earned:9999}],changes),/payout/);
+// Jogo pausado e aberto por horas (dono, 2026-12-28: recusada após 6 h com 7:45 de jogo). A pausa não invalida a run,
+// mas também não vira tempo de jogo.
+const HOURS = 10*3600;
+let paused = begun;
+for(let i=30;i<=360;i+=30) paused=execute(next(paused,i),[tick(i)]);
+assert.equal(execute(next(paused,HOURS),[tick(720)]).metadata.run.gap,true);
+for(let i=390;i<720;i+=30) paused=execute(next(paused,HOURS+i),[tick(i)]);
+assert.ok(execute(next(paused,HOURS+720),[win],changes).result.chest);
 const loss = execute(next(begun,61),[{...tick(61),kind:"finish",won:false,caught:[],level:5,extra:1,pickup:0,earned:42}]);
 assert.equal(loss.issuance.length,0);
 assert.equal(loss.doc.tickets.t1,11);

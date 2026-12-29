@@ -52,10 +52,11 @@ export function keyItem(s,meta,changes,e,now,session) {
 export function observe(meta,e,now,session) {
   const run = meta.run;
   check(run && run.session === session, "missing_run");
+  // Sem idade máxima: o jogo pode ficar pausado por horas. O tempo de jogo já é limitado pelo relógio a cada aviso.
   const elapsed = (now - run.start) / 1000;
   const dt = (now - run.last) / 1000;
   check([e.seconds,e.kills,e.bosses].every(integer) && e.seconds >= run.seconds &&
-    e.kills >= run.kills && e.bosses >= run.bosses && elapsed <= r.max_age &&
+    e.kills >= run.kills && e.bosses >= run.bosses &&
     e.seconds <= elapsed + r.network_grace && e.seconds - run.seconds <= dt + r.network_grace &&
     e.kills <= (e.seconds + 1) * r.kills_per_second &&
     e.bosses <= (1 + e.seconds / 60) * r.bosses_per_minute, "invalid_run");

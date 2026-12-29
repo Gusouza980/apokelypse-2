@@ -133,13 +133,17 @@ func _pump() -> void:
 			_finish()
 			return
 		_inflight = _inflight.duplicate(true)
-		_body = JSON.stringify({"expected": revision, "operation": Crypto.new().generate_random_bytes(16).hex_encode(),
-			"changes": _inflight, "events": _events}, "", true, true)
+		_body = _pack(_events)
 		_events.clear()
 		_reward_inflight = _wait_reward
 		_wait_reward = false
 	_message("Salvando…")
 	_post(_body)
+
+
+func _pack(events: Array[Dictionary]) -> String:
+	return JSON.stringify({"expected": revision, "operation": Crypto.new().generate_random_bytes(16).hex_encode(),
+		"changes": _inflight, "events": events}, "", true, true)
 
 
 func _post(body: String) -> void:
@@ -157,6 +161,10 @@ func _received(result: int, status: int, _headers: PackedStringArray, body: Pack
 		_retry()
 		return
 	var data: Variant = JSON.parse_string(body.get_string_from_utf8())
+	if status in [400, 422]:
+		push_warning("gravação recusada (%d %s)" % [status, data.get("error", "") if data is Dictionary else ""])
+		if _resend_without_ticks() or _undo_refused():
+			return
 	if status != 200 or not data is Dictionary or data.get("status") != "saved" or int(data.get("revision", 0)) != revision + 1:
 		_block(data is Dictionary and data.get("status") == "conflict")
 		return
@@ -182,6 +190,61 @@ func _received(result: int, status: int, _headers: PackedStringArray, body: Pack
 	else:
 		_message("Salvo online")
 		_hide.start(1.4)
+		_finish()
+
+
+## Recusa no meio da partida (plano 2026-12-29-recusa-nao-derruba-partida), passo 1: o aviso de 30 s sai do envio e o resto
+## vai de novo, com outra chave de operação (o servidor não gravou nada). Falso se não havia aviso no envio.
+func _resend_without_ticks() -> bool:
+	var sent: Dictionary = JSON.parse_string(_body)
+	var kept: Array[Dictionary] = []
+	for event: Dictionary in sent.events:
+		if event.kind != "tick":
+			kept.append(event)
+	if kept.size() == (sent.events as Array).size():
+		return false
+	_attempt = 0
+	if kept.is_empty() and _inflight.is_empty():
+		_resume_after_refusal()
+		return true
+	_body = _pack(kept)
+	_post(_body)
+	return true
+
+
+## Passo 2: volta as seções ao último estado confirmado e a partida segue. Perde só o que mudou desde a última gravação.
+## Início e fim da partida não passam por aqui: sem o início nada seria gravado, e o fim já é o pagamento.
+func _undo_refused() -> bool:
+	if get_tree().get_first_node_in_group("run") == null or _closing or _wait_reward or _reward_inflight:
+		return false
+	var ticks: Array[Dictionary] = []
+	for event: Dictionary in (JSON.parse_string(_body).events as Array) + _events:
+		if event.kind == "start":
+			return false
+	for event: Dictionary in _events:
+		if event.kind == "tick":
+			ticks.append(event)
+	_events = ticks
+	for key: String in SECTIONS:
+		if _snapshot.has(key):
+			if _state.get(key) != _snapshot[key]:
+				_state[key] = _snapshot[key].duplicate(true) if _snapshot[key] is Dictionary else _snapshot[key]
+		else:
+			_state.erase(key)
+	get_parent().apply_to_config()
+	_attempt = 0
+	_resume_after_refusal()
+	return true
+
+
+func _resume_after_refusal() -> void:
+	_inflight = {}
+	_body = ""
+	_message("O servidor recusou um registro • A partida continua")
+	_hide.start(4.0)
+	if _dirty or not _events.is_empty():
+		_timer.start(0.25)
+	else:
 		_finish()
 
 

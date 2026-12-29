@@ -108,6 +108,7 @@ const int WALL = 1;
 const int LIQUID = 2;
 const int ART = 16; // pixels de arte por tile
 const int FACE_H = 9; // altura da cara do muro (6 no web): mais volume
+const int DEPTH_FACE_H = 13; // no HD-2D com profundidade (f_depth); sobram 3 px do topo no próprio tile
 
 const vec3 G_COOL[5] = vec3[5](vec3(0.173, 0.361, 0.180), vec3(0.204, 0.412, 0.184), vec3(0.243, 0.478, 0.224), vec3(0.282, 0.529, 0.247), vec3(0.353, 0.604, 0.298));
 const vec3 G_WARM[5] = vec3[5](vec3(0.227, 0.388, 0.161), vec3(0.271, 0.447, 0.184), vec3(0.322, 0.510, 0.212), vec3(0.388, 0.573, 0.239), vec3(0.478, 0.651, 0.282));
@@ -334,6 +335,11 @@ vec3 ground(ivec2 ap, ivec2 tile, ivec2 lp, int kind, float t) {
 	return col * mix(vec3(1.0), SC_SHADE * 0.86, s * 0.85);
 }
 
+const vec3 TOP_SUN = vec3(0.80, 0.84, 0.68); // topo do muro
+const vec3 RIM = vec3(0.80, 0.80, 0.48); // quina iluminada
+const vec3 FACE_SUN = vec3(1.75, 1.55, 1.30); // cara do muro, do alto ao pé
+const vec3 FACE_FOOT = vec3(0.55, 0.56, 0.64);
+const vec3 FACE_MAX = vec3(0.50, 0.64, 0.38);
 const vec3 SUNLIT = vec3(1.34, 1.26, 1.02); // chão ao sol: o contraste vem de clarear a luz, não de fechar mais a sombra
 
 // Chão de mata (ground_style 1). Mesmo contato com o muro e as mesmas sombras de árvore e de muro do chão de sempre.
@@ -1540,7 +1546,7 @@ vec3 wall(ivec2 ap, ivec2 tile, ivec2 lp, out bool hole) {
 	bool e = kind_at(tile + ivec2(1, 0)) == WALL;
 	int x = lp.x;
 	int y = lp.y;
-	int face = s ? 0 : FACE_H;
+	int face = s ? 0 : (f_depth && ground_style == 1 ? DEPTH_FACE_H : FACE_H);
 	int last = ART - 1;
 	if ((!n && !w && x + y < 3) || (!n && !e && (last - x) + y < 3)
 			|| (!s && !w && x + (last - y) < 2) || (!s && !e && (last - x) + (last - y) < 2)) {
@@ -1620,6 +1626,36 @@ vec3 wall(ivec2 ap, ivec2 tile, ivec2 lp, out bool hole) {
 		if (!e && x == last) {
 			col = WEDGE;
 		}
+	}
+	return col;
+}
+
+// Volume do muro no HD-2D (f_depth): o topo pega o sol e clareia, a quina de cima da cara e as bordas viradas para o sol (norte e
+// oeste) brilham, a borda leste cai para a sombra e a cara (de costas para o sol) escurece até o pé.
+vec3 wall_volume(vec3 col, ivec2 tile, ivec2 lp) {
+	bool s = kind_at(tile + ivec2(0, 1)) == WALL;
+	bool w = kind_at(tile + ivec2(-1, 0)) == WALL;
+	bool e = kind_at(tile + ivec2(1, 0)) == WALL;
+	bool n = kind_at(tile + ivec2(0, -1)) == WALL;
+	int fy = s ? -99 : lp.y - (ART - DEPTH_FACE_H); // linha da cara; -1 é a última do topo
+	if (fy >= 0) {
+		float down = float(fy) / float(DEPTH_FACE_H - 1);
+		col = min(col * mix(FACE_SUN, FACE_FOOT, down), FACE_MAX); // a franja de musgo já é clara: não estoura no bloom
+		if (fy >= DEPTH_FACE_H - 2) {
+			col *= 0.6; // contato com o chão
+		}
+		if (!e && lp.x >= ART - 2) {
+			col *= 0.7;
+		}
+		return col;
+	}
+	col *= TOP_SUN;
+	if (fy == -1 || (!n && lp.y == 1) || (!w && lp.x == 1)) {
+		col = mix(col, RIM, sc_hash(ivec2(tile * ART + lp) >> 1, 243) < 0.22 ? 0.35 : 0.8); // lascada, não uma régua
+	} else if (fy == -2 || (!n && lp.y == 2) || (!w && lp.x == 2)) {
+		col = mix(col, RIM, 0.3);
+	} else if (!e && lp.x >= ART - 3) {
+		col *= 0.72;
 	}
 	return col;
 }
@@ -2063,8 +2099,10 @@ void fragment() {
 	} else if (kind == WALL && plant && !hole) {
 		col = plant_wall(ap, tile, lp, t);
 	} else if (kind == WALL && forest) {
-		col *= vec3(0.64, 0.72, 0.66); // pedra à sombra da mata
-		if (f_depth && !hole) {
+		if (!f_depth) {
+			col *= vec3(0.64, 0.72, 0.66); // pedra à sombra da mata
+		} else if (!hole) {
+			col = wall_volume(col, tile, lp);
 			col *= mix(vec3(1.0), LONG_SHADE, long_tree_shadow(ap, sc_bayer(ap)) * 0.6); // a sombra da árvore sobe no muro
 		}
 	} else if (kind == WALL && rocky && !hole) {
